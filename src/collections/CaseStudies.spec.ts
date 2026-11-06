@@ -1,0 +1,36 @@
+import type { Field } from 'payload';
+
+import { authenticatedOrPublished } from '@/lib/access/authenticatedOrPublished';
+
+import { CaseStudies } from './CaseStudies';
+
+const fieldNamed = (name: string): Field | undefined =>
+  CaseStudies.fields.find((field) => 'name' in field && field.name === name);
+
+describe('CaseStudies collection', () => {
+  it('uses the case-studies slug', () => {
+    expect(CaseStudies.slug).toBe('case-studies');
+  });
+
+  it('is readable by visitors only once published', () => {
+    expect(CaseStudies.access?.read).toBe(authenticatedOrPublished);
+  });
+
+  it('autosaves drafts every 375 ms for live preview', () => {
+    expect(CaseStudies.versions).toEqual({ drafts: { autosave: { interval: 375 } } });
+  });
+
+  it('records before-and-after metrics and links testimonials', () => {
+    expect([fieldNamed('metrics')?.type, fieldNamed('testimonials')]).toMatchObject([
+      'array',
+      { type: 'relationship', relationTo: 'testimonials', hasMany: true },
+    ]);
+  });
+
+  it('wires live preview and the Preview button', () => {
+    expect([typeof CaseStudies.admin?.livePreview?.url, typeof CaseStudies.admin?.preview]).toEqual([
+      'function',
+      'function',
+    ]);
+  });
+});

@@ -1,5 +1,8 @@
 import type { Field, UploadConfig } from 'payload';
 
+import { anyone } from '@/lib/access/anyone';
+import { authenticated } from '@/lib/access/authenticated';
+
 import { Media } from './Media';
 
 const uploadConfig = (): UploadConfig => {
@@ -33,5 +36,9 @@ describe('Media collection', () => {
 
   it('requires alt text', () => {
     expect(fieldNamed('alt')).toMatchObject({ type: 'text', required: true });
+  });
+
+  it('is public to read and admin-only to change', () => {
+    expect(Media.access).toEqual({ read: anyone, create: authenticated, update: authenticated, delete: authenticated });
   });
 });

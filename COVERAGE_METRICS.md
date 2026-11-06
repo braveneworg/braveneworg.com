@@ -32,8 +32,7 @@ to load, so an untested module is absent from the report rather than scored 0% �
 and every threshold below becomes unfailable. That was the case until this was
 added: the report contained 3 files, showed 100%, and could not fail.
 
-Currently measured: `src/app/(frontend)/page.tsx`, `src/collections/Media.ts`,
-`src/collections/Users.ts`, `src/lib/utils.ts` — 5 statements, 4 lines, 2 functions, 0 branches.
+Currently measured: 49 files under `src/app/`, `src/blocks/`, `src/collections/`, `src/globals/`, `src/lib/` and `src/seed/` — 179 statements, 160 lines, 53 functions, 64 branches. `vitest.config.spec.ts` pins the exact file list.
 
 Excluded, with reasons:
 

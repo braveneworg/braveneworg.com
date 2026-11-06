@@ -1,7 +1,16 @@
 import type { CollectionConfig } from 'payload';
 
+import { anyone } from '@/lib/access/anyone';
+import { authenticated } from '@/lib/access/authenticated';
+
 export const Media: CollectionConfig = {
   slug: 'media',
+  access: {
+    read: anyone,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  },
   upload: {
     mimeTypes: ['image/*'],
     focalPoint: true,

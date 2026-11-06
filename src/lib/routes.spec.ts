@@ -1,0 +1,25 @@
+import { caseStudyPath, HOME_SLUG, pagePath, postPath, servicePath, townPath } from './routes';
+
+describe('routes', () => {
+  it('serves the home page at the site root', () => {
+    expect(pagePath(HOME_SLUG)).toBe('/');
+  });
+
+  it('serves every other CMS page at its slug', () => {
+    expect(pagePath('privacy')).toBe('/privacy');
+  });
+
+  it('nests services, case studies, towns and posts under their sections', () => {
+    expect([
+      servicePath('launch-site'),
+      caseStudyPath('north-carolina-pro-services'),
+      townPath('wake-forest'),
+      postPath('why-your-site-loses-customers'),
+    ]).toEqual([
+      '/services/launch-site',
+      '/work/north-carolina-pro-services',
+      '/web-design/wake-forest',
+      '/blog/why-your-site-loses-customers',
+    ]);
+  });
+});
