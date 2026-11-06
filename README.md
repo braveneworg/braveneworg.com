@@ -159,7 +159,8 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
 - **Analytics.** Set `NEXT_PUBLIC_ANALYTICS=vercel` to turn on Vercel Analytics; any other value leaves it off and the
   site makes no analytics request.
-- **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links.
+- **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links, and
+  `/api/preview` also requires a signed-in admin session, so a leaked link alone never turns on draft mode.
 
 ## Decisions log
 
