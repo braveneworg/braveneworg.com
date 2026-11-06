@@ -576,13 +576,13 @@ export interface RichTextBlock {
 export interface ComparisonTableBlock {
   heading: string;
   /**
-   * Column headings, left to right, after the row label column.
+   * Column headings, left to right. The first one heads the row labels.
    */
   columns: string[];
   rows: {
     label: string;
     /**
-     * One value per column, in the same order.
+     * One value per column after the first, in the same order.
      */
     values: string[];
     id?: string | null;

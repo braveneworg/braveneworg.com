@@ -4,6 +4,7 @@ import { IBM_Plex_Sans, Manrope } from 'next/font/google';
 
 import type { Metadata } from 'next';
 
+import { SkipLink } from '@/components/layout/skip-link';
 import { cn } from '@/lib/utils';
 
 const manrope = Manrope({
@@ -31,12 +32,7 @@ export default function FrontendLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={cn('h-full antialiased', manrope.variable, ibmPlexSans.variable)}>
       <body className="font-text text-ink flex min-h-full flex-col bg-white">
-        <a
-          href="#main-content"
-          className="focus:bg-ink sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:px-4 focus:py-2 focus:text-white"
-        >
-          Skip to content
-        </a>
+        <SkipLink />
         <main id="main-content" className="flex-1">
           {children}
         </main>

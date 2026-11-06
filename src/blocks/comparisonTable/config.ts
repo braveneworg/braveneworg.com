@@ -10,7 +10,7 @@ export const ComparisonTable: Block = {
       type: 'text',
       hasMany: true,
       required: true,
-      admin: { description: 'Column headings, left to right, after the row label column.' },
+      admin: { description: 'Column headings, left to right. The first one heads the row labels.' },
     },
     {
       name: 'rows',
@@ -24,7 +24,7 @@ export const ComparisonTable: Block = {
           type: 'text',
           hasMany: true,
           required: true,
-          admin: { description: 'One value per column, in the same order.' },
+          admin: { description: 'One value per column after the first, in the same order.' },
         },
       ],
     },
