@@ -1,0 +1,51 @@
+import { type NextRequest, NextResponse } from 'next/server';
+
+import { BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, s3Origin, usesStrictPolicy } from '@/lib/security-headers';
+
+const withBaseHeaders = (response: NextResponse): NextResponse => {
+  Object.entries(BASE_SECURITY_HEADERS).forEach(([name, value]) => response.headers.set(name, value));
+  return response;
+};
+
+/**
+ * A fresh nonce and a strict CSP for every page request, following
+ * `02-guides/content-security-policy.md`. Next.js reads the policy from the
+ * request headers and nonces its own scripts; the layout and pages read
+ * `x-nonce` for the scripts they render. `/admin` and `/api` get only the
+ * baseline headers.
+ */
+export const proxy = (request: NextRequest): NextResponse => {
+  if (!usesStrictPolicy(request.nextUrl.pathname)) {
+    return withBaseHeaders(NextResponse.next());
+  }
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const csp = buildCsp({
+    nonce,
+    isDev: process.env.NODE_ENV === 'development',
+    s3Host: s3Origin(process.env.S3_BUCKET, process.env.S3_REGION),
+  });
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(NONCE_HEADER, nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', csp);
+
+  return withBaseHeaders(response);
+};
+
+export const config = {
+  matcher: [
+    {
+      // Static files and image optimisation need no policy; link prefetches
+      // skip the proxy as the CSP guide recommends.
+      source: '/((?!_next/static|_next/image|favicon.ico).*)',
+      missing: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
+  ],
+};

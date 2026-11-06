@@ -16,7 +16,7 @@ interface MobileMenuProps {
 }
 
 /**
- * A disclosure: one button that shows and hides the nav below `md`. Escape
+ * A disclosure: one button that shows and hides the nav below `lg`. Escape
  * closes it and puts focus back on the button; following a link closes it.
  */
 export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
@@ -45,7 +45,7 @@ export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={buttonRef}
         type="button"

@@ -1,6 +1,8 @@
 import { headers } from 'next/headers';
 
-import { getNonce, NONCE_HEADER } from './nonce';
+import { NONCE_HEADER } from '@/lib/security-headers';
+
+import { getNonce } from './nonce';
 
 describe('getNonce', () => {
   it('reads the nonce the proxy put on the request', async () => {

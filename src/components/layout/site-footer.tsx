@@ -36,8 +36,8 @@ export const SiteFooter = ({
   locality,
   region,
 }: SiteFooterProps) => (
-  // Bottom padding clears the fixed mobile action bar below `md`.
-  <footer className="bg-ink pt-12 pb-28 text-white md:pb-12">
+  // Bottom padding clears the fixed mobile action bar below `lg`.
+  <footer className="bg-ink pt-12 pb-28 text-white lg:pb-12">
     <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
       <div className="flex flex-col gap-2">
         <p className="font-display text-lg font-extrabold">{businessName}</p>

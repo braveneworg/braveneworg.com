@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { AUDIT_HONEYPOT_FIELD, auditRequestSchema } from './audit-request';
 
 const VALID = {
@@ -15,6 +17,12 @@ const parse = (overrides: Record<string, unknown>): ReturnType<typeof auditReque
 
 const errorPaths = (overrides: Record<string, unknown>): string[] =>
   parse(overrides).error?.issues.map(({ path }) => path.join('.')) ?? [];
+
+describe('zod configuration', () => {
+  it('parses without eval, so the strict CSP is never tripped', () => {
+    expect(z.config().jitless).toBe(true);
+  });
+});
 
 describe('auditRequestSchema', () => {
   it('accepts a complete request', () => {

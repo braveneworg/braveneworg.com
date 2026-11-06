@@ -5,6 +5,7 @@ import { draftMode } from 'next/headers';
 
 import type { Metadata } from 'next';
 
+import { Analytics } from '@/components/analytics';
 import { MobileActionBar } from '@/components/layout/mobile-action-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -64,7 +65,11 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
     (items ?? []).map(({ link }) => link);
 
   return (
-    <html lang="en" className={cn('h-full antialiased', manrope.variable, ibmPlexSans.variable)}>
+    // Scroll padding keeps a focused field clear of the fixed action bar below `lg` (WCAG 2.2, 2.4.11).
+    <html
+      lang="en"
+      className={cn('h-full scroll-pb-28 antialiased lg:scroll-pb-0', manrope.variable, ibmPlexSans.variable)}
+    >
       <body className="font-text text-ink flex min-h-full flex-col bg-white">
         <JsonLd data={professionalService(settings, towns)} nonce={nonce} />
         <SkipLink />
@@ -90,6 +95,7 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           region={settings.region}
         />
         <MobileActionBar phone={settings.phone} />
+        <Analytics />
       </body>
     </html>
   );

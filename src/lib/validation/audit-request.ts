@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+// This schema also runs in the browser. Zod 4 probes `new Function('')` to
+// decide whether to compile parsers, and the site's nonce CSP refuses eval, so
+// every page that loads the schema logged a CSP violation (and Lighthouse
+// marked best-practices down). Jitless parsing never probes.
+z.config({ jitless: true });
+
 /**
  * The honeypot: a field hidden from people and assistive technology that only
  * a bot fills in. Named so browser autofill leaves it alone.

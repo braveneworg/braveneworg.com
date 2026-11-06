@@ -1,0 +1,93 @@
+import { BASE_SECURITY_HEADERS, buildCsp, s3Origin, usesStrictPolicy } from './security-headers';
+
+const directives = (csp: string): Map<string, string> =>
+  new Map(
+    csp.split('; ').map((directive) => {
+      const [name = '', ...values] = directive.split(' ');
+      return [name, values.join(' ')];
+    })
+  );
+
+describe('buildCsp', () => {
+  const csp = directives(buildCsp({ nonce: 'abc123', isDev: false, s3Host: 'https://bno.s3.us-east-1.amazonaws.com' }));
+
+  it('allows only nonced scripts, their descendants and Turnstile', () => {
+    expect(csp.get('script-src')).toBe("'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com");
+  });
+
+  it('frames only Turnstile', () => {
+    expect(csp.get('frame-src')).toBe('https://challenges.cloudflare.com');
+  });
+
+  it('loads images from the site, data URIs and the S3 bucket', () => {
+    expect(csp.get('img-src')).toBe("'self' data: https://bno.s3.us-east-1.amazonaws.com");
+  });
+
+  it('connects only to the site, Turnstile and Vercel Analytics', () => {
+    expect(csp.get('connect-src')).toBe("'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com");
+  });
+
+  it('locks down everything else', () => {
+    expect({
+      default: csp.get('default-src'),
+      style: csp.get('style-src'),
+      font: csp.get('font-src'),
+      ancestors: csp.get('frame-ancestors'),
+      base: csp.get('base-uri'),
+      form: csp.get('form-action'),
+    }).toEqual({
+      default: "'self'",
+      style: "'self' 'unsafe-inline'",
+      font: "'self'",
+      ancestors: "'none'",
+      base: "'self'",
+      form: "'self'",
+    });
+  });
+
+  it('never allows eval in production', () => {
+    expect(csp.get('script-src')).not.toContain('unsafe-eval');
+  });
+
+  // React reconstructs server error stacks with eval in development only.
+  it('allows eval in development', () => {
+    expect(directives(buildCsp({ nonce: 'abc123', isDev: true })).get('script-src')).toContain("'unsafe-eval'");
+  });
+
+  it('leaves the bucket out until one is configured', () => {
+    expect(directives(buildCsp({ nonce: 'abc123', isDev: false })).get('img-src')).toBe("'self' data:");
+  });
+});
+
+describe('s3Origin', () => {
+  it('is the virtual-hosted bucket URL', () => {
+    expect(s3Origin('bno-media', 'us-east-1')).toBe('https://bno-media.s3.us-east-1.amazonaws.com');
+  });
+
+  it('is undefined until both bucket and region are set', () => {
+    expect([s3Origin(undefined, 'us-east-1'), s3Origin('bno-media', undefined)]).toEqual([undefined, undefined]);
+  });
+});
+
+describe('usesStrictPolicy', () => {
+  it.each(['/', '/services', '/blog/a-post', '/administrator', '/apiary'])('applies to %s', (path) => {
+    expect(usesStrictPolicy(path)).toBe(true);
+  });
+
+  // Payload's admin and REST/GraphQL API bring their own scripts and run
+  // without the site's nonce.
+  it.each(['/admin', '/admin/collections/pages', '/api', '/api/preview'])('leaves out %s', (path) => {
+    expect(usesStrictPolicy(path)).toBe(false);
+  });
+});
+
+describe('BASE_SECURITY_HEADERS', () => {
+  it('sets HSTS, nosniff, a referrer policy and a permissions policy', () => {
+    expect(BASE_SECURITY_HEADERS).toEqual({
+      'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    });
+  });
+});

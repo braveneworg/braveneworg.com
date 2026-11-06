@@ -15,6 +15,12 @@ export default withPayload({
       validationLevel: 'manual-warning',
     },
   },
+  // Metadata blocks for every client instead of streaming. Streamed metadata
+  // starts the response inside a Suspense boundary, so a `notFound()` from a
+  // page or `generateMetadata` came back as a 200 with `noindex`; blocking
+  // keeps a real 404. Every page already blocks on the same cached reads in
+  // the frontend layout, so nothing is lost (`htmlLimitedBots.md`).
+  htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
   },

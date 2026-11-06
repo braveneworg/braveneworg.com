@@ -61,3 +61,8 @@ next-env.d.ts
 .agents/
 
 package-lock.json
+
+# Playwright and Lighthouse CI output
+test-results/
+playwright-report/
+.lighthouseci/

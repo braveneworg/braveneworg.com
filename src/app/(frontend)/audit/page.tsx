@@ -8,7 +8,7 @@ import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
 import { auditSource } from '@/lib/audit-source';
 import { loadPage } from '@/lib/load-page';
-import { NONCE_HEADER } from '@/lib/nonce';
+import { NONCE_HEADER } from '@/lib/security-headers';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {

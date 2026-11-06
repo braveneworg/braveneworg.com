@@ -7,11 +7,11 @@ interface MobileActionBarProps {
   phone: string;
 }
 
-/** Call and Get-audit, always in thumb reach below `md`. */
+/** Call and Get-audit, always in thumb reach below `lg`. */
 export const MobileActionBar = ({ phone }: MobileActionBarProps) => (
   <nav
     aria-label="Quick actions"
-    className="border-line fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-3 border-t bg-white px-4 py-3 md:hidden"
+    className="border-line fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-3 border-t bg-white px-4 py-3 lg:hidden"
   >
     <Button href={toTelHref(phone)} variant="secondary">
       <Phone aria-hidden="true" size={18} />

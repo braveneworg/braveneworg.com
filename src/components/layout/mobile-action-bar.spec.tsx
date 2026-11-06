@@ -15,9 +15,9 @@ describe('MobileActionBar', () => {
     expect(screen.getByRole('link', { name: 'Get audit' })).toHaveAttribute('href', '/audit');
   });
 
-  it('sticks to the bottom on small screens and hides from md up', () => {
+  it('sticks to the bottom below lg and hides from lg up', () => {
     render(<MobileActionBar phone="(919) 555-0100" />);
 
-    expect(screen.getByRole('navigation', { name: 'Quick actions' })).toHaveClass('fixed', 'bottom-0', 'md:hidden');
+    expect(screen.getByRole('navigation', { name: 'Quick actions' })).toHaveClass('fixed', 'bottom-0', 'lg:hidden');
   });
 });

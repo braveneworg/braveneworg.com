@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Gates, build, e2e and Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Throwaway values for an ephemeral CI database. The Turnstile keys are
+    # Cloudflare's published always-pass test keys. Real credentials never
+    # live here.
+    env:
+      CI: "true"
+      DATABASE_URL: mongodb://localhost:27017/braveneworg-ci
+      PAYLOAD_SECRET: ci-only-payload-secret
+      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+      PREVIEW_SECRET: ci-only-preview-secret
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_ANALYTICS: "off"
+      E2E_ADMIN_EMAIL: e2e@example.com
+      E2E_ADMIN_PASSWORD: ci-only-admin-password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node and pnpm come from mise.toml, the repo's one source of versions.
+      - uses: jdx/mise-action@v2
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm exec oxlint --max-warnings 0
+
+      - name: Format
+        run: pnpm run format:check
+
+      - name: Unit tests and coverage
+        run: pnpm run test:coverage:check
+
+      # `pnpm seed` reads .env; CI has its environment already.
+      - name: Seed
+        run: pnpm exec tsx scripts/seed.ts
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end
+        run: pnpm e2e
+
+      - name: Lighthouse CI
+        run: pnpm lhci
+
+      - name: Keep reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            playwright-report/
+            e2e/test-results/
+            .lighthouseci/
+          if-no-files-found: ignore
