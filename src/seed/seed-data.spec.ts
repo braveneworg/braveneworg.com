@@ -40,6 +40,14 @@ const PLAN_ADD_ONS = [
   { name: 'Additional service-area pages', price: '$300 each' },
 ];
 
+/**
+ * The plan's pricing table prices the audit "Free for outreach; $250 when
+ * requested", but its website section gives the public site the CTA "Get a
+ * free website audit." The site is the outreach funnel, so its audit card says
+ * what its CTA says; the $250 paid audit stays a proposal price.
+ */
+const SITE_AUDIT = { price: 'Free', startingPrice: 0, cta: 'CTA: "Get a free website audit."' } as const;
+
 const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'];
 
 const businessPlan = readFileSync(join(import.meta.dirname, '../../brave-new-org-business-plan.md'), 'utf-8');
@@ -63,6 +71,10 @@ describe('the business-plan constants', () => {
     expect(planRow(title)).toEqual(expect.stringContaining(`| ${timeline}`));
   });
 
+  it('gives the public site a free audit in its home-page CTA', () => {
+    expect(planRow('Home')).toEqual(expect.stringContaining(SITE_AUDIT.cta));
+  });
+
   it('lists the add-ons as the plan prices them', () => {
     const addOnsLine = (
       businessPlan.split('\n').find((line) => line.startsWith('Add-ons, priced separately')) ?? ''
@@ -83,14 +95,26 @@ describe('service seeds', () => {
     expect(serviceSeeds.every(({ price, timeline }) => price.length > 0 && timeline.length > 0)).toBe(true);
   });
 
-  it('prices every service exactly as the plan does', () => {
+  it('prices every service exactly as the plan does, with the audit as free as the CTA says', () => {
     expect(serviceSeeds.map(({ slug, title, price, timeline }) => ({ slug, title, price, timeline }))).toEqual(
-      Object.entries(PLAN).map(([slug, row]) => ({ slug, ...row }))
+      Object.entries({ ...PLAN, 'website-audit': { ...PLAN['website-audit'], price: SITE_AUDIT.price } }).map(
+        ([slug, row]) => ({ slug, ...row })
+      )
     );
   });
 
   it('records the starting price of each fixed-price product in dollars', () => {
-    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([250, 4500, 8500, 14000, 149]);
+    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([
+      SITE_AUDIT.startingPrice,
+      4500,
+      8500,
+      14000,
+      149,
+    ]);
+  });
+
+  it('leaves who each package is for to the owner, as the plan does not say', () => {
+    expect(serviceSeeds.filter(({ whoFor }) => whoFor)).toEqual([]);
   });
 
   it('splits the Care Plan into its Essential and Plus tiers', () => {

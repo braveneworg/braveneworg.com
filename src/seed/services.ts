@@ -6,15 +6,20 @@ const items = (...list: string[]): { item: string }[] => list.map((item) => ({ i
 
 // Verbatim from the "Services and pricing" table in
 // `brave-new-org-business-plan.md`. `seed-data.spec.ts` checks the prices and
-// timelines against it. `whoFor` is left for the owner to write.
+// timelines against it.
+// TODO: `whoFor` on each package pending from the owner; the plan does not
+// say who each one is for.
 export const serviceSeeds: ServiceSeed[] = [
   {
     title: 'Website Audit',
     slug: 'website-audit',
     summary: '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list',
     included: items('Mobile experience', 'Speed', 'Accessibility', 'Local SEO', 'One clear fix list'),
-    price: 'Free for outreach; $250 when requested',
-    startingPrice: 250,
+    // The table's "Free for outreach; $250 when requested" is a proposal price.
+    // The plan gives the site the CTA "Get a free website audit", and the site
+    // is the outreach funnel, so the card says what the CTA says.
+    price: 'Free',
+    startingPrice: 0,
     timeline: '2 business days',
     featured: false,
     order: 0,

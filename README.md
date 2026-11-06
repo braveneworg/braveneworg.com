@@ -191,6 +191,10 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
   could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
   still notified, with "captcha not verified" in the subject and body.
+- **The audit is free on the site.** The plan's pricing table reads "Free for outreach; $250 when requested", and its
+  website section gives the site the CTA "Get a free website audit." The site is the outreach funnel, so the Website
+  Audit package reads "Free" (starting price 0) to match the CTA; the $250 paid audit stays a proposal price. Change it
+  under **Services** in `/admin` if that ever changes.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `payload.logger`).
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI
