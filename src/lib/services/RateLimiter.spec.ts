@@ -1,0 +1,55 @@
+import { createRateLimiter, RateLimiter } from './RateLimiter';
+
+const MINUTE = 60_000;
+
+describe('createRateLimiter', () => {
+  it('allows requests up to the limit inside the window', () => {
+    const limiter = createRateLimiter({ limit: 3, windowMs: 10 * MINUTE });
+
+    expect([0, 1, 2].map((minute) => limiter.check('203.0.113.7', minute * MINUTE).allowed)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('refuses the request over the limit', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+    limiter.check('203.0.113.7', MINUTE);
+
+    expect(limiter.check('203.0.113.7', 2 * MINUTE).allowed).toBe(false);
+  });
+
+  it('slides: requests older than the window stop counting', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+    limiter.check('203.0.113.7', MINUTE);
+
+    expect(limiter.check('203.0.113.7', 10 * MINUTE + 1).allowed).toBe(true);
+  });
+
+  it('does not count refused requests against the visitor', () => {
+    const limiter = createRateLimiter({ limit: 1, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+    limiter.check('203.0.113.7', MINUTE);
+    limiter.check('203.0.113.7', 2 * MINUTE);
+
+    expect(limiter.check('203.0.113.7', 10 * MINUTE + 1).allowed).toBe(true);
+  });
+
+  it('counts each IP separately', () => {
+    const limiter = createRateLimiter({ limit: 1, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+
+    expect(limiter.check('198.51.100.4', 0).allowed).toBe(true);
+  });
+});
+
+describe('RateLimiter', () => {
+  it('is the app-wide limiter: 5 requests per IP per 10 minutes', () => {
+    const results = [0, 1, 2, 3, 4, 5].map(() => RateLimiter.check('192.0.2.55').allowed);
+
+    expect(results).toEqual([true, true, true, true, true, false]);
+  });
+});

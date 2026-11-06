@@ -1,0 +1,77 @@
+import { Resend } from 'resend';
+
+import { EmailService } from './EmailService';
+
+const send = vi.fn();
+
+// A class, because the service calls `new Resend(key)`.
+vi.mock('resend', () => ({
+  Resend: vi.fn(
+    class {
+      emails = { send };
+    }
+  ),
+}));
+
+const REQUEST = {
+  businessName: 'North Carolina Pro Services',
+  websiteUrl: 'https://ncpsweb.com',
+  contactName: 'Pat Owner',
+  email: 'pat@example.com',
+  phone: '(919) 555-0100',
+  message: 'The site is slow on my phone.',
+};
+
+describe('EmailService', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', 'owner@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-1' }, error: null });
+  });
+
+  it('sends the owner the request, replying to the requester', async () => {
+    await EmailService.sendOwnerNotification(REQUEST);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'owner@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'New audit request: North Carolina Pro Services',
+    });
+  });
+
+  it('confirms the request to the requester', async () => {
+    await EmailService.sendRequesterConfirmation(REQUEST);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'pat@example.com',
+      subject: 'Your website audit request',
+    });
+  });
+
+  it('renders each email from its React template', async () => {
+    await EmailService.sendRequesterConfirmation(REQUEST);
+
+    expect(send.mock.calls[0]?.[0].react).toBeTruthy();
+  });
+
+  it('uses the configured Resend key', async () => {
+    await EmailService.sendOwnerNotification(REQUEST);
+
+    expect(Resend).toHaveBeenCalledWith('re_test_placeholder');
+  });
+
+  it('throws when Resend reports an error', async () => {
+    send.mockResolvedValueOnce({ data: null, error: { message: 'domain not verified', name: 'validation_error' } });
+
+    await expect(EmailService.sendOwnerNotification(REQUEST)).rejects.toThrow('Resend: domain not verified');
+  });
+
+  it('throws when an address is not configured', async () => {
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendOwnerNotification(REQUEST)).rejects.toThrow('AUDIT_NOTIFY_EMAIL is not set');
+  });
+});
