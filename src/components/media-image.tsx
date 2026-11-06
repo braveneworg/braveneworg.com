@@ -11,6 +11,17 @@ interface MediaImageProps {
 }
 
 /**
+ * Payload builds upload URLs from `serverURL`, so they come back absolute.
+ * By path, the optimiser reads this site's own file instead of fetching its
+ * public URL (which `next.config.ts` would not allow).
+ */
+const sitePath = (url: string): string => {
+  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+
+  return serverUrl && url.startsWith(`${serverUrl}/`) ? url.slice(serverUrl.length) : url;
+};
+
+/**
  * A Payload upload through `next/image`, with its stored alt text and size.
  * An upload with no file or no dimensions renders nothing rather than an image
  * that would shift the layout.
@@ -22,5 +33,13 @@ export const MediaImage = ({
   className,
 }: MediaImageProps) =>
   url && width && height ? (
-    <Image src={url} alt={alt} width={width} height={height} sizes={sizes} priority={priority} className={className} />
+    <Image
+      src={sitePath(url)}
+      alt={alt}
+      width={width}
+      height={height}
+      sizes={sizes}
+      priority={priority}
+      className={className}
+    />
   ) : null;

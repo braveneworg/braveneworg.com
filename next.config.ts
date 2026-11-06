@@ -1,9 +1,5 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 
-const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL;
-/** Payload's file route for the `media` collection. */
-const MEDIA_FILES = '/api/media/file/**';
-
 export default withPayload({
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
@@ -27,13 +23,12 @@ export default withPayload({
   htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Only the logo and Payload uploads go through the optimiser. Payload
-    // builds upload URLs from `serverURL`, so they are absolute (remote, to
-    // `next/image`) whenever NEXT_PUBLIC_SERVER_URL is set.
+    // Only the logo and Payload uploads go through the optimiser, and only by
+    // path: `MediaImage` turns Payload's absolute upload URLs into paths, so
+    // no remote host is allowed.
     localPatterns: [
       { pathname: '/imgs/**', search: '' },
-      { pathname: MEDIA_FILES, search: '' },
+      { pathname: '/api/media/file/**', search: '' },
     ],
-    remotePatterns: SERVER_URL ? [new URL(`${SERVER_URL}${MEDIA_FILES}`)] : [],
   },
 });
