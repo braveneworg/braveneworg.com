@@ -142,7 +142,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 ## Production setup
 
 The site is built for Vercel (Pro), MongoDB Atlas, Vercel Blob, Resend and Cloudflare Turnstile. Set every variable
-from `.env.example` in the Vercel project (Production and Preview).
+from `.env.example` in the Vercel project (Production and Preview), except `BLOB_READ_WRITE_TOKEN`: Vercel sets that one
+when the Blob store is connected.
 
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
   origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
@@ -150,12 +151,16 @@ from `.env.example` in the Vercel project (Production and Preview).
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
-- **Vercel Blob.** Create a Blob store in the Vercel project's **Storage** tab and connect it to Production and
-  Preview; Vercel then sets `BLOB_READ_WRITE_TOKEN`. Uploads go from the browser straight to the store and are public on
-  its CDN under `/media/`, cached for a year (every upload gets its own folder, so a file never changes in place). The
-  store's origin, read from the token, is allowed in the CSP `img-src` and in `next/image`'s `remotePatterns`.
-  `remotePatterns` is fixed at build time, so after swapping the store, redeploy. Without a token (local work, CI)
-  uploads are written to `media/` on disk and served through `/api/media/file/`.
+- **Vercel Blob.** Create a Blob store with **Public** access in the Vercel project's **Storage** tab. A private store
+  will not work: the site links to the files directly, so every image would fail to load. Connect the store to
+  Production and Preview; Vercel then sets `BLOB_READ_WRITE_TOKEN` in both. Do not copy the token by hand: a token for
+  another store, or one set in only one environment, makes the CSP, `remotePatterns` and uploads disagree. Uploads go
+  from the browser straight to the store and are public on its CDN under `/media/`, cached for a year (every upload
+  gets its own folder, so a file never changes in place). The store's origin, read from the token, is allowed in the
+  CSP `img-src` and in `next/image`'s `remotePatterns`. `remotePatterns` is fixed at build time, so after swapping the
+  store, redeploy. Without a token (local work, CI) uploads are written to `media/` on disk and served through
+  `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
+  token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
   (`Brave New Org <audits@your-domain>`) and `AUDIT_NOTIFY_EMAIL` (where new requests go).
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
