@@ -97,7 +97,7 @@ const store = (request: AuditRequest): ReturnType<typeof AuditRequestsRepository
 
 /**
  * The audit form's action. Order: validate, honeypot, rate limit, Turnstile,
- * store, email. A stored request is a success even if an email fails: the
+ * store, email (the requester only when Turnstile verified). A stored request is a success even if an email fails: the
  * owner sees it in the admin, and the visitor is never asked to send it twice.
  */
 export const submitAuditRequest = async (_previous: AuditFormState, formData: FormData): Promise<AuditFormState> => {
@@ -119,10 +119,15 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
       return refusal;
     }
 
+    // A present token has been verified by now (`checkAbuse` refuses a failed
+    // one). Without one, anyone could have typed the address, so only the
+    // owner is told; emailing it would let a script send branded mail to
+    // strangers from the business's own domain.
+    const captchaVerified = Boolean(parsed.request.turnstileToken);
     const stored = await store(parsed.request);
     const sends = await Promise.allSettled([
-      EmailService.sendOwnerNotification(stored),
-      EmailService.sendRequesterConfirmation(stored),
+      EmailService.sendOwnerNotification(stored, { captchaVerified }),
+      ...(captchaVerified ? [EmailService.sendRequesterConfirmation(stored)] : []),
     ]);
     const failures = sends.filter((send) => send.status === 'rejected');
 

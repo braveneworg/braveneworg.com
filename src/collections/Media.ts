@@ -12,7 +12,9 @@ export const Media: CollectionConfig = {
     delete: authenticated,
   },
   upload: {
-    mimeTypes: ['image/*'],
+    // Raster only: an SVG can carry script, and uploads are served from the
+    // site's own origin outside the strict CSP.
+    mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif'],
     focalPoint: true,
     imageSizes: [
       { name: 'thumbnail', width: 400 },

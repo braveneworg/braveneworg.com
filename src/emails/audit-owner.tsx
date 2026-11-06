@@ -2,13 +2,18 @@ import { Body, Container, Head, Heading, Html, Preview, Section, Text } from '@r
 
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 
+interface AuditOwnerEmailProps extends AuditEmailRequest {
+  /** False for a request that came in without the Turnstile check. */
+  captchaVerified: boolean;
+}
+
 const Row = ({ label, value }: { label: string; value: string | null | undefined }) => (
   <Text>
     <strong>{label}:</strong> {value || 'not given'}
   </Text>
 );
 
-/** To the owner: a new request, every field, ready to reply to. */
+/** To the owner: a new request, every field, ready to reply to, flagged when unverified. */
 export const AuditOwnerEmail = ({
   businessName,
   websiteUrl,
@@ -16,13 +21,20 @@ export const AuditOwnerEmail = ({
   email,
   phone,
   message,
-}: AuditEmailRequest) => (
+  captchaVerified,
+}: AuditOwnerEmailProps) => (
   <Html lang="en">
     <Head />
     <Preview>New audit request from {businessName}</Preview>
     <Body>
       <Container>
         <Heading as="h1">New audit request</Heading>
+        {captchaVerified ? null : (
+          <Text>
+            <strong>Captcha not verified:</strong> this request came in without the Turnstile check (JavaScript was off,
+            or a script left it out). The requester was not emailed. Check the details before replying.
+          </Text>
+        )}
         <Section>
           <Row label="Business" value={businessName} />
           <Row label="Website" value={websiteUrl} />

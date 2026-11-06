@@ -30,8 +30,10 @@ describe('Media collection', () => {
     expect(uploadConfig().focalPoint).toBe(true);
   });
 
-  it('accepts images only', () => {
-    expect(uploadConfig().mimeTypes).toEqual(['image/*']);
+  // Raster only: an SVG can carry script, and uploads are served from the
+  // site's own origin outside the strict CSP.
+  it('accepts raster images only, never SVG', () => {
+    expect(uploadConfig().mimeTypes).toEqual(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
   });
 
   it('requires alt text', () => {

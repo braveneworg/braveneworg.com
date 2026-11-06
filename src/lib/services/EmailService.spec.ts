@@ -31,7 +31,7 @@ describe('EmailService', () => {
   });
 
   it('sends the owner the request, replying to the requester', async () => {
-    await EmailService.sendOwnerNotification(REQUEST);
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true });
 
     expect(send.mock.calls[0]?.[0]).toMatchObject({
       from: 'Brave New Org <audits@example.com>',
@@ -39,6 +39,14 @@ describe('EmailService', () => {
       replyTo: 'pat@example.com',
       subject: 'New audit request: North Carolina Pro Services',
     });
+  });
+
+  it('flags an unverified request in the subject, before the owner replies', async () => {
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: false });
+
+    expect(send.mock.calls[0]?.[0].subject).toBe(
+      'New audit request (captcha not verified): North Carolina Pro Services'
+    );
   });
 
   it('confirms the request to the requester', async () => {
@@ -58,7 +66,7 @@ describe('EmailService', () => {
   });
 
   it('uses the configured Resend key', async () => {
-    await EmailService.sendOwnerNotification(REQUEST);
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true });
 
     expect(Resend).toHaveBeenCalledWith('re_test_placeholder');
   });
@@ -66,12 +74,16 @@ describe('EmailService', () => {
   it('throws when Resend reports an error', async () => {
     send.mockResolvedValueOnce({ data: null, error: { message: 'domain not verified', name: 'validation_error' } });
 
-    await expect(EmailService.sendOwnerNotification(REQUEST)).rejects.toThrow('Resend: domain not verified');
+    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true })).rejects.toThrow(
+      'Resend: domain not verified'
+    );
   });
 
   it('throws when an address is not configured', async () => {
     vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
 
-    await expect(EmailService.sendOwnerNotification(REQUEST)).rejects.toThrow('AUDIT_NOTIFY_EMAIL is not set');
+    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true })).rejects.toThrow(
+      'AUDIT_NOTIFY_EMAIL is not set'
+    );
   });
 });

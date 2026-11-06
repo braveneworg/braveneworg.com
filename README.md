@@ -134,7 +134,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
 - **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. Set the status as
   you work through them and keep notes in the internal note, which the requester never sees. A note reading
-  `captcha: not verified (no-JS submit)` means the request came in with JavaScript off; see the decisions log.
+  `captcha: not verified (no-JS submit)` means the request came in without the captcha (usually JavaScript off). That
+  requester got no confirmation email, so reply yourself if it looks genuine; see the decisions log.
 - **Globals**: **Site settings** (business name, phone, email, town), **Header** (nav and the call to action),
   **Footer** (links, outside links, the legal line) and **Pricing** (add-ons).
 
@@ -181,11 +182,15 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   cached reads, so blocking metadata costs nothing.
 - **Rate limiting is per server instance.** `RateLimiter` is an in-memory sliding window (5 requests per IP per 10
   minutes). On Vercel each instance keeps its own count, so it slows a single sender rather than enforcing a global
-  cap. Turnstile is the primary guard against automated submissions. A shared store (Redis, KV) is out of scope.
+  cap. Turnstile is the primary guard against automated submissions. A shared store (Redis, KV) is out of scope. The
+  limiter keys on the first `x-forwarded-for` address, which is only trustworthy behind Vercel or another proxy that
+  overwrites that header; self-hosted without one, a sender can change it on every request.
 - **Requests without a captcha token are kept.** With JavaScript off the Turnstile widget never runs, so the form posts
   with no token. Such a request is accepted only if the honeypot is empty and the rate limit passes, and it is stored
   with status `new` and the internal note `captcha: not verified (no-JS submit)` so the owner can judge it. A token that
-  is present and fails is always refused.
+  is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
+  could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
+  still notified, with "captcha not verified" in the subject and body.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `payload.logger`).
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI

@@ -145,6 +145,18 @@ describe('submitAuditRequest', () => {
 
       expect(TurnstileService.verify).not.toHaveBeenCalled();
     });
+
+    // Without a verified token anyone could have typed the address, so the
+    // site never emails it: that would let a script send branded mail to
+    // strangers. The owner still hears about the request, marked unverified.
+    it('notifies the owner, marked unverified, and does not email the requester', async () => {
+      await submit({ turnstileToken: '' });
+
+      expect({
+        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
+        requesterEmails: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls.length,
+      }).toEqual({ owner: { captchaVerified: false }, requesterEmails: 0 });
+    });
   });
 
   describe('success', () => {
@@ -163,13 +175,16 @@ describe('submitAuditRequest', () => {
       });
     });
 
-    it('emails the owner and the requester', async () => {
+    it('sends both emails for a verified request, the owner told it was verified', async () => {
       await submit();
 
-      expect([
-        vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[0].email,
-        vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[0].email,
-      ]).toEqual(['pat@example.com', 'pat@example.com']);
+      expect({
+        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0],
+        requester: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[0].email,
+      }).toMatchObject({
+        owner: [{ email: 'pat@example.com' }, { captchaVerified: true }],
+        requester: 'pat@example.com',
+      });
     });
 
     it('reports success', async () => {

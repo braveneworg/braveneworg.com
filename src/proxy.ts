@@ -1,6 +1,13 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, s3Origin, usesStrictPolicy } from '@/lib/security-headers';
+import {
+  ADMIN_CSP,
+  BASE_SECURITY_HEADERS,
+  buildCsp,
+  NONCE_HEADER,
+  s3Origin,
+  usesStrictPolicy,
+} from '@/lib/security-headers';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
   Object.entries(BASE_SECURITY_HEADERS).forEach(([name, value]) => response.headers.set(name, value));
@@ -11,12 +18,14 @@ const withBaseHeaders = (response: NextResponse): NextResponse => {
  * A fresh nonce and a strict CSP for every page request, following
  * `02-guides/content-security-policy.md`. Next.js reads the policy from the
  * request headers and nonces its own scripts; the layout and pages read
- * `x-nonce` for the scripts they render. `/admin` and `/api` get only the
- * baseline headers.
+ * `x-nonce` for the scripts they render. `/admin` and `/api` get the baseline
+ * headers and a framing rule only.
  */
 export const proxy = (request: NextRequest): NextResponse => {
   if (!usesStrictPolicy(request.nextUrl.pathname)) {
-    return withBaseHeaders(NextResponse.next());
+    const response = NextResponse.next();
+    response.headers.set('Content-Security-Policy', ADMIN_CSP);
+    return withBaseHeaders(response);
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');

@@ -46,6 +46,29 @@ describe('createRateLimiter', () => {
   });
 });
 
+describe('memory', () => {
+  // Without a sweep, every IP ever seen stays in memory for the life of the
+  // process, and rotating IPs would grow it without bound.
+  it('forgets a visitor once their window has passed', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+    limiter.check('198.51.100.4', 0);
+
+    limiter.check('192.0.2.1', 10 * MINUTE + 1);
+
+    expect(limiter.size()).toBe(1);
+  });
+
+  it('keeps visitors still inside their window', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 10 * MINUTE });
+    limiter.check('203.0.113.7', 0);
+
+    limiter.check('192.0.2.1', 5 * MINUTE);
+
+    expect(limiter.size()).toBe(2);
+  });
+});
+
 describe('RateLimiter', () => {
   it('is the app-wide limiter: 5 requests per IP per 10 minutes', () => {
     const results = [0, 1, 2, 3, 4, 5].map(() => RateLimiter.check('192.0.2.55').allowed);

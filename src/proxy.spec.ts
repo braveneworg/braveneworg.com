@@ -70,11 +70,19 @@ describe('proxy', () => {
     });
   });
 
-  it.each(['/admin', '/admin/collections/pages', '/api/graphql'])('leaves the strict policy off %s', (path) => {
-    expect({ csp: run(path).headers.get('content-security-policy'), nonce: forwarded?.get(NONCE_HEADER) }).toEqual({
-      csp: null,
-      nonce: undefined,
-    });
+  it.each(['/admin', '/admin/collections/pages', '/api/graphql'])(
+    'leaves the strict policy off %s, keeping only the framing rule',
+    (path) => {
+      expect({ csp: run(path).headers.get('content-security-policy'), nonce: forwarded?.get(NONCE_HEADER) }).toEqual({
+        csp: "frame-ancestors 'self'",
+        nonce: undefined,
+      });
+    }
+  );
+
+  // The admin's Live Preview pane frames site pages from the same origin.
+  it('lets the admin, and only the site itself, frame a page', () => {
+    expect(run('/').headers.get('content-security-policy')).toContain("frame-ancestors 'self'");
   });
 });
 

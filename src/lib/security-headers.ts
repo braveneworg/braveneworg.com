@@ -12,6 +12,12 @@ export const BASE_SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 } as const;
 
+/**
+ * The admin and API keep Payload's own scripts, so they get no script policy,
+ * only protection from being framed by another site (clickjacking).
+ */
+export const ADMIN_CSP = "frame-ancestors 'self'";
+
 interface CspOptions {
   nonce: string;
   /** React uses `eval` in development to rebuild server error stacks; never in production. */
@@ -36,7 +42,9 @@ export const buildCsp = ({ nonce, isDev, s3Host }: CspOptions): string =>
     `connect-src 'self' ${TURNSTILE} ${VERCEL_VITALS}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "frame-ancestors 'none'",
+    // 'self', not 'none': the admin's Live Preview pane frames site pages
+    // from the same origin. No other site may frame them.
+    "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ');

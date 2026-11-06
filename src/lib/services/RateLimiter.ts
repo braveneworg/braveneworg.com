@@ -17,12 +17,32 @@ export interface RateLimitResult {
  * Memory is per server instance: on Vercel each instance counts on its own, so
  * this slows a single sender down rather than enforcing a global cap.
  * Turnstile is the primary guard; see the README decisions log.
+ *
+ * Keys whose window has passed are swept out at most once per window, so
+ * memory holds only visitors seen in the last two windows.
  */
 export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
   const hits = new Map<string, number[]>();
+  let lastSweep = 0;
+
+  const sweep = (now: number): void => {
+    if (now - lastSweep < windowMs) {
+      return;
+    }
+
+    lastSweep = now;
+    hits.forEach((times, key) => {
+      if (times.every((time) => now - time >= windowMs)) {
+        hits.delete(key);
+      }
+    });
+  };
 
   return {
+    /** How many visitors are being tracked. */
+    size: (): number => hits.size,
     check: (key: string, now: number = Date.now()): RateLimitResult => {
+      sweep(now);
       const recent = (hits.get(key) ?? []).filter((time) => now - time < windowMs);
 
       if (recent.length >= limit) {

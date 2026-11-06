@@ -3,8 +3,10 @@
 services:
   mongo:
     image: mongo:8
+    # Loopback only: this MongoDB has no auth, and on Linux Docker's port rules
+    # bypass the host firewall.
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
 

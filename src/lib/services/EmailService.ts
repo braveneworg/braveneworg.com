@@ -32,16 +32,27 @@ const send = async (message: Message): Promise<void> => {
   }
 };
 
+interface OwnerNotificationOptions {
+  /** Whether Turnstile verified the request; the subject and body say so when not. */
+  captchaVerified: boolean;
+}
+
 /** Tells the owner about a new audit request; replying goes to the requester. */
-const sendOwnerNotification = async (request: AuditEmailRequest): Promise<void> =>
+const sendOwnerNotification = async (
+  request: AuditEmailRequest,
+  { captchaVerified }: OwnerNotificationOptions
+): Promise<void> =>
   send({
     to: required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL'),
     replyTo: request.email,
-    subject: `New audit request: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, request),
+    subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
+    react: createElement(AuditOwnerEmail, { ...request, captchaVerified }),
   });
 
-/** Confirms the request to the person who sent it. */
+/**
+ * Confirms the request to the person who sent it. Only for verified requests:
+ * the address is whatever the form was given.
+ */
 const sendRequesterConfirmation = async (request: AuditEmailRequest): Promise<void> =>
   send({
     to: request.email,

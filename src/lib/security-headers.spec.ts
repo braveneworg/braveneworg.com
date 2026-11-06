@@ -1,4 +1,4 @@
-import { BASE_SECURITY_HEADERS, buildCsp, s3Origin, usesStrictPolicy } from './security-headers';
+import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, s3Origin, usesStrictPolicy } from './security-headers';
 
 const directives = (csp: string): Map<string, string> =>
   new Map(
@@ -39,7 +39,7 @@ describe('buildCsp', () => {
       default: "'self'",
       style: "'self' 'unsafe-inline'",
       font: "'self'",
-      ancestors: "'none'",
+      ancestors: "'self'",
       base: "'self'",
       form: "'self'",
     });
@@ -56,6 +56,14 @@ describe('buildCsp', () => {
 
   it('leaves the bucket out until one is configured', () => {
     expect(directives(buildCsp({ nonce: 'abc123', isDev: false })).get('img-src')).toBe("'self' data:");
+  });
+});
+
+describe('ADMIN_CSP', () => {
+  // Payload's admin and API keep their own scripts, so they get no script
+  // policy, only protection from being framed by another site.
+  it('lets only the site itself frame the admin and the API', () => {
+    expect(ADMIN_CSP).toBe("frame-ancestors 'self'");
   });
 });
 
