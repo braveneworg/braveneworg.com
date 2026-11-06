@@ -92,7 +92,7 @@ describe('usesStrictPolicy', () => {
 describe('BASE_SECURITY_HEADERS', () => {
   it('sets HSTS, nosniff, a referrer policy and a permissions policy', () => {
     expect(BASE_SECURITY_HEADERS).toEqual({
-      'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+      'Strict-Transport-Security': 'max-age=63072000',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',

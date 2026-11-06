@@ -4,9 +4,13 @@ export const NONCE_HEADER = 'x-nonce';
 const TURNSTILE = 'https://challenges.cloudflare.com';
 const VERCEL_VITALS = 'https://vitals.vercel-insights.com';
 
-/** Sent on every response, the admin and API included. */
+/**
+ * Sent on every response, the admin and API included. HSTS covers this host
+ * only: `includeSubDomains` and `preload` bind every subdomain to HTTPS for
+ * years, so add them only once each one is confirmed to serve HTTPS.
+ */
 export const BASE_SECURITY_HEADERS = {
-  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'Strict-Transport-Security': 'max-age=63072000',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',

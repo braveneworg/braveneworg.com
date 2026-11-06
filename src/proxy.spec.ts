@@ -63,7 +63,7 @@ describe('proxy', () => {
       referrer: headers.get('referrer-policy'),
       permissions: headers.get('permissions-policy'),
     }).toEqual({
-      hsts: 'max-age=63072000; includeSubDomains; preload',
+      hsts: 'max-age=63072000',
       nosniff: 'nosniff',
       referrer: 'strict-origin-when-cross-origin',
       permissions: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',

@@ -7,7 +7,14 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
   },
-  auth: true,
+  auth: {
+    cookies: {
+      // Payload defaults to `secure: false`. Browsers still accept a secure
+      // cookie from http://localhost, so `pnpm start` works locally.
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+    },
+  },
   access: {
     read: authenticated,
     create: authenticated,

@@ -171,6 +171,11 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   Content stays fast because every Payload read goes through a repository that caches it and tags it per collection or
   global. Hooks on each collection expire those tags when something is published, so a change shows on the next load
   without a rebuild. `/admin` and `/api` keep Payload's own scripts and get only the baseline security headers.
+- **Framing, HSTS and the admin cookie.** Pages send `frame-ancestors 'self'` rather than `'none'`, because the
+  admin's Live Preview pane frames them from the same origin; no other site may frame them, and `/admin` gets the same
+  rule. HSTS is `max-age=63072000` for this host only: add `includeSubDomains` (and, after that, `preload`) once every
+  subdomain is confirmed to serve HTTPS, since both are hard to undo. The admin session cookie is `Secure` in
+  production (Payload's default is not) and `SameSite=Lax`.
 - **Caching API.** `'use cache'` with `cacheTag` and `cacheLife('days')`, on with `cacheComponents: true` in
   `next.config.ts`. Confirmed against `node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`, the
   `use-cache`, `cacheTag` and `cacheLife` references, and `05-config/01-next-config-js/cacheComponents.md`. Hooks call
