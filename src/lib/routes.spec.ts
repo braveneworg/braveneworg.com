@@ -1,4 +1,4 @@
-import { caseStudyPath, HOME_SLUG, pagePath, postPath, servicePath, townPath } from './routes';
+import { caseStudyPath, DEDICATED_PAGE_SLUGS, HOME_SLUG, pagePath, postPath, servicePath, townPath } from './routes';
 
 describe('routes', () => {
   it('serves the home page at the site root', () => {
@@ -21,5 +21,9 @@ describe('routes', () => {
       '/web-design/wake-forest',
       '/blog/why-your-site-loses-customers',
     ]);
+  });
+
+  it('names the pages documents that have a route of their own', () => {
+    expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'about', 'audit']);
   });
 });

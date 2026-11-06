@@ -3,11 +3,15 @@ import { notFound } from 'next/navigation';
 
 import { ServiceDetail } from '@/components/services/service-detail';
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
+import { staticParams } from '@/lib/static-params';
 
 export async function generateStaticParams() {
   const services = await ServicesRepository.list();
 
-  return services.map(({ slug }) => ({ slug }));
+  return staticParams(
+    'slug',
+    services.map(({ slug }) => slug)
+  );
 }
 
 export default async function ServicePage({ params }: PageProps<'/services/[slug]'>) {

@@ -4,11 +4,15 @@ import { notFound } from 'next/navigation';
 import { TownDetail } from '@/components/towns/town-detail';
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { staticParams } from '@/lib/static-params';
 
 export async function generateStaticParams() {
   const towns = await TownsRepository.list();
 
-  return towns.map(({ slug }) => ({ town: slug }));
+  return staticParams(
+    'town',
+    towns.map(({ slug }) => slug)
+  );
 }
 
 export default async function TownPage({ params }: PageProps<'/web-design/[town]'>) {
