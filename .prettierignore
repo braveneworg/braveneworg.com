@@ -42,6 +42,13 @@ prisma/migrations
 # Public assets
 public/
 
+# Payload-generated files. They carry "do not modify" banners and are rewritten
+# by `pnpm generate:importmap` / `pnpm generate:types`, so they are never
+# reformatted (or suppressed) by hand.
+src/app/(payload)/**
+src/payload-types.ts
+**/importMap.js
+
 # CI / infra configs — these conventionally use double-quoted YAML (GitHub
 # Actions, Docker Compose, Codecov). Leave them to their own quoting style so
 # Prettier (e.g. format-on-save) doesn't churn quotes on every edit.

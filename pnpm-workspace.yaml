@@ -19,4 +19,7 @@ allowBuilds:
   # esbuild ships a platform-specific native binary that its postinstall links;
   # tsx (used by test:coverage:check) fails to start without it.
   esbuild: true
+  # sharp links its platform libvips binary in postinstall; Payload's image
+  # resizing (Media `imageSizes`) and next/image optimisation both load it.
+  sharp: true
   unrs-resolver: true

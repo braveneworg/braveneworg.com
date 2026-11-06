@@ -4,7 +4,7 @@ Last updated: 2026-10-10
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -70,7 +70,7 @@ subdirectories:
 | Category        | Load before                                      |
 | --------------- | ------------------------------------------------ |
 | `git-workflow/` | branching, committing, pushing, PRs, code review |
-| `react-nextjs/` | UI components, dynamic imports, Radix, bundling  |
+| `react-nextjs/` | UI components, dynamic imports, bundling         |
 | `testing/`      | writing or debugging unit tests, vitest mocks    |
 | `tooling/`      | shell-heavy work, lint config, stress-repro runs |
 | `validation/`   | Zod schemas, validating external input           |
@@ -89,14 +89,20 @@ Versions track `package.json` — update this block when they change.
   `package.json` must match `mise.toml`; `scripts/toolchain-pins.spec.ts`
   fails when they drift. There is no `.nvmrc`.
 - Next.js 16 (App Router, Turbopack dev, webpack build), React 19.
-- shadcn/ui (Radix), Tailwind v4, lucide-react, RHF 7 + Zod 4;
-  TanStack Query 5; Vitest 4
-- `shadcn` itself is **not** a dependency and must not become one. Add
-  components with `pnpm dlx shadcn@latest add <component>`; its Tailwind
-  stylesheet is vendored at `src/app/shadcn.css`. The package is the CLI, and
-  installing it for one CSS file pulled in ~220 packages — the only route to
-  7 of the 16 vulnerable packages in the 2026-10 audit, one of them unfixable.
-  Never run `shadcn init` here.
+- Payload CMS 3.93 (`payload` + `@payloadcms/*`, all pinned to the same
+  exact version) installed into this Next app — admin at `/admin`, REST and
+  GraphQL under `/api`, config in `src/payload.config.ts` (imported as
+  `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich
+  text, S3 media storage, `@payloadcms/plugin-seo`. Payload v4 is beta and not
+  used; never run `create-payload-app`. `src/app/(payload)/**`,
+  `importMap.js` and `src/payload-types.ts` are generated
+  (`pnpm generate:importmap`, `pnpm generate:types`): lint, Prettier and
+  coverage ignore them, and they never take suppression comments.
+- Tailwind v4 with the Blueprint tokens in `src/app/globals.css`,
+  lucide-react, RHF 7 + Zod 4 (`@hookform/resolvers`); Vitest 4. No
+  component library — the primitives in `src/components/ui/` are written
+  here. shadcn/ui, Radix and TanStack Query were removed; do not re-add them,
+  and never run the `shadcn` CLI.
 - oxlint 1 (`.oxlintrc.json`), not ESLint — typescript-eslint hard-throws on
   TypeScript 7, so the whole ESLint stack is incompatible with this repo's
   compiler. oxlint parses TS natively in Rust and has no `typescript` peer.

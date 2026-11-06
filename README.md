@@ -1,8 +1,7 @@
 # next-kitchen-sink
 
-A starter template for Next.js applications — App Router, React 19, TypeScript 7, Tailwind v4, shadcn/ui, and TanStack
-Query, wired up with a full test and quality-gate toolchain so a new project starts at production standards instead of
-growing into them.
+The Brave New Org marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
+with a full test and quality-gate toolchain.
 
 ## Initialising a generated project
 
@@ -32,24 +31,23 @@ meaningful from the first run without failing the moment an uncovered line appea
 
 ## Tech stack
 
-| Area         | Choice                                                                                              |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| Framework    | [Next.js 16](https://nextjs.org) — App Router, Turbopack in dev, webpack for production builds      |
-| UI runtime   | [React 19](https://react.dev) — Server Components by default                                        |
-| Language     | [TypeScript 7](https://www.typescriptlang.org) in strict mode                                       |
-| Styling      | [Tailwind CSS v4](https://tailwindcss.com) via `@tailwindcss/postcss`, plus `tw-animate-css`        |
-| Components   | [shadcn/ui](https://ui.shadcn.com) (`base-nova` style) on [Base UI](https://base-ui.com) primitives |
-| Icons        | [lucide-react](https://lucide.dev)                                                                  |
-| Server state | [TanStack Query 5](https://tanstack.com/query) + devtools                                           |
-| Forms        | [React Hook Form 7](https://react-hook-form.com) + [Zod 4](https://zod.dev)                         |
-| Testing      | [Vitest 4](https://vitest.dev), Testing Library, happy-dom/jsdom, v8 coverage                       |
-| Linting      | [oxlint 1](https://oxc.rs) — **not** ESLint (see [Why oxlint](#why-oxlint-and-not-eslint))          |
-| Formatting   | [Prettier 3](https://prettier.io) + `prettier-plugin-tailwindcss`                                   |
-| Git hooks    | [Husky 9](https://typicode.github.io/husky), lint-staged, commitlint (Conventional Commits)         |
+| Area         | Choice                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| Framework    | [Next.js 16](https://nextjs.org) — App Router, Turbopack in dev, webpack for production builds           |
+| UI runtime   | [React 19](https://react.dev) — Server Components by default                                             |
+| Language     | [TypeScript 7](https://www.typescriptlang.org) in strict mode                                            |
+| Styling      | [Tailwind CSS v4](https://tailwindcss.com) via `@tailwindcss/postcss`, Blueprint tokens in `globals.css` |
+| CMS          | [Payload 3](https://payloadcms.com) in the same Next app — MongoDB, Lexical, S3 media, plugin-seo        |
+| Components   | Own primitives in `src/components/ui` — no component library                                             |
+| Icons        | [lucide-react](https://lucide.dev)                                                                       |
+| Content data | Payload Local API through cached, tagged repositories in `src/lib/repositories`                          |
+| Forms        | [React Hook Form 7](https://react-hook-form.com) + [Zod 4](https://zod.dev)                              |
+| Testing      | [Vitest 4](https://vitest.dev), Testing Library, happy-dom/jsdom, v8 coverage; Playwright + axe          |
+| Linting      | [oxlint 1](https://oxc.rs) — **not** ESLint (see [Why oxlint](#why-oxlint-and-not-eslint))               |
+| Formatting   | [Prettier 3](https://prettier.io) + `prettier-plugin-tailwindcss`                                        |
+| Git hooks    | [Husky 9](https://typicode.github.io/husky), lint-staged, commitlint (Conventional Commits)              |
 
-Also included and ready to use: `recharts` (charts), `embla-carousel-react` (carousels), `cmdk` (command palette),
-`react-day-picker` + `date-fns` (dates), `input-otp` (OTP inputs), `react-resizable-panels` (split panes),
-`html-react-parser` (HTML rendering), and `clsx` / `tailwind-merge` / `class-variance-authority` (class composition).
+Class composition uses `clsx` / `tailwind-merge` / `class-variance-authority` through `cn()` in `src/lib/utils.ts`.
 
 ## Requirements
 
@@ -135,44 +133,30 @@ Coverage thresholds are 95% for statements, branches, functions, and lines, with
 
 ```
 src/
-├── app/                    # App Router — routes, layouts, and pages
-│   ├── globals.css         # Tailwind entry + design tokens
-│   ├── layout.tsx
-│   └── page.tsx
+├── app/
+│   ├── (frontend)/         # Public site — routes, layout, pages
+│   ├── (payload)/          # Payload admin + REST/GraphQL routes (generated)
+│   └── globals.css         # Tailwind entry + Blueprint design tokens
+├── collections/            # Payload collections
 ├── components/
-│   └── ui/                 # shadcn/ui primitives
-├── hooks/
-│   └── queries/            # TanStack Query hooks
-└── lib/                    # Server Actions, repositories, services, utils
+│   └── ui/                 # Design-system primitives
+├── lib/                    # Server Actions, repositories, services, utils
+├── payload.config.ts       # Payload config (`@payload-config`)
+└── payload-types.ts        # Generated by `pnpm generate:types`
 scripts/                    # Repo tooling (coverage regression check)
 docs/lessons/               # Repo-specific lessons, grouped by category
 ```
 
 ### Path aliases
 
-| Alias            | Resolves to           |
-| ---------------- | --------------------- |
-| `@/*`            | `src/*`               |
-| `@/components/*` | `src/components/*`    |
-| `@/ui/*`         | `src/components/ui/*` |
-| `@/lib/*`        | `src/lib/*`           |
-| `@/utils/*`      | `src/lib/utils/*`     |
-| `@/hooks/*`      | `src/hooks/*`         |
-
-## Adding shadcn/ui components
-
-```bash
-pnpm dlx shadcn@latest add <component>
-```
-
-Components land in `src/components/ui` per `components.json`. The template ships the full primitive set already, so
-check there before adding anything.
-
-`shadcn` is deliberately not a dependency. The CLI runs on demand through `pnpm dlx`, and the one file the app needs
-from the package — its Tailwind stylesheet — is vendored as [`src/app/shadcn.css`](src/app/shadcn.css). Installing the
-package for that file would add the CLI's whole dependency tree, about 220 packages, to every project created from this
-template. The header of that file says which release it mirrors and how to refresh it. Avoid `shadcn init`: it re-adds
-the dependency and rewrites the import, and `scripts/shadcn-stylesheet.spec.ts` will fail until both are undone.
+| Alias             | Resolves to             |
+| ----------------- | ----------------------- |
+| `@payload-config` | `src/payload.config.ts` |
+| `@/*`             | `src/*`                 |
+| `@/components/*`  | `src/components/*`      |
+| `@/lib/*`         | `src/lib/*`             |
+| `@/utils/*`       | `src/lib/utils/*`       |
+| `@/hooks/*`       | `src/hooks/*`           |
 
 ## Conventions
 

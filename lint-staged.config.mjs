@@ -35,5 +35,8 @@ export default {
   // already checks these files whenever any staged file matches it, and adding
   // a second would run the whole compiler twice.
   '{scripts,types}/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
+  // Playwright specs and helpers. Same reasoning as above: the project-wide
+  // typecheck entry already covers them whenever it fires.
+  'e2e/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
   '*.{json,css,md}': ['prettier --write'],
 };

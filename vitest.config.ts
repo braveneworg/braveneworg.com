@@ -1,29 +1,17 @@
-import { createRequire } from 'node:module';
 import * as path from 'node:path';
 
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
 import packageJson from './package.json' with { type: 'json' };
 
-// html-react-parser is hard to load under Vitest: its ESM entry is loaded
-// natively by Node (so `server.deps.inline` never applies), and its server
-// build of html-dom-parser require()s ESM-only `domhandler` and crashes. We
-// force the CJS entry (so Vite inlines+transforms it, routing every require
-// through Vite) and alias html-dom-parser to its DOMParser-based client build,
-// which a browser-like DOM environment (happy-dom) satisfies without domhandler.
-const require = createRequire(import.meta.url);
-const htmlReactParserCjs = require.resolve('html-react-parser/lib/index');
-const htmlDomParserClient = require.resolve('html-dom-parser/lib/client/html-to-dom');
-
-// NOTE: a spec that imports html-react-parser needs its own `forks`-pool
-// project. The default `vmThreads` pool ignores `server.deps.inline`, so the
-// aliases above can't redirect html-dom-parser to its DOM-friendly client build
-// and the CJS→ESM (`domhandler`) boundary crashes. The same applies to any
-// native addon (`sharp` and friends), which vmThreads cannot reliably load.
-// Add a project alongside the two below, scoped tightly to those spec files:
+// NOTE: the default `vmThreads` pool cannot reliably load native addons
+// (`sharp`, `mongodb` and Payload internals that pull them in). Specs mock at
+// the repository boundary (`getPayload`) so they never import those. If a spec
+// genuinely needs one, give it its own `forks`-pool project alongside the two
+// below, scoped tightly to those spec files:
 //
-//   { extends: true, test: { name: 'jsdom-forks', environment: 'happy-dom',
-//     pool: 'forks', include: ['**/my-parser.spec.tsx'] } }
+//   { extends: true, test: { name: 'node-forks', environment: 'node',
+//     pool: 'forks', include: ['**/my-native.spec.ts'] } }
 
 // https://vitejs.dev/config/
 export default defineConfig((): ViteUserConfig => {
@@ -79,15 +67,6 @@ export default defineConfig((): ViteUserConfig => {
           },
         },
       ],
-
-      // Inline the html-react-parser CJS chain so Vite transforms every
-      // `require()` through its resolver (applying the aliases below and
-      // handling the ESM-only `domhandler`). See the alias note at the top.
-      server: {
-        deps: {
-          inline: [/html-react-parser/, /html-dom-parser/, /domhandler/],
-        },
-      },
 
       // Performance optimizations
       css: false, // Don't process CSS in tests
@@ -196,24 +175,36 @@ export default defineConfig((): ViteUserConfig => {
         // only if it can match a `.ts`/`.tsx` file under `src/`.
         // `vitest.config.spec.ts` fails on any entry that cannot.
         exclude: [
-          // Test files themselves — four specs live under `src/`.
+          // Test files themselves.
           '**/*.{test,spec}.{ts,tsx}',
 
-          // Vendored shadcn/ui primitives (61 files). These are generated into
-          // the repo by the shadcn CLI, not authored here, and they delegate
-          // behaviour to the underlying Base UI primitive. Measuring them would
-          // either demand ~61 spec files or permanently sink the headline number
-          // — neither of which says anything about this project's own code.
-          // If you add real logic to one, carve it out of this glob and test it.
-          // (button.tsx has a spec regardless; the tests run whether or not the
-          // file is instrumented.)
+          // Design-system primitives (`button`, `card`, `field`, …). They are
+          // presentational wrappers around one element each; every one has a
+          // spec regardless, and the tests run whether or not the file is
+          // instrumented. If you add real logic to one, carve it out of this
+          // glob so the number reflects it.
           'src/components/ui/**',
 
-          // Root layout — module-level code (env validation, HTTPS warning)
-          // is not testable in jsdom/node environments. Anchored at `src/app`
-          // rather than `**/app/layout.tsx`, which would also swallow a
-          // legitimate `src/features/app/layout.tsx`.
-          'src/app/layout.tsx',
+          // Payload's generated admin and REST/GraphQL route group, the config
+          // it is built from, and the generated types. None of it is authored
+          // logic: the route files carry "do not modify" banners, the config is
+          // a declaration whose parts (collections, globals, …) are measured
+          // where they live, and the types have no executable statements.
+          //
+          // Route-group parentheses are written as `[(]…[)]` character classes.
+          // Vitest matches these globs with picomatch, which reads a bare
+          // `(payload)` as a regex group and silently excludes nothing; Node's
+          // `fs.globSync` (used by `vitest.config.spec.ts`) treats it
+          // literally. The class form means the same thing to both.
+          'src/app/[(]payload[)]/**',
+          'src/payload.config.ts',
+          'src/payload-types.ts',
+
+          // Root layout of the public site — fonts from `next/font/google` are
+          // build-time transforms that neither test environment can execute.
+          // Anchored at `src/app/(frontend)` rather than `**/layout.tsx`, which
+          // would also swallow nested layouts with real logic.
+          'src/app/[(]frontend[)]/layout.tsx',
 
           // Guards: these match nothing today, and `vitest.config.spec.ts`
           // allowlists them for that reason. Both cover type-only modules,
@@ -239,11 +230,9 @@ export default defineConfig((): ViteUserConfig => {
 
     resolve: {
       alias: [
-        { find: /^html-react-parser$/, replacement: htmlReactParserCjs },
-        { find: /^html-dom-parser$/, replacement: htmlDomParserClient },
+        { find: '@payload-config', replacement: path.resolve(process.cwd(), './src/payload.config.ts') },
         { find: '@/components', replacement: path.resolve(process.cwd(), './src/components') },
         { find: '@/lib', replacement: path.resolve(process.cwd(), './src/lib') },
-        { find: '@/ui', replacement: path.resolve(process.cwd(), './src/components/ui') },
         { find: '@/hooks', replacement: path.resolve(process.cwd(), './src/hooks') },
         // Must stay ahead of the bare `@` entry — Vite matches aliases in array
         // order, so a broader prefix listed first would swallow this one. Keep

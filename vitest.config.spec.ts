@@ -112,6 +112,11 @@ describe('coverage.exclude', () => {
     // `src/types/**` is where type-only modules go. Same reasoning as above,
     // pre-empted for the directory rather than the extension.
     '**/types/**',
+    // `src/components/ui/` is where the design-system primitives live. The
+    // template's shadcn set is gone and the Blueprint primitives have not
+    // landed yet; once they do, this entry removes real files and can leave
+    // this list.
+    'src/components/ui/**',
   ]);
 
   // `coverage.include` is `src/**/*.{ts,tsx}` and Vitest 4's
@@ -139,10 +144,11 @@ describe('the measured source set', () => {
   // new file with no spec drags the headline number down — that should be a
   // visible edit to this list, made on purpose, not a silent coverage drop
   // discovered in CI.
-  it('is exactly the three first-party modules with specs', () => {
+  it('is exactly the first-party modules with specs', () => {
     expect(measuredFiles(resolveExclude())).toEqual([
-      'src/app/page.tsx',
-      'src/hooks/use-mobile.ts',
+      'src/app/(frontend)/page.tsx',
+      'src/collections/Media.ts',
+      'src/collections/Users.ts',
       'src/lib/utils.ts',
     ]);
   });
