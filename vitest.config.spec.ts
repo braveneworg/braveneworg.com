@@ -146,12 +146,14 @@ describe('the measured source set', () => {
   // discovered in CI.
   it('is exactly the first-party modules with specs', () => {
     expect(measuredFiles(resolveExclude())).toEqual([
+      'src/app/(frontend)/about/page.tsx',
       'src/app/(frontend)/error.tsx',
       'src/app/(frontend)/not-found.tsx',
       'src/app/(frontend)/page.tsx',
       'src/app/(frontend)/services/[slug]/page.tsx',
       'src/app/(frontend)/services/page.tsx',
       'src/app/(frontend)/styleguide/page.tsx',
+      'src/app/(frontend)/web-design/[town]/page.tsx',
       'src/app/(frontend)/work/[slug]/page.tsx',
       'src/app/(frontend)/work/page.tsx',
       'src/blocks/caseStudyTeaser/config.ts',
@@ -212,6 +214,7 @@ describe('the measured source set', () => {
       'src/components/styleguide/block-gallery.tsx',
       'src/components/styleguide/primitive-gallery.tsx',
       'src/components/styleguide/styleguide.tsx',
+      'src/components/towns/town-detail.tsx',
       'src/components/work/case-study-detail.tsx',
       'src/components/work/case-study-list.tsx',
       'src/globals/Footer.ts',
