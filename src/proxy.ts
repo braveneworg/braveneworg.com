@@ -1,13 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-import {
-  ADMIN_CSP,
-  BASE_SECURITY_HEADERS,
-  buildCsp,
-  NONCE_HEADER,
-  s3Origin,
-  usesStrictPolicy,
-} from '@/lib/security-headers';
+import { blobOrigin } from '@/lib/blob-origin';
+import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
   Object.entries(BASE_SECURITY_HEADERS).forEach(([name, value]) => response.headers.set(name, value));
@@ -32,7 +26,7 @@ export const proxy = (request: NextRequest): NextResponse => {
   const csp = buildCsp({
     nonce,
     isDev: process.env.NODE_ENV === 'development',
-    s3Host: s3Origin(process.env.S3_BUCKET, process.env.S3_REGION),
+    mediaHost: blobOrigin(process.env.BLOB_READ_WRITE_TOKEN),
   });
 
   const requestHeaders = new Headers(request.headers);

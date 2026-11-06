@@ -26,6 +26,9 @@ tsconfig.*.json
 # production
 /build
 
+# Payload uploads on disk, when no BLOB_READ_WRITE_TOKEN is set
+/media/
+
 # misc
 .DS_Store
 

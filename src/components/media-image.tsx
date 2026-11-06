@@ -11,9 +11,10 @@ interface MediaImageProps {
 }
 
 /**
- * Payload builds upload URLs from `serverURL`, so they come back absolute.
- * By path, the optimiser reads this site's own file instead of fetching its
- * public URL (which `next.config.ts` would not allow).
+ * Uploads on disk come back absolute, because Payload builds their URLs from
+ * `serverURL`. By path, the optimiser reads this site's own file instead of
+ * fetching its public URL (which `next.config.ts` would not allow). Uploads on
+ * the Vercel Blob CDN pass through as the remote URLs they are.
  */
 const sitePath = (url: string): string => {
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;

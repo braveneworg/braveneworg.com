@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { mongooseAdapter } from '@payloadcms/db-mongodb';
 import { seoPlugin } from '@payloadcms/plugin-seo';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
-import { s3Storage } from '@payloadcms/storage-s3';
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
@@ -26,6 +26,9 @@ import { seoFields } from '@/lib/fields/seo';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** Every upload gets its own folder on Blob, so a file never changes in place. */
+const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -44,16 +47,20 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   plugins: [
-    s3Storage({
-      collections: { media: true },
-      bucket: process.env.S3_BUCKET ?? '',
-      config: {
-        region: process.env.S3_REGION,
-        credentials: {
-          accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '',
-          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
-        },
-      },
+    // Uploads go to Vercel Blob and are served from its CDN by their public
+    // URL. Without a token the plugin is off and uploads stay on disk.
+    vercelBlobStorage({
+      collections: { media: { prefix: 'media', disablePayloadAccessControl: true } },
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      // The browser sends the original straight to Blob, past Vercel's 4.5 MB
+      // request body limit; Payload still makes the sizes.
+      clientUploads: true,
+      // The adapter defaults this for the sizes only: without it, the browser's
+      // upload of the original gets Vercel Blob's one-month default.
+      cacheControlMaxAge: ONE_YEAR_IN_SECONDS,
+      // Keeps the media schema (`prefix`, `_objectKey`) and the generated
+      // types the same with or without a token.
+      alwaysInsertFields: true,
     }),
     seoPlugin({
       collections: [Pages.slug, Services.slug, CaseStudies.slug, Towns.slug, Posts.slug],

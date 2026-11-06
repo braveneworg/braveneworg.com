@@ -45,6 +45,24 @@ describe('MediaImage', () => {
     );
   });
 
+  // With Vercel Blob, uploads live on the store's CDN, which `next.config.ts`
+  // allows as a remote host.
+  it('passes an upload on the Blob store through as a remote URL', () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
+
+    render(
+      <MediaImage
+        media={{ ...MEDIA, url: 'https://store1.public.blob.vercel-storage.com/media/abc/ncps.png' }}
+        sizes="100vw"
+      />
+    );
+
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('url=https%3A%2F%2Fstore1.public.blob.vercel-storage.com%2Fmedia%2Fabc%2Fncps.png&')
+    );
+  });
+
   it('renders nothing for an upload with no file', () => {
     const { container } = render(<MediaImage media={{ ...MEDIA, url: null }} sizes="100vw" />);
 

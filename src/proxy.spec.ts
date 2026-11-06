@@ -22,8 +22,11 @@ const run = (path: string): Response => {
 
 describe('proxy', () => {
   beforeEach(() => {
-    vi.stubEnv('S3_BUCKET', 'bno-media');
-    vi.stubEnv('S3_REGION', 'us-east-1');
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('sends a strict CSP with a nonce on site pages', () => {
@@ -48,10 +51,17 @@ describe('proxy', () => {
     }).toEqual({ policy: csp, nonceInPolicy: true });
   });
 
-  it('allows the configured S3 bucket for images', () => {
+  it('allows the Blob store behind the token for images', () => {
     expect(run('/').headers.get('content-security-policy')).toContain(
-      "img-src 'self' data: https://bno-media.s3.us-east-1.amazonaws.com"
+      "img-src 'self' data: https://store1.public.blob.vercel-storage.com;"
     );
+  });
+
+  // Without a token uploads stay on disk and are served from the site itself.
+  it('allows only the site and data URIs for images without a token', () => {
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
+
+    expect(run('/').headers.get('content-security-policy')).toContain("img-src 'self' data:;");
   });
 
   it.each(['/', '/admin', '/api/users/me'])('sets the baseline security headers on %s', (path) => {

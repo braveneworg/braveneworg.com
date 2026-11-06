@@ -26,8 +26,11 @@ interface CspOptions {
   nonce: string;
   /** React uses `eval` in development to rebuild server error stacks; never in production. */
   isDev: boolean;
-  /** The media bucket's origin, when S3 is configured. */
-  s3Host?: string;
+  /**
+   * The media store's origin, when uploads live off-site. Rich text renders
+   * uploads as plain `<img>`, outside `next/image`, so this is what lets them load.
+   */
+  mediaHost?: string;
 }
 
 /**
@@ -35,14 +38,14 @@ interface CspOptions {
  * nonce, or when a nonced script loads them (`'strict-dynamic'`): Next.js's
  * own scripts, Turnstile and Vercel Analytics.
  */
-export const buildCsp = ({ nonce, isDev, s3Host }: CspOptions): string =>
+export const buildCsp = ({ nonce, isDev, mediaHost }: CspOptions): string =>
   [
     "default-src 'self'",
     ["script-src 'self'", `'nonce-${nonce}'`, "'strict-dynamic'", TURNSTILE, ...(isDev ? ["'unsafe-eval'"] : [])].join(
       ' '
     ),
     `frame-src ${TURNSTILE}`,
-    ["img-src 'self' data:", ...(s3Host ? [s3Host] : [])].join(' '),
+    ["img-src 'self' data:", ...(mediaHost ? [mediaHost] : [])].join(' '),
     `connect-src 'self' ${TURNSTILE} ${VERCEL_VITALS}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
@@ -52,10 +55,6 @@ export const buildCsp = ({ nonce, isDev, s3Host }: CspOptions): string =>
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ');
-
-/** `https://<bucket>.s3.<region>.amazonaws.com`, once both are configured. */
-export const s3Origin = (bucket: string | undefined, region: string | undefined): string | undefined =>
-  bucket && region ? `https://${bucket}.s3.${region}.amazonaws.com` : undefined;
 
 const PAYLOAD_PATHS = /^\/(admin|api)(\/|$)/;
 

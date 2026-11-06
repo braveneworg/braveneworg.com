@@ -1,5 +1,9 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 
+import { blobOrigin } from './src/lib/blob-origin';
+
+const mediaOrigin = blobOrigin(process.env.BLOB_READ_WRITE_TOKEN);
+
 export default withPayload({
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
@@ -23,12 +27,18 @@ export default withPayload({
   htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Only the logo and Payload uploads go through the optimiser, and only by
-    // path: `MediaImage` turns Payload's absolute upload URLs into paths, so
-    // no remote host is allowed.
+    // Only the logo and Payload uploads go through the optimiser. Uploads on
+    // this site go by path: `MediaImage` turns Payload's absolute upload URLs
+    // into paths, so the optimiser reads them from the app, not its own origin.
     localPatterns: [
       { pathname: '/imgs/**', search: '' },
       { pathname: '/api/media/file/**', search: '' },
     ],
+    // With a Blob token, uploads live on that one store's CDN. Only its host is
+    // allowed, never `*.public.blob.vercel-storage.com`, which would let
+    // `/_next/image` optimise any Vercel user's store.
+    remotePatterns: mediaOrigin
+      ? [{ protocol: 'https', hostname: new URL(mediaOrigin).hostname, pathname: '/media/**', search: '' }]
+      : [],
   },
 });

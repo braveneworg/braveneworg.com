@@ -1,4 +1,4 @@
-import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, s3Origin, usesStrictPolicy } from './security-headers';
+import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, usesStrictPolicy } from './security-headers';
 
 const directives = (csp: string): Map<string, string> =>
   new Map(
@@ -9,7 +9,9 @@ const directives = (csp: string): Map<string, string> =>
   );
 
 describe('buildCsp', () => {
-  const csp = directives(buildCsp({ nonce: 'abc123', isDev: false, s3Host: 'https://bno.s3.us-east-1.amazonaws.com' }));
+  const csp = directives(
+    buildCsp({ nonce: 'abc123', isDev: false, mediaHost: 'https://store1.public.blob.vercel-storage.com' })
+  );
 
   it('allows only nonced scripts, their descendants and Turnstile', () => {
     expect(csp.get('script-src')).toBe("'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com");
@@ -19,8 +21,9 @@ describe('buildCsp', () => {
     expect(csp.get('frame-src')).toBe('https://challenges.cloudflare.com');
   });
 
-  it('loads images from the site, data URIs and the S3 bucket', () => {
-    expect(csp.get('img-src')).toBe("'self' data: https://bno.s3.us-east-1.amazonaws.com");
+  // Rich text renders uploads as plain `<img>`, straight from the media host.
+  it('loads images from the site, data URIs and the media host', () => {
+    expect(csp.get('img-src')).toBe("'self' data: https://store1.public.blob.vercel-storage.com");
   });
 
   it('connects only to the site, Turnstile and Vercel Analytics', () => {
@@ -54,7 +57,7 @@ describe('buildCsp', () => {
     expect(directives(buildCsp({ nonce: 'abc123', isDev: true })).get('script-src')).toContain("'unsafe-eval'");
   });
 
-  it('leaves the bucket out until one is configured', () => {
+  it('leaves the media host out until one is configured', () => {
     expect(directives(buildCsp({ nonce: 'abc123', isDev: false })).get('img-src')).toBe("'self' data:");
   });
 });
@@ -64,16 +67,6 @@ describe('ADMIN_CSP', () => {
   // policy, only protection from being framed by another site.
   it('lets only the site itself frame the admin and the API', () => {
     expect(ADMIN_CSP).toBe("frame-ancestors 'self'");
-  });
-});
-
-describe('s3Origin', () => {
-  it('is the virtual-hosted bucket URL', () => {
-    expect(s3Origin('bno-media', 'us-east-1')).toBe('https://bno-media.s3.us-east-1.amazonaws.com');
-  });
-
-  it('is undefined until both bucket and region are set', () => {
-    expect([s3Origin(undefined, 'us-east-1'), s3Origin('bno-media', undefined)]).toEqual([undefined, undefined]);
   });
 });
 

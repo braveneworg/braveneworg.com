@@ -13,7 +13,7 @@ export const Media: CollectionConfig = {
   },
   upload: {
     // Raster only: an SVG can carry script, and uploads are served from the
-    // site's own origin outside the strict CSP.
+    // Blob CDN (or this site's `/api`), where the strict CSP does not apply.
     mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif'],
     focalPoint: true,
     imageSizes: [
