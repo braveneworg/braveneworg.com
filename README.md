@@ -29,20 +29,33 @@ meaningful from the first run without failing the moment an uncovered line appea
 > Generated projects are one-way copies. They share no history with this template and have no upstream link, so
 > improvements made here do not flow into projects already generated.
 
+## What this is
+
+Brave New Org sells fixed-price websites to service businesses in the Triangle. This repository is its own website and
+its first case study: the public site and the Payload admin run in one Next.js app. The owner edits every page, package,
+town and post in `/admin`; the site reads that content through cached repositories and shows a change on the next page
+load after it is published.
+
+Copy, packages and prices come from [`brave-new-org-business-plan.md`](brave-new-org-business-plan.md). Nothing on the
+site is invented; anything the owner has not supplied yet is a visible placeholder (see
+[Owner-supplied placeholders](#owner-supplied-placeholders)).
+
 ## Tech stack
 
 | Area         | Choice                                                                                                   |
 | ------------ | -------------------------------------------------------------------------------------------------------- |
-| Framework    | [Next.js 16](https://nextjs.org) — App Router, Turbopack in dev, webpack for production builds           |
+| Framework    | [Next.js 16](https://nextjs.org) — App Router, Cache Components, Turbopack in dev, webpack for builds    |
 | UI runtime   | [React 19](https://react.dev) — Server Components by default                                             |
 | Language     | [TypeScript 7](https://www.typescriptlang.org) in strict mode                                            |
 | Styling      | [Tailwind CSS v4](https://tailwindcss.com) via `@tailwindcss/postcss`, Blueprint tokens in `globals.css` |
-| CMS          | [Payload 3](https://payloadcms.com) in the same Next app — MongoDB, Lexical, S3 media, plugin-seo        |
+| CMS          | [Payload 3.93](https://payloadcms.com) in the same Next app — MongoDB, Lexical, S3 media, plugin-seo     |
 | Components   | Own primitives in `src/components/ui` — no component library                                             |
 | Icons        | [lucide-react](https://lucide.dev)                                                                       |
 | Content data | Payload Local API through cached, tagged repositories in `src/lib/repositories`                          |
-| Forms        | [React Hook Form 7](https://react-hook-form.com) + [Zod 4](https://zod.dev)                              |
-| Testing      | [Vitest 4](https://vitest.dev), Testing Library, happy-dom/jsdom, v8 coverage; Playwright + axe          |
+| Forms        | [React Hook Form 7](https://react-hook-form.com) + [Zod 4](https://zod.dev), one schema for both sides   |
+| Email        | [Resend](https://resend.com) with [React Email](https://react.email) templates in `src/emails`           |
+| Captcha      | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), no npm dependency                  |
+| Testing      | [Vitest 4](https://vitest.dev), Testing Library, v8 coverage; Playwright + axe; Lighthouse CI            |
 | Linting      | [oxlint 1](https://oxc.rs) — **not** ESLint (see [Why oxlint](#why-oxlint-and-not-eslint))               |
 | Formatting   | [Prettier 3](https://prettier.io) + `prettier-plugin-tailwindcss`                                        |
 | Git hooks    | [Husky 9](https://typicode.github.io/husky), lint-staged, commitlint (Conventional Commits)              |
@@ -56,9 +69,10 @@ Class composition uses `clsx` / `tailwind-merge` / `class-variance-authority` th
 | **mise**     | any       | Installs the two below. See [mise.jdx.dev](https://mise.jdx.dev/getting-started.html).                                                             |
 | **Node.js**  | `24.21.0` | Pinned in `mise.toml`. `engines.node` records the same floor but pnpm does not enforce it, so use mise, not a global install.                      |
 | **pnpm**     | `12.10.1` | Pinned in `mise.toml`, and in `packageManager` for corepack. pnpm does not enforce the pin itself (`pmOnFail: ignore`, see `pnpm-workspace.yaml`). |
+| **Docker**   | any       | Runs the local MongoDB from `docker-compose.yml`.                                                                                                  |
 | **gitleaks** | any       | _Optional but recommended._ The pre-commit hook scans staged changes for secrets and warns (does not fail) if gitleaks is missing.                 |
 
-## Getting started
+## Local setup
 
 ```bash
 # 1. Install the pinned Node and pnpm (both come from mise.toml)
@@ -67,36 +81,141 @@ mise install
 # 2. Install dependencies — this also installs Husky hooks via `prepare`
 pnpm install
 
-# 3. Start the dev server
+# 3. Start MongoDB 8 on port 27017, with its data in a named Docker volume
+docker compose up -d
+
+# 4. Create your local environment file, then fill it in (see below)
+cp .env.example .env
+
+# 5. Load the business-plan content: pages, packages, towns, the NCPS case study, globals
+pnpm seed
+
+# 6. Start the dev server
 pnpm run dev
 ```
 
-The app runs at [http://localhost:3000](http://localhost:3000).
+The site runs at [http://localhost:3000](http://localhost:3000) and the admin at
+[http://localhost:3000/admin](http://localhost:3000/admin).
 
-Not using mise? Install the Node version from `mise.toml` yourself and run `corepack enable`, which reads the pnpm
-version from `packageManager`. Nothing will stop you running a different Node, so the pin is yours to keep.
+**`.env`.** `.env.example` lists every variable with a placeholder. For local work, set `PAYLOAD_SECRET` and
+`PREVIEW_SECRET` to long random strings (`openssl rand -hex 32`), keep `DATABASE_URL` pointing at the Docker MongoDB,
+and use Cloudflare's published Turnstile test keys (site key `1x00000000000000000000AA`, secret
+`1x0000000000000000000000000000000AA`), which always pass. Email sends fail without a Resend key; audit requests are
+still stored and the failure is logged. Never commit `.env`.
 
-Optional, recommended for the secret-scanning hook:
+**The first admin user.** The first visit to `/admin` shows "Create first user". The account you create there is the
+owner's login; further users are added from the Users collection.
 
-```bash
-brew install gitleaks   # or see https://github.com/gitleaks/gitleaks
-```
+**Seeding again.** `pnpm seed` matches every document by slug and updates it in place, so running it twice leaves one
+copy of each. It does not expire the site's cache (it runs outside Next.js); restart the dev server after seeding.
 
 > `PageProps`, `LayoutProps`, and `RouteContext` are globals Next generates into `.next/types` — they don't exist until
-> `next dev`, `next build`, or `next typegen` has run. Nothing here requires you to run `typegen` by hand: `pnpm run dev`
-> and `pnpm run build` generate them, and `pnpm run typecheck` (which the pre-commit hook calls) runs `next typegen`
-> first. `pnpm run typegen` exists for the case where you want the types without starting anything.
+> `next dev`, `next build`, or `next typegen` has run. `pnpm run typecheck` runs `next typegen` first, so nothing here
+> requires running it by hand.
+
+## Editing the site (for the owner)
+
+Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
+
+- **Pages** (Home, Services, Work, About, Get a free website audit, Privacy, Terms). Each page is a stack of blocks:
+  hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
+  table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
+  shows; leave it empty to use the page's own title and hero subheading.
+- **Live preview.** On a page, case study, town or post, press **Live Preview** to see the draft beside the editor; it
+  refreshes as you type. Changes save as a draft automatically and are not public until you press **Publish changes**.
+  The **Preview** button opens the draft in its own tab, with a bar at the top to leave preview.
+- **Services** hold each package: the price exactly as it should read ("from $4,500"), the starting price as a number
+  for search engines, the timeline, what's included, who it's for, and tiers for the Care Plan. Tick **Show on the home
+  page** for the packages the home page lists. A change appears everywhere the package is shown.
+- **Case studies** take before-and-after numbers and testimonials as they come in. Add only real numbers; an empty
+  list simply hides that section.
+- **Towns** are the service-area pages at `/web-design/<town>`. Link a case study to a town to show it as local proof.
+- **Posts** are the blog. Each needs an excerpt for the list and a publish date.
+- **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
+- **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. Set the status as
+  you work through them and keep notes in the internal note, which the requester never sees. A note reading
+  `captcha: not verified (no-JS submit)` means the request came in with JavaScript off; see the decisions log.
+- **Globals**: **Site settings** (business name, phone, email, town), **Header** (nav and the call to action),
+  **Footer** (links, outside links, the legal line) and **Pricing** (add-ons).
+
+## Production setup
+
+The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile. Set every variable from
+`.env.example` in the Vercel project (Production and Preview).
+
+- **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
+  origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
+  The build reads the database (`generateStaticParams`), so `DATABASE_URL` must be set for builds too.
+- **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
+  password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
+  machine whose `.env` points there.
+- **S3.** Create a bucket and an IAM user limited to it (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`,
+  `s3:ListBucket`). Set `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Uploads are served
+  through Payload's own file route; the bucket's origin is also allowed in the CSP `img-src`.
+- **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
+  (`Brave New Org <audits@your-domain>`) and `AUDIT_NOTIFY_EMAIL` (where new requests go).
+- **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+- **Analytics.** Set `NEXT_PUBLIC_ANALYTICS=vercel` to turn on Vercel Analytics; any other value leaves it off and the
+  site makes no analytics request.
+- **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links.
+
+## Decisions log
+
+- **Payload 3, not 4.** Payload 4 is in beta. Payload 3.93 installs into this repository's toolchain; there is no
+  `create-payload-app` scaffold.
+- **CSP and caching instead of static pages with ISR.** `src/proxy.ts` sends a strict, nonce-based
+  Content-Security-Policy, and a nonce only works on a page rendered for its request, so every page renders per request.
+  Content stays fast because every Payload read goes through a repository that caches it and tags it per collection or
+  global. Hooks on each collection expire those tags when something is published, so a change shows on the next load
+  without a rebuild. `/admin` and `/api` keep Payload's own scripts and get only the baseline security headers.
+- **Caching API.** `'use cache'` with `cacheTag` and `cacheLife('days')`, on with `cacheComponents: true` in
+  `next.config.ts`. Confirmed against `node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`, the
+  `use-cache`, `cacheTag` and `cacheLife` references, and `05-config/01-next-config-js/cacheComponents.md`. Hooks call
+  `revalidateTag(tag, { expire: 0 })` (`04-functions/revalidateTag.md`) so the first reload after a publish is fresh,
+  not stale-while-revalidate. Draft reads skip the cache. The frontend root layout sets `instant = false` so it may
+  block on request data (`02-route-segment-config/instant.md`); the CSP guide notes that Partial Prerendering cannot
+  carry a nonce.
+- **Blocking metadata.** `htmlLimitedBots: /.*/` in `next.config.ts`. Streamed metadata starts the response before a
+  page can call `notFound()`, which turned every 404 into a 200 with `noindex`. Every page already blocks on the same
+  cached reads, so blocking metadata costs nothing.
+- **Rate limiting is per server instance.** `RateLimiter` is an in-memory sliding window (5 requests per IP per 10
+  minutes). On Vercel each instance keeps its own count, so it slows a single sender rather than enforcing a global
+  cap. Turnstile is the primary guard against automated submissions. A shared store (Redis, KV) is out of scope.
+- **Requests without a captcha token are kept.** With JavaScript off the Turnstile widget never runs, so the form posts
+  with no token. Such a request is accepted only if the honeypot is empty and the rate limit passes, and it is stored
+  with status `new` and the internal note `captcha: not verified (no-JS submit)` so the owner can judge it. A token that
+  is present and fails is always refused.
+- **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
+  oxlint rule that bans `console` there (logging goes through `payload.logger`).
+- **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI
+  are not used.
+- **Zod parses without eval.** `z.config({ jitless: true })` in `src/lib/validation/audit-request.ts`: Zod's
+  eval probe tripped the CSP on every page.
+- **`robots.ts` lives at the app root.** `robots.txt` must come from the root of `app/`, not a route group; the sitemap
+  works inside `(frontend)`.
+
+## Owner-supplied placeholders
+
+These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
+(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, NCPS
+screenshots, numbers and testimonial, the LLC and insurance line in the footer, the privacy policy and terms, "who it's
+for" on each package, and every credential above.
 
 ## Scripts
 
 ### Development
 
-| Script             | What it does                                              |
-| ------------------ | --------------------------------------------------------- |
-| `pnpm run dev`     | Dev server with Turbopack                                 |
-| `pnpm run build`   | Production build (webpack)                                |
-| `pnpm run start`   | Serve the production build                                |
-| `pnpm run typegen` | Generate `.next/types` without starting a server or build |
+| Script                        | What it does                                                  |
+| ----------------------------- | ------------------------------------------------------------- |
+| `pnpm run dev`                | Dev server with Turbopack                                     |
+| `pnpm run build`              | Production build (webpack); needs the database                |
+| `pnpm run start`              | Serve the production build                                    |
+| `pnpm seed`                   | Load the business-plan content into the database (idempotent) |
+| `pnpm run generate:types`     | Regenerate `src/payload-types.ts` after a collection change   |
+| `pnpm run generate:importmap` | Regenerate the admin import map after adding admin components |
+| `pnpm run payload`            | The Payload CLI                                               |
+| `pnpm run typegen`            | Generate `.next/types` without starting a server or build     |
 
 ### Quality gates
 
@@ -105,7 +224,7 @@ Run all four before committing:
 | Script               | What it does                                              |
 | -------------------- | --------------------------------------------------------- |
 | `pnpm run typecheck` | `next typegen` then `tsc --noEmit`                        |
-| `pnpm run test:run`  | Full test suite, once                                     |
+| `pnpm run test:run`  | Full unit test suite, once                                |
 | `pnpm run lint`      | oxlint with `--fix`, zero warnings tolerated              |
 | `pnpm run format`    | Prettier write (`format:check` to verify without writing) |
 
@@ -117,14 +236,21 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 
 ### Testing
 
-| Script                         | What it does                                                                |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `pnpm run test`                | Watch mode, dot reporter, quiet                                             |
-| `pnpm run test:run`            | Single run — use this in CI                                                 |
-| `pnpm run test:watch`          | Watch mode with full reporter output                                        |
-| `pnpm run test:ui`             | Vitest browser UI                                                           |
-| `pnpm run test:coverage`       | Coverage report into `coverage/`                                            |
-| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts` |
+| Script                         | What it does                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `pnpm run test`                | Watch mode, dot reporter, quiet                                                  |
+| `pnpm run test:run`            | Single run                                                                       |
+| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`      |
+| `pnpm e2e`                     | Playwright against `pnpm start`: axe on every sitemap route, keyboard nav, audit |
+| `pnpm lhci`                    | Lighthouse CI on four routes with the budgets below                              |
+
+`pnpm e2e` and `pnpm lhci` run against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
+run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
+user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB service, the seed, e2e and Lighthouse CI.
+
+**Lighthouse budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
+`/web-design/wake-forest`: performance ≥ 0.95, accessibility, best practices and SEO all 1, largest contentful paint ≤
+2000 ms, cumulative layout shift 0.
 
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.
@@ -134,18 +260,34 @@ Coverage thresholds are 95% for statements, branches, functions, and lines, with
 ```
 src/
 ├── app/
-│   ├── (frontend)/         # Public site — routes, layout, pages
+│   ├── (frontend)/         # Public site: layout, pages, sitemap, OG images, preview routes
 │   ├── (payload)/          # Payload admin + REST/GraphQL routes (generated)
+│   ├── robots.ts
 │   └── globals.css         # Tailwind entry + Blueprint design tokens
+├── blocks/                 # Payload block configs, one folder per block
 ├── collections/            # Payload collections
+├── globals/                # Payload globals
 ├── components/
-│   └── ui/                 # Design-system primitives
-├── lib/                    # Server Actions, repositories, services, utils
+│   ├── ui/                 # Design-system primitives
+│   ├── blocks/             # One React component and one example per block
+│   └── layout/, forms/, …  # Header, footer, audit form, SEO, styleguide
+├── emails/                 # React Email templates
+├── lib/
+│   ├── actions/            # Server Actions
+│   ├── repositories/       # Cached, tagged Payload reads
+│   ├── services/           # Turnstile, rate limiter, email
+│   └── validation/         # Zod schemas
+├── seed/                   # Seed data from the business plan
+├── proxy.ts                # Nonce CSP and security headers
 ├── payload.config.ts       # Payload config (`@payload-config`)
-└── payload-types.ts        # Generated by `pnpm generate:types`
-scripts/                    # Repo tooling (coverage regression check)
+└── payload-types.ts        # Generated by `pnpm run generate:types`
+e2e/                        # Playwright specs and config
+scripts/                    # Repo tooling and the seed script
 docs/lessons/               # Repo-specific lessons, grouped by category
 ```
+
+`/styleguide` (development only; a 404 in production) shows the colours, type scale, spacing, every primitive and every
+block with its example.
 
 ### Path aliases
 

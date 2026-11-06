@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-10-10
+Last updated: 2026-11-05
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -49,6 +49,10 @@ never preload everything.
    If a task "needs" a secret value, ask for a placeholder. If a secret (even
    partial) appears in any output or input: stop, tell the user it must be
    rotated, do not repeat it, and wait.
+
+   The one exception is `.env.example`: it may be read and written, and it
+   holds placeholder values only — never a real value, never one copied
+   from another `.env*` file.
 
 ## Directory guides (load on demand)
 
@@ -183,6 +187,54 @@ pnpm run format               # Prettier write (format:check = no write)
   directories of code need an entry, or they are committed unlinted while the
   hook still reports success.
   See `docs/lessons/tooling/lint-staged-globs-decide-the-staged-gate.md`.
+
+## Payload CMS
+
+- Payload 3 (not 4) runs inside this Next app. Config lives in
+  `src/payload.config.ts`; one named export per file in `src/collections/`,
+  `src/globals/` and `src/blocks/<name>/config.ts`. Shared field factories
+  (`slug`, `link`, `seo`) and access functions live in `src/lib/fields/` and
+  `src/lib/access/`.
+- Content is read only through `src/lib/repositories/`: `'use cache'` +
+  `cacheTag` + `cacheLife('days')`, tagged from `src/lib/cache-tags.ts` (one
+  tag per collection or global, plus the tags of anything the read embeds).
+  Public reads use `overrideAccess: false`; draft reads skip the cache. The
+  `afterChange`/`afterDelete` hooks in `src/lib/hooks/revalidate.ts` are the
+  only thing that expires those tags. A new collection needs a tag, a hook and
+  a repository.
+- Generated files are never edited or annotated: `src/payload-types.ts`
+  (`pnpm run generate:types` after any collection or block change),
+  `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
+  Lint, Prettier and coverage ignore them.
+- The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
+  matched by slug and updated in place, and every write sets
+  `context.disableRevalidate`. Copy and prices come only from
+  `brave-new-org-business-plan.md`; anything the owner has not supplied stays a
+  marked placeholder.
+- Server actions write with the Local API and `overrideAccess: true` only for
+  collections closed to the public (`audit-requests`), and log only through
+  `payload.logger`.
+
+## Design system and styleguide
+
+- Every block and every primitive has an example and a spec. Block examples
+  live in `src/components/blocks/<name>.example.ts`, shared by the spec and
+  `/styleguide` (development only, a 404 in production). Adding a block means
+  a Payload config, a component, an example, a spec and a `render-blocks`
+  case.
+
+## Performance and accessibility budgets
+
+- Lighthouse CI (`pnpm lhci`, mobile preset) on `/`, `/services`,
+  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
+  performance ≥ 0.95; accessibility, best practices and SEO = 1; LCP ≤
+  2000 ms; CLS = 0. A change that misses a budget does not merge.
+- `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
+  violations. Every page keeps the header `tel:` link and, below `lg`, the
+  sticky Call / Get-audit bar.
+- The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
+  third parties limited to Turnstile and (when enabled) Vercel Analytics.
+  Client code that probes `eval` trips it — see the Zod `jitless` setting.
 
 ## Conventions
 
