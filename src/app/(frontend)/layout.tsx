@@ -1,6 +1,7 @@
 import '../globals.css';
 
 import { IBM_Plex_Sans, Manrope } from 'next/font/google';
+import { draftMode } from 'next/headers';
 
 import type { Metadata } from 'next';
 
@@ -8,6 +9,8 @@ import { MobileActionBar } from '@/components/layout/mobile-action-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
+import { PreviewBar } from '@/components/live-preview/preview-bar';
+import { RefreshRouteOnSave } from '@/components/live-preview/refresh-route-on-save';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
 import { cn } from '@/lib/utils';
@@ -41,11 +44,12 @@ export const metadata: Metadata = {
 };
 
 export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
-  const [header, footer, settings, towns] = await Promise.all([
+  const [header, footer, settings, towns, { isEnabled: draft }] = await Promise.all([
     GlobalsRepository.header(),
     GlobalsRepository.footer(),
     GlobalsRepository.siteSettings(),
     TownsRepository.list(),
+    draftMode(),
   ]);
   const links = (items: { link: { label: string; href: string } }[] | null | undefined) =>
     (items ?? []).map(({ link }) => link);
@@ -54,6 +58,12 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={cn('h-full antialiased', manrope.variable, ibmPlexSans.variable)}>
       <body className="font-text text-ink flex min-h-full flex-col bg-white">
         <SkipLink />
+        {draft ? (
+          <>
+            <PreviewBar />
+            <RefreshRouteOnSave serverURL={process.env.NEXT_PUBLIC_SERVER_URL ?? ''} />
+          </>
+        ) : null}
         <SiteHeader navItems={links(header.navItems)} cta={header.cta} phone={settings.phone} />
         <main id="main-content" className="flex-1">
           {children}

@@ -1,4 +1,13 @@
-import { caseStudyPath, DEDICATED_PAGE_SLUGS, HOME_SLUG, pagePath, postPath, servicePath, townPath } from './routes';
+import {
+  caseStudyPath,
+  DEDICATED_PAGE_SLUGS,
+  documentPath,
+  HOME_SLUG,
+  pagePath,
+  postPath,
+  servicePath,
+  townPath,
+} from './routes';
 
 describe('routes', () => {
   it('serves the home page at the site root', () => {
@@ -25,5 +34,15 @@ describe('routes', () => {
 
   it('names the pages documents that have a route of their own', () => {
     expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'about', 'audit']);
+  });
+
+  it.each([
+    ['pages', 'home', '/'],
+    ['case-studies', 'north-carolina-pro-services', '/work/north-carolina-pro-services'],
+    ['towns', 'cary', '/web-design/cary'],
+    ['posts', 'a-post', '/blog/a-post'],
+    ['services', 'rebuild', '/services/rebuild'],
+  ] as const)('finds the path of a %s document', (collection, slug, path) => {
+    expect(documentPath(collection, slug)).toBe(path);
   });
 });
