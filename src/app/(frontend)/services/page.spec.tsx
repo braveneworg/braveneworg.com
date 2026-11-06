@@ -5,7 +5,7 @@ import { loadPage } from '@/lib/load-page';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { pricingSeed } from '@/seed/pricing';
 
-import ServicesPage from './page';
+import ServicesPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
@@ -70,5 +70,15 @@ describe('Services page', () => {
     render(await ServicesPage());
 
     expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Services', 'Add-ons']);
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('Services');
+  });
+
+  it('carries breadcrumb structured data', async () => {
+    const { container } = render(await ServicesPage());
+
+    expect(container.querySelector('script[type="application/ld+json"]')?.textContent).toContain('BreadcrumbList');
   });
 });

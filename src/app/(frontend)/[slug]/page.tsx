@@ -1,9 +1,14 @@
 import { notFound } from 'next/navigation';
 
+import type { Metadata } from 'next';
+
 import { RenderBlocks } from '@/components/blocks/render-blocks';
+import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { loadPage } from '@/lib/load-page';
+import { getNonce } from '@/lib/nonce';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { DEDICATED_PAGE_SLUGS } from '@/lib/routes';
+import { pageMetadata } from '@/lib/seo/page-metadata';
 import { staticParams } from '@/lib/static-params';
 
 export async function generateStaticParams() {
@@ -15,15 +20,29 @@ export async function generateStaticParams() {
   );
 }
 
-/** Any other CMS page: privacy, terms, and whatever the owner adds. */
-export default async function CmsPage({ params }: PageProps<'/[slug]'>) {
+/** A CMS page without a route of its own; `/home` and the like are 404s, so no page has two URLs. */
+const loadCmsPage = async (params: PageProps<'/[slug]'>['params']): ReturnType<typeof loadPage> => {
   const { slug } = await params;
 
   if (DEDICATED_PAGE_SLUGS.has(slug)) {
     notFound();
   }
 
-  const page = await loadPage(slug);
+  return loadPage(slug);
+};
 
-  return <RenderBlocks blocks={page.layout} />;
+export async function generateMetadata({ params }: PageProps<'/[slug]'>): Promise<Metadata> {
+  return pageMetadata(await loadCmsPage(params));
+}
+
+/** Any other CMS page: privacy, terms, and whatever the owner adds. */
+export default async function CmsPage({ params }: PageProps<'/[slug]'>) {
+  const [page, nonce] = await Promise.all([loadCmsPage(params), getNonce()]);
+
+  return (
+    <>
+      <PageJsonLd page={page} nonce={nonce} />
+      <RenderBlocks blocks={page.layout} />
+    </>
+  );
 }

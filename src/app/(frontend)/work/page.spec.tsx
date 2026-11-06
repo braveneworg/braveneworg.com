@@ -5,7 +5,7 @@ import { loadPage } from '@/lib/load-page';
 import { CaseStudiesRepository } from '@/lib/repositories/CaseStudiesRepository';
 import { paragraphs } from '@/seed/lexical';
 
-import WorkPage from './page';
+import WorkPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 vi.mock('@/lib/repositories/CaseStudiesRepository', () => ({ CaseStudiesRepository: { list: vi.fn() } }));
@@ -68,5 +68,9 @@ describe('Work page', () => {
     render(await WorkPage());
 
     expect(screen.getByRole('region', { name: 'Case studies' })).toHaveTextContent('Case studies are on their way.');
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('Work');
   });
 });

@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { loadPage } from '@/lib/load-page';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
-import CmsPage, { generateStaticParams } from './page';
+import CmsPage, { generateMetadata, generateStaticParams } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { listSlugs: vi.fn() } }));
@@ -43,5 +43,18 @@ describe('CMS page', () => {
     });
 
     await expect(CmsPage(propsFor('home'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is titled from the CMS page', async () => {
+    vi.mocked(loadPage).mockResolvedValue({
+      id: 'p6',
+      slug: 'privacy',
+      title: 'Privacy',
+      layout: [{ id: 'b1', blockType: 'hero', heading: 'Privacy' }],
+      updatedAt: '',
+      createdAt: '',
+    });
+
+    expect((await generateMetadata(propsFor('privacy'))).title).toBe('Privacy');
   });
 });

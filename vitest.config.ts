@@ -206,6 +206,13 @@ export default defineConfig((): ViteUserConfig => {
           // would also swallow nested layouts with real logic.
           'src/app/[(]frontend[)]/layout.tsx',
 
+          // Open Graph image routes and the helper that draws them: `next/og`
+          // renders PNGs with Satori and resvg (WebAssembly), which neither test
+          // environment loads. The card they draw (`src/lib/seo/og-card.tsx`)
+          // and the repositories they read are measured where they live.
+          'src/app/[(]frontend[)]/**/opengraph-image.tsx',
+          'src/lib/seo/og-image.tsx',
+
           // Guards: these match nothing today, and `vitest.config.spec.ts`
           // allowlists them for that reason. Both cover type-only modules,
           // which have no executable statements and would land in the report

@@ -6,7 +6,12 @@ import { render, screen } from '@testing-library/react';
 import { exampleServices } from '@/components/blocks/example-docs';
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 
-import ServicePage, { generateStaticParams } from './page';
+import ServicePage, { generateMetadata, generateStaticParams } from './page';
+
+const jsonLdTypes = (): string[] =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) =>
+    [JSON.parse(script.textContent ?? '[]')].flat().map((node: { '@type': string }) => node['@type'])
+  );
 
 vi.mock('@/lib/repositories/ServicesRepository', () => ({
   ServicesRepository: { list: vi.fn(), findBySlug: vi.fn() },
@@ -60,5 +65,24 @@ describe('Service page', () => {
     });
 
     await expect(ServicePage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is titled and described by the service, at its canonical URL', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
+    vi.mocked(ServicesRepository.findBySlug).mockResolvedValue(LAUNCH);
+
+    expect(await generateMetadata(propsFor('launch-site'))).toMatchObject({
+      title: 'Launch Site',
+      description: LAUNCH?.summary,
+      alternates: { canonical: 'https://braveneworg.test/services/launch-site' },
+    });
+  });
+
+  it('carries Service and breadcrumb structured data', async () => {
+    vi.mocked(ServicesRepository.findBySlug).mockResolvedValue(LAUNCH);
+
+    render(await ServicePage(propsFor('launch-site')));
+
+    expect(jsonLdTypes()).toEqual(['Service', 'BreadcrumbList']);
   });
 });

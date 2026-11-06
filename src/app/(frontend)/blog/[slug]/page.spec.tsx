@@ -7,7 +7,12 @@ import { examplePosts } from '@/components/blog/example-posts';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
 import type { Post } from '@/payload-types';
 
-import PostPage, { generateStaticParams } from './page';
+import PostPage, { generateMetadata, generateStaticParams } from './page';
+
+const jsonLdTypes = (): string[] =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) =>
+    [JSON.parse(script.textContent ?? '[]')].flat().map((node: { '@type': string }) => node['@type'])
+  );
 
 vi.mock('@/lib/repositories/PostsRepository', () => ({ PostsRepository: { list: vi.fn(), findBySlug: vi.fn() } }));
 
@@ -64,5 +69,23 @@ describe('Post page', () => {
     });
 
     await expect(PostPage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is an article, titled and described by the post', async () => {
+    vi.mocked(PostsRepository.findBySlug).mockResolvedValue(POST);
+
+    expect(await generateMetadata(propsFor(POST.slug))).toMatchObject({
+      title: 'Why your site loses customers on a phone',
+      description: 'Sample excerpt.',
+      openGraph: { type: 'article' },
+    });
+  });
+
+  it('carries Article and breadcrumb structured data', async () => {
+    vi.mocked(PostsRepository.findBySlug).mockResolvedValue(POST);
+
+    render(await PostPage(propsFor(POST.slug)));
+
+    expect(jsonLdTypes()).toEqual(['Article', 'BreadcrumbList']);
   });
 });

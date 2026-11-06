@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { heroExample } from '@/components/blocks/hero.example';
 import { loadPage } from '@/lib/load-page';
 
-import Home from './page';
+import Home, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 
@@ -37,5 +37,9 @@ describe('Home page', () => {
     render(await Home());
 
     expect(screen.getByRole('link', { name: 'Get a free website audit' })).toHaveAttribute('href', '/audit');
+  });
+
+  it('is titled with the business name alone', async () => {
+    expect((await generateMetadata()).title).toEqual({ absolute: 'Brave New Org' });
   });
 });

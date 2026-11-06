@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { AuditForm } from '@/components/forms/audit-form';
 import { loadPage } from '@/lib/load-page';
 
-import AuditPage from './page';
+import AuditPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 vi.mock('@/components/forms/audit-form', () => ({ AuditForm: vi.fn(() => <form aria-label="Audit request" />) }));
@@ -83,5 +83,9 @@ describe('Audit page', () => {
     render(await AuditPage(propsFor({})));
 
     expect(formProps().source).toEqual({});
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('Get a free website audit');
   });
 });

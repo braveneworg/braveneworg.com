@@ -1,11 +1,22 @@
 import Link from 'next/link';
 
+import type { Metadata } from 'next';
+
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { formatDate } from '@/lib/format-date';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
 import { postPath } from '@/lib/routes';
+import { absoluteUrl, buildMetadata } from '@/lib/seo/metadata';
+
+export const metadata: Metadata = {
+  ...buildMetadata({ title: 'Blog', path: '/blog' }),
+  alternates: {
+    canonical: absoluteUrl('/blog'),
+    types: { 'application/rss+xml': absoluteUrl('/blog/feed.xml') },
+  },
+};
 
 export default async function BlogPage() {
   const posts = await PostsRepository.list();

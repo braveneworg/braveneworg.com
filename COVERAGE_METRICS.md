@@ -32,7 +32,7 @@ to load, so an untested module is absent from the report rather than scored 0% �
 and every threshold below becomes unfailable. That was the case until this was
 added: the report contained 3 files, showed 100%, and could not fail.
 
-Currently measured: 135 files under `src/app/`, `src/blocks/`, `src/collections/`, `src/components/`, `src/emails/`, `src/globals/`, `src/lib/` and `src/seed/` — 783 statements, 739 lines, 254 functions, 343 branches. `vitest.config.spec.ts` pins the exact file list.
+Currently measured: 146 files under `src/app/`, `src/blocks/`, `src/collections/`, `src/components/`, `src/emails/`, `src/globals/`, `src/lib/` and `src/seed/` — 900 statements, 846 lines, 305 functions, 393 branches. `vitest.config.spec.ts` pins the exact file list.
 
 Excluded, with reasons:
 
@@ -43,6 +43,9 @@ Excluded, with reasons:
   `vitest.config.ts`, because picomatch reads bare parentheses as a regex group.
 - **`src/app/(frontend)/layout.tsx`** — root layout; `next/font/google` calls are build-time transforms that neither
   test environment can execute.
+- **`src/app/(frontend)/**/opengraph-image.tsx`, `src/lib/seo/og-image.tsx`** — Open Graph image routes and the helper
+  that draws them; `next/og` renders with Satori and resvg (WebAssembly), which neither test environment loads. The
+  card they draw (`src/lib/seo/og-card.tsx`) and the repositories they read are measured.
 - **`scripts/**`** — repo tooling, not shipped app code. `check-coverage-regression.ts`
   has its own spec regardless.
 - Config files, `.d.ts` declarations, `types/**`, `setupTests.ts`, CSS, build

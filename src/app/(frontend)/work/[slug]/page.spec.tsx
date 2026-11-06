@@ -7,7 +7,12 @@ import { exampleCaseStudies } from '@/components/blocks/example-docs';
 import { CaseStudiesRepository } from '@/lib/repositories/CaseStudiesRepository';
 import type { CaseStudy } from '@/payload-types';
 
-import CaseStudyPage, { generateStaticParams } from './page';
+import CaseStudyPage, { generateMetadata, generateStaticParams } from './page';
+
+const jsonLdTypes = (): string[] =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) =>
+    [JSON.parse(script.textContent ?? '[]')].flat().map((node: { '@type': string }) => node['@type'])
+  );
 
 vi.mock('@/lib/repositories/CaseStudiesRepository', () => ({
   CaseStudiesRepository: { list: vi.fn(), findBySlug: vi.fn() },
@@ -49,5 +54,22 @@ describe('Case study page', () => {
     });
 
     await expect(CaseStudyPage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is titled and described by the case study', async () => {
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(NCPS);
+
+    expect(await generateMetadata(propsFor('north-carolina-pro-services'))).toMatchObject({
+      title: 'North Carolina Pro Services',
+      description: NCPS.summary,
+    });
+  });
+
+  it('carries breadcrumb structured data', async () => {
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(NCPS);
+
+    render(await CaseStudyPage(propsFor('north-carolina-pro-services')));
+
+    expect(jsonLdTypes()).toEqual(['BreadcrumbList']);
   });
 });

@@ -11,8 +11,12 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
 import { PreviewBar } from '@/components/live-preview/preview-bar';
 import { RefreshRouteOnSave } from '@/components/live-preview/refresh-route-on-save';
+import { JsonLd } from '@/components/seo/json-ld';
+import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { professionalService } from '@/lib/seo/json-ld';
+import { absoluteUrl, SITE_NAME } from '@/lib/seo/metadata';
 import { cn } from '@/lib/utils';
 
 // Every page renders per request so the CSP nonce reaches its scripts, and
@@ -38,18 +42,23 @@ const ibmPlexSans = IBM_Plex_Sans({
   adjustFontFallback: true,
 });
 
+const siteUrl = absoluteUrl('/');
+
 export const metadata: Metadata = {
-  title: 'Brave New Org',
+  // Absolute OG and canonical URLs resolve against the configured server URL.
+  ...(URL.canParse(siteUrl) ? { metadataBase: new URL(siteUrl) } : {}),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: 'Brave New Org builds fast, mobile-first websites for local service businesses in the Triangle.',
 };
 
 export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
-  const [header, footer, settings, towns, { isEnabled: draft }] = await Promise.all([
+  const [header, footer, settings, towns, { isEnabled: draft }, nonce] = await Promise.all([
     GlobalsRepository.header(),
     GlobalsRepository.footer(),
     GlobalsRepository.siteSettings(),
     TownsRepository.list(),
     draftMode(),
+    getNonce(),
   ]);
   const links = (items: { link: { label: string; href: string } }[] | null | undefined) =>
     (items ?? []).map(({ link }) => link);
@@ -57,6 +66,7 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={cn('h-full antialiased', manrope.variable, ibmPlexSans.variable)}>
       <body className="font-text text-ink flex min-h-full flex-col bg-white">
+        <JsonLd data={professionalService(settings, towns)} nonce={nonce} />
         <SkipLink />
         {draft ? (
           <>

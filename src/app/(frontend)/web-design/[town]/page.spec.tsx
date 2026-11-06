@@ -7,7 +7,12 @@ import { exampleServices, exampleTowns } from '@/components/blocks/example-docs'
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
 
-import TownPage, { generateStaticParams } from './page';
+import TownPage, { generateMetadata, generateStaticParams } from './page';
+
+const jsonLdTypes = (): string[] =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) =>
+    [JSON.parse(script.textContent ?? '[]')].flat().map((node: { '@type': string }) => node['@type'])
+  );
 
 vi.mock('@/lib/repositories/TownsRepository', () => ({ TownsRepository: { list: vi.fn(), findBySlug: vi.fn() } }));
 vi.mock('@/lib/repositories/ServicesRepository', () => ({ ServicesRepository: { list: vi.fn() } }));
@@ -66,5 +71,19 @@ describe('Town page', () => {
     });
 
     await expect(TownPage(propsFor('nowhere'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is titled for web design in the town', async () => {
+    vi.mocked(TownsRepository.findBySlug).mockResolvedValue(WAKE_FOREST ?? null);
+
+    expect((await generateMetadata(propsFor('wake-forest'))).title).toBe('Web design in Wake Forest');
+  });
+
+  it('carries breadcrumb structured data', async () => {
+    vi.mocked(TownsRepository.findBySlug).mockResolvedValue(WAKE_FOREST ?? null);
+
+    render(await TownPage(propsFor('wake-forest')));
+
+    expect(jsonLdTypes()).toEqual(['BreadcrumbList']);
   });
 });

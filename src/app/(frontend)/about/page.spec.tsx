@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { loadPage } from '@/lib/load-page';
 import { paragraphs } from '@/seed/lexical';
 
-import AboutPage from './page';
+import AboutPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
 
@@ -38,5 +38,9 @@ describe('About page', () => {
     render(await AboutPage());
 
     expect(screen.getByText('Headshot')).toHaveTextContent('Headshot (image coming soon)');
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('About');
   });
 });
