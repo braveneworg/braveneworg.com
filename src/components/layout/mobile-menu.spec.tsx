@@ -62,6 +62,15 @@ describe('MobileMenu', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
   });
 
+  it('stays open on keys other than Escape', async () => {
+    const user = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('navigation', { name: 'Main menu' })).toBeInTheDocument();
+  });
+
   it('closes when the button is pressed again', async () => {
     const user = renderMenu();
 
