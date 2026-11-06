@@ -1,0 +1,53 @@
+import { draftMode } from 'next/headers';
+import { notFound } from 'next/navigation';
+
+import { render, screen } from '@testing-library/react';
+
+import { exampleCaseStudies } from '@/components/blocks/example-docs';
+import { CaseStudiesRepository } from '@/lib/repositories/CaseStudiesRepository';
+import type { CaseStudy } from '@/payload-types';
+
+import CaseStudyPage, { generateStaticParams } from './page';
+
+vi.mock('@/lib/repositories/CaseStudiesRepository', () => ({
+  CaseStudiesRepository: { list: vi.fn(), findBySlug: vi.fn() },
+}));
+
+const NCPS = exampleCaseStudies[0] as CaseStudy;
+
+const propsFor = (slug: string): PageProps<'/work/[slug]'> =>
+  ({ params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) }) as PageProps<'/work/[slug]'>;
+
+describe('Case study page', () => {
+  it('prebuilds one page per case study', async () => {
+    vi.mocked(CaseStudiesRepository.list).mockResolvedValue([NCPS]);
+
+    expect(await generateStaticParams()).toEqual([{ slug: 'north-carolina-pro-services' }]);
+  });
+
+  it('shows the case study', async () => {
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(NCPS);
+
+    render(await CaseStudyPage(propsFor('north-carolina-pro-services')));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('North Carolina Pro Services');
+  });
+
+  it('reads the draft in draft mode', async () => {
+    vi.mocked(draftMode).mockResolvedValueOnce({ isEnabled: true, enable: vi.fn(), disable: vi.fn() });
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(NCPS);
+
+    await CaseStudyPage(propsFor('north-carolina-pro-services'));
+
+    expect(CaseStudiesRepository.findBySlug).toHaveBeenCalledWith('north-carolina-pro-services', { draft: true });
+  });
+
+  it('is a 404 for an unknown case study', async () => {
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(null);
+    vi.mocked(notFound).mockImplementationOnce(() => {
+      throw new Error('NEXT_NOT_FOUND');
+    });
+
+    await expect(CaseStudyPage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});

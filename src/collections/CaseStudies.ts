@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload';
 import { authenticated } from '@/lib/access/authenticated';
 import { authenticatedOrPublished } from '@/lib/access/authenticatedOrPublished';
 import { CACHE_TAGS } from '@/lib/cache-tags';
+import { validateWebsite } from '@/lib/fields/link';
 import { slugField } from '@/lib/fields/slug';
 import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
 import { draftPreview } from '@/lib/preview-url';
@@ -33,7 +34,12 @@ export const CaseStudies: CollectionConfig = {
     { name: 'title', type: 'text', required: true },
     slugField(),
     { name: 'client', type: 'text', required: true },
-    { name: 'website', type: 'text', admin: { description: "The client's site, starting with https://." } },
+    {
+      name: 'website',
+      type: 'text',
+      validate: validateWebsite,
+      admin: { description: "The client's site, starting with https://." },
+    },
     { name: 'summary', type: 'textarea', required: true },
     { name: 'needs', type: 'textarea', admin: { description: 'The business and what they needed.' } },
     {

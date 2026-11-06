@@ -1,6 +1,7 @@
 import type { Field } from 'payload';
 
 import { authenticatedOrPublished } from '@/lib/access/authenticatedOrPublished';
+import { validateWebsite } from '@/lib/fields/link';
 
 import { CaseStudies } from './CaseStudies';
 
@@ -25,6 +26,10 @@ describe('CaseStudies collection', () => {
       'array',
       { type: 'relationship', relationTo: 'testimonials', hasMany: true },
     ]);
+  });
+
+  it("only stores a full https address for the client's site", () => {
+    expect(fieldNamed('website')).toMatchObject({ validate: validateWebsite });
   });
 
   it('wires live preview and the Preview button', () => {

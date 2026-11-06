@@ -12,6 +12,15 @@ export const validateHref: TextFieldSingleValidation = (value, { required }) => 
   return ALLOWED_HREF.test(value) ? true : 'Start the link with /, https://, tel: or mailto:';
 };
 
+/** An outside site's address: empty, or a full `https://` URL. */
+export const validateWebsite: TextFieldSingleValidation = (value) => {
+  if (typeof value !== 'string' || value.length === 0) {
+    return true;
+  }
+
+  return value.startsWith('https://') && URL.canParse(value) ? true : 'Enter the full address, starting with https://';
+};
+
 interface LinkFieldOptions {
   name?: string;
   required?: boolean;

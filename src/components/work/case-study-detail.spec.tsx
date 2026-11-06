@@ -1,0 +1,95 @@
+import { render, screen } from '@testing-library/react';
+
+import { exampleCaseStudies, exampleTestimonial } from '@/components/blocks/example-docs';
+import type { CaseStudy } from '@/payload-types';
+import { paragraphs } from '@/seed/lexical';
+
+import { CaseStudyDetail } from './case-study-detail';
+
+const NCPS = exampleCaseStudies[0] as CaseStudy;
+
+describe('CaseStudyDetail', () => {
+  it('names the client in the page h1', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('North Carolina Pro Services');
+  });
+
+  it('links the live site by its domain', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.getByRole('link', { name: 'Visit ncpsweb.com' })).toHaveAttribute('href', 'https://ncpsweb.com');
+  });
+
+  it('says what the business needed and what was built', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect([
+      screen.getByRole('region', { name: 'What they needed' }).textContent,
+      screen.getByRole('list', { name: 'What was built' }).children.length,
+    ]).toEqual(['What they neededLeads for remodeling jobs, and trust for high-ticket work.', 5]);
+  });
+
+  it('shows no numbers section until there are real numbers', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows before-and-after numbers once they exist', () => {
+    render(
+      <CaseStudyDetail
+        caseStudy={{ ...NCPS, metrics: [{ label: 'Mobile Lighthouse score', before: '41', after: '98' }] }}
+      />
+    );
+
+    expect(screen.getByRole('row', { name: /Mobile Lighthouse score/ })).toHaveTextContent(
+      'Mobile Lighthouse score4198'
+    );
+  });
+
+  it('shows a dash where there is no before number', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, metrics: [{ label: 'Quote requests', after: '12 a month' }] }} />);
+
+    expect(screen.getByRole('row', { name: /Quote requests/ })).toHaveTextContent('Quote requests—12 a month');
+  });
+
+  it('quotes the owner once there is a testimonial', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, testimonials: [exampleTestimonial] }} />);
+
+    expect(screen.getByRole('blockquote')).toHaveTextContent('Sample quote.');
+  });
+
+  it('shows the case study image once the client supplies one', () => {
+    render(
+      <CaseStudyDetail
+        caseStudy={{
+          ...NCPS,
+          heroImage: {
+            id: 'm1',
+            alt: 'NCPS on a phone',
+            url: '/api/media/file/ncps.png',
+            width: 1200,
+            height: 800,
+            createdAt: '',
+            updatedAt: '',
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toBeInTheDocument();
+  });
+
+  it('renders the write-up when there is one', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, content: paragraphs('The full story.') }} />);
+
+    expect(screen.getByText('The full story.')).toBeInTheDocument();
+  });
+
+  it('copes with a case study that has no website or build list', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, website: null, built: null, needs: null }} />);
+
+    expect(screen.queryByRole('link', { name: /^Visit/ })).not.toBeInTheDocument();
+  });
+});

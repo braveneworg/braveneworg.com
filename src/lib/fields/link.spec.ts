@@ -1,6 +1,6 @@
 import type { Field, NamedGroupField, TextField, TextFieldSingleValidation } from 'payload';
 
-import { linkField, validateHref } from './link';
+import { linkField, validateHref, validateWebsite } from './link';
 
 type ValidateOptions = Parameters<TextFieldSingleValidation>[1];
 
@@ -28,6 +28,23 @@ describe('validateHref', () => {
 
   it('allows an empty optional link', () => {
     expect(check(undefined, false)).toBe(true);
+  });
+});
+
+describe('validateWebsite', () => {
+  const checkWebsite = (value: string | null | undefined): ReturnType<TextFieldSingleValidation> =>
+    validateWebsite(value, {} as ValidateOptions);
+
+  it('accepts a full https address', () => {
+    expect(checkWebsite('https://ncpsweb.com')).toBe(true);
+  });
+
+  it.each(['ncpsweb.com', 'http://ncpsweb.com', 'https://'])('rejects %s', (value) => {
+    expect(checkWebsite(value)).toBe('Enter the full address, starting with https://');
+  });
+
+  it('allows the field to stay empty', () => {
+    expect(checkWebsite(null)).toBe(true);
   });
 });
 
