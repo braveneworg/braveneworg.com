@@ -15,11 +15,10 @@ export const serviceSeeds: ServiceSeed[] = [
     slug: 'website-audit',
     summary: '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list',
     included: items('Mobile experience', 'Speed', 'Accessibility', 'Local SEO', 'One clear fix list'),
-    // The table's "Free for outreach; $250 when requested" is a proposal price.
-    // The plan gives the site the CTA "Get a free website audit", and the site
-    // is the outreach funnel, so the card says what the CTA says.
-    price: 'Free',
-    startingPrice: 0,
+    // The owner confirmed this row: outreach audits are free, a requested one
+    // is $250. The JSON-LD offer is the requested price.
+    price: 'Free for outreach; $250 when requested',
+    startingPrice: 250,
     timeline: '2 business days',
     featured: false,
     order: 0,

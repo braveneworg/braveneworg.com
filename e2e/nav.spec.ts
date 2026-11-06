@@ -20,7 +20,7 @@ test.describe('header on a wide screen', () => {
       'About',
       'Blog',
       'Call (919) 555-0100',
-      'Get a free website audit',
+      'Request a website audit',
     ]);
   });
 

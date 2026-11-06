@@ -19,7 +19,7 @@ describe('Hero', () => {
   it('links the primary CTA', () => {
     render(<Hero {...heroExample} />);
 
-    expect(screen.getByRole('link', { name: 'Get a free website audit' })).toHaveAttribute('href', '/audit');
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
   it('renders no CTA links when none are set', () => {

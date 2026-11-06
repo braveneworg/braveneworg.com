@@ -4,9 +4,9 @@ import { Button } from './button';
 
 describe('Button', () => {
   it('renders a link when given an href', () => {
-    render(<Button href="/audit">Get a free website audit</Button>);
+    render(<Button href="/audit">Request a website audit</Button>);
 
-    expect(screen.getByRole('link', { name: 'Get a free website audit' })).toHaveAttribute('href', '/audit');
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
   it('renders a button when given no href', () => {

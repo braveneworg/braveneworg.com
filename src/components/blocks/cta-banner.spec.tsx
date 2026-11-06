@@ -13,7 +13,7 @@ describe('CtaBanner', () => {
   it('links the call to action', () => {
     render(<CtaBanner {...ctaBannerExample} />);
 
-    expect(screen.getByRole('link', { name: 'Get a free website audit' })).toHaveAttribute('href', '/audit');
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
   it('leaves the body out when there is none', () => {

@@ -41,12 +41,13 @@ const PLAN_ADD_ONS = [
 ];
 
 /**
- * The plan's pricing table prices the audit "Free for outreach; $250 when
- * requested", but its website section gives the public site the CTA "Get a
- * free website audit." The site is the outreach funnel, so its audit card says
- * what its CTA says; the $250 paid audit stays a proposal price.
+ * The owner's answer on the audit price (README decisions log): "I don't want
+ * to work for free, but offer free outreach and initial consultation at $250
+ * upon request". The plan's row says the same, so the card keeps it word for
+ * word. An audit asked for on the site is a requested one, so no call to action
+ * calls it free, and the plan's "Get a free website audit." gives way.
  */
-const SITE_AUDIT = { price: 'Free', startingPrice: 0, cta: 'CTA: "Get a free website audit."' } as const;
+const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' } as const;
 
 const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'];
 
@@ -71,10 +72,6 @@ describe('the business-plan constants', () => {
     expect(planRow(title)).toEqual(expect.stringContaining(`| ${timeline}`));
   });
 
-  it('gives the public site a free audit in its home-page CTA', () => {
-    expect(planRow('Home')).toEqual(expect.stringContaining(SITE_AUDIT.cta));
-  });
-
   it('lists the add-ons as the plan prices them', () => {
     const addOnsLine = (
       businessPlan.split('\n').find((line) => line.startsWith('Add-ons, priced separately')) ?? ''
@@ -95,22 +92,14 @@ describe('service seeds', () => {
     expect(serviceSeeds.every(({ price, timeline }) => price.length > 0 && timeline.length > 0)).toBe(true);
   });
 
-  it('prices every service exactly as the plan does, with the audit as free as the CTA says', () => {
+  it('prices every service exactly as the plan does', () => {
     expect(serviceSeeds.map(({ slug, title, price, timeline }) => ({ slug, title, price, timeline }))).toEqual(
-      Object.entries({ ...PLAN, 'website-audit': { ...PLAN['website-audit'], price: SITE_AUDIT.price } }).map(
-        ([slug, row]) => ({ slug, ...row })
-      )
+      Object.entries(PLAN).map(([slug, row]) => ({ slug, ...row }))
     );
   });
 
   it('records the starting price of each fixed-price product in dollars', () => {
-    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([
-      SITE_AUDIT.startingPrice,
-      4500,
-      8500,
-      14000,
-      149,
-    ]);
+    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([250, 4500, 8500, 14000, 149]);
   });
 
   it('leaves who each package is for to the owner, as the plan does not say', () => {
@@ -198,7 +187,37 @@ describe('page seeds', () => {
     expect(hero).toMatchObject({
       blockType: 'hero',
       heading: 'Websites that bring Triangle service businesses more calls.',
-      primaryCta: { label: 'Get a free website audit', href: '/audit' },
+      primaryCta: AUDIT_CTA,
+    });
+  });
+
+  it('link every call to action for the audit with the same unpriced label', () => {
+    const auditLinks = [
+      headerSeed.cta,
+      ...(footerSeed.links ?? []).map(({ link }) => link),
+      ...pages.flatMap(({ layout }) =>
+        layout.flatMap((block) =>
+          block.blockType === 'hero'
+            ? [block.primaryCta, block.secondaryCta]
+            : block.blockType === 'ctaBanner'
+              ? [block.cta]
+              : []
+        )
+      ),
+    ].filter((link) => link?.href === '/audit');
+
+    expect(new Set(auditLinks.map((link) => link?.label))).toEqual(new Set([AUDIT_CTA.label]));
+  });
+
+  it('title the audit page with the call to action and state the requested price', () => {
+    const audit = pages.find(({ slug }) => slug === 'audit');
+
+    expect({
+      title: audit?.title,
+      states250: JSON.stringify(audit?.layout).includes('A requested audit is $250.'),
+    }).toEqual({
+      title: AUDIT_CTA.label,
+      states250: true,
     });
   });
 
@@ -229,7 +248,7 @@ describe('global seeds', () => {
   });
 
   it('end the header with the audit CTA', () => {
-    expect(headerSeed.cta).toEqual({ label: 'Get a free website audit', href: '/audit' });
+    expect(headerSeed.cta).toEqual(AUDIT_CTA);
   });
 
   it('link mkelley33.com from the footer only', () => {

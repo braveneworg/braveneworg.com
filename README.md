@@ -117,7 +117,7 @@ copy of each. It does not expire the site's cache (it runs outside Next.js); res
 
 Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 
-- **Pages** (Home, Services, Work, About, Get a free website audit, Privacy, Terms). Each page is a stack of blocks:
+- **Pages** (Home, Services, Work, About, Request a website audit, Privacy, Terms). Each page is a stack of blocks:
   hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
   table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
   shows; leave it empty to use the page's own title and hero subheading.
@@ -197,10 +197,15 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
   could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
   still notified, with "captcha not verified" in the subject and body.
-- **The audit is free on the site.** The plan's pricing table reads "Free for outreach; $250 when requested", and its
-  website section gives the site the CTA "Get a free website audit." The site is the outreach funnel, so the Website
-  Audit package reads "Free" (starting price 0) to match the CTA; the $250 paid audit stays a proposal price. Change it
-  under **Services** in `/admin` if that ever changes.
+- **A requested audit costs $250.** The owner's answer: "I don't want to work for free, but offer free outreach and
+  initial consultation at $250 upon request". That is the plan's pricing row, so the Website Audit package reads it word
+  for word, "Free for outreach; $250 when requested", with a starting price of 250; the JSON-LD offer on
+  `/services/website-audit` is that $250. An audit asked for through the site is a requested one, so the site's call to
+  action is "Request a website audit" (header, footer, heroes, banners, the audit page and its form button), not the
+  plan's "Get a free website audit.", and the audit page says "A requested audit is $250." Free audits are the
+  owner's outreach emails, which never pass through the site. Change the price under **Services** and the labels under
+  **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with no CMS page
+  (`src/lib/audit-cta.ts`) are in code.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `payload.logger`).
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI

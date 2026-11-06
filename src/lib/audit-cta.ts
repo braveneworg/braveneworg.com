@@ -1,7 +1,10 @@
 import type { CtaBannerBlock } from '@/payload-types';
 
-/** The site's one call to action, as the business plan words it. */
-export const AUDIT_CTA = { label: 'Get a free website audit', href: '/audit' } as const;
+/**
+ * The site's one call to action. Not the plan's "Get a free website audit": the
+ * owner prices a requested audit at $250 (README decisions log).
+ */
+export const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' } as const;
 
 /** The closing banner for routes whose layout is not a CMS page. */
 export const AUDIT_BANNER: CtaBannerBlock = {

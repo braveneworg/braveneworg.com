@@ -14,7 +14,7 @@ test('an audit request travels from the form into the admin', async ({ page, req
   await page.getByLabel('Your name').fill('E2E Check');
   await page.getByLabel('Email').fill('e2e@example.com');
   await expect(page.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
-  await page.getByRole('button', { name: 'Get a free website audit' }).click();
+  await page.getByRole('button', { name: 'Request a website audit' }).click();
 
   await expect(page.getByRole('status')).toHaveText(
     "Thanks. We'll send a recorded video of your site within 2 business days."

@@ -9,7 +9,7 @@ const NAV = [
 
 const renderHeader = (): void => {
   render(
-    <SiteHeader navItems={NAV} cta={{ label: 'Get a free website audit', href: '/audit' }} phone="(919) 555-0100" />
+    <SiteHeader navItems={NAV} cta={{ label: 'Request a website audit', href: '/audit' }} phone="(919) 555-0100" />
   );
 };
 
@@ -41,7 +41,7 @@ describe('SiteHeader', () => {
   it('carries the audit CTA', () => {
     renderHeader();
 
-    expect(screen.getAllByRole('link', { name: 'Get a free website audit' })[0]).toHaveAttribute('href', '/audit');
+    expect(screen.getAllByRole('link', { name: 'Request a website audit' })[0]).toHaveAttribute('href', '/audit');
   });
 
   it('offers a menu button for small screens', () => {

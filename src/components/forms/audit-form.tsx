@@ -131,7 +131,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce }: AuditFormProps) =
       <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
       <div>
         <Button type="submit" size="lg" disabled={pending}>
-          Get a free website audit
+          Request a website audit
         </Button>
       </div>
     </form>

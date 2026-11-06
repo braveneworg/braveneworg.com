@@ -64,7 +64,7 @@ describe('AuditForm', () => {
   it('shows errors from the browser-side check, linked to their fields', async () => {
     const user = renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     expect(await screen.findByLabelText('Business name')).toHaveAccessibleDescription('Enter your business name.');
   });
@@ -72,7 +72,7 @@ describe('AuditForm', () => {
   it('does not call the server while the browser-side check fails', async () => {
     const user = renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
     await screen.findByText('Enter your business name.');
 
     expect(submitAuditRequest).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe('AuditForm', () => {
     const user = renderForm();
     await fillRequired(user);
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     await waitFor(() => expect(submitAuditRequest).toHaveBeenCalledOnce());
   });
@@ -93,7 +93,7 @@ describe('AuditForm', () => {
     const user = renderForm();
     await fillRequired(user);
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       "Thanks. We'll send a recorded video of your site within 2 business days."
@@ -109,7 +109,7 @@ describe('AuditForm', () => {
     const user = renderForm();
     await fillRequired(user);
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     await waitFor(() =>
       expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
@@ -123,7 +123,7 @@ describe('AuditForm', () => {
     const user = renderForm();
     await fillRequired(user);
 
-    await user.click(screen.getByRole('button', { name: 'Get a free website audit' }));
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
   });

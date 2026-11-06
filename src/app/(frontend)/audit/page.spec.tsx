@@ -29,8 +29,8 @@ describe('Audit page', () => {
     vi.mocked(loadPage).mockResolvedValue({
       id: 'p5',
       slug: 'audit',
-      title: 'Get a free website audit',
-      layout: [{ id: 'b1', blockType: 'hero', heading: 'Get a free website audit' }],
+      title: 'Request a website audit',
+      layout: [{ id: 'b1', blockType: 'hero', heading: 'Request a website audit' }],
       updatedAt: '',
       createdAt: '',
     });
@@ -43,7 +43,7 @@ describe('Audit page', () => {
     expect([
       screen.getByRole('heading', { level: 1 }).textContent,
       screen.getByRole('form').getAttribute('aria-label'),
-    ]).toEqual(['Get a free website audit', 'Audit request']);
+    ]).toEqual(['Request a website audit', 'Audit request']);
   });
 
   it('fills the source from the UTM parameters and the referer header', async () => {
@@ -86,6 +86,6 @@ describe('Audit page', () => {
   });
 
   it('is titled from the CMS page', async () => {
-    expect((await generateMetadata()).title).toBe('Get a free website audit');
+    expect((await generateMetadata()).title).toBe('Request a website audit');
   });
 });

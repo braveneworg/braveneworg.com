@@ -12,7 +12,7 @@ export interface SeedRefs {
   towns: SeedIds;
 }
 
-const AUDIT_CTA = { label: 'Get a free website audit', href: '/audit' };
+const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
 const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];
 const ALL_SERVICES = ['website-audit', ...FEATURED_SERVICES, 'care-plan'];
@@ -127,12 +127,13 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
       auditBanner,
     ]),
     page(
-      'Get a free website audit',
+      'Request a website audit',
       'audit',
       simplePage(
-        'Get a free website audit',
+        'Request a website audit',
         'A recorded video within 2 business days.',
-        '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.'
+        '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
+        'A requested audit is $250.'
       )
     ),
     // TODO: privacy policy and terms pending from the owner.

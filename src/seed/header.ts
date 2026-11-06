@@ -7,5 +7,5 @@ export const headerSeed: Omit<Header, 'id'> = {
     { link: { label: 'About', href: '/about' } },
     { link: { label: 'Blog', href: '/blog' } },
   ],
-  cta: { label: 'Get a free website audit', href: '/audit' },
+  cta: { label: 'Request a website audit', href: '/audit' },
 };

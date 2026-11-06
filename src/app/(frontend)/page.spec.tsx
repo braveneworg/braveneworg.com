@@ -36,7 +36,7 @@ describe('Home page', () => {
   it('leads with the audit CTA', async () => {
     render(await Home());
 
-    expect(screen.getByRole('link', { name: 'Get a free website audit' })).toHaveAttribute('href', '/audit');
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
   it('is titled with the business name alone', async () => {

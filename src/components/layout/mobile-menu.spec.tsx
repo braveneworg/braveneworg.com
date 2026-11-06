@@ -9,7 +9,7 @@ const NAV = [
 ];
 
 const renderMenu = (): ReturnType<typeof userEvent.setup> => {
-  render(<MobileMenu navItems={NAV} cta={{ label: 'Get a free website audit', href: '/audit' }} />);
+  render(<MobileMenu navItems={NAV} cta={{ label: 'Request a website audit', href: '/audit' }} />);
 
   return userEvent.setup();
 };
@@ -49,7 +49,7 @@ describe('MobileMenu', () => {
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Services',
       'Work',
-      'Get a free website audit',
+      'Request a website audit',
     ]);
   });
 

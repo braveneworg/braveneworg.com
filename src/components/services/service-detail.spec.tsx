@@ -46,6 +46,6 @@ describe('ServiceDetail', () => {
   it('ends with the audit CTA', () => {
     render(<ServiceDetail service={byslug('rebuild')} />);
 
-    expect(screen.getAllByRole('link', { name: 'Get a free website audit' }).at(-1)).toHaveAttribute('href', '/audit');
+    expect(screen.getAllByRole('link', { name: 'Request a website audit' }).at(-1)).toHaveAttribute('href', '/audit');
   });
 });
