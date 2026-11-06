@@ -48,7 +48,7 @@ site is invented; anything the owner has not supplied yet is a visible placehold
 | UI runtime   | [React 19](https://react.dev) — Server Components by default                                             |
 | Language     | [TypeScript 7](https://www.typescriptlang.org) in strict mode                                            |
 | Styling      | [Tailwind CSS v4](https://tailwindcss.com) via `@tailwindcss/postcss`, Blueprint tokens in `globals.css` |
-| CMS          | [Payload 3.93](https://payloadcms.com) in the same Next app — MongoDB, Lexical, S3 media, plugin-seo     |
+| CMS          | [Payload 3.93](https://payloadcms.com) in the same Next app — MongoDB, Lexical, Vercel Blob media, SEO   |
 | Components   | Own primitives in `src/components/ui` — no component library                                             |
 | Icons        | [lucide-react](https://lucide.dev)                                                                       |
 | Content data | Payload Local API through cached, tagged repositories in `src/lib/repositories`                          |
@@ -141,8 +141,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 
 ## Production setup
 
-The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile. Set every variable from
-`.env.example` in the Vercel project (Production and Preview).
+The site is built for Vercel (Pro), MongoDB Atlas, Vercel Blob, Resend and Cloudflare Turnstile. Set every variable
+from `.env.example` in the Vercel project (Production and Preview).
 
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
   origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
@@ -150,9 +150,12 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
-- **S3.** Create a bucket and an IAM user limited to it (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`,
-  `s3:ListBucket`). Set `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Uploads are served
-  through Payload's own file route; the bucket's origin is also allowed in the CSP `img-src`.
+- **Vercel Blob.** Create a Blob store in the Vercel project's **Storage** tab and connect it to Production and
+  Preview; Vercel then sets `BLOB_READ_WRITE_TOKEN`. Uploads go from the browser straight to the store and are public on
+  its CDN under `/media/`, cached for a year (every upload gets its own folder, so a file never changes in place). The
+  store's origin, read from the token, is allowed in the CSP `img-src` and in `next/image`'s `remotePatterns`.
+  `remotePatterns` is fixed at build time, so after swapping the store, redeploy. Without a token (local work, CI)
+  uploads are written to `media/` on disk and served through `/api/media/file/`.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
   (`Brave New Org <audits@your-domain>`) and `AUDIT_NOTIFY_EMAIL` (where new requests go).
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
@@ -206,6 +209,13 @@ The site is built for Vercel, MongoDB Atlas, S3, Resend and Cloudflare Turnstile
   owner's outreach emails, which never pass through the site. Change the price under **Services** and the labels under
   **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with no CMS page
   (`src/lib/audit-cta.ts`) are in code.
+- **Media on Vercel Blob with public URLs.** The owner chose Vercel Pro hosting and Vercel Blob for uploads, with
+  `disablePayloadAccessControl` so images come straight from Blob's CDN with no function in the path (media is public
+  anyway). `clientUploads` sends the original from the browser to Blob, past Vercel's 4.5 MB request body limit; Payload
+  still makes the sizes. The store's origin is derived from the token (`src/lib/blob-origin.ts`) rather than allowing
+  `*.public.blob.vercel-storage.com`, which would let `/_next/image` optimise any Vercel user's store.
+  `alwaysInsertFields` keeps the media schema and `src/payload-types.ts` the same with or without a token. This
+  replaced S3.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `payload.logger`).
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI

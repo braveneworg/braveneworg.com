@@ -30,6 +30,9 @@ guard behind it did not.
   `localPatterns` entry for `/api/media/file/**` lets the optimiser read the
   file from the app itself, with no network hop.
 - Never set `dangerouslyAllowLocalIP` to make a self-fetch work.
+- The guard is about private addresses, not remote hosts. A public CDN, such
+  as the Vercel Blob store uploads live on in production, goes through
+  `remotePatterns` normally: allow that one host and path, never a wildcard.
 - A spec of the pattern matchers is not proof that an image loads. Request the
   `/_next/image?url=…` URL from a running `next start` and read the log.
 

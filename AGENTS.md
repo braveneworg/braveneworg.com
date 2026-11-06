@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-05
+Last updated: 2026-11-06
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -97,7 +97,9 @@ Versions track `package.json` — update this block when they change.
   exact version) installed into this Next app — admin at `/admin`, REST and
   GraphQL under `/api`, config in `src/payload.config.ts` (imported as
   `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich
-  text, S3 media storage, `@payloadcms/plugin-seo`. Payload v4 is beta and not
+  text, Vercel Blob media storage (`@payloadcms/storage-vercel-blob`; uploads
+  stay in `media/` on disk without `BLOB_READ_WRITE_TOKEN`),
+  `@payloadcms/plugin-seo`. Payload v4 is beta and not
   used; never run `create-payload-app`. `src/app/(payload)/**`,
   `importMap.js` and `src/payload-types.ts` are generated
   (`pnpm generate:importmap`, `pnpm generate:types`): lint, Prettier and
