@@ -227,8 +227,8 @@ pnpm run format               # Prettier write (format:check = no write)
   (colours, the pixel-named `--text-*` sizes the boards set outside
   Tailwind's scale, the two fonts); every custom `--text-*` size must also be
   listed in `cn()` (`src/lib/utils.ts`), or tailwind-merge reads it as a
-  colour and drops it. See
-  `docs/lessons/tooling/tailwind-merge-reads-a-custom-text-size-as-a-colour.md`.
+  colour and drops it.
+  See `docs/lessons/tooling/tailwind-merge-reads-a-custom-text-size-as-a-colour.md`.
 - Phone and desktop layouts switch at `md`; the sticky Call / Get-audit bar
   stays below `lg`. Bands are spaced by their top padding alone; the footer's
   margin closes the page.
