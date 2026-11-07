@@ -1,8 +1,9 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 
 import { blobOrigin } from './src/lib/blob-origin';
+import { blobToken } from './src/lib/blob-token';
 
-const mediaOrigin = blobOrigin(process.env.BLOB_READ_WRITE_TOKEN);
+const mediaOrigin = blobOrigin(blobToken(process.env));
 
 export default withPayload({
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need

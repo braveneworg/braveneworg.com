@@ -3,9 +3,10 @@ import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
 
 import type { NextConfig } from 'next';
 
-/** The config as `next.config.ts` builds it with `BLOB_READ_WRITE_TOKEN` set to `token`. */
+/** The config as `next.config.ts` builds it in production with the production store's token set to `token`. */
 const loadConfig = async (token: string): Promise<NextConfig> => {
-  vi.stubEnv('BLOB_READ_WRITE_TOKEN', token);
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('BLOB_PROD_READ_WRITE_TOKEN', token);
   vi.resetModules();
 
   const { default: config } = await import('./next.config');

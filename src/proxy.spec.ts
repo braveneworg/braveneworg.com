@@ -22,7 +22,8 @@ const run = (path: string): Response => {
 
 describe('proxy', () => {
   beforeEach(() => {
-    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('PREVIEW_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
   });
 
   afterEach(() => {
@@ -59,7 +60,7 @@ describe('proxy', () => {
 
   // Without a token uploads stay on disk and are served from the site itself.
   it('allows only the site and data URIs for images without a token', () => {
-    vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
+    vi.stubEnv('PREVIEW_BLOB_READ_WRITE_TOKEN', '');
 
     expect(run('/').headers.get('content-security-policy')).toContain("img-src 'self' data:;");
   });

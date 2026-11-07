@@ -98,7 +98,8 @@ Versions track `package.json` — update this block when they change.
   GraphQL under `/api`, config in `src/payload.config.ts` (imported as
   `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich
   text, Vercel Blob media storage (`@payloadcms/storage-vercel-blob`; uploads
-  stay in `media/` on disk without `BLOB_READ_WRITE_TOKEN`),
+  stay in `media/` on disk without the environment's token, which
+  `src/lib/blob-token.ts` picks by `VERCEL_ENV`),
   `@payloadcms/plugin-seo`. Payload v4 is beta and not
   used; never run `create-payload-app`. `src/app/(payload)/**`,
   `importMap.js` and `src/payload-types.ts` are generated

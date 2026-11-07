@@ -248,6 +248,7 @@ describe('the measured source set', () => {
       'src/lib/audit-cta.ts',
       'src/lib/audit-source.ts',
       'src/lib/blob-origin.ts',
+      'src/lib/blob-token.ts',
       'src/lib/cache-tags.ts',
       'src/lib/client-ip.ts',
       'src/lib/fields/link.ts',

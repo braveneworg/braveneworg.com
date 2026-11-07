@@ -16,7 +16,8 @@ describe('payload config media storage', () => {
 
   // Mocks are reset before each test, so keep what the config passed.
   beforeAll(async () => {
-    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    vi.stubEnv('DEV_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
     await import('./payload.config');
     [[options]] = vercelBlobStorage.mock.calls;
   });

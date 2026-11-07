@@ -22,6 +22,7 @@ import { Footer } from '@/globals/Footer';
 import { Header } from '@/globals/Header';
 import { Pricing } from '@/globals/Pricing';
 import { SiteSettings } from '@/globals/SiteSettings';
+import { blobToken } from '@/lib/blob-token';
 import { seoFields } from '@/lib/fields/seo';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -51,7 +52,7 @@ export default buildConfig({
     // URL. Without a token the plugin is off and uploads stay on disk.
     vercelBlobStorage({
       collections: { media: { prefix: 'media', disablePayloadAccessControl: true } },
-      token: process.env.BLOB_READ_WRITE_TOKEN,
+      token: blobToken(process.env),
       // The browser sends the original straight to Blob, past Vercel's 4.5 MB
       // request body limit; Payload still makes the sizes.
       clientUploads: true,

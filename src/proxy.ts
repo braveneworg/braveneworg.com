@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { blobOrigin } from '@/lib/blob-origin';
+import { blobToken } from '@/lib/blob-token';
 import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
@@ -26,7 +27,7 @@ export const proxy = (request: NextRequest): NextResponse => {
   const csp = buildCsp({
     nonce,
     isDev: process.env.NODE_ENV === 'development',
-    mediaHost: blobOrigin(process.env.BLOB_READ_WRITE_TOKEN),
+    mediaHost: blobOrigin(blobToken(process.env)),
   });
 
   const requestHeaders = new Headers(request.headers);

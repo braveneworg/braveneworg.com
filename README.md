@@ -142,8 +142,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 ## Production setup
 
 The site is built for Vercel (Pro), MongoDB Atlas, Vercel Blob, Resend and Cloudflare Turnstile. Set every variable
-from `.env.example` in the Vercel project (Production and Preview), except `BLOB_READ_WRITE_TOKEN`: Vercel sets that one
-when the Blob store is connected.
+from `.env.example` in the Vercel project (Production and Preview), except `DEV_BLOB_READ_WRITE_TOKEN`: Vercel sets the
+Blob tokens when the stores are connected.
 
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
   origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
@@ -151,10 +151,14 @@ when the Blob store is connected.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
-- **Vercel Blob.** Create a Blob store with **Public** access in the Vercel project's **Storage** tab. A private store
-  will not work: the site links to the files directly, so every image would fail to load. Connect the store to
-  Production and Preview; Vercel then sets `BLOB_READ_WRITE_TOKEN` in both. Do not copy the token by hand: a token for
-  another store, or one set in only one environment, makes the CSP, `remotePatterns` and uploads disagree. Uploads go
+- **Vercel Blob.** Each environment has its own Blob store with **Public** access, created in the Vercel project's
+  **Storage** tab. A private store will not work: the site links to the files directly, so every image would fail to
+  load. Each store is connected to its one environment under a custom prefix, and Vercel injects the prefixed token:
+  `BLOB_PROD_READ_WRITE_TOKEN` in Production, `PREVIEW_BLOB_READ_WRITE_TOKEN` in Preview and
+  `DEV_BLOB_READ_WRITE_TOKEN` in Development (`vercel env pull` writes it locally). `src/lib/blob-token.ts` picks the
+  one for `VERCEL_ENV` and ignores the others; an unknown `VERCEL_ENV` gets none. Renaming a store connection in Vercel
+  means changing that file. Do not copy a token by hand: a token for another store makes the CSP, `remotePatterns` and
+  uploads disagree. Uploads go
   from the browser straight to the store and are public on its CDN under `/media/`, cached for a year (every upload
   gets its own folder, so a file never changes in place). The store's origin, read from the token, is allowed in the
   CSP `img-src` and in `next/image`'s `remotePatterns`. `remotePatterns` is fixed at build time, so after swapping the
@@ -221,6 +225,11 @@ when the Blob store is connected.
   `*.public.blob.vercel-storage.com`, which would let `/_next/image` optimise any Vercel user's store.
   `alwaysInsertFields` keeps the media schema and `src/payload-types.ts` the same with or without a token. This
   replaced S3.
+- **One Blob token per environment.** The owner connected a store to each environment with its own prefix, and asked
+  that the code read `DEV_BLOB_READ_WRITE_TOKEN`, `BLOB_PROD_READ_WRITE_TOKEN` or `PREVIEW_BLOB_READ_WRITE_TOKEN`
+  depending on the environment. `src/lib/blob-token.ts` maps `VERCEL_ENV` (`development` or unset, `preview`,
+  `production`) to one of them, so a deployment can never write into another environment's store. An empty token or an
+  unknown environment falls back to disk. CI sets none of the three.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `payload.logger`).
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI
