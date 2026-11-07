@@ -176,16 +176,20 @@ variable by hand: connecting each store to its environment under its prefix crea
 
 ### Launch checklist
 
-Until launch, every page tells search engines to stay away: `src/app/(frontend)/layout.tsx` sets
-`robots: { index: false, follow: false }`, which renders `<meta name="robots" content="noindex, nofollow" />`. Deployed
-as it is, the site works but never appears in search results. To launch:
+Until launch, every response tells search engines to stay away, twice over: `src/app/(frontend)/layout.tsx` sets
+`robots: { index: false, follow: false }`, which renders `<meta name="robots" content="noindex, nofollow" />`, and
+`next.config.ts` sends an `X-Robots-Tag: noindex, nofollow` header on every response, so bots that never parse the HTML
+(image, feed and API fetches) get the same instruction. Deployed as it is, the site works but never appears in search
+results. To launch:
 
 1. Remove the `robots` block from the `metadata` in `src/app/(frontend)/layout.tsx`, and delete
    `src/app/(frontend)/layout.spec.tsx`, whose two cases assert the noindex.
-2. Run the gates, commit, and deploy to Production.
-3. View the source of `/` and one other page on the production domain: no `<meta name="robots"` tag with `noindex`
-   should remain.
-4. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+2. Remove `ROBOTS_HEADER` and the `headers` entry from `next.config.ts`, and delete the `next.config headers` describe
+   block in `next.config.spec.ts`, whose two cases assert the header.
+3. Run the gates, commit, and deploy to Production.
+4. View the source of `/` and one other page on the production domain: no `<meta name="robots"` tag with `noindex`
+   should remain, and the response headers should carry no `X-Robots-Tag`.
+5. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
 
 `src/app/robots.ts` already allows crawling every public page, so it needs no change.
 

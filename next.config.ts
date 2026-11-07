@@ -5,7 +5,24 @@ import { blobToken } from './src/lib/blob-token';
 
 const mediaOrigin = blobOrigin(blobToken(process.env));
 
+/**
+ * Keep the site out of search engines until launch. `src/app/(frontend)/layout.tsx`
+ * already renders `<meta name="robots" content="noindex, nofollow">`, but a
+ * meta tag reaches only crawlers that fetch and parse the HTML. This header
+ * goes out on every response — pages, images, feeds, API routes — so bots that
+ * never render a page get the same instruction. Remove both at launch (README
+ * "Launch checklist").
+ */
+const ROBOTS_HEADER = { key: 'X-Robots-Tag', value: 'noindex, nofollow' } as const;
+
 export default withPayload({
+  // `withPayload` keeps these rules and appends its own `/:path*` rule after them.
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [ROBOTS_HEADER],
+    },
+  ],
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
   cacheComponents: true,
