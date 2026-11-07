@@ -251,12 +251,23 @@ export const runHook = async (fixture: Fixture, options: RunHookOptions): Promis
   child.stderr.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => (stdout += chunk));
   child.stderr.on('data', (chunk: string) => (stderr += chunk));
-  child.stdin.end(stdin);
-
-  const code = await new Promise<number>((resolve, reject) => {
+  const exited = new Promise<number>((resolve, reject) => {
     child.once('error', reject);
+    // Most hooks never read stdin, so the write below can land on a pipe whose
+    // reader has already exited. That is EPIPE, and it is not a failure: git
+    // ignores it when it feeds pre-push its ref lines, and so does this. On
+    // Linux even the empty write for "no stdin" can hit it. Unhandled, it is an
+    // uncaught exception that fails the whole run though every test passed.
+    child.stdin.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EPIPE') {
+        reject(error);
+      }
+    });
     child.once('close', (status) => resolve(status ?? 1));
   });
+  child.stdin.end(stdin);
+
+  const code = await exited;
 
   const logPath = path.join(fixture.tmp, `husky-${hook}.log`);
 
