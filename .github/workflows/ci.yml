@@ -79,8 +79,12 @@ jobs:
       - name: End-to-end
         run: pnpm e2e
 
+      # The runner scores performance below a Mac; locally the floor is 0.95.
+      # lighthouserc.cjs gives the measurements. Every other budget is the same.
       - name: Lighthouse CI
         run: pnpm lhci
+        env:
+          LHCI_MIN_PERFORMANCE: "0.90"
 
       - name: Keep reports
         if: always()

@@ -59,6 +59,12 @@ describe('GitHub Actions workflows', () => {
     expect(workflowImages()).toEqual([expect.stringMatching(/^mongo:8\.2\.12@sha256:/)]);
   });
 
+  // GitHub's runner scores the same pages lower than a Mac; `lighthouserc.cjs`
+  // holds performance to 0.95 unless this is set.
+  it('hold Lighthouse performance to 0.90 in CI', () => {
+    expect(ciStep('Lighthouse CI')).toContain('LHCI_MIN_PERFORMANCE: "0.90"');
+  });
+
   // `upload-artifact` v4 skips hidden files by default, and `.lighthouseci/`
   // is one: the step reported success while uploading nothing. The paths stay
   // explicit so no other hidden file, such as a `.env`, is swept in.
