@@ -1,12 +1,10 @@
 import type { Footer } from '@/payload-types';
 
 export const footerSeed: Omit<Footer, 'id'> = {
+  // The design's "Company" column; Services, Work and the audit are in the header.
   links: [
-    { link: { label: 'Services', href: '/services' } },
-    { link: { label: 'Work', href: '/work' } },
     { link: { label: 'About', href: '/about' } },
     { link: { label: 'Blog', href: '/blog' } },
-    { link: { label: 'Request a website audit', href: '/audit' } },
     { link: { label: 'Privacy', href: '/privacy' } },
     { link: { label: 'Terms', href: '/terms' } },
   ],

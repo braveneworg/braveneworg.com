@@ -11,7 +11,7 @@ export const caseStudySeeds: CaseStudySeed[] = [
     client: 'North Carolina Pro Services',
     website: 'https://ncpsweb.com',
     summary:
-      'A Triangle home renovation company (Raleigh, Durham, Chapel Hill, Cary, Apex) with a site that already does what the Launch and Rebuild packages promise.',
+      'A Triangle home renovation company serving Raleigh, Durham, Chapel Hill, Cary and Apex. Quote and call buttons above the fold, seven services, a four-step process and three featured projects.',
     needs: 'Leads for remodeling jobs, and trust for high-ticket work.',
     built: [
       { item: 'Quote and call CTAs above the fold' },

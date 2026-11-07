@@ -22,7 +22,7 @@ export const buildTowns = ({ caseStudies }: { caseStudies: SeedIds }): TownSeed[
     name,
     slug,
     headline: `Websites that bring ${name} service businesses more calls.`,
-    intro: 'Fast, mobile-first, accessible, built by a senior engineer in Wake Forest.',
+    intro: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
     caseStudies: ncps ? idsFor(caseStudies, 'case-studies', [NCPS]) : [],
     _status: 'published',
   }));

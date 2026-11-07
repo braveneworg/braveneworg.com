@@ -20,37 +20,47 @@ const ALL_TOWNS = ['wake-forest', 'raleigh', 'durham', 'cary', 'apex', 'chapel-h
 
 // Copy is from `brave-new-org-business-plan.md`: the website table, the
 // positioning section ("Lead with those four outcomes") and the sales
-// conversation. Answers in the FAQ restate the proposal terms.
+// conversation, worded as the "3 · Blueprint" design words it. Answers in the
+// FAQ restate the proposal terms.
 const auditBanner: Layout[number] = {
   blockType: 'ctaBanner',
-  heading: 'Your website on a phone.',
-  body: 'A 5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
+  heading: 'Send us your website.',
+  body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
   cta: AUDIT_CTA,
 };
 
 const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
   {
     blockType: 'hero',
+    eyebrow: 'Wake Forest, NC · Serving the Triangle',
     heading: 'Websites that bring Triangle service businesses more calls.',
-    subheading: 'Fast, mobile-first, accessible, built by a senior engineer in Wake Forest.',
+    subheading: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
     primaryCta: AUDIT_CTA,
+    secondaryCta: { label: 'See our work', href: '/work' },
+    // TODO: a phone screenshot of a client site pending from the owner.
+    imagePlaceholder: 'Phone screenshot: client site, above the fold',
   },
   {
     blockType: 'statRow',
     stats: [
-      { value: 'Under 2 seconds', label: 'to load on a phone' },
-      { value: 'Accessible', label: 'works for customers with disabilities' },
-      { value: 'Secure', label: "won't get hacked or go down" },
-      { value: 'Local', label: 'shows up in local Google results' },
+      { value: '< 2s', label: 'to load on a phone' },
+      { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
+      { value: '24/7', label: 'monitored, backed up, patched' },
+      { value: 'Local', label: 'found in Google Maps' },
     ],
   },
   {
     blockType: 'packagesGrid',
-    heading: 'Packages',
+    heading: 'Fixed prices. No surprises.',
+    intro: 'Pick the package that fits where your business is today.',
     services: idsFor(services, 'services', FEATURED_SERVICES),
-    cta: { label: 'See every package', href: '/services' },
+    note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
   },
-  { blockType: 'caseStudyTeaser', heading: 'Work', caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0] },
+  {
+    blockType: 'caseStudyTeaser',
+    heading: 'Case study · Home services',
+    caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
+  },
   { blockType: 'testimonials', heading: 'Reviews', testimonials: [] },
   { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
   {
