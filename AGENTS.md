@@ -220,6 +220,22 @@ pnpm run format               # Prettier write (format:check = no write)
 
 ## Design system and styleguide
 
+- The reference is the "3 · Blueprint" row of the owner's design canvas: a
+  phone board at 390, a tablet board at 834 and a fluid desktop board at 1280. `docs/design/blueprint-boards.md` links it, says how to render the
+  boards for comparison, and lists the deliberate departures. Match the
+  boards; do not reinterpret them. The tokens are in `src/app/globals.css`
+  (colours, the pixel-named `--text-*` sizes the boards set outside
+  Tailwind's scale, the two fonts); every custom `--text-*` size must also be
+  listed in `cn()` (`src/lib/utils.ts`), or tailwind-merge reads it as a
+  colour and drops it. See
+  `docs/lessons/tooling/tailwind-merge-reads-a-custom-text-size-as-a-colour.md`.
+- Phone and desktop layouts switch at `md`; the sticky Call / Get-audit bar
+  stays below `lg`. Bands are spaced by their top padding alone; the footer's
+  margin closes the page.
+- Copy the boards show but the business plan does not support stays an
+  owner-editable field left empty, never a hardcoded claim: the service
+  `highlight` tag ("Most chosen"), the footer `legal` line ("LLC · Licensed
+  and insured"), the hero `imagePlaceholder` until a screenshot exists.
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means

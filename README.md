@@ -273,9 +273,11 @@ results. To launch:
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
-(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, NCPS
-screenshots, numbers and testimonial, the LLC and insurance line in the footer, the privacy policy and terms, "who it's
-for" on each package, and every credential above.
+(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, the phone
+screenshot in the home hero (the hero block's `imagePlaceholder` holds its frame), NCPS screenshots, numbers and
+testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
+it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
+not say which, so a service's `highlight` field stays empty until it is true.
 
 ## Scripts
 
@@ -369,7 +371,10 @@ docs/lessons/               # Repo-specific lessons, grouped by category
 ```
 
 `/styleguide` (development only; a 404 in production) shows the colours, type scale, spacing, every primitive and every
-block with its example.
+block with its example. The look is the "3 · Blueprint" direction of the owner's design canvas, described with its
+boards and the few deliberate departures in [`docs/design/blueprint-boards.md`](docs/design/blueprint-boards.md): navy
+ink on white, one accent blue, Manrope for headings and IBM Plex Sans for text, drawn at 390, 834 and 1280. The phone
+and desktop layouts switch at `md`; the sticky Call / Get-audit bar stays below `lg`.
 
 ### Path aliases
 
