@@ -27,9 +27,22 @@ const workflowValues = (pattern: RegExp): string[] =>
 const workflowUses = (): string[] => workflowValues(USES);
 const workflowImages = (): string[] => workflowValues(IMAGE);
 
+const ciSource = (): string => readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8');
+
+/** The trimmed lines of the `ci.yml` job keyed `id`, from its `id:` line to the next job. */
+const jobLines = (id: string): string[] => {
+  const lines = ciSource().split('\n');
+  const start = lines.indexOf(`  ${id}:`);
+  if (start === -1) {
+    return [];
+  }
+  const end = lines.findIndex((line, index) => index > start && /^ {2}\S/.test(line));
+  return lines.slice(start, end === -1 ? undefined : end).map((line) => line.trim());
+};
+
 /** The lines of the `ci.yml` step called `name`, from its `- name:` line to the next step. */
 const ciStep = (name: string): string[] => {
-  const lines = readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8').split('\n');
+  const lines = ciSource().split('\n');
   const start = lines.findIndex((line) => line.trim() === `- name: ${name}`);
   if (start === -1) {
     return [];
@@ -70,6 +83,59 @@ describe('GitHub Actions workflows', () => {
 
   it('run no Lighthouse step', () => {
     expect(ciStep('Lighthouse CI')).toEqual([]);
+  });
+
+  // The gates run on every pull request and again on the merge commit on
+  // `main`; the deploy job below hangs off that second run.
+  it('run on pull requests and on pushes to main only', () => {
+    expect(ciSource()).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
+  });
+
+  // Vercel's Git integration is off (`vercel.json`), so this job is the only
+  // way production gets deployed, and it runs only after every gate passed on
+  // `main` itself.
+  describe('the deploy job', () => {
+    it('exists, named for the dashboard, and waits for the gates', () => {
+      expect(ciSource()).toMatch(/^ {2}deploy:\n {4}name: Deploy to Vercel production\n {4}needs: verify\n/m);
+    });
+
+    it('runs only for a push to main', () => {
+      expect(jobLines('deploy')).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/main'");
+    });
+
+    // One deploy at a time, in push order, and never cancel one mid-flight.
+    it('serialises production deploys', () => {
+      const lines = jobLines('deploy');
+
+      expect(lines).toContain('group: vercel-production');
+      expect(lines).toContain('cancel-in-progress: false');
+    });
+
+    // A version is immutable once on npm; a bare `vercel` would run whatever
+    // is latest at deploy time. Same reasoning as SHA-pinned actions.
+    it('pins the Vercel CLI to an exact version', () => {
+      const [run = ''] = ciStep('Deploy').filter((line) => line.includes('vercel@'));
+
+      expect(run).toMatch(/pnpm dlx vercel@\d+\.\d+\.\d+ deploy /);
+    });
+
+    it('deploys to production without prompts', () => {
+      const [run = ''] = ciStep('Deploy').filter((line) => line.includes('vercel@'));
+
+      expect(run).toContain(' --prod');
+      expect(run).toContain(' --yes');
+    });
+
+    // Vercel's CI guidance: the env var, never `--token`, which shows in
+    // process lists and logs.
+    it('authenticates through the environment', () => {
+      const lines = jobLines('deploy');
+
+      expect(lines).toContain('VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}');
+      expect(lines).toContain('VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}');
+      expect(lines).toContain('VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}');
+      expect(lines.filter((line) => !line.startsWith('#')).some((line) => line.includes('--token'))).toBe(false);
+    });
   });
 
   describe('the Keep reports step', () => {

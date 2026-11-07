@@ -88,3 +88,40 @@ jobs:
             playwright-report/
             e2e/test-results/
           if-no-files-found: ignore
+
+  # Vercel's Git integration is off (`vercel.json`), so this job is the only
+  # path to production. It runs only for the merge commit on `main`, and only
+  # after every gate above passed on that very commit. The CLI uploads the
+  # checkout; Vercel builds it with the project's Production environment, so
+  # no production variable is copied here. The three secrets are the owner's
+  # to add (README "Production setup").
+  deploy:
+    name: Deploy to Vercel production
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # One production deploy at a time, in push order; never cancel one mid-flight.
+    concurrency:
+      group: vercel-production
+      cancel-in-progress: false
+
+    # Vercel's CI guidance: the env var, never `--token`, which would show in
+    # process lists and logs.
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+
+      # The CLI version is pinned for the same reason the actions are: a bare
+      # `vercel` would run whatever is latest at deploy time.
+      - name: Deploy
+        run: |
+          url="$(pnpm dlx vercel@65.12.1 deploy --prod --yes)"
+          echo "Deployed $url" >> "$GITHUB_STEP_SUMMARY"
