@@ -1,0 +1,42 @@
+import { render, screen } from '@testing-library/react';
+
+import { PhoneFrame } from './phone-frame';
+
+const IMAGE = {
+  id: 'm1',
+  alt: 'NCPS on a phone',
+  url: '/api/media/file/ncps.png',
+  width: 390,
+  height: 780,
+  createdAt: '',
+  updatedAt: '',
+};
+
+describe('PhoneFrame', () => {
+  it('shows the screenshot in a phone-shaped frame', () => {
+    render(<PhoneFrame image={IMAGE} placeholder="Phone screenshot" />);
+
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' }).parentElement).toHaveClass(
+      'aspect-[1/2]',
+      'rounded-[36px]'
+    );
+  });
+
+  it('holds the place with the placeholder until the screenshot arrives', () => {
+    render(<PhoneFrame placeholder="Phone screenshot" />);
+
+    expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[1/2]', 'border-dashed');
+  });
+
+  it('renders nothing with neither an image nor a placeholder', () => {
+    const { container } = render(<PhoneFrame image="media-id" />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('merges a caller class', () => {
+    render(<PhoneFrame placeholder="Phone screenshot" className="w-24" />);
+
+    expect(screen.getByText('Phone screenshot')).toHaveClass('w-24');
+  });
+});

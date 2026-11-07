@@ -21,35 +21,38 @@ export const PostDetail = ({
 
   return (
     <>
-      <article className="py-14 sm:py-20">
-        <Container className="flex max-w-3xl flex-col gap-6">
-          <time dateTime={publishedAt} className="text-muted text-sm">
-            {formatDate(publishedAt)}
-          </time>
-          <Heading level={1} size="xl">
-            {title}
-          </Heading>
-          <Text size="lead" tone="muted">
-            {excerpt}
-          </Text>
-          {categoryDocs.length > 0 ? (
-            <ul aria-label="Categories" className="flex flex-wrap gap-2">
-              {categoryDocs.map(({ id, title: category }) => (
-                <li key={id}>
-                  <Badge>{category}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {typeof heroImage === 'object' && heroImage !== null ? (
-            <MediaImage
-              media={heroImage}
-              sizes="(min-width: 768px) 720px, 100vw"
-              priority
-              className="h-auto w-full rounded-lg"
-            />
-          ) : null}
-          <RichText data={content} />
+      <article className="pt-9 md:pt-18">
+        <Container>
+          {/* A reading measure, left-aligned with the rest of the page. */}
+          <div className="flex max-w-3xl flex-col gap-6">
+            <time dateTime={publishedAt} className="text-muted text-sm">
+              {formatDate(publishedAt)}
+            </time>
+            <Heading level={1} size="xl">
+              {title}
+            </Heading>
+            <Text size="lead" tone="muted">
+              {excerpt}
+            </Text>
+            {categoryDocs.length > 0 ? (
+              <ul aria-label="Categories" className="flex flex-wrap gap-2">
+                {categoryDocs.map(({ id, title: category }) => (
+                  <li key={id}>
+                    <Badge>{category}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {typeof heroImage === 'object' && heroImage !== null ? (
+              <MediaImage
+                media={heroImage}
+                sizes="(min-width: 768px) 720px, 100vw"
+                priority
+                className="h-auto w-full rounded-lg"
+              />
+            ) : null}
+            <RichText data={content} />
+          </div>
         </Container>
       </article>
       <CtaBanner {...AUDIT_BANNER} />

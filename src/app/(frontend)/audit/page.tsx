@@ -23,7 +23,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
     <>
       <PageJsonLd page={page} nonce={nonce} />
       <RenderBlocks blocks={page.layout} />
-      <Container className="pb-20">
+      <Container className="pt-9 md:pt-18">
         <AuditForm
           source={auditSource(query, requestHeaders.get('referer'))}
           turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}

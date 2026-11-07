@@ -29,16 +29,15 @@ describe('Service page', () => {
     expect(await generateStaticParams()).toEqual(exampleServices.map(({ slug }) => ({ slug })));
   });
 
-  it('shows the service as the page h1 with its price and timeline', async () => {
+  it('shows the service as the page h1 with its price and timeline on one line', async () => {
     vi.mocked(ServicesRepository.findBySlug).mockResolvedValue(LAUNCH);
 
     render(await ServicePage(propsFor('launch-site')));
 
     expect([
       screen.getByRole('heading', { level: 1 }).textContent,
-      screen.getByText('from $4,500').tagName,
-      screen.getByText('3 weeks').tagName,
-    ]).toEqual(['Launch Site', 'P', 'SPAN']);
+      screen.getByText('from $4,500 · 3 weeks').tagName,
+    ]).toEqual(['Launch Site', 'P']);
   });
 
   it('lists what is included', async () => {

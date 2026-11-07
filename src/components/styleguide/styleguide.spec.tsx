@@ -56,6 +56,7 @@ describe('Styleguide', () => {
       'Field, Input and Textarea',
       'PhoneLink',
       'ImagePlaceholder',
+      'PhoneFrame',
       'RichText',
       'Container',
     ]);

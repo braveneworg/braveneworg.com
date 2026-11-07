@@ -16,7 +16,7 @@ export const Testimonials = ({ heading, testimonials }: TestimonialsBlock) => {
       <ul className="grid gap-6 md:grid-cols-2">
         {quotes.map(({ id, quote, author, role, business }) => (
           <li key={id}>
-            <figure className="border-accent flex flex-col gap-4 border-l-4 pl-6">
+            <figure className="bg-tint flex flex-col gap-4 rounded-lg p-5 md:p-6">
               <blockquote className="font-display text-ink text-xl font-semibold">{quote}</blockquote>
               <figcaption className="text-muted">{[author, role, business].filter(Boolean).join(', ')}</figcaption>
             </figure>

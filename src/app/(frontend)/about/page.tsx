@@ -20,7 +20,7 @@ export default async function AboutPage() {
     <>
       <PageJsonLd page={page} nonce={nonce} />
       <RenderBlocks blocks={page.layout.slice(0, splitAt)} />
-      <Container className="pt-12">
+      <Container className="pt-9 md:pt-18">
         {/* TODO: headshot pending from the owner. */}
         <ImagePlaceholder label="Headshot" aspect="portrait" className="max-w-xs" />
       </Container>

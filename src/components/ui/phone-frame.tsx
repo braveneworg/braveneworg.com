@@ -1,0 +1,35 @@
+import { MediaImage } from '@/components/media-image';
+import { cn } from '@/lib/utils';
+import type { Media } from '@/payload-types';
+
+import { ImagePlaceholder } from './image-placeholder';
+
+interface PhoneFrameProps {
+  /** The screenshot, once the owner has uploaded one. An id alone is an unpopulated relation. */
+  image?: Media | string | null;
+  /** Holds the frame until the screenshot arrives. With neither, nothing renders. */
+  placeholder?: string | null;
+  className?: string;
+}
+
+// The design's phone frame: 280 × 560 with 36px corners, drawn for a navy band.
+const FRAME = 'aspect-[1/2] w-70 rounded-[36px]';
+
+/** A phone screenshot in the design's frame, or the dashed slot that holds its place. */
+export function PhoneFrame({ image, placeholder, className }: PhoneFrameProps) {
+  if (typeof image === 'object' && image !== null) {
+    return (
+      <div className={cn(FRAME, 'border-ink-line overflow-hidden border', className)}>
+        <MediaImage media={image} sizes="280px" priority className="size-full object-cover" />
+      </div>
+    );
+  }
+
+  return placeholder ? (
+    <ImagePlaceholder
+      label={placeholder}
+      aspect="phone"
+      className={cn(FRAME, 'border-ink-line text-ink-soft bg-transparent p-5', className)}
+    />
+  ) : null;
+}

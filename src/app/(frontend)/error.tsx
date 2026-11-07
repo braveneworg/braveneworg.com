@@ -15,7 +15,7 @@ interface ErrorPageProps {
 // messages anyway, and a client error message is no use to a visitor.
 export default function ErrorPage({ retry }: ErrorPageProps) {
   return (
-    <Container className="flex max-w-3xl flex-col items-start gap-6 py-20 sm:py-28">
+    <Container className="flex flex-col items-start gap-6 pt-9 md:pt-18">
       <Heading level={1} size="xl">
         Something went wrong
       </Heading>

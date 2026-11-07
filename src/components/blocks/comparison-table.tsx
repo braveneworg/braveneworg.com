@@ -6,10 +6,12 @@ import type { ComparisonTableBlock } from '@/payload-types';
  * row headings. Cells wrap on a narrow screen rather than scrolling sideways.
  */
 export const ComparisonTable = ({ heading, columns, rows }: ComparisonTableBlock) => (
-  <section className="py-14 sm:py-20">
+  <section className="pt-9 md:pt-18">
     <Container>
       <table className="w-full border-collapse text-left">
-        <caption className="font-display text-ink mb-6 text-left text-2xl font-bold sm:text-3xl">{heading}</caption>
+        <caption className="font-display text-ink text-28 md:text-40 mb-4.5 text-left leading-[1.1] font-extrabold tracking-[-0.02em] md:mb-7 md:leading-[1.05]">
+          {heading}
+        </caption>
         <thead>
           <tr className="border-ink border-b-2">
             {columns.map((column) => (

@@ -1,10 +1,9 @@
 import { CtaBanner } from '@/components/blocks/cta-banner';
 import { Section } from '@/components/blocks/section';
 import { Testimonials } from '@/components/blocks/testimonials';
-import { MediaImage } from '@/components/media-image';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
-import { ImagePlaceholder } from '@/components/ui/image-placeholder';
+import { PhoneFrame } from '@/components/ui/phone-frame';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { AUDIT_BANNER } from '@/lib/audit-cta';
@@ -46,34 +45,33 @@ const Metrics = ({ metrics }: Pick<CaseStudy, 'metrics'>) =>
     </Section>
   ) : null;
 
+/** The navy band of the design's hero: the client as eyebrow, the title, the summary and the phone frame. */
 const Intro = ({ title, client, summary, website, heroImage }: CaseStudy) => (
-  <section className="border-line border-b py-14 sm:py-20">
-    <Container className="grid items-center gap-10 lg:grid-cols-2">
-      <div className="flex flex-col gap-6">
-        <p className="font-display text-accent font-bold">{client}</p>
-        <Heading level={1} size="display">
+  <section className="bg-ink text-white">
+    <Container className="flex flex-wrap items-center gap-12 pt-9 pb-8 md:pt-14 md:pb-18">
+      <div className="flex min-w-0 flex-1 basis-115 flex-col items-start">
+        <p className="text-ink-eyebrow text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm">
+          Case study · {client}
+        </p>
+        <Heading level={1} size="display" className="text-white md:max-w-[15ch]">
           {title}
         </Heading>
-        <Text size="lead" tone="muted">
+        <Text size="lead" className="text-ink-soft mt-4 md:mt-5 md:max-w-[48ch]">
           {summary}
         </Text>
         {website ? (
-          <a href={website} className="text-accent font-semibold underline underline-offset-4">
+          <a
+            href={website}
+            className="hover:decoration-ink-eyebrow mt-6 font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:mt-7"
+          >
             Visit {new URL(website).hostname}
           </a>
         ) : null}
       </div>
-      {typeof heroImage === 'object' && heroImage !== null ? (
-        <MediaImage
-          media={heroImage}
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          priority
-          className="h-auto w-full rounded-lg"
-        />
-      ) : (
-        // TODO: before/after screenshots pending from the client.
-        <ImagePlaceholder label="Before and after on a phone" aspect="video" />
-      )}
+      <div className="flex w-full justify-center md:w-auto md:shrink md:grow-0 md:basis-85">
+        {/* TODO: the phone screenshot is pending from the client. */}
+        <PhoneFrame image={heroImage} placeholder="Phone screenshot" />
+      </div>
     </Container>
   </section>
 );
@@ -94,7 +92,7 @@ export const CaseStudyDetail = ({ caseStudy }: CaseStudyDetailProps) => {
         <Section heading="What was built">
           <ul aria-label="What was built" className="grid gap-3 sm:grid-cols-2">
             {built.map(({ item }) => (
-              <li key={item} className="border-accent text-ink border-l-4 pl-4">
+              <li key={item} className="bg-tint text-ink rounded-lg px-4 py-3">
                 {item}
               </li>
             ))}
@@ -104,7 +102,7 @@ export const CaseStudyDetail = ({ caseStudy }: CaseStudyDetailProps) => {
       <Metrics metrics={metrics} />
       <Testimonials blockType="testimonials" heading="In their words" testimonials={testimonials} />
       {content ? (
-        <section className="py-12 sm:py-16">
+        <section className="pt-9 md:pt-18">
           <Container>
             <RichText data={content} />
           </Container>
