@@ -120,15 +120,10 @@ unset GIT_INTERNAL_GETTEXT_SH_SCHEME GIT_REFLOG_ACTION GIT_EDITOR 2>/dev/null
 # at the log instead, so the cleanup trap surfaces failures by writing to fd 3.
 exec 3>&2
 
-# Redirect all output to the log file; tail it to /dev/tty when one is
-# available so progress is visible live during an interactive CLI push.
+# Redirect all output to the log file. The live tail to /dev/tty starts below,
+# once the cleanup trap is in place.
 exec >>"$log_file" 2>&1
 tty_shown=0
-if [ -e /dev/tty ] && { : >>/dev/tty; } 2>/dev/null; then
-  tail -f "$log_file" >/dev/tty 2>/dev/null &
-  tail_pid=$!
-  tty_shown=1
-fi
 
 # Single cleanup path for every exit. Stops the live tail and, on failure,
 # surfaces the diagnostics on the original stderr (fd 3) so the reason is
@@ -161,6 +156,25 @@ cleanup() {
 }
 # shellcheck disable=SC2064
 trap cleanup EXIT INT TERM
+
+# Tail the log to /dev/tty when one is available so progress is visible live
+# during an interactive CLI push.
+#
+# The probe runs in a SUBSHELL, `( : >>/dev/tty )`, and that is load-bearing.
+# `:` is a special builtin, and POSIX lets a shell exit when a special
+# builtin's redirection fails. dash — /bin/sh on Debian, Ubuntu and CI's runner
+# — does, with status 2, even inside an `if` and under `2>/dev/null`; macOS's
+# /bin/sh (bash) treats it as a false condition. With no terminal (a GUI
+# client, CI) the open fails, so the old `{ : >>/dev/tty; }` killed every push
+# on Linux. In a subshell only the subshell exits, and the `if` sees false.
+# The trap is set first so anything that does die here still reports itself.
+# See docs/lessons/tooling/dash-exits-on-a-special-builtin-redirect.md.
+stage="terminal probe"
+if [ -e /dev/tty ] && ( : >>/dev/tty ) 2>/dev/null; then
+  tail -f "$log_file" >/dev/tty 2>/dev/null &
+  tail_pid=$!
+  tty_shown=1
+fi
 
 echo ""
 echo "===== pre-push hook started at $(date) ====="

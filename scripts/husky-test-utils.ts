@@ -67,6 +67,13 @@ export interface RunHookOptions {
    * take a different branch than CI.
    */
   path?: string;
+  /**
+   * Shell that runs the hook. husky runs `sh`, which is bash in POSIX mode on
+   * macOS and dash on Debian and Ubuntu — CI's runner. The two disagree about
+   * special-builtin errors, so a spec that names `dash` holds a developer's Mac
+   * to what CI will do.
+   */
+  shell?: 'dash' | 'sh';
 }
 
 /** A `PATH` containing the fixture's stubs and the base system tools only. */
@@ -224,7 +231,7 @@ export const readPnpmLog = (fixture: Fixture): string =>
  * live `tail` nor spills its log into the terminal running the suite.
  */
 export const runHook = async (fixture: Fixture, options: RunHookOptions): Promise<HookResult> => {
-  const { args = [], env = {}, hook, stdin = '' } = options;
+  const { args = [], env = {}, hook, shell = 'sh', stdin = '' } = options;
   // Annotated rather than inlined: `spawn` picks its return type by overload,
   // and an un-annotated literal collapses to the intersection of every overload
   // — leaving `stdin`/`stdout` typed `never`. `SpawnOptionsWithoutStdio` selects
@@ -243,7 +250,7 @@ export const runHook = async (fixture: Fixture, options: RunHookOptions): Promis
     },
     stdio: 'pipe',
   };
-  const child = spawn('sh', ['-e', path.join(HUSKY_DIR, hook), ...args], spawnOptions);
+  const child = spawn(shell, ['-e', path.join(HUSKY_DIR, hook), ...args], spawnOptions);
 
   let stdout = '';
   let stderr = '';
