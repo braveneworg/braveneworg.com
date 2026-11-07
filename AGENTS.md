@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-06
+Last updated: 2026-11-07
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -230,7 +230,11 @@ pnpm run format               # Prettier write (format:check = no write)
 - Lighthouse CI (`pnpm lhci`, mobile preset) on `/`, `/services`,
   `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
   performance ≥ 0.95; accessibility, best practices and SEO = 1; LCP ≤
-  2000 ms; CLS = 0. A change that misses a budget does not merge.
+  2000 ms; CLS = 0. A change that misses a budget does not merge. CI asserts
+  performance ≥ 0.90 instead (`LHCI_MIN_PERFORMANCE` in `ci.yml`), because
+  GitHub's `ubuntu-latest` host scores the same pages lower than a Mac; every
+  other budget is identical in CI.
+  See `docs/lessons/tooling/lighthouse-budgets-depend-on-the-host.md`.
 - `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
   violations. Every page keeps the header `tel:` link and, below `lg`, the
   sticky Call / Get-audit bar.

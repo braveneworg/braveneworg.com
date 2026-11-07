@@ -285,7 +285,8 @@ user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB servi
 
 **Lighthouse budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
 `/web-design/wake-forest`: performance ≥ 0.95, accessibility, best practices and SEO all 1, largest contentful paint ≤
-2000 ms, cumulative layout shift 0.
+2000 ms, cumulative layout shift 0. CI holds performance to 0.90 instead, because GitHub's `ubuntu-latest` host scores
+the same pages lower than a Mac; every other budget is the same in CI.
 
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.
