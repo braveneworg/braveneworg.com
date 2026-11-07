@@ -92,3 +92,5 @@ jobs:
             e2e/test-results/
             .lighthouseci/
           if-no-files-found: ignore
+          # .lighthouseci/ is hidden; the explicit paths keep any other hidden file (a .env) out.
+          include-hidden-files: true
