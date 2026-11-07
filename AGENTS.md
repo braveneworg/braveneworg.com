@@ -231,7 +231,10 @@ pnpm run format               # Prettier write (format:check = no write)
 - `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
   violations. Every page keeps the header `tel:` link and, below `lg`, the
   sticky Call / Get-audit bar. CI runs it after the build, and a change that
-  fails it, or any other CI gate, does not merge.
+  fails it, or any other CI gate, does not merge. Vercel builds only `main`
+  (`ignoreCommand` in `vercel.json`, pinned by `vercel.json.spec.ts`), so a
+  pull request gets no preview deployment; never make a Vercel check a
+  required status.
 - Performance is **not enforced automatically**. Lighthouse was removed from
   CI, so the budgets (mobile preset, on `/`, `/services`,
   `/work/north-carolina-pro-services` and `/web-design/wake-forest`:

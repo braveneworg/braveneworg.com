@@ -148,6 +148,12 @@ variable by hand: connecting each store to its environment under its prefix crea
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
   origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
   The build reads the database (`generateStaticParams`), so `DATABASE_URL` must be set for builds too.
+  Git deployments build only `main`: the `ignoreCommand` in `vercel.json` exits 0 (skip) unless `VERCEL_ENV` is
+  `production`, so a pull request gets no preview deployment and no "Vercel Preview Comments" check. The `main`
+  ruleset requires the `Gates, build and e2e` check with an up-to-date branch, so every production build is of a tree
+  CI has already passed. Two consequences: never make a Vercel deployment check a required status on the ruleset (a
+  pull request never produces one), and a branch that needs a preview gets one by hand with `vercel deploy` from a
+  linked checkout. `vercel.json.spec.ts` pins the command's exit codes.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
