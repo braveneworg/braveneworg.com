@@ -47,6 +47,18 @@ describe('Hero', () => {
     expect(screen.getByRole('link', { name: 'See our work' })).toHaveClass('border-ink-line');
   });
 
+  it('shows a lone primary CTA when there is no secondary one', () => {
+    render(<Hero blockType="hero" heading="Audit" primaryCta={{ label: 'Request a website audit', href: '/audit' }} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Request a website audit']);
+  });
+
+  it('shows a lone secondary CTA when there is no primary one', () => {
+    render(<Hero blockType="hero" heading="Work" secondaryCta={{ label: 'See our work', href: '/work' }} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['See our work']);
+  });
+
   it('renders no CTA links when none are set', () => {
     render(<Hero blockType="hero" heading="Services" />);
 
