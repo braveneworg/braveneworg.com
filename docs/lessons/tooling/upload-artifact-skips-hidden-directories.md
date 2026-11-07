@@ -36,8 +36,9 @@ reporter is `github`, which writes no `playwright-report/`, and
 - **Set `include-hidden-files: true` on any upload whose paths name a dot
   directory**, and keep the paths explicit. The option applies to everything the
   paths match, so a broad path such as `.` would sweep in `.env` and `.git`.
-- `scripts/ci-workflow.spec.ts` pins both: the "Keep reports" step sets the
-  option and uploads exactly its three directories.
+- `scripts/ci-workflow.spec.ts` pins the step's paths, and requires the option
+  exactly when one of them is hidden. Lighthouse has since been removed from CI,
+  so the step uploads only the two Playwright directories and does not set it.
 - **Read a green upload step's log before trusting the artifact.**
   `if-no-files-found: ignore` turns "uploaded nothing" into a pass.
 

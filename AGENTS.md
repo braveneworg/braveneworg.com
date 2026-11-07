@@ -227,17 +227,16 @@ pnpm run format               # Prettier write (format:check = no write)
 
 ## Performance and accessibility budgets
 
-- Lighthouse CI (`pnpm lhci`, mobile preset) on `/`, `/services`,
-  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
-  performance ≥ 0.95; accessibility, best practices and SEO = 1; LCP ≤
-  2000 ms; CLS = 0. A change that misses a budget does not merge. CI asserts
-  performance ≥ 0.90 instead (`LHCI_MIN_PERFORMANCE` in `ci.yml`), because
-  GitHub's `ubuntu-latest` host scores the same pages lower than a Mac; every
-  other budget is identical in CI.
-  See `docs/lessons/tooling/lighthouse-budgets-depend-on-the-host.md`.
 - `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
   violations. Every page keeps the header `tel:` link and, below `lg`, the
-  sticky Call / Get-audit bar.
+  sticky Call / Get-audit bar. CI runs it after the build, and a change that
+  fails it, or any other CI gate, does not merge.
+- Performance is **not enforced automatically**. Lighthouse was removed from
+  CI, so the budgets (mobile preset, on `/`, `/services`,
+  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
+  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check against a
+  production build until the owner adds a replacement. While the site is
+  noindexed before launch, Lighthouse's SEO score cannot reach 1.
 - The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
   third parties limited to Turnstile and (when enabled) Vercel Analytics.
   Client code that probes `eval` trips it — see the Zod `jitless` setting.

@@ -55,7 +55,7 @@ site is invented; anything the owner has not supplied yet is a visible placehold
 | Forms        | [React Hook Form 7](https://react-hook-form.com) + [Zod 4](https://zod.dev), one schema for both sides   |
 | Email        | [Resend](https://resend.com) with [React Email](https://react.email) templates in `src/emails`           |
 | Captcha      | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), no npm dependency                  |
-| Testing      | [Vitest 4](https://vitest.dev), Testing Library, v8 coverage; Playwright + axe; Lighthouse CI            |
+| Testing      | [Vitest 4](https://vitest.dev), Testing Library, v8 coverage; Playwright + axe                           |
 | Linting      | [oxlint 1](https://oxc.rs) — **not** ESLint (see [Why oxlint](#why-oxlint-and-not-eslint))               |
 | Formatting   | [Prettier 3](https://prettier.io) + `prettier-plugin-tailwindcss`                                        |
 | Git hooks    | [Husky 9](https://typicode.github.io/husky), lint-staged, commitlint (Conventional Commits)              |
@@ -277,16 +277,14 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 | `pnpm run test:run`            | Single run                                                                       |
 | `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`      |
 | `pnpm e2e`                     | Playwright against `pnpm start`: axe on every sitemap route, keyboard nav, audit |
-| `pnpm lhci`                    | Lighthouse CI on four routes with the budgets below                              |
 
-`pnpm e2e` and `pnpm lhci` run against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
+`pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
-user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB service, the seed, e2e and Lighthouse CI.
+user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB service, the seed and e2e.
 
-**Lighthouse budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
-`/web-design/wake-forest`: performance ≥ 0.95, accessibility, best practices and SEO all 1, largest contentful paint ≤
-2000 ms, cumulative layout shift 0. CI holds performance to 0.90 instead, because GitHub's `ubuntu-latest` host scores
-the same pages lower than a Mac; every other budget is the same in CI.
+**Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
+`/web-design/wake-forest`: performance ≥ 0.95, largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing
+enforces them automatically: Lighthouse is not part of CI, so they are a manual check against a production build.
 
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.
