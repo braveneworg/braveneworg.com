@@ -59,7 +59,7 @@ export const ServiceDetail = ({ service }: ServiceDetailProps) => {
         </Section>
       ) : null}
       {whoFor ? (
-        <Section heading="Who it's for" tone="tint">
+        <Section heading="Who it's for">
           <Text className="max-w-2xl">{whoFor}</Text>
         </Section>
       ) : null}

@@ -7,7 +7,16 @@ describe('CtaBanner', () => {
   it('states the offer', () => {
     render(<CtaBanner {...ctaBannerExample} />);
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Your website on a phone.');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Send us your website.');
+  });
+
+  it('is the accent band of the design, with a white button', () => {
+    render(<CtaBanner {...ctaBannerExample} />);
+
+    expect([
+      screen.getByRole('region', { name: 'Send us your website.' }).querySelector('.bg-accent') !== null,
+      screen.getByRole('link').className.includes('bg-white'),
+    ]).toEqual([true, true]);
   });
 
   it('links the call to action', () => {

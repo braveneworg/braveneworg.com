@@ -4,10 +4,29 @@ import { Hero } from './hero';
 import { heroExample } from './hero.example';
 
 describe('Hero', () => {
-  it('is the page h1', () => {
+  it('is the page h1 on a navy band', () => {
     render(<Hero {...heroExample} />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heroExample.heading);
+    const heading = screen.getByRole('heading', { level: 1 });
+
+    expect([heading.textContent, heading.closest('section')?.className.includes('bg-ink')]).toEqual([
+      heroExample.heading,
+      true,
+    ]);
+  });
+
+  it('opens with the eyebrow when there is one', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).previousElementSibling).toHaveTextContent(
+      'Wake Forest, NC · Serving the Triangle'
+    );
+  });
+
+  it('starts with the heading when there is no eyebrow', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).previousElementSibling).toBeNull();
   });
 
   it('shows the subheading', () => {
@@ -22,10 +41,34 @@ describe('Hero', () => {
     expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
+  it('outlines the secondary CTA on the band', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'See our work' })).toHaveClass('border-ink-line');
+  });
+
   it('renders no CTA links when none are set', () => {
     render(<Hero blockType="hero" heading="Services" />);
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  // The design's phone frame stands beside the heading from md up only.
+  it('holds the phone frame from md up until the image arrives', () => {
+    render(<Hero {...heroExample} />);
+
+    const slot = screen.getByText('Phone screenshot: client site, above the fold');
+
+    expect([slot.className.includes('aspect-[1/2]'), slot.parentElement?.className.includes('md:flex')]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('shows no frame without an image or a placeholder', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.queryByText('(image coming soon)', { exact: false })).not.toBeInTheDocument();
   });
 
   it('shows a populated image with its alt text', () => {

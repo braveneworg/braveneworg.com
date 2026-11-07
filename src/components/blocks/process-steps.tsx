@@ -5,7 +5,7 @@ import type { ProcessStepsBlock } from '@/payload-types';
 import { Section } from './section';
 
 export const ProcessSteps = ({ heading, steps }: ProcessStepsBlock) => (
-  <Section heading={heading} tone="tint">
+  <Section heading={heading}>
     <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
       {steps.map(({ title, description }, index) => (
         <li key={title} className="flex flex-col gap-3">

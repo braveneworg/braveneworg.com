@@ -91,7 +91,7 @@ export const CaseStudyDetail = ({ caseStudy }: CaseStudyDetailProps) => {
         </Section>
       ) : null}
       {built && built.length > 0 ? (
-        <Section heading="What was built" tone="tint">
+        <Section heading="What was built">
           <ul aria-label="What was built" className="grid gap-3 sm:grid-cols-2">
             {built.map(({ item }) => (
               <li key={item} className="border-accent text-ink border-l-4 pl-4">

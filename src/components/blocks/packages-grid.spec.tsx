@@ -1,11 +1,23 @@
 import { render, screen, within } from '@testing-library/react';
 
+import type { Service } from '@/payload-types';
+
 import { exampleServices } from './example-docs';
 import { PackagesGrid } from './packages-grid';
 import { packagesGridExample } from './packages-grid.example';
 
+const service = (slug: string): Service => {
+  const found = exampleServices.find((candidate) => candidate.slug === slug);
+
+  if (found === undefined) {
+    throw new Error(`no example service ${slug}`);
+  }
+
+  return found;
+};
+
 describe('PackagesGrid', () => {
-  it('shows one card per service, titled with a link to its page', () => {
+  it('shows one row per service, titled with a link to its page', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 
     expect(
@@ -15,30 +27,57 @@ describe('PackagesGrid', () => {
     ).toEqual(['/services/launch-site', '/services/rebuild', '/services/growth-site']);
   });
 
-  it('shows each price exactly as written', () => {
+  it('numbers the packages in order', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent?.charAt(0))).toEqual(['1', '2', '3']);
+  });
+
+  it('shows each price with its timeline', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 
     expect(screen.getAllByText(/^from \$/).map((node) => node.textContent)).toEqual([
-      'from $4,500',
-      'from $8,500',
-      'from $14,000',
+      'from $4,500 · 3 weeks',
+      'from $8,500 · 4–6 weeks',
+      'from $14,000 · 6–8 weeks',
     ]);
   });
 
-  it('shows each timeline', () => {
+  // On a phone the price shares the title row and has no room for the
+  // timeline, so the summary ends with it there, as in the design.
+  it('ends the summary with the timeline for a phone', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 
-    expect(screen.getByText('4–6 weeks')).toBeInTheDocument();
+    expect(screen.getByText(/^Everything in Launch/)).toHaveTextContent(/revisions\. 4–6 weeks\.$/);
   });
 
   it('lists tiers for a plan that has them', () => {
-    const carePlan = exampleServices.filter(({ slug }) => slug === 'care-plan');
-
-    render(<PackagesGrid blockType="packagesGrid" heading="Care" services={carePlan} />);
+    render(<PackagesGrid blockType="packagesGrid" heading="Care" services={[service('care-plan')]} />);
 
     expect(screen.getByRole('list', { name: 'Care Plan tiers' })).toHaveTextContent(
       'Essential$149/moPlus$299/mo5 hrs, priority response'
     );
+  });
+
+  it('tags a highlighted package and numbers it in the accent', () => {
+    render(
+      <PackagesGrid
+        blockType="packagesGrid"
+        heading="Packages"
+        services={[{ ...service('rebuild'), highlight: 'Most chosen' }]}
+      />
+    );
+
+    expect([screen.getByRole('heading', { level: 3 }).textContent, screen.getByText('1').className]).toEqual([
+      'Rebuild · Most chosen',
+      expect.stringContaining('bg-accent'),
+    ]);
+  });
+
+  it('numbers an ordinary package in navy', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByText('2')).toHaveClass('bg-ink');
   });
 
   it('skips services the read did not populate', () => {
@@ -57,5 +96,17 @@ describe('PackagesGrid', () => {
     render(<PackagesGrid {...packagesGridExample} intro="Fixed prices. No hourly work." />);
 
     expect(screen.getByText('Fixed prices. No hourly work.')).toBeInTheDocument();
+  });
+
+  it('closes with the note when there is one', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByText(/^Every site can stay on a Care Plan/)).toBeInTheDocument();
+  });
+
+  it('leaves the note out when there is none', () => {
+    render(<PackagesGrid {...packagesGridExample} note={null} />);
+
+    expect(screen.queryByText(/Care Plan/)).not.toBeInTheDocument();
   });
 });

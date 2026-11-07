@@ -190,6 +190,10 @@ export interface Page {
  * via the `definition` "HeroBlock".
  */
 export interface HeroBlock {
+  /**
+   * A short line above the heading, e.g. "Wake Forest, NC · Serving the Triangle".
+   */
+  eyebrow?: string | null;
   heading: string;
   subheading?: string | null;
   primaryCta?: {
@@ -200,7 +204,14 @@ export interface HeroBlock {
     label?: string | null;
     href?: string | null;
   };
+  /**
+   * A phone screenshot, shown in a phone-shaped frame beside the heading on wide screens.
+   */
   image?: (string | null) | Media;
+  /**
+   * Shown in the frame until the image is uploaded, e.g. "Phone screenshot: client site, above the fold". Leave empty for no frame.
+   */
+  imagePlaceholder?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
@@ -268,6 +279,10 @@ export interface PackagesGridBlock {
   heading: string;
   intro?: string | null;
   services: (string | Service)[];
+  /**
+   * One line under the packages, e.g. what the Care Plan adds.
+   */
+  note?: string | null;
   cta?: {
     label?: string | null;
     href?: string | null;
@@ -321,6 +336,10 @@ export interface Service {
       }[]
     | null;
   timeline: string;
+  /**
+   * A short tag after the title, e.g. "Most chosen". Leave empty unless it is true.
+   */
+  highlight?: string | null;
   /**
    * Show on the home page.
    */
@@ -872,6 +891,7 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "HeroBlock_select".
  */
 export interface HeroBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
   heading?: T;
   subheading?: T;
   primaryCta?:
@@ -887,6 +907,7 @@ export interface HeroBlockSelect<T extends boolean = true> {
         href?: T;
       };
   image?: T;
+  imagePlaceholder?: T;
   id?: T;
   blockName?: T;
 }
@@ -898,6 +919,7 @@ export interface PackagesGridBlockSelect<T extends boolean = true> {
   heading?: T;
   intro?: T;
   services?: T;
+  note?: T;
   cta?:
     | T
     | {
@@ -1053,6 +1075,7 @@ export interface ServicesSelect<T extends boolean = true> {
         id?: T;
       };
   timeline?: T;
+  highlight?: T;
   featured?: T;
   order?: T;
   meta?:
@@ -1400,7 +1423,7 @@ export interface Footer {
       }[]
     | null;
   /**
-   * Company and insurance line, after the copyright year.
+   * The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".
    */
   legal?: string | null;
   updatedAt?: string | null;

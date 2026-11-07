@@ -22,4 +22,16 @@ describe('TownsServed', () => {
 
     expect(screen.getByRole('region', { name: 'Towns we serve' })).toBeInTheDocument();
   });
+
+  it('draws each town as a tint chip', () => {
+    render(<TownsServed {...townsServedExample} />);
+
+    expect(screen.getAllByRole('link')[0]).toHaveClass('bg-tint', 'rounded-md');
+  });
+
+  it('shows the intro when there is one', () => {
+    render(<TownsServed {...townsServedExample} intro="Across the Triangle." />);
+
+    expect(screen.getByText('Across the Triangle.')).toBeInTheDocument();
+  });
 });
