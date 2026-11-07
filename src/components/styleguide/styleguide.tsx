@@ -2,7 +2,7 @@ import { type ReactNode, useId } from 'react';
 
 import { Container } from '@/components/ui/container';
 import { Heading, type headingVariants } from '@/components/ui/heading';
-import { Text } from '@/components/ui/text';
+import { Text, type textVariants } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
 import { BlockGallery } from './block-gallery';
@@ -12,14 +12,23 @@ import { PrimitiveGallery } from './primitive-gallery';
 const COLOURS = [
   { name: 'ink', value: '#0B2545', swatch: 'bg-ink' },
   { name: 'accent', value: '#1D5FD6', swatch: 'bg-accent' },
+  { name: 'accent-deep', value: '#174CAB', swatch: 'bg-accent-deep' },
   { name: 'tint', value: '#EEF3FB', swatch: 'bg-tint' },
   { name: 'muted', value: '#3B4B66', swatch: 'bg-muted' },
   { name: 'line', value: '#D5DEEC', swatch: 'bg-line' },
+  { name: 'line-dashed', value: '#B7C6DF', swatch: 'bg-line-dashed' },
+  { name: 'ink-soft', value: '#C9D6EA', swatch: 'bg-ink-soft' },
+  { name: 'ink-eyebrow', value: '#9DBDF5', swatch: 'bg-ink-eyebrow' },
+  { name: 'ink-line', value: '#4A6A99', swatch: 'bg-ink-line' },
+  { name: 'accent-soft', value: '#E3ECFB', swatch: 'bg-accent-soft' },
   { name: 'white', value: '#FFFFFF', swatch: 'bg-white' },
 ];
 
 type HeadingSize = NonNullable<NonNullable<Parameters<typeof headingVariants>[0]>['size']>;
-const HEADING_SIZES: HeadingSize[] = ['display', 'xl', 'lg', 'md', 'sm'];
+const HEADING_SIZES: HeadingSize[] = ['display', 'xl', 'lg', 'md', 'feature', 'sm'];
+
+type TextSize = NonNullable<NonNullable<Parameters<typeof textVariants>[0]>['size']>;
+const TEXT_SIZES: TextSize[] = ['lead', 'intro', 'body', 'small', 'caption'];
 
 const SPACING = [
   { step: '2', bar: 'w-2' },
@@ -73,9 +82,11 @@ export const Styleguide = () => (
             Heading {size}: Manrope
           </Heading>
         ))}
-        <Text size="lead">Lead: IBM Plex Sans</Text>
-        <Text>Body: IBM Plex Sans</Text>
-        <Text size="small">Small: IBM Plex Sans</Text>
+        {TEXT_SIZES.map((size) => (
+          <Text key={size} size={size}>
+            Text {size}: IBM Plex Sans
+          </Text>
+        ))}
       </Container>
     </Band>
     <Band heading="Spacing">

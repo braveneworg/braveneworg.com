@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { Phone } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
-import { PhoneLink } from '@/components/ui/phone-link';
+import { toTelHref } from '@/lib/phone';
 
 import { MobileMenu } from './mobile-menu';
 
@@ -18,39 +20,60 @@ interface SiteHeaderProps {
   phone: string;
 }
 
+/**
+ * The navy band at the top of every page. On a phone: the logo, a filled
+ * Call button and the menu. From `md` up: the logo, the main nav, the number
+ * in an outlined button and the audit CTA, wrapping onto a second row where
+ * they do not fit on one.
+ */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
-  <header className="border-line relative border-b bg-white">
-    <Container className="flex min-h-16 items-center gap-4">
+  <header className="bg-ink relative text-white">
+    <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-3.5 md:py-4">
       <Link
         href="/"
         aria-label="Brave New Org home"
-        className="font-display text-ink focus-visible:outline-accent mr-auto flex items-center gap-3 text-lg font-extrabold focus-visible:outline-2 focus-visible:outline-offset-4"
+        className="font-display md:text-22 flex items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
       >
-        <Image src="/imgs/bno.png" alt="" width={40} height={40} priority />
-        <span className="hidden whitespace-nowrap sm:inline">Brave New Org</span>
+        <Image
+          src="/imgs/bno.png"
+          alt=""
+          width={44}
+          height={44}
+          priority
+          className="size-9 rounded-full border border-white md:size-11"
+        />
+        <span className="whitespace-nowrap">Brave New Org</span>
       </Link>
-      <nav aria-label="Main" className="hidden lg:block">
-        <ul className="flex items-center gap-6">
+      <nav aria-label="Main" className="hidden md:block">
+        <ul className="flex flex-wrap items-center gap-7">
           {navItems.map(({ label, href }) => (
             <li key={href}>
-              <Link href={href} className="text-ink hover:text-accent font-semibold underline-offset-4 hover:underline">
+              <Link
+                href={href}
+                className="font-medium text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              >
                 {label}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
-      <PhoneLink
-        phone={phone}
-        className="text-ink hover:text-accent font-semibold whitespace-nowrap underline-offset-4 hover:underline"
-      >
-        <span className="sr-only">Call </span>
-        {phone}
-      </PhoneLink>
-      <Button href={cta.href} className="hidden whitespace-nowrap lg:inline-flex">
-        {cta.label}
-      </Button>
-      <MobileMenu navItems={navItems} cta={cta} />
+      <div className="flex items-center gap-2 md:gap-3">
+        {/* Filled and labelled "Call" on a phone; outlined with the number from md up. Both read "Call (919) 555-0100". */}
+        <Button
+          href={toTelHref(phone)}
+          variant="on-ink"
+          size="sm"
+          className="bg-accent hover:bg-accent-deep md:border-ink-line md:text-15 border-transparent px-3.5 text-sm md:bg-transparent md:px-4 md:hover:bg-white/10"
+        >
+          <Phone aria-hidden="true" size={16} />
+          <span className="md:sr-only">Call</span> <span className="sr-only md:not-sr-only">{phone}</span>
+        </Button>
+        <Button href={cta.href} size="sm" className="hidden whitespace-nowrap md:inline-flex">
+          {cta.label}
+        </Button>
+        <MobileMenu navItems={navItems} cta={cta} />
+      </div>
     </Container>
   </header>
 );

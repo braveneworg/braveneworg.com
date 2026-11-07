@@ -14,10 +14,25 @@ const renderHeader = (): void => {
 };
 
 describe('SiteHeader', () => {
+  it('is a navy band', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass('bg-ink', 'text-white');
+  });
+
   it('links the logo home', () => {
     renderHeader();
 
     expect(screen.getByRole('link', { name: 'Brave New Org home' })).toHaveAttribute('href', '/');
+  });
+
+  it('draws the logo as a circle in a white ring', () => {
+    renderHeader();
+
+    expect(screen.getByRole('link', { name: 'Brave New Org home' }).querySelector('img')).toHaveClass(
+      'rounded-full',
+      'border-white'
+    );
   });
 
   it('lists the nav items from the header global', () => {
@@ -32,13 +47,32 @@ describe('SiteHeader', () => {
     ).toEqual(['/services', '/work']);
   });
 
+  it('shows the nav from md up and leaves the phone to the menu button', () => {
+    renderHeader();
+
+    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('hidden', 'md:block');
+  });
+
   it('shows the phone number as a tel: link on every screen size', () => {
     renderHeader();
 
     expect(screen.getByRole('link', { name: 'Call (919) 555-0100' })).toHaveAttribute('href', 'tel:+19195550100');
   });
 
-  it('carries the audit CTA', () => {
+  // The phone design says "Call" on a filled button; the desktop shows the
+  // number in an outlined one. Both read "Call (919) 555-0100".
+  it('says Call on a phone and shows the number from md up', () => {
+    renderHeader();
+
+    const link = screen.getByRole('link', { name: 'Call (919) 555-0100' });
+
+    expect([within(link).getByText('Call'), within(link).getByText('(919) 555-0100')]).toEqual([
+      expect.objectContaining({ className: expect.stringContaining('md:sr-only') }),
+      expect.objectContaining({ className: expect.stringContaining('md:not-sr-only') }),
+    ]);
+  });
+
+  it('carries the audit CTA from md up', () => {
     renderHeader();
 
     expect(screen.getAllByRole('link', { name: 'Request a website audit' })[0]).toHaveAttribute('href', '/audit');

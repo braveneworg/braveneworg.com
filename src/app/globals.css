@@ -1,17 +1,48 @@
 @import 'tailwindcss';
 
 /*
- * Blueprint design tokens. Navy ink on white, one accent blue, a pale tint for
- * section bands and a hairline border colour. The two font variables are set
- * by next/font in `(frontend)/layout.tsx`; the names here are what utilities
+ * Blueprint design tokens, from the "3 · Blueprint" direction: navy ink on
+ * white, one accent blue, a pale tint for cards and chips, and a hairline
+ * border colour. The ink bands (header, hero, footer) and the accent band
+ * carry their own supporting shades. The two font variables are set by
+ * next/font in `(frontend)/layout.tsx`; the names here are what utilities
  * (`font-display`, `font-text`) compile against.
  */
 @theme {
   --color-ink: #0b2545;
   --color-accent: #1d5fd6;
+  --color-accent-deep: #174cab;
   --color-tint: #eef3fb;
   --color-muted: #3b4b66;
   --color-line: #d5deec;
+  --color-line-dashed: #b7c6df;
+
+  /* Text and outlines on the ink bands. */
+  --color-ink-soft: #c9d6ea;
+  --color-ink-eyebrow: #9dbdf5;
+  --color-ink-line: #4a6a99;
+
+  /* Supporting text on the accent band. */
+  --color-accent-soft: #e3ecfb;
+
+  /*
+   * Sizes the design sets that the default scale lacks, named by their pixel
+   * size at the 16px root and written in rem so they follow the reader's
+   * font-size setting. None sets a line-height: the element inherits it, as
+   * in the design, unless a `leading-*` utility says otherwise.
+   */
+  --text-13: 0.8125rem;
+  --text-15: 0.9375rem;
+  --text-17: 1.0625rem;
+  --text-19: 1.1875rem;
+  --text-22: 1.375rem;
+  --text-26: 1.625rem;
+  --text-28: 1.75rem;
+  --text-32: 2rem;
+  --text-34: 2.125rem;
+  --text-38: 2.375rem;
+  --text-40: 2.5rem;
+  --text-56: 3.5rem;
 
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-text: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;

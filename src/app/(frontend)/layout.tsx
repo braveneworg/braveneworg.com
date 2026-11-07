@@ -75,7 +75,8 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
       lang="en"
       className={cn('h-full scroll-pb-28 antialiased lg:scroll-pb-0', manrope.variable, ibmPlexSans.variable)}
     >
-      <body className="font-text text-ink flex min-h-full flex-col bg-white">
+      {/* The design's root type: 16px/1.5 on a phone, 17px/1.55 from md up. */}
+      <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">
         <JsonLd data={professionalService(settings, towns)} nonce={nonce} />
         <SkipLink />
         {draft ? (
@@ -92,7 +93,6 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           links={links(footer.links)}
           externalLinks={links(footer.externalLinks)}
           towns={towns.map(({ name, slug }) => ({ name, slug }))}
-          businessName={settings.businessName}
           legal={footer.legal ?? settings.businessName}
           phone={settings.phone}
           email={settings.email}

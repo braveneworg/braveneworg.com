@@ -6,6 +6,15 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   as?: 'article' | 'div' | 'li';
 }
 
+/** A bordered white card: 8px corners on a phone, 10px from `md` up, as in the design. */
 export function Card({ as: Tag = 'article', className, ...rest }: CardProps) {
-  return <Tag className={cn('border-line flex flex-col gap-4 rounded-lg border bg-white p-6', className)} {...rest} />;
+  return (
+    <Tag
+      className={cn(
+        'border-line flex flex-col gap-4 rounded-lg border bg-white p-5 md:rounded-[10px] md:p-6',
+        className
+      )}
+      {...rest}
+    />
+  );
 }

@@ -5,18 +5,32 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/lib/utils';
 
+/**
+ * Every button in the design is set in the text face with 6px corners and a
+ * fixed minimum height: 44px (`sm`) in the header, 48px (`md`) in cards and
+ * the action bar, 52px growing to 56px (`lg`) in the hero and the audit band.
+ * `on-ink` is the outlined button on a navy band, `ink` the navy button on
+ * white, `white` the white button on the accent band. The variant is listed
+ * after the size so its weight and padding win.
+ */
 export const buttonVariants = cva(
-  'font-display inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2.5 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-60',
+  'font-text inline-flex items-center justify-center gap-2 rounded-md py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-60',
   {
     variants: {
-      variant: {
-        primary: 'bg-accent hover:bg-ink focus-visible:outline-accent text-white',
-        secondary: 'border-ink text-ink hover:bg-tint focus-visible:outline-accent border bg-white',
-        ghost: 'text-ink focus-visible:outline-accent px-2 underline underline-offset-4 hover:no-underline',
-      },
       size: {
-        md: '',
-        lg: 'min-h-12 px-6 text-lg',
+        sm: 'min-h-11 px-4 text-15',
+        md: 'min-h-12 px-5.5 text-15',
+        lg: 'min-h-13 px-7 text-17 md:min-h-14 md:text-lg',
+      },
+      variant: {
+        primary: 'bg-accent hover:bg-accent-deep focus-visible:outline-accent font-bold text-white',
+        secondary: 'border-ink text-ink hover:bg-tint focus-visible:outline-accent border-[1.5px] bg-white font-bold',
+        'on-ink':
+          'border-ink-line border-[1.5px] font-semibold text-white hover:bg-white/10 focus-visible:outline-white',
+        ink: 'bg-ink hover:bg-accent focus-visible:outline-accent font-semibold text-white',
+        white: 'text-ink hover:bg-tint bg-white font-bold focus-visible:outline-white',
+        ghost:
+          'text-ink focus-visible:outline-accent px-2 font-semibold underline underline-offset-4 hover:no-underline',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },

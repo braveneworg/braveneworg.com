@@ -24,11 +24,40 @@ describe('Button', () => {
   it.each([
     ['primary', 'bg-accent'],
     ['secondary', 'border-ink'],
+    ['on-ink', 'border-ink-line'],
+    ['ink', 'bg-ink'],
+    ['white', 'bg-white'],
     ['ghost', 'underline-offset-4'],
   ] as const)('styles the %s variant', (variant, className) => {
     render(<Button variant={variant}>Label</Button>);
 
     expect(screen.getByRole('button')).toHaveClass(className);
+  });
+
+  // The design's three button heights: 44 in the header, 48 in cards and the
+  // action bar, 52 on a phone and 56 on a desktop for the hero and the band.
+  it.each([
+    ['sm', 'min-h-11'],
+    ['md', 'min-h-12'],
+    ['lg', 'min-h-13'],
+  ] as const)('sizes the %s button', (size, className) => {
+    render(<Button size={size}>Label</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass(className);
+  });
+
+  it('grows the large button from md up', () => {
+    render(<Button size="lg">Label</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass('md:min-h-14');
+  });
+
+  it('is set in the text face, like every button in the design', () => {
+    render(<Button>Label</Button>);
+
+    const button = screen.getByRole('button');
+
+    expect([button.classList.contains('font-text'), button.classList.contains('font-display')]).toEqual([true, false]);
   });
 
   it('merges a caller class', () => {

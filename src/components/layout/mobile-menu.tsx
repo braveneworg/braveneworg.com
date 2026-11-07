@@ -16,8 +16,11 @@ interface MobileMenuProps {
 }
 
 /**
- * A disclosure: one button that shows and hides the nav below `lg`. Escape
- * closes it and puts focus back on the button; following a link closes it.
+ * A disclosure: one icon button that shows and hides the nav below `md`,
+ * where the header has no room for it. The design's phone header is the logo
+ * and a Call button; this is the one icon added so the other pages stay
+ * reachable. Escape closes it and puts focus back on the button; following a
+ * link closes it.
  */
 export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
   const [open, setOpen] = useState(false);
@@ -45,28 +48,32 @@ export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
   }, [open]);
 
   return (
-    <div className="lg:hidden">
+    <div className="md:hidden">
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className="text-ink focus-visible:outline-accent inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md font-semibold focus-visible:outline-2"
+        className="inline-flex size-11 items-center justify-center rounded-md text-white focus-visible:outline-2 focus-visible:outline-white"
       >
-        {open ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}
-        Menu
+        {open ? <X aria-hidden="true" size={24} /> : <Menu aria-hidden="true" size={24} />}
+        <span className="sr-only">Menu</span>
       </button>
       {open ? (
         <nav
           id={panelId}
           aria-label="Main menu"
-          className="border-line absolute inset-x-0 top-full z-40 border-b bg-white shadow-lg"
+          className="bg-ink border-ink-line absolute inset-x-0 top-full z-40 border-t text-white shadow-lg"
         >
           <ul className="flex flex-col px-5 py-2">
             {navItems.map(({ label, href }) => (
               <li key={href}>
-                <Link href={href} onClick={close} className="text-ink flex min-h-12 items-center text-lg font-semibold">
+                <Link
+                  href={href}
+                  onClick={close}
+                  className="flex min-h-12 items-center text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                >
                   {label}
                 </Link>
               </li>

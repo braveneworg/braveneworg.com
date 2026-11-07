@@ -3,10 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { Container } from './container';
 
 describe('Container', () => {
+  // 1200px of content inside 40px gutters from `md` up, 20px gutters on a phone.
   it('centres its children at the site width', () => {
     render(<Container>Content</Container>);
 
-    expect(screen.getByText('Content')).toHaveClass('mx-auto', 'max-w-6xl');
+    expect(screen.getByText('Content')).toHaveClass('mx-auto', 'max-w-7xl', 'px-5', 'md:px-10');
   });
 
   it('renders the element it is asked for', () => {
