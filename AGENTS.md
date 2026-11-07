@@ -235,9 +235,11 @@ pnpm run format               # Prettier write (format:check = no write)
 - Performance is **not enforced automatically**. Lighthouse was removed from
   CI, so the budgets (mobile preset, on `/`, `/services`,
   `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
-  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check against a
-  production build until the owner adds a replacement. While the site is
-  noindexed before launch, Lighthouse's SEO score cannot reach 1.
+  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
+  owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
+  Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
+  has the steps. While the site is noindexed before launch, Lighthouse's SEO
+  score cannot reach 1. Lifting the noindex is in README "Launch checklist".
 - The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
   third parties limited to Turnstile and (when enabled) Vercel Analytics.
   Client code that probes `eval` trips it — see the Zod `jitless` setting.

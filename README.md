@@ -142,8 +142,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 ## Production setup
 
 The site is built for Vercel (Pro), MongoDB Atlas, Vercel Blob, Resend and Cloudflare Turnstile. Set every variable
-from `.env.example` in the Vercel project (Production and Preview), except `DEV_BLOB_READ_WRITE_TOKEN`: Vercel sets the
-Blob tokens when the stores are connected.
+from `.env.example` in the Vercel project (Production and Preview) except `DEV_BLOB_READ_WRITE_TOKEN`. Add no Blob
+variable by hand: connecting each store to its environment under its prefix creates that environment's token.
 
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
   origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
@@ -155,12 +155,12 @@ Blob tokens when the stores are connected.
   **Storage** tab. A private store will not work: the site links to the files directly, so every image would fail to
   load. Each store is connected to its one environment under a custom prefix, and Vercel injects the prefixed token:
   `BLOB_PROD_READ_WRITE_TOKEN` in Production, `PREVIEW_BLOB_READ_WRITE_TOKEN` in Preview and
-  `DEV_BLOB_READ_WRITE_TOKEN` in Development (`vercel env pull` writes it locally). `src/lib/blob-token.ts` picks the
-  one for `VERCEL_ENV` and ignores the others; an unknown `VERCEL_ENV` gets none. Renaming a store connection in Vercel
-  means changing that file. Do not copy a token by hand: a token for another store makes the CSP, `remotePatterns` and
-  uploads disagree. Uploads go
-  from the browser straight to the store and are public on its CDN under `/media/`, cached for a year (every upload
-  gets its own folder, so a file never changes in place). The store's origin, read from the token, is allowed in the
+  `DEV_BLOB_READ_WRITE_TOKEN` in Development (to get it locally, link the checkout with `vercel link`, then run
+  `vercel env pull`). `src/lib/blob-token.ts` picks the one for `VERCEL_ENV` and ignores the others; an unknown
+  `VERCEL_ENV` gets none. Renaming a store connection in Vercel means changing that file. Do not copy a token by hand: a
+  token for another store makes the CSP, `remotePatterns` and uploads disagree. Uploads go from the browser straight to
+  the store and are public on its CDN under `/media/`, cached for a year (every upload gets its own folder, so a file
+  never changes in place). The store's origin, read from the token, is allowed in the
   CSP `img-src` and in `next/image`'s `remotePatterns`. `remotePatterns` is fixed at build time, so after swapping the
   store, redeploy. Without a token (local work, CI) uploads are written to `media/` on disk and served through
   `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
@@ -173,6 +173,21 @@ Blob tokens when the stores are connected.
   site makes no analytics request.
 - **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links, and
   `/api/preview` also requires a signed-in admin session, so a leaked link alone never turns on draft mode.
+
+### Launch checklist
+
+Until launch, every page tells search engines to stay away: `src/app/(frontend)/layout.tsx` sets
+`robots: { index: false, follow: false }`, which renders `<meta name="robots" content="noindex, nofollow" />`. Deployed
+as it is, the site works but never appears in search results. To launch:
+
+1. Remove the `robots` block from the `metadata` in `src/app/(frontend)/layout.tsx`, and delete
+   `src/app/(frontend)/layout.spec.tsx`, whose two cases assert the noindex.
+2. Run the gates, commit, and deploy to Production.
+3. View the source of `/` and one other page on the production domain: no `<meta name="robots"` tag with `noindex`
+   should remain.
+4. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+
+`src/app/robots.ts` already allows crawling every public page, so it needs no change.
 
 ## Decisions log
 
@@ -293,7 +308,15 @@ user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB servi
 
 **Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
 `/web-design/wake-forest`: performance ≥ 0.95, largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing
-enforces them automatically: Lighthouse is not part of CI, so they are a manual check against a production build.
+enforces them automatically: Lighthouse is not part of CI, so check them by hand before merging a change that could
+affect them:
+
+1. With MongoDB up and seeded, run `pnpm run build`, then `pnpm start`.
+2. Open each of the four routes in a Chrome incognito window, so extensions do not skew the score.
+3. In DevTools, open the **Lighthouse** panel and choose **Navigation** mode, **Mobile** device and the **Performance**
+   category, then **Analyze page load**.
+4. Compare the performance score, LCP and CLS with the budgets above. Accessibility and best practices should also be
+   1, and so should SEO after launch.
 
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.

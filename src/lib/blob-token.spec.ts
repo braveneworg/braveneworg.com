@@ -5,7 +5,10 @@ const DEV = 'vercel_blob_rw_devstore_placeholder';
 const PREVIEW = 'vercel_blob_rw_previewstore_placeholder';
 const PROD = 'vercel_blob_rw_prodstore_placeholder';
 
-/** All three stores connected, as Vercel injects them into every deployment. */
+/**
+ * All three tokens at once, which no deployment has: each store is connected
+ * to its one environment. Setting them together proves only the right one is read.
+ */
 const ALL_TOKENS = {
   DEV_BLOB_READ_WRITE_TOKEN: DEV,
   PREVIEW_BLOB_READ_WRITE_TOKEN: PREVIEW,
