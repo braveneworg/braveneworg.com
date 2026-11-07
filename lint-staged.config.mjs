@@ -35,8 +35,16 @@ export default {
   // already checks these files whenever any staged file matches it, and adding
   // a second would run the whole compiler twice.
   '{scripts,types}/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
-  // Root-level TypeScript (`next.config.ts`, `vitest.config.ts`, their specs,
-  // `setupTests.ts`) matched neither entry above for the same reason.
-  '*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
+  // Playwright specs and helpers. Same reasoning as above: the project-wide
+  // typecheck entry already covers them whenever it fires.
+  'e2e/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
+  // Root config files (`next.config.ts`, `prettier.config.js`, this file). The
+  // `./` keeps the glob at the root: without a slash lint-staged matches the
+  // basename in every directory, and `src/` would get a second, concurrent
+  // `--fix` pass. `vitest.config.ts` and `postcss.config.mjs` are in
+  // `.oxlintrc.json`'s ignorePatterns, and oxlint exits 1 when every file it
+  // is given is ignored, hence `--no-error-on-unmatched-pattern`. No typecheck
+  // entry, for the reason above. `lint-staged.config.spec.ts` checks all three.
+  './*.{ts,js,cjs,mjs}': ['oxlint --fix --max-warnings 0 --no-error-on-unmatched-pattern', 'prettier --write'],
   '*.{json,css,md}': ['prettier --write'],
 };

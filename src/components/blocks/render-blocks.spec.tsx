@@ -1,0 +1,76 @@
+import { render, screen } from '@testing-library/react';
+
+import type { Page } from '@/payload-types';
+
+import { caseStudyTeaserExample } from './case-study-teaser.example';
+import { comparisonTableExample } from './comparison-table.example';
+import { ctaBannerExample } from './cta-banner.example';
+import { faqExample } from './faq.example';
+import { heroExample } from './hero.example';
+import { packagesGridExample } from './packages-grid.example';
+import { processStepsExample } from './process-steps.example';
+import { RenderBlocks } from './render-blocks';
+import { richTextExample } from './rich-text.example';
+import { statRowExample } from './stat-row.example';
+import { testimonialsExample } from './testimonials.example';
+import { townsServedExample } from './towns-served.example';
+
+const withId = <TBlock extends object>(block: TBlock, id: string): TBlock & { id: string } => ({ ...block, id });
+
+const LAYOUT: Page['layout'] = [
+  withId(heroExample, 'b1'),
+  withId(packagesGridExample, 'b2'),
+  withId(caseStudyTeaserExample, 'b3'),
+  withId(testimonialsExample, 'b4'),
+  withId(townsServedExample, 'b5'),
+  withId(processStepsExample, 'b6'),
+  withId(faqExample, 'b7'),
+  withId(ctaBannerExample, 'b8'),
+  withId(richTextExample, 'b9'),
+  withId(comparisonTableExample, 'b10'),
+  withId(statRowExample, 'b11'),
+];
+
+describe('RenderBlocks', () => {
+  it('renders every block type, in layout order', () => {
+    render(<RenderBlocks blocks={LAYOUT} />);
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Packages',
+      'Work',
+      'Reviews',
+      'Towns we serve',
+      'How it works',
+      'Questions',
+      'Your website on a phone.',
+    ]);
+  });
+
+  it('renders the hero as the page h1', () => {
+    render(<RenderBlocks blocks={LAYOUT} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heroExample.heading);
+  });
+
+  it('renders the self-contained blocks too', () => {
+    render(<RenderBlocks blocks={LAYOUT} />);
+
+    expect([
+      screen.getByRole('table', { name: comparisonTableExample.heading }),
+      screen.getByText("If you ever need payments, accounts or a store, we've built harder things than that."),
+      screen.getByText('Under 2 seconds'),
+    ]).toHaveLength(3);
+  });
+
+  it('still renders a block that has no id yet', () => {
+    render(<RenderBlocks blocks={[statRowExample]} />);
+
+    expect(screen.getByText('Under 2 seconds')).toBeInTheDocument();
+  });
+
+  it('renders nothing for an empty layout', () => {
+    const { container } = render(<RenderBlocks blocks={[]} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

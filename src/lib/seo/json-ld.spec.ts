@@ -1,0 +1,129 @@
+import { exampleServices, exampleTowns } from '@/components/blocks/example-docs';
+import { examplePosts } from '@/components/blog/example-posts';
+import type { Post, Service, SiteSetting } from '@/payload-types';
+
+import { article, breadcrumbList, faqPage, faqPageFromLayout, professionalService, service } from './json-ld';
+
+const SETTINGS: SiteSetting = {
+  id: 'site-settings',
+  businessName: 'Brave New Org',
+  description: 'Fast, mobile-first websites.',
+  phone: '(919) 555-0100',
+  email: 'hello@example.com',
+  locality: 'Wake Forest',
+  region: 'NC',
+};
+
+const byslug = (slug: string): Service => exampleServices.find((candidate) => candidate.slug === slug) as Service;
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
+});
+
+describe('professionalService', () => {
+  it('describes the business from site settings and the towns it serves', () => {
+    expect(professionalService(SETTINGS, exampleTowns.slice(0, 2))).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      '@id': 'https://braveneworg.test/#business',
+      name: 'Brave New Org',
+      description: 'Fast, mobile-first websites.',
+      url: 'https://braveneworg.test/',
+      telephone: '+19195550100',
+      email: 'hello@example.com',
+      address: { '@type': 'PostalAddress', addressLocality: 'Wake Forest', addressRegion: 'NC', addressCountry: 'US' },
+      areaServed: [
+        { '@type': 'City', name: 'Wake Forest' },
+        { '@type': 'City', name: 'Raleigh' },
+      ],
+    });
+  });
+});
+
+describe('service', () => {
+  it('describes a package with its starting price as an offer', () => {
+    expect(service(byslug('launch-site'))).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: 'Launch Site',
+      description: byslug('launch-site').summary,
+      url: 'https://braveneworg.test/services/launch-site',
+      provider: { '@id': 'https://braveneworg.test/#business' },
+      offers: { '@type': 'Offer', price: 4500, priceCurrency: 'USD', description: 'from $4,500' },
+    });
+  });
+
+  it('leaves out the offer when there is no starting price', () => {
+    expect(service({ ...byslug('rebuild'), startingPrice: null })).not.toHaveProperty('offers');
+  });
+});
+
+describe('article', () => {
+  it('describes a post', () => {
+    const post = examplePosts[0] as Post;
+
+    expect(article({ ...post, updatedAt: '2026-11-06T10:00:00.000Z' })).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: 'Why your site loses customers on a phone',
+      description: 'Sample excerpt.',
+      datePublished: '2026-11-05T15:00:00.000Z',
+      dateModified: '2026-11-06T10:00:00.000Z',
+      url: 'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
+      author: { '@id': 'https://braveneworg.test/#business' },
+      publisher: { '@id': 'https://braveneworg.test/#business' },
+    });
+  });
+
+  it('uses the publish date when the post was never updated', () => {
+    expect(article({ ...(examplePosts[0] as Post), updatedAt: '' }).dateModified).toBe('2026-11-05T15:00:00.000Z');
+  });
+});
+
+describe('faqPage', () => {
+  it('turns question-and-answer pairs into FAQPage markup', () => {
+    expect(faqPage([{ question: 'Who owns it?', answer: 'You do.' }])).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        { '@type': 'Question', name: 'Who owns it?', acceptedAnswer: { '@type': 'Answer', text: 'You do.' } },
+      ],
+    });
+  });
+});
+
+describe('faqPageFromLayout', () => {
+  it('gathers the questions of every FAQ block in a layout', () => {
+    expect(
+      faqPageFromLayout([
+        { blockType: 'hero', heading: 'Services' },
+        { blockType: 'faq', heading: 'Questions', items: [{ question: 'Who owns it?', answer: 'You do.' }] },
+        { blockType: 'faq', heading: 'More', items: [{ question: 'How long?', answer: '3 weeks.' }] },
+      ])?.mainEntity.map(({ name }) => name)
+    ).toEqual(['Who owns it?', 'How long?']);
+  });
+
+  it('is null for a layout without an FAQ', () => {
+    expect(faqPageFromLayout([{ blockType: 'hero', heading: 'Home' }])).toBeNull();
+  });
+});
+
+describe('breadcrumbList', () => {
+  it('numbers the trail from home with absolute URLs', () => {
+    expect(
+      breadcrumbList([
+        { name: 'Home', path: '/' },
+        { name: 'Services', path: '/services' },
+        { name: 'Rebuild', path: '/services/rebuild' },
+      ])
+    ).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://braveneworg.test/' },
+        { '@type': 'ListItem', position: 2, name: 'Services', item: 'https://braveneworg.test/services' },
+        { '@type': 'ListItem', position: 3, name: 'Rebuild', item: 'https://braveneworg.test/services/rebuild' },
+      ],
+    });
+  });
+});

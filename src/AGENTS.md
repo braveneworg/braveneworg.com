@@ -7,37 +7,29 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
 ## Architecture
 
 > The server-layer paths named below — `src/lib/actions/`,
-> `src/lib/validation/`, `src/app/api/`, `src/lib/query-keys.ts`,
-> `@/hooks/query-options` — do **not** ship with the template. They are where
-> this project expects that code to live; create each on first use. Everything
-> else in this section describes code that is already here.
+> `src/lib/repositories/`, `src/lib/services/`, `src/lib/validation/` — are
+> created on first use. They are where this project expects that code to
+> live.
 
 - Server Components by default; `'use client'` only for interactive
-  components. Client Components never call services, instead API routes.
-  Server Actions for mutations, API routes for queries. Mark server-only
-  modules with `'server-only'`.
-- Mutations → Server Actions (`src/lib/actions/`). Queries → API routes
-  (`src/app/api/`), REST conventions: plural nouns (`/api/users`), correct
-  verbs (GET read, POST create, PUT/PATCH update, DELETE remove).
+  components. Mark server-only modules with `'server-only'`.
+- Mutations → Server Actions (`src/lib/actions/`). Reads → Server Components
+  calling repositories (below). Route handlers under `src/app/` exist only for
+  non-content endpoints (preview, feeds); Payload owns `/api` for its own
+  REST and GraphQL.
 - Validate all external input (user input, API responses, Server Action args)
   with Zod (`src/lib/validation/`) before use.
-- Every API route and Server Action handles errors with `try`/`catch` and
+- Every route handler and Server Action handles errors with `try`/`catch` and
   returns appropriate HTTP status codes.
 
-## Client data fetching
+## Content reads
 
-- TanStack Query with `fetch` to API routes, forwarding the `AbortSignal` for
-  automatic cancellation. Stable keys from `src/lib/query-keys.ts`. Never call
-  API routes directly from components — wrap each in a custom hook (e.g.
-  `useUsersQuery`) that forwards the signal and abstracts the query, with
-  jsdocs explaining behavior and return value.
-- `{ cache: 'no-store' }` only for never-cacheable requests (e.g. auth
-  status); otherwise rely on TanStack Query caching/invalidation.
-- Each `useEntityQuery` hook takes a trailing, spread-last options override so
-  call sites can tune `enabled`/`staleTime`/etc. while `queryKey`/`queryFn`
-  (and infinite paging) stay locked. Define the override types once — as
-  `QueryOptionsOverride` / `InfiniteQueryOptionsOverride` in
-  `@/hooks/query-options` — and reuse them across every query hook.
+- Server-side reads go through `src/lib/repositories` using Payload's Local
+  API (`getPayload({ config })`); client components never fetch content.
+- Repositories are `'server-only'`, return types from `src/payload-types.ts`,
+  and are cached and tagged per collection or global from
+  `src/lib/cache-tags.ts`. Collection hooks invalidate those tags; nothing
+  else does.
 
 ## TypeScript
 
@@ -61,8 +53,8 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
   return for single-expression bodies; no parens around single params.
 - Imports use path aliases — never `../../` traversal except adjacent files:
   `@/*`→`src/*`, `@/components/*`→`src/components/*`,
-  `@/ui/*`→`src/components/ui/*`, `@/hooks/*`→`src/hooks/*`,
-  `@/lib/*`→`src/lib/*`, `@/utils/*`→`src/lib/utils/*`.
+  `@/hooks/*`→`src/hooks/*`, `@/lib/*`→`src/lib/*`,
+  `@/utils/*`→`src/lib/utils/*`, and `@payload-config`→`src/payload.config.ts`.
 
 ## Unit testing (Vitest)
 

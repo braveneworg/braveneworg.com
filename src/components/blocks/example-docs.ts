@@ -1,0 +1,33 @@
+import type { CaseStudy, Service, Testimonial, Town } from '@/payload-types';
+import { caseStudySeeds } from '@/seed/case-studies';
+import { serviceSeeds } from '@/seed/services';
+import { buildTowns } from '@/seed/towns';
+
+// Populated documents for the block examples. Everything comes from the seed,
+// so the styleguide shows the real business-plan copy, except the testimonial,
+// which is plainly marked as a sample: no client has supplied one yet.
+const STAMP = { createdAt: '2026-11-05T00:00:00.000Z', updatedAt: '2026-11-05T00:00:00.000Z' };
+
+export const exampleServices: Service[] = serviceSeeds.map((seed) => ({
+  ...seed,
+  ...STAMP,
+  id: `example-${seed.slug}`,
+}));
+
+export const exampleCaseStudies: CaseStudy[] = caseStudySeeds.map((seed) => ({
+  ...seed,
+  ...STAMP,
+  id: `example-${seed.slug}`,
+}));
+
+export const exampleTowns: Town[] = buildTowns({
+  caseStudies: new Map(exampleCaseStudies.map(({ slug, id }) => [slug, id])),
+}).map((seed) => ({ ...seed, ...STAMP, id: `example-${seed.slug}` }));
+
+export const exampleTestimonial: Testimonial = {
+  ...STAMP,
+  id: 'example-testimonial',
+  quote: 'Sample quote. Real testimonials come from clients and are added in the admin.',
+  author: 'Sample client',
+  business: 'Sample business',
+};

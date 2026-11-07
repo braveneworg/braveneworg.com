@@ -1,98 +1,43 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
-import { Button, buttonVariants } from './button';
+import { Button } from './button';
 
 describe('Button', () => {
-  it('renders its children', () => {
-    render(<Button>Save changes</Button>);
+  it('renders a link when given an href', () => {
+    render(<Button href="/audit">Request a website audit</Button>);
 
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
-  it('marks itself with the button data-slot', () => {
-    render(<Button>Save</Button>);
+  it('renders a button when given no href', () => {
+    render(<Button type="submit">Send</Button>);
 
-    expect(screen.getByRole('button')).toHaveAttribute('data-slot', 'button');
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('type', 'submit');
   });
 
-  it('applies the default variant classes when no variant is given', () => {
-    render(<Button>Save</Button>);
+  it('defaults a plain button to type="button" so it never submits a form by accident', () => {
+    render(<Button>Open</Button>);
 
-    expect(screen.getByRole('button')).toHaveClass('bg-primary');
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute('type', 'button');
   });
 
-  it('applies the requested variant classes', () => {
-    render(<Button variant="destructive">Delete</Button>);
+  it.each([
+    ['primary', 'bg-accent'],
+    ['secondary', 'border-ink'],
+    ['ghost', 'underline-offset-4'],
+  ] as const)('styles the %s variant', (variant, className) => {
+    render(<Button variant={variant}>Label</Button>);
 
-    expect(screen.getByRole('button')).toHaveClass('text-destructive');
+    expect(screen.getByRole('button')).toHaveClass(className);
   });
 
-  it('applies the requested size classes', () => {
-    render(<Button size="icon">×</Button>);
-
-    expect(screen.getByRole('button')).toHaveClass('size-8');
-  });
-
-  it('appends a caller-supplied className', () => {
-    render(<Button className="w-full">Save</Button>);
-
-    expect(screen.getByRole('button')).toHaveClass('w-full');
-  });
-
-  it('lets a caller className override a conflicting variant utility', () => {
-    render(<Button className="bg-transparent">Save</Button>);
-
-    expect(screen.getByRole('button')).not.toHaveClass('bg-primary');
-  });
-
-  it('forwards arbitrary props to the underlying element', () => {
-    render(<Button aria-label="Close dialog">×</Button>);
-
-    expect(screen.getByRole('button', { name: 'Close dialog' })).toBeInTheDocument();
-  });
-
-  it('invokes onClick when activated', async () => {
-    const onClick = vi.fn();
-    render(<Button onClick={onClick}>Save</Button>);
-
-    await userEvent.click(screen.getByRole('button'));
-
-    expect(onClick).toHaveBeenCalledOnce();
-  });
-
-  it('does not invoke onClick while disabled', async () => {
-    const onClick = vi.fn();
+  it('merges a caller class', () => {
     render(
-      <Button disabled onClick={onClick}>
-        Save
+      <Button href="tel:+19195550100" className="w-full">
+        Call
       </Button>
     );
 
-    await userEvent.click(screen.getByRole('button'));
-
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
-  it('reflects the disabled state on the element', () => {
-    render(<Button disabled>Save</Button>);
-
-    expect(screen.getByRole('button')).toBeDisabled();
-  });
-});
-
-describe('buttonVariants', () => {
-  it('emits the default variant and size when called with no arguments', () => {
-    const classes = buttonVariants();
-
-    expect(classes).toContain('bg-primary');
-  });
-
-  it('emits classes for an explicitly requested variant', () => {
-    expect(buttonVariants({ variant: 'link' })).toContain('underline-offset-4');
-  });
-
-  it('emits classes for an explicitly requested size', () => {
-    expect(buttonVariants({ size: 'icon-lg' })).toContain('size-9');
+    expect(screen.getByRole('link', { name: 'Call' })).toHaveClass('w-full');
   });
 });

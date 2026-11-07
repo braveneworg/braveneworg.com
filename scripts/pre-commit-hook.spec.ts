@@ -3,6 +3,7 @@ import * as path from 'node:path';
 
 import {
   cleanupFixture,
+  commitFile,
   createFixture,
   createUnbornFixture,
   type Fixture,
@@ -84,6 +85,23 @@ describe('pre-commit hook', () => {
   describe('preconditions', () => {
     it('refuses a commit with nothing staged', async () => {
       expect((await runPreCommit(fixture)).code).toBe(1);
+    });
+
+    // A merge whose result is HEAD's own tree, as when the other side only
+    // changed a file this branch deleted, stages nothing. git allows that
+    // commit, and refusing it made such a merge impossible to conclude.
+    it('allows concluding a merge that stages nothing, and still runs the checks', async () => {
+      git(fixture.local, 'checkout', '-b', 'other');
+      commitFile(fixture.local, 'src/other.ts', 'feat: other');
+      git(fixture.local, 'checkout', 'feat/thing');
+      git(fixture.local, 'merge', '--no-commit', '--strategy=ours', 'other');
+
+      const result = await runPreCommit(fixture);
+
+      expect({ code: result.code, ranLintStaged: /exec lint-staged/.test(readPnpmLog(fixture)) }).toEqual({
+        code: 0,
+        ranLintStaged: true,
+      });
     });
 
     // git passes no arguments to pre-commit, so the `--amend` skip this hook

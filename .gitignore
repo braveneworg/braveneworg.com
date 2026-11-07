@@ -26,6 +26,9 @@ tsconfig.*.json
 # production
 /build
 
+# Payload uploads on disk, when the environment has no Blob token
+/media/
+
 # misc
 .DS_Store
 
@@ -61,3 +64,7 @@ next-env.d.ts
 .agents/
 
 package-lock.json
+
+# Playwright output
+test-results/
+playwright-report/

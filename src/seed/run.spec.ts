@@ -1,0 +1,127 @@
+import type { Payload } from 'payload';
+
+import { runSeed } from './run';
+import { serviceSeeds } from './services';
+
+interface StoredDoc {
+  id: string;
+  slug: string;
+}
+
+interface Call {
+  op: string;
+  context: unknown;
+}
+
+/**
+ * Just enough of the Local API for the seed: a slug lookup, create, update and
+ * updateGlobal, all against in-memory arrays. No Mongo, no Payload runtime.
+ */
+const fakePayload = (): { payload: Payload; store: Map<string, StoredDoc[]>; calls: Call[] } => {
+  const store = new Map<string, StoredDoc[]>();
+  const calls: Call[] = [];
+  let nextId = 0;
+  const docsIn = (collection: string): StoredDoc[] => store.get(collection) ?? [];
+
+  const payload = {
+    find: vi.fn(async ({ collection, where, context }) => {
+      calls.push({ op: 'find', context });
+      return { docs: docsIn(collection).filter(({ slug }) => slug === where.slug.equals) };
+    }),
+    create: vi.fn(async ({ collection, data, context }) => {
+      calls.push({ op: 'create', context });
+      nextId += 1;
+      const doc = { ...data, id: `id-${nextId}` };
+      store.set(collection, [...docsIn(collection), doc]);
+      return doc;
+    }),
+    update: vi.fn(async ({ collection, id, data, context }) => {
+      calls.push({ op: 'update', context });
+      const doc = { ...data, id };
+      store.set(
+        collection,
+        docsIn(collection).map((existing) => (existing.id === id ? doc : existing))
+      );
+      return doc;
+    }),
+    updateGlobal: vi.fn(async ({ slug, data, context }) => {
+      calls.push({ op: 'updateGlobal', context });
+      store.set(`global:${slug}`, [{ ...data, id: slug, slug }]);
+      return data;
+    }),
+  } as unknown as Payload;
+
+  return { payload, store, calls };
+};
+
+const counts = (store: Map<string, StoredDoc[]>): Record<string, number> =>
+  Object.fromEntries([...store].map(([collection, docs]) => [collection, docs.length]));
+
+describe('runSeed', () => {
+  it('creates every collection document and global', async () => {
+    const { payload, store } = fakePayload();
+
+    await runSeed(payload);
+
+    expect(counts(store)).toEqual({
+      services: 5,
+      'case-studies': 1,
+      towns: 6,
+      pages: 7,
+      'global:site-settings': 1,
+      'global:header': 1,
+      'global:footer': 1,
+      'global:pricing': 1,
+    });
+  });
+
+  it('is idempotent: a second run updates the same documents instead of duplicating them', async () => {
+    const { payload, store } = fakePayload();
+
+    await runSeed(payload);
+    const afterFirst = counts(store);
+    await runSeed(payload);
+
+    expect(counts(store)).toEqual(afterFirst);
+  });
+
+  it('updates by slug on the second run', async () => {
+    const { payload } = fakePayload();
+
+    await runSeed(payload);
+    vi.mocked(payload.create).mockClear();
+    await runSeed(payload);
+
+    expect(vi.mocked(payload.create)).not.toHaveBeenCalled();
+  });
+
+  it('keeps each service under its first id across runs', async () => {
+    const { payload, store } = fakePayload();
+
+    await runSeed(payload);
+    const firstIds = store.get('services')?.map(({ id }) => id);
+    await runSeed(payload);
+
+    expect(store.get('services')?.map(({ id }) => id)).toEqual(firstIds);
+  });
+
+  it('turns revalidation off for every write, since no Next.js server is running', async () => {
+    const { payload, calls } = fakePayload();
+
+    await runSeed(payload);
+
+    expect(calls.every(({ context }) => JSON.stringify(context) === '{"disableRevalidate":true}')).toBe(true);
+  });
+
+  it('reports how many documents it wrote per collection', async () => {
+    const { payload } = fakePayload();
+
+    expect(await runSeed(payload)).toEqual({
+      services: serviceSeeds.length,
+      'case-studies': 1,
+      towns: 6,
+      pages: 7,
+      globals: 4,
+    });
+  });
+});

@@ -37,7 +37,10 @@ fi
 # it would need `git rev-parse --verify ORIG_HEAD` or similar, and skipping the
 # gate on amend is not obviously wanted anyway: an amend changes the tree.
 
-if [ -z "$(git diff --cached --name-only)" ]; then
+# Concluding a merge is the exception: when the result is HEAD's own tree (the
+# other side only changed files this branch deleted), nothing is staged, git
+# allows the commit, and refusing it made the merge impossible to finish.
+if [ -z "$(git diff --cached --name-only)" ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
   refuse "No staged changes to commit." "Stage your changes before committing."
 fi
 
