@@ -35,5 +35,8 @@ export default {
   // already checks these files whenever any staged file matches it, and adding
   // a second would run the whole compiler twice.
   '{scripts,types}/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
+  // Root-level TypeScript (`next.config.ts`, `vitest.config.ts`, their specs,
+  // `setupTests.ts`) matched neither entry above for the same reason.
+  '*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
   '*.{json,css,md}': ['prettier --write'],
 };
