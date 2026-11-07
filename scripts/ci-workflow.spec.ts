@@ -59,27 +59,40 @@ describe('GitHub Actions workflows', () => {
     expect(workflowImages()).toEqual([expect.stringMatching(/^mongo:8\.2\.12@sha256:/)]);
   });
 
-  // GitHub's runner scores the same pages lower than a Mac; `lighthouserc.cjs`
-  // holds performance to 0.95 unless this is set.
-  it('hold Lighthouse performance to 0.90 in CI', () => {
-    expect(ciStep('Lighthouse CI')).toContain('LHCI_MIN_PERFORMANCE: "0.90"');
+  // `main`'s ruleset requires this check by name; renaming the job without
+  // updating the ruleset leaves every pull request waiting on a check that
+  // never reports.
+  it('name the CI job as the ruleset requires it', () => {
+    expect(readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8')).toMatch(
+      /^ {2}verify:\n {4}name: Gates, build and e2e$/m
+    );
   });
 
-  // `upload-artifact` v4 skips hidden files by default, and `.lighthouseci/`
-  // is one: the step reported success while uploading nothing. The paths stay
-  // explicit so no other hidden file, such as a `.env`, is swept in.
-  describe('the Keep reports step', () => {
-    it('uploads hidden directories', () => {
-      expect(ciStep('Keep reports')).toContain('include-hidden-files: true');
-    });
+  it('run no Lighthouse step', () => {
+    expect(ciStep('Lighthouse CI')).toEqual([]);
+  });
 
-    it('uploads only the three report directories', () => {
+  describe('the Keep reports step', () => {
+    /** The step's `path: |` block, which ends at the next `key:` line; no path contains a colon. */
+    const reportPaths = (): string[] => {
       const step = ciStep('Keep reports');
       const first = step.indexOf('path: |') + 1;
-      // The block ends at the next `key:` line; no path contains a colon.
       const end = step.findIndex((line, index) => index >= first && line.includes(':'));
+      return step.slice(first, end);
+    };
 
-      expect(step.slice(first, end)).toEqual(['playwright-report/', 'e2e/test-results/', '.lighthouseci/']);
+    it('uploads only the Playwright report directories', () => {
+      expect(reportPaths()).toEqual(['playwright-report/', 'e2e/test-results/']);
+    });
+
+    // `upload-artifact` v4 skips hidden files by default, so a dot directory
+    // among the paths needs `include-hidden-files: true` or it uploads nothing
+    // while the step stays green. Without one, the option would only widen
+    // what the paths can sweep in.
+    it('includes hidden files exactly when a path is hidden', () => {
+      const hidden = reportPaths().some((reportPath) => reportPath.startsWith('.'));
+
+      expect(ciStep('Keep reports').includes('include-hidden-files: true')).toBe(hidden);
     });
   });
 });

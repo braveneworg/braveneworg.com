@@ -35,7 +35,7 @@ const commandsFor = (file: string): string[] =>
 
 const tool = (command: string): string => command.split(' ')[0] ?? '';
 
-/** Every code file at the repo root that git tracks: `next.config.ts`, `lighthouserc.cjs`, … */
+/** Every code file at the repo root that git tracks: `next.config.ts`, `prettier.config.js`, … */
 const rootCodeFiles = execFileSync('git', ['ls-files'], { cwd: REPO_ROOT, encoding: 'utf-8' })
   .split('\n')
   .filter((file) => !file.includes('/') && /\.[cm]?[jt]s$/.test(file));
@@ -43,7 +43,7 @@ const rootCodeFiles = execFileSync('git', ['ls-files'], { cwd: REPO_ROOT, encodi
 describe('lint-staged config', () => {
   it('finds the root config files to check', () => {
     expect(rootCodeFiles).toEqual(
-      expect.arrayContaining(['next.config.ts', 'lighthouserc.cjs', 'lint-staged.config.mjs'])
+      expect.arrayContaining(['next.config.ts', 'prettier.config.js', 'lint-staged.config.mjs'])
     );
   });
 

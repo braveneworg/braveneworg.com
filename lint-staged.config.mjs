@@ -38,7 +38,7 @@ export default {
   // Playwright specs and helpers. Same reasoning as above: the project-wide
   // typecheck entry already covers them whenever it fires.
   'e2e/**/*.ts': ['oxlint --fix --max-warnings 0', 'prettier --write'],
-  // Root config files (`next.config.ts`, `lighthouserc.cjs`, this file). The
+  // Root config files (`next.config.ts`, `prettier.config.js`, this file). The
   // `./` keeps the glob at the root: without a slash lint-staged matches the
   // basename in every directory, and `src/` would get a second, concurrent
   // `--fix` pass. `vitest.config.ts` and `postcss.config.mjs` are in

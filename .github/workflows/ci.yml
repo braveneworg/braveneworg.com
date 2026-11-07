@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify:
-    name: Gates, build, e2e and Lighthouse
+    name: Gates, build and e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -79,13 +79,6 @@ jobs:
       - name: End-to-end
         run: pnpm e2e
 
-      # The runner scores performance below a Mac; locally the floor is 0.95.
-      # lighthouserc.cjs gives the measurements. Every other budget is the same.
-      - name: Lighthouse CI
-        run: pnpm lhci
-        env:
-          LHCI_MIN_PERFORMANCE: "0.90"
-
       - name: Keep reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -94,7 +87,4 @@ jobs:
           path: |
             playwright-report/
             e2e/test-results/
-            .lighthouseci/
           if-no-files-found: ignore
-          # .lighthouseci/ is hidden; the explicit paths keep any other hidden file (a .env) out.
-          include-hidden-files: true

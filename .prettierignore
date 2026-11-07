@@ -60,7 +60,6 @@ codecov.yml
 # repo-root .gitignore is read by Prettier, so ignore them explicitly)
 .superpowers/
 
-# Playwright and Lighthouse CI output
+# Playwright output
 test-results/
 playwright-report/
-.lighthouseci/

@@ -65,7 +65,6 @@ next-env.d.ts
 
 package-lock.json
 
-# Playwright and Lighthouse CI output
+# Playwright output
 test-results/
 playwright-report/
-.lighthouseci/
