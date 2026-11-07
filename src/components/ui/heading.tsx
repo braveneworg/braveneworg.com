@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * title of a band; `md` a compact section title; `feature` the name of a
  * featured item; `sm` a title in a list.
  */
-export const headingVariants = cva('font-display text-ink text-balance', {
+export const headingVariants = cva('font-display text-ink', {
   variants: {
     size: {
       display:

@@ -69,10 +69,13 @@ export const CaseStudyTeaser = ({ heading, caseStudy }: CaseStudyTeaserBlock) =>
               href={caseStudyPath(slug)}
               className="text-accent hover:text-accent-deep focus-visible:outline-accent md:bg-ink md:text-15 md:hover:bg-accent mt-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:mt-5 md:inline-flex md:min-h-12 md:items-center md:rounded-md md:px-5.5 md:text-white md:hover:text-white"
             >
-              Read the <span className="sr-only">{client} </span>case study
-              <span aria-hidden="true" className="md:hidden">
-                {' '}
-                →
+              {/* One inline box, so the flex layout from md up keeps the spaces between the words. */}
+              <span>
+                Read the <span className="sr-only">{client} </span>case study
+                <span aria-hidden="true" className="md:hidden">
+                  {' '}
+                  →
+                </span>
               </span>
             </Link>
           </div>

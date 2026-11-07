@@ -57,7 +57,8 @@ const PackageRow = ({
         {number}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-baseline justify-between gap-3 md:flex-col md:items-start md:gap-1">
+        {/* A long price (the audit's) wraps under the title instead of pushing past the column. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:flex-col md:items-start md:gap-1">
           <Heading level={3} size="sm">
             <Link
               href={servicePath(slug)}
@@ -68,7 +69,7 @@ const PackageRow = ({
             {highlight ? <span className="text-accent text-13 align-middle font-semibold"> · {highlight}</span> : null}
           </Heading>
           {hasTiers ? null : (
-            <p className="text-accent text-15 font-semibold whitespace-nowrap md:text-lg">
+            <p className="text-accent text-15 font-semibold md:text-lg">
               {price}
               <span className="hidden md:inline"> · {timeline}</span>
             </p>

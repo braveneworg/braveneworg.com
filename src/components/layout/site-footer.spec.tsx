@@ -63,7 +63,7 @@ describe('SiteFooter', () => {
     ]);
 
     expect(screen.getByText('Service area').nextElementSibling).toHaveTextContent(
-      'Serving Wake Forest, Raleigh and Durham.'
+      'Serving Wake Forest, Raleigh, Durham.'
     );
   });
 

@@ -31,14 +31,8 @@ const LINK =
 
 const COLUMN_HEADING = 'hidden text-base font-bold text-white md:block';
 
-/** The words between towns in a sentence: ", " between them, " and " before the last. */
-const separator = (index: number, count: number): string => {
-  if (index === 0) {
-    return '';
-  }
-
-  return index === count - 1 ? ' and ' : ', ';
-};
+/** The design lists the towns with commas alone, which also keeps the line to one row on a desktop. */
+const separator = (index: number): string => (index === 0 ? '' : ', ');
 
 /**
  * On a phone, two quiet lines above the action bar, which the bottom padding
@@ -72,7 +66,7 @@ export const SiteFooter = ({ links, externalLinks, towns, legal, phone, email, l
           <span className="md:hidden">Serving </span>
           {towns.map(({ name, slug }, index) => (
             <Fragment key={slug}>
-              {separator(index, towns.length)}
+              {separator(index)}
               <Link href={townPath(slug)} className={LINK}>
                 {name}
               </Link>

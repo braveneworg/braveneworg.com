@@ -201,6 +201,20 @@ describe('page seeds', () => {
     });
   });
 
+  // The home page in the design's order: no process steps, and reviews only
+  // once a client has given one (the block renders nothing until then).
+  it('lay the home page out as the design does', () => {
+    expect(pages.find(({ slug }) => slug === 'home')?.layout.map(({ blockType }) => blockType)).toEqual([
+      'hero',
+      'statRow',
+      'packagesGrid',
+      'caseStudyTeaser',
+      'testimonials',
+      'townsServed',
+      'ctaBanner',
+    ]);
+  });
+
   // The "3 · Blueprint" design: the eyebrow, a second CTA to the work page and
   // the phone frame, held by a placeholder until the owner uploads a screenshot.
   it('dress the home hero as the design does', () => {
