@@ -74,6 +74,19 @@ describe('PackagesGrid', () => {
     ]);
   });
 
+  // Hovering (or focusing) a title turns its number the title's hover colour.
+  it('lights the number in the accent while its title is hovered or focused', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    const number = screen.getByText('2');
+
+    expect([
+      number.closest('li')?.className.includes('group/row'),
+      number.className.includes('group-has-[a:hover]/row:bg-accent'),
+      number.className.includes('group-has-[a:focus-visible]/row:bg-accent'),
+    ]).toEqual([true, true, true]);
+  });
+
   it('numbers an ordinary package in navy', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 

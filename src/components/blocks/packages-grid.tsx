@@ -46,11 +46,13 @@ const PackageRow = ({
   const hasTiers = tiers !== null && tiers !== undefined && tiers.length > 0;
 
   return (
-    <li className="border-line flex gap-3.5 border-b py-4 md:gap-4 md:py-7">
+    // `group/row` lets the number follow the title link's hover and focus: the
+    // only link in a row is its title.
+    <li className="group/row border-line flex gap-3.5 border-b py-4 md:gap-4 md:py-7">
       <span
         aria-hidden="true"
         className={cn(
-          'font-display text-13 md:text-15 flex size-7 shrink-0 items-center justify-center rounded-full font-extrabold text-white md:size-8.5',
+          'font-display text-13 md:text-15 group-has-[a:hover]/row:bg-accent group-has-[a:focus-visible]/row:bg-accent flex size-7 shrink-0 items-center justify-center rounded-full font-extrabold text-white transition-colors md:size-8.5',
           highlight ? 'bg-accent' : 'bg-ink'
         )}
       >
@@ -62,7 +64,7 @@ const PackageRow = ({
           <Heading level={3} size="sm">
             <Link
               href={servicePath(slug)}
-              className="hover:text-accent focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="hover:text-accent focus-visible:outline-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               {title}
             </Link>
