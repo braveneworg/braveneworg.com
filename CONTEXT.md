@@ -92,6 +92,20 @@ A form submission Cloudflare Turnstile confirmed came from a person. An
 audit request is kept, flagged, when unverified; a contact message is refused.
 _Avoid_: Captcha passed, human, legit
 
+**Lead gate**:
+The one path every form submission takes before it becomes a lead: the
+fields are checked, the honeypot is read, the sender's rate limit is
+counted, and Turnstile is asked. The gate either answers the visitor or hands
+the lead on, saying whether it is Verified. What an unverified submission
+means is the form's policy, not the gate's.
+_Avoid_: Spam filter, abuse check, validation pipeline
+
+**Unverified policy**:
+A form's decision about a submission that carried no Turnstile token
+(JavaScript off): keep it, flagged, or refuse it. The audit form keeps; the
+contact form refuses.
+_Avoid_: No-JS mode, fallback, captcha bypass
+
 ### Header
 
 **Hairline**:

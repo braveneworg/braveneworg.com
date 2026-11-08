@@ -2,7 +2,8 @@ import 'server-only';
 
 import { z } from 'zod';
 
-export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+import { clientIp } from '@/lib/client-ip';
+import { TURNSTILE_VERIFY_URL } from '@/lib/turnstile';
 
 // Only the field we act on; Cloudflare's response is external input.
 const siteverifyResponseSchema = z.object({ success: z.boolean() });
@@ -39,4 +40,15 @@ const verify = async (token: string, ip: string): Promise<boolean> => {
   }
 };
 
-export const TurnstileService = { verify };
+/**
+ * Whether a submission is Verified: the token it carried, checked against the
+ * address the request came from. No token is "no" without a call to
+ * Cloudflare; `verify` already fails closed on everything else.
+ */
+const verifySubmission = (token: string | undefined, requestHeaders: Headers): Promise<boolean> => {
+  const trimmed = token?.trim();
+
+  return trimmed ? verify(trimmed, clientIp(requestHeaders)) : Promise.resolve(false);
+};
+
+export const TurnstileService = { verify, verifySubmission };

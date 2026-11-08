@@ -4,12 +4,13 @@ import type { Metadata } from 'next';
 
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
-import { loadPage } from '@/lib/load-page';
+import { loadDocument } from '@/lib/load-document';
 import { getNonce } from '@/lib/nonce';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { DEDICATED_PAGE_SLUGS } from '@/lib/routes';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 import { staticParams } from '@/lib/static-params';
+import type { Page } from '@/payload-types';
 
 export async function generateStaticParams() {
   const slugs = await PagesRepository.listSlugs();
@@ -21,14 +22,14 @@ export async function generateStaticParams() {
 }
 
 /** A CMS page without a route of its own; `/home` and the like are 404s, so no page has two URLs. */
-const loadCmsPage = async (params: PageProps<'/[slug]'>['params']): ReturnType<typeof loadPage> => {
+const loadCmsPage = async (params: PageProps<'/[slug]'>['params']): Promise<Page> => {
   const { slug } = await params;
 
   if (DEDICATED_PAGE_SLUGS.has(slug)) {
     notFound();
   }
 
-  return loadPage(slug);
+  return loadDocument(PagesRepository, slug);
 };
 
 export async function generateMetadata({ params }: PageProps<'/[slug]'>): Promise<Metadata> {

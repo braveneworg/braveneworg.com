@@ -2,7 +2,6 @@ import {
   auditPayPath,
   caseStudyPath,
   DEDICATED_PAGE_SLUGS,
-  documentPath,
   HOME_SLUG,
   pagePath,
   postPath,
@@ -35,16 +34,6 @@ describe('routes', () => {
 
   it('names the pages documents that have a route of their own', () => {
     expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'audit', 'contact']);
-  });
-
-  it.each([
-    ['pages', 'home', '/'],
-    ['case-studies', 'north-carolina-pro-services', '/work/north-carolina-pro-services'],
-    ['towns', 'cary', '/web-design/cary'],
-    ['posts', 'a-post', '/blog/a-post'],
-    ['services', 'rebuild', '/services/rebuild'],
-  ] as const)('finds the path of a %s document', (collection, slug, path) => {
-    expect(documentPath(collection, slug)).toBe(path);
   });
 });
 

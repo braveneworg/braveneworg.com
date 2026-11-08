@@ -3,12 +3,12 @@ import { headers } from 'next/headers';
 import { render, screen } from '@testing-library/react';
 
 import { ContactForm } from '@/components/forms/contact-form';
-import { loadPage } from '@/lib/load-page';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
 import ContactPage, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/components/forms/contact-form', () => ({ ContactForm: vi.fn(() => <form aria-label="Contact" />) }));
 
@@ -25,7 +25,7 @@ const formProps = (): Parameters<typeof ContactForm>[0] => {
 describe('Contact page', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p8',
       slug: 'contact',
       title: 'Contact',

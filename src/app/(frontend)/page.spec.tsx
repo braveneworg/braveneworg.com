@@ -1,15 +1,15 @@
 import { render, screen } from '@testing-library/react';
 
 import { heroExample } from '@/components/blocks/hero.example';
-import { loadPage } from '@/lib/load-page';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
 import Home, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 
 describe('Home page', () => {
   beforeEach(() => {
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p1',
       slug: 'home',
       title: 'Home',
@@ -22,7 +22,7 @@ describe('Home page', () => {
   it('loads the pages document with the home slug', async () => {
     render(await Home());
 
-    expect(loadPage).toHaveBeenCalledWith('home');
+    expect(PagesRepository.findBySlug).toHaveBeenCalledWith('home', { draft: false });
   });
 
   it('renders its layout, led by the plan headline', async () => {

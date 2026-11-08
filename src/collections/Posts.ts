@@ -2,13 +2,9 @@ import type { CollectionConfig } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 import { authenticatedOrPublished } from '@/lib/access/authenticatedOrPublished';
-import { CACHE_TAGS } from '@/lib/cache-tags';
 import { slugField } from '@/lib/fields/slug';
-import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
 import { draftPreview } from '@/lib/preview-url';
-import { postPath } from '@/lib/routes';
-
-const revalidateOptions = { tag: CACHE_TAGS.posts, path: postPath };
+import { routedCollectionHooks } from '@/lib/routed-collections';
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -25,10 +21,7 @@ export const Posts: CollectionConfig = {
     delete: authenticated,
   },
   versions: { drafts: { autosave: { interval: 375 } } },
-  hooks: {
-    afterChange: [revalidateAfterChange(revalidateOptions)],
-    afterDelete: [revalidateAfterDelete(revalidateOptions)],
-  },
+  hooks: routedCollectionHooks('posts'),
   fields: [
     { name: 'title', type: 'text', required: true },
     slugField(),

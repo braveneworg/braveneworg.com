@@ -1,5 +1,7 @@
 import { render } from '@testing-library/react';
 
+import { TURNSTILE_SCRIPT_SRC, TURNSTILE_TOKEN_FIELD } from '@/lib/turnstile';
+
 import { Turnstile } from './turnstile';
 
 interface ScriptProps {
@@ -30,7 +32,7 @@ describe('Turnstile', () => {
     render(<Turnstile siteKey="1x00000000000000000000AA" nonce="abc123" />);
 
     expect(scriptProps[0]).toMatchObject({
-      src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+      src: TURNSTILE_SCRIPT_SRC,
       nonce: 'abc123',
     });
   });
@@ -44,7 +46,7 @@ describe('Turnstile', () => {
 
     expect(renderWidget).toHaveBeenCalledWith(container.firstElementChild, {
       sitekey: '1x00000000000000000000AA',
-      'response-field-name': 'turnstileToken',
+      'response-field-name': TURNSTILE_TOKEN_FIELD,
     });
   });
 

@@ -2,13 +2,9 @@ import type { CollectionConfig } from 'payload';
 
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
-import { CACHE_TAGS } from '@/lib/cache-tags';
 import { iconField } from '@/lib/fields/icon';
 import { slugField } from '@/lib/fields/slug';
-import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
-import { servicePath } from '@/lib/routes';
-
-const revalidateOptions = { tag: CACHE_TAGS.services, path: servicePath };
+import { routedCollectionHooks } from '@/lib/routed-collections';
 
 export const Services: CollectionConfig = {
   slug: 'services',
@@ -23,10 +19,7 @@ export const Services: CollectionConfig = {
     update: authenticated,
     delete: authenticated,
   },
-  hooks: {
-    afterChange: [revalidateAfterChange(revalidateOptions)],
-    afterDelete: [revalidateAfterDelete(revalidateOptions)],
-  },
+  hooks: routedCollectionHooks('services'),
   fields: [
     { name: 'title', type: 'text', required: true },
     slugField(),

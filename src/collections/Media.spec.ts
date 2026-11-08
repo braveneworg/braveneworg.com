@@ -40,6 +40,13 @@ describe('Media collection', () => {
     expect(fieldNamed('alt')).toMatchObject({ type: 'text', required: true });
   });
 
+  // Pages, case studies, towns and posts cache the images they show under the
+  // media tag; without these hooks a new alt text or focal point stayed cached
+  // for days.
+  it('expires the media cache on change and delete', () => {
+    expect([Media.hooks?.afterChange?.length, Media.hooks?.afterDelete?.length]).toEqual([1, 1]);
+  });
+
   it('is public to read and admin-only to change', () => {
     expect(Media.access).toEqual({ read: anyone, create: authenticated, update: authenticated, delete: authenticated });
   });

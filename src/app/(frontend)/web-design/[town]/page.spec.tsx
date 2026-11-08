@@ -55,13 +55,18 @@ describe('Town page', () => {
     expect(screen.queryByText('Care Plan')).not.toBeInTheDocument();
   });
 
-  it('reads the draft in draft mode', async () => {
-    vi.mocked(draftMode).mockResolvedValueOnce({ isEnabled: true, enable: vi.fn(), disable: vi.fn() });
+  it('reads the draft town and the latest services in draft mode', async () => {
+    // Draft mode is asked twice: once for the town's own read, once for the services list.
+    const DRAFT_ON = { isEnabled: true, enable: vi.fn(), disable: vi.fn() };
+    vi.mocked(draftMode).mockResolvedValueOnce(DRAFT_ON).mockResolvedValueOnce(DRAFT_ON);
     vi.mocked(TownsRepository.findBySlug).mockResolvedValue(WAKE_FOREST ?? null);
 
     await TownPage(propsFor('wake-forest'));
 
-    expect(TownsRepository.findBySlug).toHaveBeenCalledWith('wake-forest', { draft: true });
+    expect([
+      vi.mocked(TownsRepository.findBySlug).mock.calls[0],
+      vi.mocked(ServicesRepository.list).mock.calls[0],
+    ]).toEqual([['wake-forest', { draft: true }], [{ draft: true }]]);
   });
 
   it('is a 404 for an unknown town', async () => {

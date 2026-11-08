@@ -1,13 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 
 import { exampleCaseStudies } from '@/components/blocks/example-docs';
-import { loadPage } from '@/lib/load-page';
 import { CaseStudiesRepository } from '@/lib/repositories/CaseStudiesRepository';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { paragraphs } from '@/seed/lexical';
 
 import WorkPage, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/repositories/CaseStudiesRepository', () => ({ CaseStudiesRepository: { list: vi.fn() } }));
 
 const WORK_PAGE = {
@@ -24,14 +24,14 @@ const WORK_PAGE = {
 
 describe('Work page', () => {
   beforeEach(() => {
-    vi.mocked(loadPage).mockResolvedValue(WORK_PAGE);
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue(WORK_PAGE);
     vi.mocked(CaseStudiesRepository.list).mockResolvedValue(exampleCaseStudies);
   });
 
   it('renders the work page from the CMS', async () => {
     render(await WorkPage());
 
-    expect(loadPage).toHaveBeenCalledWith('work');
+    expect(PagesRepository.findBySlug).toHaveBeenCalledWith('work', { draft: false });
   });
 
   it('links every published case study', async () => {

@@ -10,6 +10,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { ADMIN_LOGIN_PATH, isValidLoginPass, LOGIN_CHALLENGE_COOKIE } from '@/lib/login-challenge';
 import { getNonce } from '@/lib/nonce';
+import { turnstileSiteKey } from '@/lib/turnstile';
 
 export const metadata: Metadata = {
   title: 'Before you log in',
@@ -44,7 +45,7 @@ export default async function LoginChallengePage() {
         </Container>
       </section>
       <Container className="pt-9 md:pt-18">
-        <LoginChallengeForm siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''} nonce={nonce} />
+        <LoginChallengeForm siteKey={turnstileSiteKey()} nonce={nonce} />
       </Container>
     </>
   );

@@ -5,19 +5,21 @@ import { ContactChannels } from '@/components/contact/contact-channels';
 import { ContactForm } from '@/components/forms/contact-form';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
-import { loadPage } from '@/lib/load-page';
+import { loadDocument } from '@/lib/load-document';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
+import { turnstileSiteKey } from '@/lib/turnstile';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadPage('contact'));
+  return pageMetadata(await loadDocument(PagesRepository, 'contact'));
 }
 
 /** The CMS page's blocks, then the form, then the public email and phone from Site settings. */
 export default async function ContactPage() {
   const [page, settings, nonce] = await Promise.all([
-    loadPage('contact'),
+    loadDocument(PagesRepository, 'contact'),
     GlobalsRepository.siteSettings(),
     getNonce(),
   ]);
@@ -28,7 +30,7 @@ export default async function ContactPage() {
       <RenderBlocks blocks={page.layout} />
       <Container className="flex flex-col gap-10 pt-9 md:pt-18">
         <ContactForm
-          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+          turnstileSiteKey={turnstileSiteKey()}
           nonce={nonce}
           email={settings.email}
           phone={settings.phone}

@@ -14,7 +14,7 @@ interface PublicDoc {
   _status?: 'draft' | 'published' | null;
 }
 
-interface RevalidateOptions {
+export interface RevalidateOptions {
   tag: CacheTag;
   /** The public path of a document, from `src/lib/routes.ts`. */
   path?: (slug: string) => string;

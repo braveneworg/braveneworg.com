@@ -4,7 +4,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { clientIp } from '@/lib/client-ip';
 import { TurnstileService } from '@/lib/services/TurnstileService';
 
 /** Where the challenge lives, where a failed one lands, and what it protects. */
@@ -91,9 +90,9 @@ export const guardAdminLogin = async (request: NextRequest): Promise<NextRespons
     return NextResponse.redirect(new URL(LOGIN_CHALLENGE_PATH, request.url));
   }
 
-  const token = request.headers.get(TURNSTILE_TOKEN_HEADER);
-
-  if (token && (await TurnstileService.verify(token, clientIp(request.headers)))) {
+  if (
+    await TurnstileService.verifySubmission(request.headers.get(TURNSTILE_TOKEN_HEADER) ?? undefined, request.headers)
+  ) {
     return null;
   }
 

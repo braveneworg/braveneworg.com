@@ -58,5 +58,5 @@ export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
-/** The audit form's limiter: 5 requests per IP per 10 minutes. */
+/** The lead gate's limiter, shared by every form: 5 submissions per IP per 10 minutes, across all of them. */
 export const RateLimiter = createRateLimiter({ limit: 5, windowMs: TEN_MINUTES });

@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload';
 
-export type PreviewCollection = 'case-studies' | 'pages' | 'posts' | 'towns';
+import type { PreviewCollection } from '@/lib/routed-collections';
 
 /**
  * `/api/preview` checks the secret, turns on draft mode and redirects to the

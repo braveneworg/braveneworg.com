@@ -2,6 +2,12 @@ import type { CollectionConfig } from 'payload';
 
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
+import { CACHE_TAGS } from '@/lib/cache-tags';
+import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
+
+// Pages, case studies, towns and posts cache the images they show under this
+// tag, so a new alt text or focal point must expire them too.
+const revalidateOptions = { tag: CACHE_TAGS.media };
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -10,6 +16,10 @@ export const Media: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  hooks: {
+    afterChange: [revalidateAfterChange(revalidateOptions)],
+    afterDelete: [revalidateAfterDelete(revalidateOptions)],
   },
   upload: {
     // Raster only: an SVG can carry script, and uploads are served from the

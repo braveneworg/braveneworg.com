@@ -14,7 +14,7 @@ import {
   TURNSTILE_TOKEN_HEADER,
 } from './login-challenge';
 
-vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verify: vi.fn() } }));
+vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verifySubmission: vi.fn() } }));
 
 const NOW = 1_762_560_000_000;
 
@@ -85,7 +85,7 @@ describe('isValidLoginPass', () => {
 describe('guardAdminLogin', () => {
   beforeEach(() => {
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
-    vi.mocked(TurnstileService.verify).mockResolvedValue(false);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 
   it('sends the login page to the challenge without a pass', async () => {
@@ -133,7 +133,7 @@ describe('guardAdminLogin', () => {
 
   // Automation (the e2e run) has no browser session; it sends a token instead.
   it('lets a login request through with a Turnstile token Cloudflare accepts', async () => {
-    vi.mocked(TurnstileService.verify).mockResolvedValue(true);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
 
     const response = await guardAdminLogin(
       request(ADMIN_LOGIN_API_PATH, {
@@ -142,7 +142,9 @@ describe('guardAdminLogin', () => {
       })
     );
 
-    expect([response, vi.mocked(TurnstileService.verify).mock.calls[0]]).toEqual([null, ['token', '203.0.113.7']]);
+    const [token, requestHeaders] = vi.mocked(TurnstileService.verifySubmission).mock.calls[0] ?? [];
+
+    expect([response, token, requestHeaders?.get('x-forwarded-for')]).toEqual([null, 'token', '203.0.113.7']);
   });
 
   it('refuses a login request whose token Cloudflare rejects', async () => {
@@ -166,7 +168,7 @@ describe('guardAdminLogin', () => {
   it('never calls Cloudflare for a request that is not a login', async () => {
     await guardAdminLogin(request('/api/users/me', { method: 'POST', headers: { [TURNSTILE_TOKEN_HEADER]: 'token' } }));
 
-    expect(TurnstileService.verify).not.toHaveBeenCalled();
+    expect(TurnstileService.verifySubmission).not.toHaveBeenCalled();
   });
 
   it('redirects with a real redirect response', async () => {
