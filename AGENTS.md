@@ -74,6 +74,7 @@ subdirectories:
 | Category        | Load before                                      |
 | --------------- | ------------------------------------------------ |
 | `git-workflow/` | branching, committing, pushing, PRs, code review |
+| `payload/`      | Payload config, auth, admin, uploads             |
 | `react-nextjs/` | UI components, dynamic imports, bundling         |
 | `testing/`      | writing or debugging unit tests, vitest mocks    |
 | `tooling/`      | shell-heavy work, lint config, stress-repro runs |
