@@ -1,0 +1,85 @@
+import { notFound } from 'next/navigation';
+
+import { render, screen } from '@testing-library/react';
+
+import { AuditCheckout } from '@/components/forms/audit-checkout';
+import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
+import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+
+import AuditPayPage, { metadata } from './page';
+
+vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
+vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { findByPayToken: vi.fn() } }));
+vi.mock('@/components/forms/audit-checkout', () => ({ AuditCheckout: vi.fn(() => <div data-testid="checkout" />) }));
+
+const TOKEN = 'b'.repeat(64);
+const REQUEST = {
+  id: 'a1',
+  businessName: 'North Carolina Pro Services',
+  websiteUrl: 'https://ncpsweb.com',
+  contactName: 'Pat Owner',
+  email: 'pat@example.com',
+  status: 'new' as const,
+  payment: { payToken: TOKEN },
+  updatedAt: '',
+  createdAt: '',
+};
+
+const propsFor = (token: string): PageProps<'/audit/pay/[token]'> =>
+  ({ params: Promise.resolve({ token }), searchParams: Promise.resolve({}) }) as PageProps<'/audit/pay/[token]'>;
+
+describe('Audit pay page', () => {
+  beforeEach(() => {
+    vi.mocked(notFound).mockImplementation(() => {
+      throw new Error('NEXT_NOT_FOUND');
+    });
+    vi.mocked(auditCheckoutSettings).mockResolvedValue({ publishableKey: 'pk_test_placeholder', amount: 250 });
+    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
+  });
+
+  it('names the request it is paying for', async () => {
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).textContent,
+      screen.getByText('North Carolina Pro Services · https://ncpsweb.com').tagName,
+    ]).toEqual(['Pay for your website audit', 'P']);
+  });
+
+  it('renders Checkout inline for the token, with the Stripe settings', async () => {
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect(vi.mocked(AuditCheckout).mock.calls[0]?.[0]).toMatchObject({
+      payToken: TOKEN,
+      publishableKey: 'pk_test_placeholder',
+      amount: 250,
+    });
+  });
+
+  it('404s on anything that is not a pay token, before reading the database', async () => {
+    await expect(AuditPayPage(propsFor('672f1a2b3c4d5e6f7a8b9c0d'))).rejects.toThrow('NEXT_NOT_FOUND');
+
+    expect(AuditRequestsRepository.findByPayToken).not.toHaveBeenCalled();
+  });
+
+  it('404s on a token no request carries', async () => {
+    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
+
+    await expect(AuditPayPage(propsFor(TOKEN))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('explains when payment is not available instead of showing a broken form', async () => {
+    vi.mocked(auditCheckoutSettings).mockResolvedValue(undefined);
+
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Payment is unavailable right now. Please call us.');
+  });
+
+  it('keeps the pay pages out of search engines and out of the title template', () => {
+    expect(metadata).toMatchObject({
+      title: 'Pay for your website audit',
+      robots: { index: false, follow: false },
+    });
+  });
+});

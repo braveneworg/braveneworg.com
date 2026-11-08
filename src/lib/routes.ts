@@ -42,3 +42,6 @@ export const documentPath = (collection: RoutedCollection, slug: string): string
       return servicePath(slug);
   }
 };
+
+/** The pay page for one Audit Request, keyed by its pay token (never its id). */
+export const auditPayPath = (payToken: string): string => `/audit/pay/${payToken}`;

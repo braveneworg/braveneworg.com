@@ -2,19 +2,31 @@
 export const NONCE_HEADER = 'x-nonce';
 
 const TURNSTILE = 'https://challenges.cloudflare.com';
+/**
+ * Stripe.js and its Embedded Checkout frames, per Stripe's security guide:
+ * scripts and frames from `js.stripe.com` (the wildcard lets Stripe.js start
+ * frames on sibling origins), frames from `hooks.stripe.com` for 3-D Secure,
+ * and API calls to `api.stripe.com`.
+ */
+const STRIPE_JS = 'https://js.stripe.com';
+const STRIPE_JS_ANY = 'https://*.js.stripe.com';
+const STRIPE_HOOKS = 'https://hooks.stripe.com';
+const STRIPE_API = 'https://api.stripe.com';
 const VERCEL_VITALS = 'https://vitals.vercel-insights.com';
 const YOUTUBE = 'https://www.youtube-nocookie.com';
 
 /**
  * Sent on every response, the admin and API included. HSTS covers this host
  * only: `includeSubDomains` and `preload` bind every subdomain to HTTPS for
- * years, so add them only once each one is confirmed to serve HTTPS.
+ * years, so add them only once each one is confirmed to serve HTTPS. The
+ * Payment Request API is allowed for the site and Stripe's frames, which is
+ * what lets Apple Pay and Google Pay appear in Embedded Checkout.
  */
 export const BASE_SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=63072000',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Permissions-Policy': `camera=(), microphone=(), geolocation=(), payment=(self "${STRIPE_JS}"), usb=()`,
 } as const;
 
 /**
@@ -39,17 +51,24 @@ interface CspOptions {
 /**
  * The site's Content-Security-Policy. Scripts run only with this request's
  * nonce, or when a nonced script loads them (`'strict-dynamic'`): Next.js's
- * own scripts, Turnstile and Vercel Analytics.
+ * own scripts, Turnstile, Stripe.js and Vercel Analytics. The hosts listed
+ * beside `'strict-dynamic'` are for browsers that do not understand it.
  */
 export const buildCsp = ({ nonce, isDev, mediaHost, framesYouTube = false }: CspOptions): string =>
   [
     "default-src 'self'",
-    ["script-src 'self'", `'nonce-${nonce}'`, "'strict-dynamic'", TURNSTILE, ...(isDev ? ["'unsafe-eval'"] : [])].join(
-      ' '
-    ),
-    ['frame-src', TURNSTILE, ...(framesYouTube ? [YOUTUBE] : [])].join(' '),
+    [
+      "script-src 'self'",
+      `'nonce-${nonce}'`,
+      "'strict-dynamic'",
+      TURNSTILE,
+      STRIPE_JS,
+      STRIPE_JS_ANY,
+      ...(isDev ? ["'unsafe-eval'"] : []),
+    ].join(' '),
+    ['frame-src', TURNSTILE, STRIPE_JS, STRIPE_JS_ANY, STRIPE_HOOKS, ...(framesYouTube ? [YOUTUBE] : [])].join(' '),
     ["img-src 'self' data:", ...(mediaHost ? [mediaHost] : [])].join(' '),
-    `connect-src 'self' ${TURNSTILE} ${VERCEL_VITALS}`,
+    `connect-src 'self' ${TURNSTILE} ${STRIPE_API} ${VERCEL_VITALS}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     // 'self', not 'none': the admin's Live Preview pane frames site pages

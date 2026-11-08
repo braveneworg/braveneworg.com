@@ -1,13 +1,19 @@
 'use server';
 
+import { randomBytes } from 'node:crypto';
+
 import { headers } from 'next/headers';
 
 import { clientIp } from '@/lib/client-ip';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { auditPayPath } from '@/lib/routes';
+import { absoluteUrl } from '@/lib/seo/metadata';
+import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { EmailService } from '@/lib/services/EmailService';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 import { TurnstileService } from '@/lib/services/TurnstileService';
+import { PAY_TOKEN_BYTES } from '@/lib/validation/audit-payment';
 import {
   AUDIT_HONEYPOT_FIELD,
   type AuditField,
@@ -76,7 +82,10 @@ const checkAbuse = async (request: AuditRequest, ip: string): Promise<AuditFormS
   return null;
 };
 
-const store = (request: AuditRequest): ReturnType<typeof AuditRequestsRepository.create> => {
+/** The key to the request's pay page: random, so no id ever leaks through it. */
+const issuePayToken = (): string => randomBytes(PAY_TOKEN_BYTES).toString('hex');
+
+const store = (request: AuditRequest, payToken: string): ReturnType<typeof AuditRequestsRepository.create> => {
   const { businessName, websiteUrl, contactName, email, phone, message, turnstileToken } = request;
   const { utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer } = request;
 
@@ -88,6 +97,7 @@ const store = (request: AuditRequest): ReturnType<typeof AuditRequestsRepository
     phone,
     message,
     source: { utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer },
+    payment: { payToken },
     status: 'new',
     // No token means the widget never ran: JavaScript was off. The owner
     // decided to keep these requests, flagged.
@@ -97,8 +107,11 @@ const store = (request: AuditRequest): ReturnType<typeof AuditRequestsRepository
 
 /**
  * The audit form's action. Order: validate, honeypot, rate limit, Turnstile,
- * store, email (the requester only when Turnstile verified). A stored request is a success even if an email fails: the
- * owner sees it in the admin, and the visitor is never asked to send it twice.
+ * price, store, email (the requester only when Turnstile verified). A stored
+ * request is a success even if an email fails: the owner sees it in the
+ * admin, and the visitor is never asked to send it twice. The price is read
+ * before storing, so a Website Audit service with no price fails the whole
+ * request rather than storing a lead whose emails cannot name the fee.
  */
 export const submitAuditRequest = async (_previous: AuditFormState, formData: FormData): Promise<AuditFormState> => {
   try {
@@ -124,10 +137,13 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
     // owner is told; emailing it would let a script send branded mail to
     // strangers from the business's own domain.
     const captchaVerified = Boolean(parsed.request.turnstileToken);
-    const stored = await store(parsed.request);
+    const amount = await AuditPaymentService.price();
+    const payToken = issuePayToken();
+    const stored = await store(parsed.request, payToken);
+    const payUrl = absoluteUrl(auditPayPath(payToken));
     const sends = await Promise.allSettled([
-      EmailService.sendOwnerNotification(stored, { captchaVerified }),
-      ...(captchaVerified ? [EmailService.sendRequesterConfirmation(stored)] : []),
+      EmailService.sendOwnerNotification(stored, { captchaVerified, amount }),
+      ...(captchaVerified ? [EmailService.sendRequesterConfirmation(stored, { payUrl, amount })] : []),
     ]);
     const failures = sends.filter((send) => send.status === 'rejected');
 
@@ -138,7 +154,7 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
       );
     }
 
-    return { success: true };
+    return { success: true, payToken };
   } catch (error) {
     await logError({ err: error }, 'Audit request failed');
 

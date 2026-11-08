@@ -1,15 +1,18 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useRef } from 'react';
+import { type MouseEvent, startTransition, useActionState, useEffect, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type FieldErrors, useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
+import { formatUsd } from '@/lib/format-usd';
+import { auditPayPath } from '@/lib/routes';
 import {
   AUDIT_FORM_IDLE,
   AUDIT_HONEYPOT_FIELD,
@@ -19,13 +22,22 @@ import {
   type AuditSource,
 } from '@/lib/validation/audit-request';
 
+import { AuditCheckout } from './audit-checkout';
 import { Turnstile } from './turnstile';
+
+/** What the pay button needs; absent when Stripe or the audit's price is not configured. */
+export interface AuditCheckoutSettings {
+  publishableKey: string;
+  /** The audit's price in US dollars. */
+  amount: number;
+}
 
 interface AuditFormProps {
   /** UTM parameters and referrer, filled in on the server by the audit page. */
   source: AuditSource;
   turnstileSiteKey: string;
   nonce?: string;
+  checkout?: AuditCheckoutSettings;
 }
 
 /**
@@ -47,15 +59,57 @@ const mergeFieldErrors = (
   return merged;
 };
 
-const Thanks = () => {
+interface ThanksProps {
+  payToken?: string;
+  checkout?: AuditCheckoutSettings;
+}
+
+/**
+ * The request is in. With a pay token and Stripe configured, the two-day
+ * promise waits on the payment: the button opens Checkout in a modal, and is
+ * a plain link to the pay page for a browser without JavaScript.
+ */
+const Thanks = ({ payToken, checkout }: ThanksProps) => {
   const message = useRef<HTMLOutputElement>(null);
+  const [paying, setPaying] = useState(false);
+  const [paid, setPaid] = useState(false);
 
   useEffect(() => message.current?.focus(), []);
 
+  const canPay = payToken !== undefined && checkout !== undefined;
+
+  const openCheckout = (event: MouseEvent<HTMLAnchorElement>): void => {
+    event.preventDefault();
+    setPaying(true);
+  };
+
   return (
-    <output ref={message} tabIndex={-1} className="bg-tint text-ink block rounded-lg p-6 text-lg font-semibold">
-      Thanks. We&apos;ll send a recorded video of your site within 2 business days.
-    </output>
+    <div className="flex max-w-xl flex-col gap-6">
+      <output ref={message} tabIndex={-1} className="bg-tint text-ink block rounded-lg p-6 text-lg font-semibold">
+        {paid
+          ? 'Paid. We’ll send a recorded video of your site within 2 business days.'
+          : canPay
+            ? `Thanks, your request is in. Pay ${formatUsd(checkout.amount)} to confirm it and we’ll send a recorded video of your site within 2 business days.`
+            : 'Thanks, your request is in. We’ll be in touch about the next step.'}
+      </output>
+      {canPay && !paid ? (
+        <>
+          <div>
+            <Button href={auditPayPath(payToken)} size="lg" onClick={openCheckout}>
+              Pay {formatUsd(checkout.amount)} to confirm
+            </Button>
+          </div>
+          <Dialog open={paying} onClose={() => setPaying(false)} title="Pay for your website audit">
+            <AuditCheckout
+              payToken={payToken}
+              publishableKey={checkout.publishableKey}
+              amount={checkout.amount}
+              onPaid={() => setPaid(true)}
+            />
+          </Dialog>
+        </>
+      ) : null}
+    </div>
   );
 };
 
@@ -64,7 +118,7 @@ const Thanks = () => {
  * JavaScript off. With JavaScript on, the same schema checks the fields in the
  * browser first, then the form data goes to the same action.
  */
-export const AuditForm = ({ source, turnstileSiteKey, nonce }: AuditFormProps) => {
+export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFormProps) => {
   const [state, formAction, pending] = useActionState(submitAuditRequest, AUDIT_FORM_IDLE);
   const form = useRef<HTMLFormElement>(null);
   const {
@@ -74,7 +128,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce }: AuditFormProps) =
   } = useForm<AuditRequestInput>({ resolver: zodResolver(auditRequestSchema), mode: 'onTouched' });
 
   if (state.success) {
-    return <Thanks />;
+    return <Thanks payToken={state.payToken} checkout={checkout} />;
   }
 
   const send = (): void => {

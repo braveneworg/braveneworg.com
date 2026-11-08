@@ -46,6 +46,14 @@ describe('Login challenge page', () => {
     });
   });
 
+  it('renders without a site key, so a missing variable never breaks the page', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', undefined);
+
+    render(await LoginChallengePage());
+
+    expect(vi.mocked(LoginChallengeForm).mock.calls[0]?.[0]).toMatchObject({ siteKey: '' });
+  });
+
   it('skips the challenge for a visitor who already holds a pass', async () => {
     withCookie(issueLoginPass() ?? '');
 

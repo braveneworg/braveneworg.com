@@ -13,6 +13,9 @@ vi.mock('resend', () => ({
   ),
 }));
 
+const PAY = { payUrl: 'https://www.braveneworg.com/audit/pay/abc', amount: 250 };
+const PAID = { amount: 250, paidAt: '2026-11-08T17:05:00.000Z' };
+
 const REQUEST = {
   businessName: 'North Carolina Pro Services',
   websiteUrl: 'https://ncpsweb.com',
@@ -31,7 +34,7 @@ describe('EmailService', () => {
   });
 
   it('sends the owner the request, replying to the requester', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true });
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 });
 
     expect(send.mock.calls[0]?.[0]).toMatchObject({
       from: 'Brave New Org <audits@example.com>',
@@ -42,7 +45,7 @@ describe('EmailService', () => {
   });
 
   it('flags an unverified request in the subject, before the owner replies', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: false });
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: false, amount: 250 });
 
     expect(send.mock.calls[0]?.[0].subject).toBe(
       'New audit request (captcha not verified): North Carolina Pro Services'
@@ -50,7 +53,7 @@ describe('EmailService', () => {
   });
 
   it('confirms the request to the requester', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST);
+    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
 
     expect(send.mock.calls[0]?.[0]).toMatchObject({
       from: 'Brave New Org <audits@example.com>',
@@ -60,13 +63,13 @@ describe('EmailService', () => {
   });
 
   it('renders each email from its React template', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST);
+    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
 
     expect(send.mock.calls[0]?.[0].react).toBeTruthy();
   });
 
   it('uses the configured Resend key', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true });
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 });
 
     expect(Resend).toHaveBeenCalledWith('re_test_placeholder');
   });
@@ -74,7 +77,7 @@ describe('EmailService', () => {
   it('throws when Resend reports an error', async () => {
     send.mockResolvedValueOnce({ data: null, error: { message: 'domain not verified', name: 'validation_error' } });
 
-    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true })).rejects.toThrow(
+    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 })).rejects.toThrow(
       'Resend: domain not verified'
     );
   });
@@ -82,9 +85,28 @@ describe('EmailService', () => {
   it('throws when an address is not configured', async () => {
     vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
 
-    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true })).rejects.toThrow(
+    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 })).rejects.toThrow(
       'AUDIT_NOTIFY_EMAIL is not set'
     );
+  });
+
+  it('confirms a payment to the requester', async () => {
+    await EmailService.sendRequesterPaidConfirmation(REQUEST, PAID);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'pat@example.com',
+      subject: 'Your website audit is confirmed',
+    });
+  });
+
+  it('tells the owner a video is owed, replying to the requester', async () => {
+    await EmailService.sendOwnerPaidNotification(REQUEST, PAID);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'owner@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'Paid: record the video for North Carolina Pro Services',
+    });
   });
 });
 

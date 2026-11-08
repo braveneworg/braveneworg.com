@@ -7,12 +7,29 @@ import { AuditForm } from './audit-form';
 
 vi.mock('@/lib/actions/submit-audit-request', () => ({ submitAuditRequest: vi.fn() }));
 vi.mock('./turnstile', () => ({ Turnstile: () => null }));
+vi.mock('./audit-checkout', () => ({
+  AuditCheckout: ({ payToken, onPaid }: { payToken: string; onPaid?: () => void }) => (
+    <button type="button" data-testid="checkout" data-token={payToken} onClick={onPaid}>
+      Fake checkout
+    </button>
+  ),
+}));
 
 const SOURCE = { utm_source: 'google', referrer: 'https://google.com/' };
+const CHECKOUT = { publishableKey: 'pk_test_placeholder', amount: 250 };
+const TOKEN = 'c'.repeat(64);
 
-const renderForm = (): ReturnType<typeof userEvent.setup> => {
-  render(<AuditForm source={SOURCE} turnstileSiteKey="1x00000000000000000000AA" />);
+/** `null` renders the form with no Stripe settings at all. */
+const renderForm = (checkout: typeof CHECKOUT | null = CHECKOUT): ReturnType<typeof userEvent.setup> => {
+  render(<AuditForm source={SOURCE} turnstileSiteKey="1x00000000000000000000AA" checkout={checkout ?? undefined} />);
   return userEvent.setup();
+};
+
+const submitFilled = async (checkout?: typeof CHECKOUT | null): Promise<ReturnType<typeof userEvent.setup>> => {
+  const user = renderForm(checkout);
+  await fillRequired(user);
+  await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+  return user;
 };
 
 const fillRequired = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -88,16 +105,72 @@ describe('AuditForm', () => {
     await waitFor(() => expect(submitAuditRequest).toHaveBeenCalledOnce());
   });
 
-  it('thanks the visitor once the request is in', async () => {
-    vi.mocked(submitAuditRequest).mockResolvedValue({ success: true });
-    const user = renderForm();
-    await fillRequired(user);
+  describe('once the request is in', () => {
+    beforeEach(() => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN });
+    });
 
-    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+    // Decision: the two business days run from payment, so the thank-you says so.
+    it('thanks the visitor and makes the promise conditional on paying', async () => {
+      await submitFilled();
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      "Thanks. We'll send a recorded video of your site within 2 business days."
-    );
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days.'
+      );
+    });
+
+    // With JavaScript off the same control is a plain link to the pay page.
+    it('offers a pay button that is a link to the pay page', async () => {
+      await submitFilled();
+
+      expect((await screen.findByRole('link', { name: 'Pay $250 to confirm' })).getAttribute('href')).toBe(
+        `/audit/pay/${TOKEN}`
+      );
+    });
+
+    it('opens Checkout for the stored request in a modal instead of leaving the page', async () => {
+      const user = await submitFilled();
+
+      await user.click(await screen.findByRole('link', { name: 'Pay $250 to confirm' }));
+
+      expect({
+        dialog: screen.getByRole('dialog', { name: 'Pay for your website audit' }).hasAttribute('open'),
+        token: screen.getByTestId('checkout').getAttribute('data-token'),
+      }).toEqual({ dialog: true, token: TOKEN });
+    });
+
+    it('closes the modal from its close button and keeps the pay button', async () => {
+      const user = await submitFilled();
+      await user.click(await screen.findByRole('link', { name: 'Pay $250 to confirm' }));
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect({
+        open: screen.getByRole('dialog', { hidden: true }).hasAttribute('open'),
+        button: screen.getByRole('link', { name: 'Pay $250 to confirm' }).tagName,
+      }).toEqual({ open: false, button: 'A' });
+    });
+
+    it('changes the thank-you to paid once Checkout confirms, and drops the button', async () => {
+      const user = await submitFilled();
+      await user.click(await screen.findByRole('link', { name: 'Pay $250 to confirm' }));
+
+      await user.click(screen.getByTestId('checkout'));
+
+      expect({
+        text: screen.getByRole('status').textContent,
+        button: screen.queryByRole('link', { name: 'Pay $250 to confirm' }),
+      }).toEqual({ text: 'Paid. We’ll send a recorded video of your site within 2 business days.', button: null });
+    });
+
+    it('thanks without a pay button when Stripe is not configured', async () => {
+      await submitFilled(null);
+
+      expect({
+        text: (await screen.findByRole('status')).textContent,
+        button: screen.queryByRole('link', { name: /Pay/ }),
+      }).toEqual({ text: 'Thanks, your request is in. We’ll be in touch about the next step.', button: null });
+    });
   });
 
   it('shows field errors the server returns, linked to their fields', async () => {

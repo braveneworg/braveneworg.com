@@ -6,6 +6,8 @@ import { Resend } from 'resend';
 
 import { AuditConfirmationEmail } from '@/emails/audit-confirmation';
 import { AuditOwnerEmail } from '@/emails/audit-owner';
+import { AuditPaidEmail } from '@/emails/audit-paid';
+import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
@@ -34,32 +36,45 @@ const send = async (message: Message): Promise<void> => {
   }
 };
 
+const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
+
 interface OwnerNotificationOptions {
   /** Whether Turnstile verified the request; the subject and body say so when not. */
   captchaVerified: boolean;
+  /** The audit's price in US dollars. */
+  amount: number;
 }
 
-/** Tells the owner about a new audit request; replying goes to the requester. */
+/** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
 const sendOwnerNotification = async (
   request: AuditEmailRequest,
-  { captchaVerified }: OwnerNotificationOptions
+  { captchaVerified, amount }: OwnerNotificationOptions
 ): Promise<void> =>
   send({
-    to: required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL'),
+    to: ownerAddress(),
     replyTo: request.email,
     subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, { ...request, captchaVerified }),
+    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount }),
   });
 
+interface RequesterConfirmationOptions {
+  /** The request's pay page. */
+  payUrl: string;
+  amount: number;
+}
+
 /**
- * Confirms the request to the person who sent it. Only for verified requests:
- * the address is whatever the form was given.
+ * Confirms the request to the person who sent it, with the link to pay. Only
+ * for verified requests: the address is whatever the form was given.
  */
-const sendRequesterConfirmation = async (request: AuditEmailRequest): Promise<void> =>
+const sendRequesterConfirmation = async (
+  request: AuditEmailRequest,
+  { payUrl, amount }: RequesterConfirmationOptions
+): Promise<void> =>
   send({
     to: request.email,
     subject: 'Your website audit request',
-    react: createElement(AuditConfirmationEmail, request),
+    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount }),
   });
 
 /**
@@ -74,4 +89,33 @@ const sendContactMessage = async (message: ContactMessage): Promise<void> =>
     react: createElement(ContactOwnerEmail, message),
   });
 
-export const EmailService = { sendOwnerNotification, sendRequesterConfirmation, sendContactMessage };
+interface PaidOptions {
+  amount: number;
+  /** ISO 8601, from the webhook event. */
+  paidAt: string;
+}
+
+/** From the webhook: the payment went through and the two-day promise stands. */
+const sendRequesterPaidConfirmation = async (request: AuditEmailRequest, { amount }: PaidOptions): Promise<void> =>
+  send({
+    to: request.email,
+    subject: 'Your website audit is confirmed',
+    react: createElement(AuditPaidEmail, { ...request, amount }),
+  });
+
+/** From the webhook: the owner now owes a video. */
+const sendOwnerPaidNotification = async (request: AuditEmailRequest, { amount, paidAt }: PaidOptions): Promise<void> =>
+  send({
+    to: ownerAddress(),
+    replyTo: request.email,
+    subject: `Paid: record the video for ${request.businessName}`,
+    react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt }),
+  });
+
+export const EmailService = {
+  sendOwnerNotification,
+  sendRequesterConfirmation,
+  sendRequesterPaidConfirmation,
+  sendOwnerPaidNotification,
+  sendContactMessage,
+};

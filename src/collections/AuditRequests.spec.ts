@@ -52,3 +52,81 @@ describe('AuditRequests collection', () => {
     expect(fieldNamed('internalNote')?.type).toBe('textarea');
   });
 });
+
+describe('AuditRequests payment', () => {
+  const payment = fieldNamed('payment') as GroupField;
+  const subfield = (name: string): Field | undefined =>
+    payment.fields.find((field) => 'name' in field && field.name === name);
+  /** The admin options every data field shares; `admin` is a union across field types. */
+  const adminOf = (name: string): { hidden?: boolean; readOnly?: boolean } | undefined =>
+    subfield(name)?.admin as { hidden?: boolean; readOnly?: boolean } | undefined;
+
+  // Decision: payment is a fact apart from the owner's pipeline, written only
+  // by the Stripe webhook, so the pipeline still works for an unpaid request.
+  it('keeps the payment apart from the status, in a group', () => {
+    expect(
+      ['payToken', 'checkoutSessionId', 'paymentIntentId', 'customerId', 'amount', 'paidAt'].map(
+        (name) => subfield(name)?.type
+      )
+    ).toEqual(['text', 'text', 'text', 'text', 'number', 'date']);
+  });
+
+  it('indexes the pay token and the session id, the two lookups the site makes', () => {
+    expect(
+      [subfield('payToken'), subfield('checkoutSessionId')].map((field) => field && 'index' in field && field.index)
+    ).toEqual([true, true]);
+  });
+
+  it('hides the pay token from the admin, since it is the key to the pay page', () => {
+    expect(adminOf('payToken')?.hidden).toBe(true);
+  });
+
+  it('shows the rest of the group read-only, so the owner never edits what Stripe wrote', () => {
+    expect(
+      ['checkoutSessionId', 'paymentIntentId', 'customerId', 'amount', 'paidAt'].map((name) => adminOf(name)?.readOnly)
+    ).toEqual([true, true, true, true, true]);
+  });
+
+  it('leaves the status pipeline as it was', () => {
+    const status = fieldNamed('status') as SelectField;
+
+    expect(status.options.map((option) => (typeof option === 'string' ? option : option.value))).toEqual([
+      'new',
+      'contacted',
+      'audit-sent',
+      'won',
+      'lost',
+    ]);
+  });
+});
+
+describe('AuditRequests paymentState', () => {
+  const field = fieldNamed('paymentState');
+  const read = async (data: object): Promise<unknown> => {
+    const hook = field && 'hooks' in field ? field.hooks?.afterRead?.[0] : undefined;
+
+    if (!hook) {
+      throw new Error('paymentState has no afterRead hook');
+    }
+
+    return hook({ data } as Parameters<typeof hook>[0]);
+  };
+
+  // The list view cannot show a group's subfield as a column, so a virtual
+  // field beside the group says Paid or Unpaid for the owner at a glance.
+  it('is virtual, so nothing is stored twice', () => {
+    expect(field && 'virtual' in field && field.virtual).toBe(true);
+  });
+
+  it('reads Paid from a paid-at date', async () => {
+    expect(await read({ payment: { paidAt: '2026-11-08T12:00:00.000Z' } })).toBe('Paid');
+  });
+
+  it('reads Unpaid without one', async () => {
+    expect(await read({ payment: {} })).toBe('Unpaid');
+  });
+
+  it('is a default column of the list', () => {
+    expect(AuditRequests.admin?.defaultColumns).toContain('paymentState');
+  });
+});
