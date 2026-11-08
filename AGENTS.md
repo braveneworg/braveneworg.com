@@ -275,7 +275,10 @@ pnpm run format               # Prettier write (format:check = no write)
 - `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
   violations. Every page keeps the header `tel:` link and, below `lg`, the
   sticky Call / Get-audit bar. CI runs it after the build, and a change that
-  fails it, or any other CI gate, does not merge. Vercel's Git integration is
+  fails it, or any other CI gate, does not merge. CI retries a failed e2e test
+  once for a second trace, and a test that passes only on the retry still
+  fails the run (`failOnFlakyTests`, pinned by `scripts/e2e-config.spec.ts`).
+  See `docs/lessons/testing/a-flaky-e2e-test-passed-the-gate.md`. Vercel's Git integration is
   off (`vercel.json`): the `deploy` job in `ci.yml` deploys production only
   after the gates pass on `main`, and a pull request gets no preview
   deployment. Never make a Vercel check a required status. Both are pinned by
