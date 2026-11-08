@@ -35,6 +35,23 @@ describe('Profile', () => {
     expect(screen.getByText('Headshot').parentElement?.parentElement).toHaveClass('md:flex-row');
   });
 
+  // After the hero, the photo is lifted over the band's angled edge the way
+  // the phone overlaps the home hero; the text starts below the band.
+  it('lifts the photo over the band above when it follows the hero', () => {
+    render(<Profile {...profileExample} lifted />);
+
+    expect(screen.getByText('Headshot').parentElement).toHaveClass('relative', 'z-10', '-mt-6', 'md:-mt-14');
+  });
+
+  it('spaces itself from the band above like any other block when nothing is lifted', () => {
+    render(<Profile {...profileExample} />);
+
+    expect([
+      screen.getByText('Headshot').parentElement?.classList.contains('-mt-6'),
+      screen.getByText('Headshot').closest('section')?.classList.contains('pt-9'),
+    ]).toEqual([false, true]);
+  });
+
   it('shows the uploaded headshot with its alt text', () => {
     render(<Profile {...profileExample} image={HEADSHOT} />);
 

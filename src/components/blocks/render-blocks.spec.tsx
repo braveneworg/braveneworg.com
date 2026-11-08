@@ -66,6 +66,26 @@ describe('RenderBlocks', () => {
     ]).toEqual([true, true]);
   });
 
+  // The About page: a profile straight after the hero lifts its photo over the
+  // band, and the band ends sooner for it. Decided by the layout order alone.
+  it('lifts a profile over the hero it follows', () => {
+    render(<RenderBlocks blocks={[heroExample, profileExample]} />);
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild?.classList.contains('md:pb-20'),
+      screen.getByText('Headshot').parentElement?.classList.contains('md:-mt-14'),
+    ]).toEqual([true, true]);
+  });
+
+  it('leaves a profile that does not follow the hero where it is', () => {
+    render(<RenderBlocks blocks={[heroExample, richTextExample, profileExample]} />);
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild?.classList.contains('md:pb-18'),
+      screen.getByText('Headshot').parentElement?.classList.contains('md:-mt-14'),
+    ]).toEqual([true, false]);
+  });
+
   it('renders the self-contained blocks too', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 
