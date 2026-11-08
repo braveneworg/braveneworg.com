@@ -44,6 +44,12 @@ the database.
   one, since the file is Payload's scaffold.
 - `manual-warning` quiets navigation validation only. Do not expect it to
   silence the blocking-route insight.
+- Allowing the route to block is not the whole of it. The dev prerender still
+  runs through the admin's render until it reaches a dynamic API, and on the
+  way it met Payload's `Date.now()` ("Next.js encountered the unstable value
+  Date.now() while prerendering"). The Payload layout therefore does
+  `await connection()` before rendering anything, so the prerender stops at
+  its first line and the admin renders only at request time.
 - The login page does not raise it; the issue appears once an admin page
   reads the database. Check the overlay signed in, not on `/admin/login`.
 
