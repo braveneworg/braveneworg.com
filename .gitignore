@@ -58,6 +58,7 @@ next-env.d.ts
 
 .claude/*
 !.claude/settings.json
+!.claude/hooks/
 
 
 # AI agent configs
@@ -68,3 +69,5 @@ package-lock.json
 # Playwright output
 test-results/
 playwright-report/
+.env*
+!.env.example
