@@ -4,9 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
-import { Menu, X } from 'lucide-react';
-
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 import type { NavLink } from './site-header';
 
@@ -14,6 +13,27 @@ interface MobileMenuProps {
   navItems: NavLink[];
   cta: NavLink;
 }
+
+interface MenuIconProps {
+  open: boolean;
+}
+
+/**
+ * Three bars that tween into an X: the outer bars slide to the middle and
+ * rotate, the middle one shrinks away. Drawn here rather than swapping
+ * lucide's Menu and X, which cannot animate between each other.
+ */
+const MenuIcon = ({ open }: MenuIconProps) => {
+  const bar = 'absolute left-0 h-0.5 w-6 rounded-full bg-current transition-all duration-300 ease-in-out';
+
+  return (
+    <span aria-hidden="true" className="relative block size-6">
+      <span className={cn(bar, open ? 'top-[11px] rotate-45' : 'top-[5px]')} />
+      <span className={cn(bar, 'top-[11px]', open && 'scale-x-0 opacity-0')} />
+      <span className={cn(bar, open ? 'top-[11px] -rotate-45' : 'top-[17px]')} />
+    </span>
+  );
+};
 
 /**
  * A disclosure: one icon button that shows and hides the nav below `md`,
@@ -57,7 +77,7 @@ export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
         onClick={() => setOpen(!open)}
         className="inline-flex size-11 items-center justify-center rounded-md text-white focus-visible:outline-2 focus-visible:outline-white"
       >
-        {open ? <X aria-hidden="true" size={24} /> : <Menu aria-hidden="true" size={24} />}
+        <MenuIcon open={open} />
         <span className="sr-only">Menu</span>
       </button>
       {open ? (
@@ -65,7 +85,7 @@ export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
           id={panelId}
           aria-label="Main menu"
           // The header's own hairline sits above the panel, so it carries none of its own.
-          className="bg-ink absolute inset-x-0 top-full z-40 text-white shadow-lg"
+          className="bg-ink animate-menu-in absolute inset-x-0 top-full z-40 text-white shadow-lg"
         >
           <ul className="flex flex-col px-5 py-2">
             {navItems.map(({ label, href }) => (
