@@ -19,7 +19,16 @@ import { pathToFileURL } from 'node:url';
 const REPO_ROOT = path.join(import.meta.dirname, '..');
 const TSX_BIN = path.join(REPO_ROOT, 'node_modules', '.bin', 'tsx');
 
-const SCRIPTS = ['coverage-gate.ts', 'check-coverage-regression.ts', 'init-from-template.ts'];
+const SCRIPTS = [
+  'coverage-gate.ts',
+  'check-coverage-regression.ts',
+  'init-from-template.ts',
+  'backup/cli.ts',
+  'backup/mongo-target.ts',
+  'backup/mongo-tools.ts',
+  'backup/media-archive.ts',
+  'backup/shell.ts',
+];
 
 describe('script import safety', () => {
   let cwd: string;

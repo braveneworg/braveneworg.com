@@ -295,16 +295,20 @@ not say which, so a service's `highlight` field stays empty until it is true.
 
 ### Development
 
-| Script                        | What it does                                                  |
-| ----------------------------- | ------------------------------------------------------------- |
-| `pnpm run dev`                | Dev server with Turbopack                                     |
-| `pnpm run build`              | Production build (webpack); needs the database                |
-| `pnpm run start`              | Serve the production build                                    |
-| `pnpm seed`                   | Load the business-plan content into the database (idempotent) |
-| `pnpm run generate:types`     | Regenerate `src/payload-types.ts` after a collection change   |
-| `pnpm run generate:importmap` | Regenerate the admin import map after adding admin components |
-| `pnpm run payload`            | The Payload CLI                                               |
-| `pnpm run typegen`            | Generate `.next/types` without starting a server or build     |
+| Script                         | What it does                                                  |
+| ------------------------------ | ------------------------------------------------------------- |
+| `pnpm run dev`                 | Dev server with Turbopack                                     |
+| `pnpm run build`               | Production build (webpack); needs the database                |
+| `pnpm run start`               | Serve the production build                                    |
+| `pnpm seed`                    | Load the business-plan content into the database (idempotent) |
+| `pnpm run generate:types`      | Regenerate `src/payload-types.ts` after a collection change   |
+| `pnpm run generate:importmap`  | Regenerate the admin import map after adding admin components |
+| `pnpm run payload`             | The Payload CLI                                               |
+| `pnpm run typegen`             | Generate `.next/types` without starting a server or build     |
+| `pnpm backup:db`               | Gzipped `mongodump` archive of the database `.env` names      |
+| `pnpm backup:media`            | `.tar.gz` of every file in the Blob store `.env` selects      |
+| `pnpm restore:db <archive>`    | `mongorestore --drop` into the database `.env` names          |
+| `pnpm restore:media <archive>` | Upload an archive's files into the Blob store `.env` selects  |
 
 ### Quality gates
 
@@ -350,6 +354,54 @@ affect them:
 
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.
+
+## Backups
+
+Four scripts in `scripts/backup/` copy the two things the site cannot regenerate: the database and the media files.
+Each takes `--env <path>` (default `.env`) and acts on whatever that file names, so the same command backs up local
+Docker or production depending only on the env file. Archives go under `BACKUP_DIR` (default
+`~/projects/braveneworg/backups/`, outside every checkout and worktree), and nothing is ever deleted: prune by hand.
+
+| Script                                        | What it does                                                                                                                                                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm backup:db [--env <file>]`               | `mongodump --archive --gzip` of the database `DATABASE_URL` names, to `db/<database>-<UTC instant>.archive.gz`, then reads the gzip back to prove it is whole                                                    |
+| `pnpm restore:db [--env <file>] <archive>`    | `mongorestore --drop` into `DATABASE_URL`. A host that is not loopback is refused without `--allow-remote`                                                                                                       |
+| `pnpm backup:media [--env <file>]`            | Lists the Blob store `VERCEL_ENV` selects under `media/`, downloads every file by its public URL into `media/media-<environment>-<instant>.tar.gz` with a `manifest.json` (pathname, size, upload time, SHA-256) |
+| `pnpm restore:media [--env <file>] <archive>` | Verifies every file against the manifest, then uploads what the store lacks at the same pathnames. `--overwrite` replaces existing files; against the production store that also needs `--allow-production`      |
+
+Requirements: `mongodump` and `mongorestore` (`brew install mongodb-database-tools`) and `tar`. The connection string
+reaches the Mongo tools through a temporary owner-only config file, never a command-line argument, and the logs name
+only the host and database.
+
+**Production.** `vercel env pull --environment=production .env.production.local` writes the production variables into
+a gitignored file (the Blob token is marked Sensitive in Vercel and will not come through; the owner has it elsewhere
+and adds it to that file by hand). Then:
+
+```bash
+pnpm backup:db --env .env.production.local
+pnpm backup:media --env .env.production.local
+```
+
+Running `backup:db` against Atlas needs this machine's IP in the cluster's network access list.
+
+**Rehearse the restore.** A backup nobody has restored is a hope. With the Docker MongoDB up:
+
+```bash
+pnpm backup:db                 # from .env, the local database
+pnpm restore:db ~/projects/braveneworg/backups/db/<archive>
+```
+
+The database restore drops every collection in the target first. The media restore skips files the store already
+has, so an ordinary restore only adds what is missing; `--overwrite --allow-production` against the production store
+replaces files the live site is serving, and the Blob CDN caches each path for a year, so expect stale images until
+the cache turns over.
+
+**What this is not.** A media backup from a run with any failed download is kept with `-incomplete` in its name and
+`"complete": false` in its manifest, exits non-zero, and does not count as a backup. The two backups belong together:
+the documents name the files and the files mean nothing without the documents. Both land on the same laptop as the
+repo, which is not protection against losing the laptop: copy the folder somewhere else as well. Without a Blob token
+in the env file (local work, CI) there is no store to list, and `backup:media` says so; media on local disk is not
+covered.
 
 ## Project structure
 
