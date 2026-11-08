@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
+import { isActivePath } from '@/lib/active-path';
 import { cn } from '@/lib/utils';
 
 import type { NavLink } from './site-header';
@@ -38,10 +40,13 @@ const MenuIcon = ({ open }: MenuIconProps) => {
  * where the header has no room for it. The design's phone header is the logo
  * and a Call button; this is the one icon added so the other pages stay
  * reachable. It lists the pages alone: on a phone the audit CTA is the sticky
- * bar's Get audit, so the menu does not repeat it. Escape closes it and puts
- * focus back on the button; following a link closes it.
+ * bar's Get audit, so the menu does not repeat it. The current page's label
+ * sits over the same ring glow as the wide nav's; a phone has no hover, so
+ * nothing else lights. Escape closes it and puts focus back on the button;
+ * following a link closes it.
  */
 export const MobileMenu = ({ navItems }: MobileMenuProps) => {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -88,17 +93,30 @@ export const MobileMenu = ({ navItems }: MobileMenuProps) => {
           className="bg-ink animate-menu-in border-ink-line shadow-menu absolute inset-x-0 top-full z-40 border-b text-white"
         >
           <ul className="flex flex-col px-5 py-3">
-            {navItems.map(({ label, href }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={close}
-                  className="flex min-h-12 items-center text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
+            {navItems.map(({ label, href }) => {
+              const active = isActivePath(pathname, href);
+
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={close}
+                    className="relative isolate flex min-h-12 items-center text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  >
+                    {/* The glow is the label's, not the row's, so it sits behind the word rather than across the panel. */}
+                    <span
+                      className={cn(
+                        'relative',
+                        active && 'before:nav-glow before:absolute before:-inset-x-7 before:-inset-y-2.5 before:-z-10'
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
       ) : null}

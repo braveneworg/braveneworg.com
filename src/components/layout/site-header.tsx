@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { toTelHref } from '@/lib/phone';
 
+import { MainNav } from './main-nav';
 import { MobileMenu } from './mobile-menu';
 
 export interface NavLink {
@@ -22,9 +23,10 @@ interface SiteHeaderProps {
 
 /**
  * The navy band at the top of every page. On a phone: the logo, a filled
- * Call button and the menu. From `md` up: the logo, the main nav, the number
- * in an outlined button and the audit CTA, wrapping onto a second row where
- * they do not fit on one.
+ * Call button and the menu. From `md` up: the logo, the main nav (with the
+ * ring glow under the current page and the pointer), the number in an
+ * outlined button and the audit CTA, wrapping onto a second row where they do
+ * not fit on one.
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
   // Pinned to the top so the page scrolls behind it; above the content and the action bar, below the skip link.
@@ -50,20 +52,7 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
         />
         <span className="truncate">Brave New Org</span>
       </Link>
-      <nav aria-label="Main" className="hidden md:block">
-        <ul className="flex flex-wrap items-center gap-7">
-          {navItems.map(({ label, href }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="decoration-ink-line font-medium text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <MainNav navItems={navItems} />
       <div className="flex shrink-0 items-center gap-2 md:gap-3">
         {/* Filled and labelled "Call" on a phone; outlined with the number from md up. Both read "Call (919) 555-0100". */}
         <Button
