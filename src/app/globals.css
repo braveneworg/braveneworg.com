@@ -46,6 +46,16 @@
 
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-text: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* The phone menu panel: a short slide down with a slight fade in. */
+  --animate-menu-in: menu-in 250ms ease-in-out;
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
 }
 
 @layer base {
