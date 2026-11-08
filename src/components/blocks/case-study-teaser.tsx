@@ -45,7 +45,7 @@ export const CaseStudyTeaser = ({ heading, caseStudy }: CaseStudyTeaserBlock) =>
                 <MediaImage
                   media={heroImage}
                   sizes="(min-width: 768px) 200px, 96px"
-                  className="size-full object-cover"
+                  className="size-full object-cover object-top"
                 />
               </div>
             ) : (

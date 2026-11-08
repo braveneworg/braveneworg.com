@@ -51,7 +51,7 @@ describe('CaseStudyTeaser', () => {
       />
     );
 
-    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toHaveClass('object-cover', 'object-top');
   });
 
   it('leaves what was built to the case study page', () => {

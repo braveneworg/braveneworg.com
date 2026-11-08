@@ -20,7 +20,7 @@ export function PhoneFrame({ image, placeholder, className }: PhoneFrameProps) {
   if (typeof image === 'object' && image !== null) {
     return (
       <div className={cn(FRAME, 'border-ink-line overflow-hidden border', className)}>
-        <MediaImage media={image} sizes="280px" priority className="size-full object-cover" />
+        <MediaImage media={image} sizes="280px" priority className="size-full object-cover object-top" />
       </div>
     );
   }

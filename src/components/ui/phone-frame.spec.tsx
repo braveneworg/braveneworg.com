@@ -22,6 +22,13 @@ describe('PhoneFrame', () => {
     );
   });
 
+  // A narrower slot crops the screenshot from the bottom, never the site's header.
+  it('keeps the top of the screenshot when the slot crops it', () => {
+    render(<PhoneFrame image={IMAGE} />);
+
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toHaveClass('object-cover', 'object-top');
+  });
+
   it('holds the place with the placeholder until the screenshot arrives', () => {
     render(<PhoneFrame placeholder="Phone screenshot" />);
 
