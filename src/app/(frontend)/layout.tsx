@@ -70,10 +70,15 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
     (items ?? []).map(({ link }) => link);
 
   return (
-    // Scroll padding keeps a focused field clear of the fixed action bar below `lg` (WCAG 2.2, 2.4.11).
+    // Scroll padding keeps a focused field or an anchor target clear of the sticky header and, below `lg`, of the
+    // fixed action bar (WCAG 2.2, 2.4.11).
     <html
       lang="en"
-      className={cn('h-full scroll-pb-28 antialiased lg:scroll-pb-0', manrope.variable, ibmPlexSans.variable)}
+      className={cn(
+        'h-full scroll-pt-20 scroll-pb-28 antialiased lg:scroll-pb-0',
+        manrope.variable,
+        ibmPlexSans.variable
+      )}
     >
       {/* The design's root type: 16px/1.5 on a phone, 17px/1.55 from md up. */}
       <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">

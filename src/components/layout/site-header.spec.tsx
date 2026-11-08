@@ -20,6 +20,14 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('bg-ink', 'text-white');
   });
 
+  // Pinned to the top; the page scrolls behind it. Above the content and the
+  // action bar, below the skip link's focus layer.
+  it('stays at the top while the page scrolls behind it', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass('sticky', 'top-0', 'z-40');
+  });
+
   // The owner's addition to the boards: a 1px rule in the on-navy outline colour.
   it('closes with a hairline in the on-navy outline colour', () => {
     renderHeader();

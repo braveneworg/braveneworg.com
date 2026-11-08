@@ -27,7 +27,8 @@ interface SiteHeaderProps {
  * they do not fit on one.
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
-  <header className="bg-ink border-ink-line relative border-b text-white">
+  // Pinned to the top so the page scrolls behind it; above the content and the action bar, below the skip link.
+  <header className="bg-ink border-ink-line sticky top-0 z-40 border-b text-white">
     {/* One row on a phone, where the name gives way before anything wraps; from md up the row may wrap, as the tablet board does. */}
     <Container className="flex flex-nowrap items-center justify-between gap-x-3 gap-y-4 py-3.5 md:flex-wrap md:gap-x-8 md:py-4">
       <Link
