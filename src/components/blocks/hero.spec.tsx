@@ -15,10 +15,30 @@ describe('Hero', () => {
     ]);
   });
 
+  // A soft white radial glow sits behind the headline and lede only, centred
+  // on them and fading out across the band; the eyebrow and CTAs sit outside it.
+  it('spotlights the headline and lede with a soft radial glow', () => {
+    render(<Hero {...heroExample} />);
+
+    const spotlight = screen.getByRole('heading', { level: 1 }).parentElement;
+
+    expect([
+      spotlight?.className.includes('before:bg-[radial-gradient('),
+      spotlight?.textContent,
+      spotlight?.className.includes('isolate'),
+    ]).toEqual([true, `${heroExample.heading}${heroExample.subheading}`, true]);
+  });
+
+  it('keeps the CTAs above the glow', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'See our work' }).parentElement).toHaveClass('relative');
+  });
+
   it('opens with the eyebrow when there is one', () => {
     render(<Hero {...heroExample} />);
 
-    expect(screen.getByRole('heading', { level: 1 }).previousElementSibling).toHaveTextContent(
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
       'Wake Forest, NC · Serving the Triangle'
     );
   });
@@ -26,7 +46,7 @@ describe('Hero', () => {
   it('starts with the heading when there is no eyebrow', () => {
     render(<Hero blockType="hero" heading="Services" />);
 
-    expect(screen.getByRole('heading', { level: 1 }).previousElementSibling).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toBeNull();
   });
 
   it('shows the subheading', () => {

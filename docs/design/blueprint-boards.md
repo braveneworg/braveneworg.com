@@ -38,3 +38,6 @@ the site.
   a phone as the board does.
 - **The phone number is the 555 placeholder**, not the board's
   `(919) 000-0000`, until the owner supplies the real one.
+- **A soft spotlight behind the hero headline.** The owner asked for a
+  subtle white radial glow centred on the headline and lede, fading out
+  across the band (2026-11-07). The boards' hero is flat navy.
