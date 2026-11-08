@@ -317,6 +317,8 @@ describe('the measured source set', () => {
       'src/seed/footer.ts',
       'src/seed/header.ts',
       'src/seed/lexical.ts',
+      'src/seed/media-files.ts',
+      'src/seed/media.ts',
       'src/seed/pages.ts',
       'src/seed/pricing.ts',
       'src/seed/refs.ts',

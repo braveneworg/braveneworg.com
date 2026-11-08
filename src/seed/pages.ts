@@ -11,10 +11,15 @@ export interface SeedRefs {
   services: SeedIds;
   caseStudies: SeedIds;
   towns: SeedIds;
+  media: SeedIds;
 }
 
 const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
+const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
+/** The owner's eyebrow line, on the home, about and contact heroes. */
+const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
 const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];
 const ALL_SERVICES = ['website-audit', ...FEATURED_SERVICES, 'care-plan'];
 const ALL_TOWNS = ['wake-forest', 'raleigh', 'durham', 'cary', 'apex', 'chapel-hill'];
@@ -34,16 +39,18 @@ const auditBanner: Layout[number] = {
 /** "Wake Forest, NC", linked to the town's map. */
 const LOCATION = { label: `${siteSettingsSeed.locality}, ${siteSettingsSeed.region}`, href: MAPS_URL };
 
-const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
+const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
     location: LOCATION,
-    eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
+    eyebrow: EYEBROW,
     heading: 'Websites that bring Triangle service businesses more calls.',
     subheading: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
     primaryCta: AUDIT_CTA,
     secondaryCta: { label: 'See our work', href: '/work' },
-    // TODO: a phone screenshot of a client site pending from the owner.
+    // The phone screenshot of ncpsweb.com the owner uploaded; the placeholder
+    // holds the frame if the image is ever removed.
+    image: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
     imagePlaceholder: 'Phone screenshot: client site, above the fold',
   },
   {
@@ -120,6 +127,30 @@ const simplePage = (heading: string, subheading: string, ...body: string[]): Lay
   { blockType: 'richText', content: paragraphs(...body) },
 ];
 
+// The owner's About page, as edited in the admin: links to LinkedIn and to
+// mkelley33.com in place of the audit CTAs, and the Fake Four work in progress
+// in the phone frame.
+const aboutLayout = ({ media }: SeedRefs): Layout => [
+  {
+    blockType: 'hero',
+    eyebrow: EYEBROW,
+    heading: 'About',
+    subheading: 'A senior engineer in Wake Forest, NC',
+    primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
+    secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
+    image: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],
+    imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
+  },
+  {
+    blockType: 'richText',
+    content: paragraphs(
+      '10+ years building for Cisco, Centene and NCR.',
+      "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
+    ),
+  },
+  auditBanner,
+];
+
 export const buildPages = (refs: SeedRefs): PageSeed[] => {
   const page = (title: string, slug: string, layout: Layout): PageSeed => ({
     title,
@@ -140,15 +171,7 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         "If you ever need payments, accounts or a store, we've built harder things than that."
       )
     ),
-    page('About', 'about', [
-      ...simplePage(
-        'About',
-        'A senior engineer in Wake Forest.',
-        '10+ years building for Cisco, Centene and NCR.',
-        "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
-      ),
-      auditBanner,
-    ]),
+    page('About', 'about', aboutLayout(refs)),
     page(
       'Request a website audit',
       'audit',
@@ -160,9 +183,17 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
       )
     ),
     // The route adds the form and, from Site settings, the public email and
-    // phone. No reply-time promise: the plan makes none for contact.
+    // phone. No reply-time promise: the plan makes none for contact. The
+    // location line and eyebrow are the owner's, with the short Maps link
+    // they chose for this page.
     page('Contact', 'contact', [
-      { blockType: 'hero', heading: 'Contact', subheading: 'Tell us what you need and how to reach you.' },
+      {
+        blockType: 'hero',
+        location: { label: LOCATION.label, href: 'https://maps.app.goo.gl/uwWkttmXFnyHn4CK8' },
+        eyebrow: EYEBROW,
+        heading: 'Contact',
+        subheading: 'Tell us what you need and how to reach you.',
+      },
     ]),
     // TODO: privacy policy and terms pending from the owner.
     page(
