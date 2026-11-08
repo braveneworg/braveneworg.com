@@ -63,6 +63,12 @@ describe('Hero', () => {
     );
   });
 
+  it('clips the spotlight at the sides of the band so it never widens the page', () => {
+    render(<Hero {...heroExample} landing />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass('overflow-x-clip');
+  });
+
   it('cuts the deeper wedge on the landing page, where the phone overlaps it', () => {
     render(<Hero {...heroExample} landing />);
 

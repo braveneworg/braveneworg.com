@@ -102,8 +102,16 @@ export const Hero = ({
 
   return (
     // The band's own `::before` draws the rings and its `::after` the white wedge; the phone, positioned above the
-    // wedge, is the only thing allowed to cross the band's edge, so nothing else is clipped.
-    <section className={cn('bg-ink band-glow band-rings band-wedge text-white', landing && 'md:after:h-[110px]')}>
+    // wedge, is the only thing allowed to cross the band's bottom edge, so the band clips sideways only
+    // (`overflow-x-clip` leaves the vertical axis visible). Without it the spotlight, half again as wide as the
+    // headline box, reaches past the right edge on a phone, and mobile browsers widen the layout viewport to fit:
+    // the page scrolls sideways, the fixed action bar grows past the screen and the sticky header drifts.
+    <section
+      className={cn(
+        'bg-ink band-glow band-rings band-wedge overflow-x-clip text-white',
+        landing && 'md:after:h-[110px]'
+      )}
+    >
       <Container
         className={cn('flex flex-wrap items-center gap-12 pt-9 pb-14 md:pt-14', landing ? 'md:pb-8' : 'md:pb-18')}
       >
