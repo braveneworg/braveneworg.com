@@ -78,6 +78,17 @@ describe('sendContactMessage', () => {
     });
   });
 
+  describe('failure before there is a message', () => {
+    it('logs the cause alone and tells the visitor the message was not sent', async () => {
+      vi.mocked(receiveSubmission).mockRejectedValue(new Error('headers unavailable'));
+
+      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+        result: { success: false, error: 'Something went wrong and your message was not sent.' },
+        logged: [{ err: expect.any(Error) }, 'Contact message not sent'],
+      });
+    });
+  });
+
   // The email is the only delivery. When it fails the visitor is told so, and
   // the message goes to the log so the lead is not lost outright.
   describe('email failure', () => {

@@ -4,16 +4,17 @@ import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
 import { ImagePlaceholder } from '@/components/ui/image-placeholder';
-import { loadPage } from '@/lib/load-page';
+import { loadDocument } from '@/lib/load-document';
 import { getNonce } from '@/lib/nonce';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadPage('about'));
+  return pageMetadata(await loadDocument(PagesRepository, 'about'));
 }
 
 export default async function AboutPage() {
-  const [page, nonce] = await Promise.all([loadPage('about'), getNonce()]);
+  const [page, nonce] = await Promise.all([loadDocument(PagesRepository, 'about'), getNonce()]);
   const splitAt = page.layout.findIndex(({ blockType }) => blockType === 'hero') + 1;
 
   return (

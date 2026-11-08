@@ -3,17 +3,22 @@ import type { Metadata } from 'next';
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { AddOns } from '@/components/services/add-ons';
-import { loadPage } from '@/lib/load-page';
+import { loadDocument } from '@/lib/load-document';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadPage('services'));
+  return pageMetadata(await loadDocument(PagesRepository, 'services'));
 }
 
 export default async function ServicesPage() {
-  const [page, pricing, nonce] = await Promise.all([loadPage('services'), GlobalsRepository.pricing(), getNonce()]);
+  const [page, pricing, nonce] = await Promise.all([
+    loadDocument(PagesRepository, 'services'),
+    GlobalsRepository.pricing(),
+    getNonce(),
+  ]);
 
   // The add-ons sit right after the packages; with no packages block in the
   // layout, they close the page.

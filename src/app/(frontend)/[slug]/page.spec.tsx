@@ -2,13 +2,13 @@ import { notFound } from 'next/navigation';
 
 import { render, screen } from '@testing-library/react';
 
-import { loadPage } from '@/lib/load-page';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
 import CmsPage, { generateMetadata, generateStaticParams } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
-vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { listSlugs: vi.fn() } }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({
+  PagesRepository: { listSlugs: vi.fn(), findBySlug: vi.fn() },
+}));
 
 const propsFor = (slug: string): PageProps<'/[slug]'> =>
   ({ params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) }) as PageProps<'/[slug]'>;
@@ -21,7 +21,7 @@ describe('CMS page', () => {
   });
 
   it('renders the page for its slug', async () => {
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p6',
       slug: 'privacy',
       title: 'Privacy',
@@ -46,7 +46,7 @@ describe('CMS page', () => {
   });
 
   it('is titled from the CMS page', async () => {
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p6',
       slug: 'privacy',
       title: 'Privacy',

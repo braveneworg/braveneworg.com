@@ -43,20 +43,12 @@ const verify = async (token: string, ip: string): Promise<boolean> => {
 /**
  * Whether a submission is Verified: the token it carried, checked against the
  * address the request came from. No token is "no" without a call to
- * Cloudflare, and anything that goes wrong is "no" as well.
+ * Cloudflare; `verify` already fails closed on everything else.
  */
-const verifySubmission = async (token: string | undefined, requestHeaders: Headers): Promise<boolean> => {
+const verifySubmission = (token: string | undefined, requestHeaders: Headers): Promise<boolean> => {
   const trimmed = token?.trim();
 
-  if (!trimmed) {
-    return false;
-  }
-
-  try {
-    return await verify(trimmed, clientIp(requestHeaders));
-  } catch {
-    return false;
-  }
+  return trimmed ? verify(trimmed, clientIp(requestHeaders)) : Promise.resolve(false);
 };
 
 export const TurnstileService = { verify, verifySubmission };

@@ -8,18 +8,19 @@ import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
 import { auditSource } from '@/lib/audit-source';
-import { loadPage } from '@/lib/load-page';
+import { loadDocument } from '@/lib/load-document';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { NONCE_HEADER } from '@/lib/security-headers';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 import { turnstileSiteKey } from '@/lib/turnstile';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadPage('audit'));
+  return pageMetadata(await loadDocument(PagesRepository, 'audit'));
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
   const [page, query, requestHeaders, checkout] = await Promise.all([
-    loadPage('audit'),
+    loadDocument(PagesRepository, 'audit'),
     searchParams,
     headers(),
     auditCheckoutSettings(),

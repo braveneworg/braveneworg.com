@@ -100,7 +100,7 @@ describe('TurnstileService.verifySubmission', () => {
     }).toEqual({ verified: false, calls: 0 });
   });
 
-  it('is "no" when the verification itself throws', async () => {
+  it('is "no" when the call to Cloudflare throws before it is made', async () => {
     fetchMock.mockImplementationOnce(() => {
       throw new Error('fetch is not a function');
     });

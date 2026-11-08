@@ -1,15 +1,15 @@
 import { render, screen } from '@testing-library/react';
 
-import { loadPage } from '@/lib/load-page';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { paragraphs } from '@/seed/lexical';
 
 import AboutPage, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 
 describe('About page', () => {
   beforeEach(() => {
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p4',
       slug: 'about',
       title: 'About',
@@ -31,7 +31,7 @@ describe('About page', () => {
   it('loads the about slug', async () => {
     await AboutPage();
 
-    expect(loadPage).toHaveBeenCalledWith('about');
+    expect(PagesRepository.findBySlug).toHaveBeenCalledWith('about', { draft: false });
   });
 
   it('holds the headshot slot until the owner supplies a photo', async () => {
