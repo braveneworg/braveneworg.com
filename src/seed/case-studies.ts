@@ -1,10 +1,15 @@
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { idsFor, type SeedIds } from './refs';
+
 export type CaseStudySeed = RequiredDataFromCollectionSlug<'case-studies'>;
 
+const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+
 // From the business plan's "Case studies" section. Nothing here is invented:
-// the before/after numbers and the owner quote do not exist yet.
-export const caseStudySeeds: CaseStudySeed[] = [
+// the before/after numbers and the owner quote do not exist yet. The hero
+// image is the phone screenshot of ncpsweb.com the owner uploaded.
+export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[] => [
   {
     title: 'North Carolina Pro Services',
     slug: 'north-carolina-pro-services',
@@ -23,6 +28,7 @@ export const caseStudySeeds: CaseStudySeed[] = [
     // TODO: metrics and testimonial pending from client
     metrics: [],
     testimonials: [],
+    heroImage: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
     _status: 'published',
   },
 ];

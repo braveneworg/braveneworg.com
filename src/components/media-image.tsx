@@ -6,6 +6,7 @@ interface MediaImageProps {
   media: Media;
   /** The `sizes` attribute: how wide the image renders at each breakpoint. */
   sizes: string;
+  /** Above the fold: fetched eagerly and first. Next 16 deprecates its own `priority` prop for these two attributes. */
   priority?: boolean;
   className?: string;
 }
@@ -40,7 +41,8 @@ export const MediaImage = ({
       width={width}
       height={height}
       sizes={sizes}
-      priority={priority}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       className={className}
     />
   ) : null;
