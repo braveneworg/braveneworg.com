@@ -208,7 +208,12 @@ pnpm run format               # Prettier write (format:check = no write)
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
-  Lint, Prettier and coverage ignore them.
+  Lint, Prettier and coverage ignore them. The one exception is
+  `export const instant = false` in `src/app/(payload)/layout.tsx`: without
+  it every admin page raises "Blocking Route" in the dev overlay, whatever
+  the validation level. `src/app/payload-layout.spec.ts` pins it; re-add it
+  after any regeneration. See
+  `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
 - The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
   matched by slug and updated in place, and every write sets
   `context.disableRevalidate`. Copy and prices come only from
