@@ -46,6 +46,13 @@ export default withPayload({
   // keeps a real 404. Every page already blocks on the same cached reads in
   // the frontend layout, so nothing is lost (`htmlLimitedBots.md`).
   htmlLimitedBots: /.*/,
+  // `src/lib/seo/og-image.tsx` reads its font by a path built at runtime,
+  // which the file tracer cannot follow, so the production function bundle
+  // had no font: the read rejected and the Node process exited (`exit status
+  // 128` in the Vercel logs). Ship the fonts with every server function.
+  outputFileTracingIncludes: {
+    '/*': ['assets/fonts/**/*'],
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     // Only the logo and Payload uploads go through the optimiser. Uploads on

@@ -146,7 +146,10 @@ from `.env.example` in the Vercel project (Production and Preview) except `DEV_B
 variable by hand: connecting each store to its environment under its prefix creates that environment's token.
 
 - **Vercel.** Import the repository; the build command is `pnpm run build`. `NEXT_PUBLIC_SERVER_URL` is the public
-  origin (`https://braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use it.
+  origin (`https://www.braveneworg.com`); canonical URLs, the sitemap, Open Graph images and the preview links all use
+  it. It must be the host Vercel serves, not one it redirects (`braveneworg.com` 308s to `www`): Payload allows
+  cookie-authenticated writes only from that origin, so with the wrong host every save and delete in the admin fails
+  with "You are not allowed to perform this action" while reads keep working.
   The build reads the database (`generateStaticParams`), so `DATABASE_URL` must be set for builds too.
   Vercel's Git integration never deploys this project: `vercel.json` sets `git.deploymentEnabled` to `false`, so a
   pull request gets no preview deployment and a merge to `main` does not build on its own. Production is deployed by

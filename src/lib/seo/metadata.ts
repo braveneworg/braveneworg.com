@@ -6,7 +6,7 @@ export const SITE_NAME = 'Brave New Org';
 
 const TRAILING_SLASHES = /\/+$/;
 
-/** `"/services"` → `"https://braveneworg.com/services"`, from `NEXT_PUBLIC_SERVER_URL`. */
+/** `"/services"` → `"https://www.braveneworg.com/services"`, from `NEXT_PUBLIC_SERVER_URL`. */
 export const absoluteUrl = (path: string): string =>
   `${(process.env.NEXT_PUBLIC_SERVER_URL ?? '').replace(TRAILING_SLASHES, '')}${path}`;
 
