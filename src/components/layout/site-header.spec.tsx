@@ -35,6 +35,24 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('border-b', 'border-ink-line');
   });
 
+  // The owner's second addition: a frosted strip, 1rem tall, hanging below
+  // the hairline. Content scrolling behind it shows through blurred, a hint
+  // that the page continues above. It takes no clicks and needs no script.
+  it('hangs a frosted strip below the hairline that content shows through', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass(
+      'after:pointer-events-none',
+      'after:absolute',
+      'after:inset-x-0',
+      'after:top-full',
+      'after:mt-px',
+      'after:h-4',
+      'after:bg-ink/10',
+      'after:backdrop-blur-xs'
+    );
+  });
+
   // At 375px the two groups wrapped onto two rows. On a phone the row never
   // wraps and the name gives way first; from md up the row may wrap, as the
   // design's tablet board does.
