@@ -59,6 +59,43 @@ describe('Turnstile', () => {
     expect(remove).toHaveBeenCalledWith('widget-1');
   });
 
+  it('submits the enclosing form the moment the widget passes, when asked to', () => {
+    let options: { callback?: () => void } | undefined;
+    Reflect.set(globalThis, 'turnstile', {
+      render: vi.fn((_slot: HTMLElement, given: { callback?: () => void }) => {
+        options = given;
+        return 'widget-1';
+      }),
+      remove: vi.fn(),
+    });
+    const { container } = render(
+      <form>
+        <Turnstile siteKey="1x00000000000000000000AA" submitOnSuccess />
+      </form>
+    );
+    const form = container.querySelector('form');
+    const requestSubmit = form ? vi.spyOn(form, 'requestSubmit').mockImplementation(() => undefined) : undefined;
+
+    scriptProps[0]?.onReady?.();
+    options?.callback?.();
+
+    expect(requestSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('passes no callback unless asked to submit', () => {
+    const renderWidget = vi.fn((_slot: HTMLElement, _options: object) => 'widget-1');
+    Reflect.set(globalThis, 'turnstile', { render: renderWidget, remove: vi.fn() });
+    render(
+      <form>
+        <Turnstile siteKey="1x00000000000000000000AA" />
+      </form>
+    );
+
+    scriptProps[0]?.onReady?.();
+
+    expect(renderWidget.mock.calls[0]?.[1]).not.toHaveProperty('callback');
+  });
+
   it('does nothing if the script has not defined its API', () => {
     const { container } = render(<Turnstile siteKey="1x00000000000000000000AA" />);
 

@@ -240,6 +240,15 @@ results. To launch:
   is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
   could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
   still notified, with "captcha not verified" in the subject and body.
+- **The admin login sits behind a Turnstile challenge.** `src/proxy.ts` sends `/admin/login` to `/login-challenge`
+  until the browser holds a pass, and refuses `POST /api/users/login` without one. The challenge page shows the
+  Turnstile widget; a token Cloudflare accepts earns a pass (an HMAC over an expiry, signed with `PAYLOAD_SECRET`,
+  httpOnly, SameSite=Lax, ten minutes) and a redirect to the login; a token it rejects lands on
+  `/login-challenge/failed`, which autoplays the official "Never Gonna Give You Up" from YouTube's cookie-free host
+  with a "Try logging in again" link at the top. The video is never hosted here; the player and the browser cache it.
+  Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
+  proxy verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
+  required for anyone to log in to the admin.
 - **A requested audit costs $250.** The owner's answer: "I don't want to work for free, but offer free outreach and
   initial consultation at $250 upon request". That is the plan's pricing row, so the Website Audit package reads it word
   for word, "Free for outreach; $250 when requested", with a starting price of 250; the JSON-LD offer on

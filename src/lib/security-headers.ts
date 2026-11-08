@@ -3,6 +3,7 @@ export const NONCE_HEADER = 'x-nonce';
 
 const TURNSTILE = 'https://challenges.cloudflare.com';
 const VERCEL_VITALS = 'https://vitals.vercel-insights.com';
+const YOUTUBE = 'https://www.youtube-nocookie.com';
 
 /**
  * Sent on every response, the admin and API included. HSTS covers this host
@@ -31,6 +32,8 @@ interface CspOptions {
    * uploads as plain `<img>`, outside `next/image`, so this is what lets them load.
    */
   mediaHost?: string;
+  /** The one page that embeds the YouTube player (`/login-challenge/failed`); nowhere else may frame it. */
+  framesYouTube?: boolean;
 }
 
 /**
@@ -38,13 +41,13 @@ interface CspOptions {
  * nonce, or when a nonced script loads them (`'strict-dynamic'`): Next.js's
  * own scripts, Turnstile and Vercel Analytics.
  */
-export const buildCsp = ({ nonce, isDev, mediaHost }: CspOptions): string =>
+export const buildCsp = ({ nonce, isDev, mediaHost, framesYouTube = false }: CspOptions): string =>
   [
     "default-src 'self'",
     ["script-src 'self'", `'nonce-${nonce}'`, "'strict-dynamic'", TURNSTILE, ...(isDev ? ["'unsafe-eval'"] : [])].join(
       ' '
     ),
-    `frame-src ${TURNSTILE}`,
+    ['frame-src', TURNSTILE, ...(framesYouTube ? [YOUTUBE] : [])].join(' '),
     ["img-src 'self' data:", ...(mediaHost ? [mediaHost] : [])].join(' '),
     `connect-src 'self' ${TURNSTILE} ${VERCEL_VITALS}`,
     "style-src 'self' 'unsafe-inline'",

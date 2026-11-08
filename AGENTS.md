@@ -226,6 +226,13 @@ pnpm run format               # Prettier write (format:check = no write)
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
+- The admin login is behind a Turnstile challenge enforced in `src/proxy.ts`
+  (`src/lib/login-challenge.ts`): `/admin/login` redirects to
+  `/login-challenge` and `POST /api/users/login` is refused without the signed
+  pass cookie or an `x-turnstile-token` header Cloudflare accepts. A failed
+  challenge lands on `/login-challenge/failed`. Keep the e2e login helper
+  sending the header, and never put the YouTube host in the CSP anywhere but
+  that one page.
 
 ## Design system and styleguide
 

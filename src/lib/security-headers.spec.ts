@@ -21,6 +21,13 @@ describe('buildCsp', () => {
     expect(csp.get('frame-src')).toBe('https://challenges.cloudflare.com');
   });
 
+  // Only the failed login challenge embeds the YouTube player.
+  it('frames YouTube too, where asked', () => {
+    expect(directives(buildCsp({ nonce: 'abc123', isDev: false, framesYouTube: true })).get('frame-src')).toBe(
+      'https://challenges.cloudflare.com https://www.youtube-nocookie.com'
+    );
+  });
+
   // Rich text renders uploads as plain `<img>`, straight from the media host.
   it('loads images from the site, data URIs and the media host', () => {
     expect(csp.get('img-src')).toBe("'self' data: https://store1.public.blob.vercel-storage.com");
