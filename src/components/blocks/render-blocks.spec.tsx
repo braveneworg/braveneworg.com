@@ -52,6 +52,18 @@ describe('RenderBlocks', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heroExample.heading);
   });
 
+  it('gives the hero the landing spotlight only when told the page is the landing page', () => {
+    const { unmount } = render(<RenderBlocks blocks={[heroExample]} landing />);
+    const landing = screen.getByRole('heading', { level: 1 }).parentElement?.className.includes('before:inset-[-50%]');
+    unmount();
+    render(<RenderBlocks blocks={[heroExample]} />);
+
+    expect([
+      landing,
+      screen.getByRole('heading', { level: 1 }).parentElement?.className.includes('before:w-144'),
+    ]).toEqual([true, true]);
+  });
+
   it('renders the self-contained blocks too', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 

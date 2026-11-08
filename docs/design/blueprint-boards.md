@@ -39,8 +39,10 @@ the site.
 - **The phone number is the 555 placeholder**, not the board's
   `(919) 000-0000`, until the owner supplies the real one.
 - **A soft spotlight behind the hero headline.** The owner asked for a
-  subtle white radial glow centred on the headline and lede, fading out
-  across the band (2026-11-07). The boards' hero is flat navy.
+  subtle white radial glow (2026-11-07). On the home page it is centred on
+  the headline and lede and fades out across the band; on every other page
+  a smaller, fixed oval sits just behind the headline. The boards' hero is
+  flat navy.
 - **A hairline under the header.** The owner asked for a 1px rule between
   the header and the hero (2026-11-07), in the on-navy outline colour the
   boards use for the phone button and the frame. The boards run header and

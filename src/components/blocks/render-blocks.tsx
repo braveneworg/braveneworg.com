@@ -17,10 +17,10 @@ import { TownsServed } from './towns-served';
 type LayoutBlock = Page['layout'][number];
 
 /** Blocks that show other documents: services, case studies, towns, quotes. */
-const renderEmbeddingBlock = (block: LayoutBlock): ReactNode => {
+const renderEmbeddingBlock = (block: LayoutBlock, landing: boolean): ReactNode => {
   switch (block.blockType) {
     case 'hero':
-      return <Hero {...block} />;
+      return <Hero {...block} landing={landing} />;
     case 'packagesGrid':
       return <PackagesGrid {...block} />;
     case 'caseStudyTeaser':
@@ -54,8 +54,10 @@ const renderContentBlock = (block: LayoutBlock): ReactNode => {
 
 interface RenderBlocksProps {
   blocks: Page['layout'];
+  /** The home page: its hero takes the wide landing spotlight. */
+  landing?: boolean;
 }
 
 /** A page layout from the CMS, one component per block, in order. */
-export const RenderBlocks = ({ blocks }: RenderBlocksProps) =>
-  blocks.map((block) => <Fragment key={block.id ?? block.blockType}>{renderEmbeddingBlock(block)}</Fragment>);
+export const RenderBlocks = ({ blocks, landing = false }: RenderBlocksProps) =>
+  blocks.map((block) => <Fragment key={block.id ?? block.blockType}>{renderEmbeddingBlock(block, landing)}</Fragment>);

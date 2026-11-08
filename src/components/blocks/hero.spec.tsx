@@ -15,18 +15,33 @@ describe('Hero', () => {
     ]);
   });
 
-  // A soft white radial glow sits behind the headline and lede only, centred
-  // on them and fading out across the band; the eyebrow and CTAs sit outside it.
-  it('spotlights the headline and lede with a soft radial glow', () => {
-    render(<Hero {...heroExample} />);
+  // On the landing page a soft white radial glow sits behind the headline and
+  // lede, centred on them and fading out across the band; the eyebrow and CTAs
+  // sit outside it.
+  it('spotlights the headline and lede on the landing page', () => {
+    render(<Hero {...heroExample} landing />);
 
     const spotlight = screen.getByRole('heading', { level: 1 }).parentElement;
 
     expect([
       spotlight?.className.includes('before:bg-[radial-gradient('),
+      spotlight?.className.includes('before:inset-[-50%]'),
       spotlight?.textContent,
-      spotlight?.className.includes('isolate'),
-    ]).toEqual([true, `${heroExample.heading}${heroExample.subheading}`, true]);
+    ]).toEqual([true, true, `${heroExample.heading}${heroExample.subheading}`]);
+  });
+
+  // Everywhere else a smaller, fixed oval sits just behind the headline, which
+  // the wrapper shrinks to; the lede stays outside it.
+  it('puts a smaller spot behind the headline alone on other pages', () => {
+    render(<Hero {...heroExample} />);
+
+    const spotlight = screen.getByRole('heading', { level: 1 }).parentElement;
+
+    expect([
+      spotlight?.className.includes('before:w-144'),
+      spotlight?.className.includes('self-start'),
+      spotlight?.textContent,
+    ]).toEqual([true, true, heroExample.heading]);
   });
 
   it('keeps the CTAs above the glow', () => {

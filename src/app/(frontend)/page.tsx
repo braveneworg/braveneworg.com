@@ -17,7 +17,7 @@ export default async function Home() {
   return (
     <>
       <PageJsonLd page={page} nonce={nonce} />
-      <RenderBlocks blocks={page.layout} />
+      <RenderBlocks blocks={page.layout} landing />
     </>
   );
 }
