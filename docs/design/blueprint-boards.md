@@ -47,3 +47,8 @@ the site.
   the header and the hero (2026-11-07), in the on-navy outline colour the
   boards use for the phone button and the frame. The boards run header and
   hero together.
+- **A frosted strip under the hairline.** The owner asked for a 1rem band
+  below the hairline that content scrolling behind the header shows through,
+  blurred and faintly tinted navy (2026-11-08), as a hint that the page
+  continues above. It is pure CSS and present at every width and scroll
+  position; over the navy hero it is invisible. The boards have no such band.

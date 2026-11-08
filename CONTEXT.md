@@ -51,3 +51,14 @@ _Avoid_: partial backup, failed backup
 Restoring a database backup into a local database to prove the backup can be
 read. A backup that has never been rehearsed is unverified.
 _Avoid_: test restore, dry run
+
+### Header
+
+**Hairline**:
+The 1px rule in the on-navy outline colour that closes the header.
+_Avoid_: Separator, divider, border
+
+**Frosted strip**:
+The 1rem band below the hairline through which content scrolling behind the
+header shows, blurred and faintly tinted navy.
+_Avoid_: Scroll peek, header veil, blur
