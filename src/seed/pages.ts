@@ -26,7 +26,7 @@ const ALL_TOWNS = ['wake-forest', 'raleigh', 'durham', 'cary', 'apex', 'chapel-h
 const auditBanner: Layout[number] = {
   blockType: 'ctaBanner',
   heading: 'Send us your website.',
-  body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+  body: "Within 2 business days of payment we'll send back a 5-minute recorded video: what's slow, what's broken on a phone, and what to fix first.",
   icon: 'video',
   cta: AUDIT_CTA,
 };
@@ -154,9 +154,9 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
       'audit',
       simplePage(
         'Request a website audit',
-        'A recorded video within 2 business days.',
+        'A recorded video within 2 business days of payment.',
         '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
-        'A requested audit is $250.'
+        'A website audit is $250.'
       )
     ),
     // The route adds the form and, from Site settings, the public email and

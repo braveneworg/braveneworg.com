@@ -15,9 +15,9 @@ export const serviceSeeds: ServiceSeed[] = [
     slug: 'website-audit',
     summary: '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list',
     included: items('Mobile experience', 'Speed', 'Accessibility', 'Local SEO', 'One clear fix list'),
-    // The owner confirmed this row: outreach audits are free, a requested one
-    // is $250. The JSON-LD offer is the requested price.
-    price: 'Free for outreach; $250 when requested',
+    // The owner decided there are no free audits: every audit is $250, and
+    // the JSON-LD offer is that price.
+    price: '$250',
     startingPrice: 250,
     timeline: '2 business days',
     icon: 'video',

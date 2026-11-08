@@ -6,6 +6,7 @@ import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { AuditForm } from '@/components/forms/audit-form';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
+import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
 import { auditSource } from '@/lib/audit-source';
 import { loadPage } from '@/lib/load-page';
 import { NONCE_HEADER } from '@/lib/security-headers';
@@ -16,7 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
-  const [page, query, requestHeaders] = await Promise.all([loadPage('audit'), searchParams, headers()]);
+  const [page, query, requestHeaders, checkout] = await Promise.all([
+    loadPage('audit'),
+    searchParams,
+    headers(),
+    auditCheckoutSettings(),
+  ]);
   const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined;
 
   return (
@@ -28,6 +34,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
           source={auditSource(query, requestHeaders.get('referer'))}
           turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
           nonce={nonce}
+          checkout={checkout}
         />
       </Container>
     </>

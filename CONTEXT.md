@@ -102,3 +102,20 @@ _Avoid_: Separator, divider, border
 The 1rem band below the hairline through which content scrolling behind the
 header shows, blurred and faintly tinted navy.
 _Avoid_: Scroll peek, header veil, blur
+
+### Audits
+
+**Audit Request**:
+A lead: a visitor's ask for a recorded video review of their site, captured by
+the audit form. It exists whether or not its fee has been paid.
+_Avoid_: Lead, enquiry, submission, order, free audit
+
+**Paid Audit**:
+An Audit Request whose $250 fee has a confirmed payment. There is no other
+kind of audit: the owner records the video for a Paid Audit within two
+business days and for nothing else.
+_Avoid_: Purchase, order, booking, confirmed request
+
+**Requester**:
+The person who submitted an Audit Request. Not yet a client.
+_Avoid_: Customer, user, lead

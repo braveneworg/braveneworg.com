@@ -3,11 +3,13 @@ import { headers } from 'next/headers';
 import { render, screen } from '@testing-library/react';
 
 import { AuditForm } from '@/components/forms/audit-form';
+import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
 import { loadPage } from '@/lib/load-page';
 
 import AuditPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
 vi.mock('@/components/forms/audit-form', () => ({ AuditForm: vi.fn(() => <form aria-label="Audit request" />) }));
 
 const propsFor = (searchParams: Record<string, string | string[]>): PageProps<'/audit'> =>
@@ -35,6 +37,21 @@ describe('Audit page', () => {
       createdAt: '',
     });
     vi.mocked(headers).mockResolvedValue(new Headers({ referer: 'https://google.com/', 'x-nonce': 'n0nce' }));
+    vi.mocked(auditCheckoutSettings).mockResolvedValue({ publishableKey: 'pk_test_placeholder', amount: 250 });
+  });
+
+  it('hands the form what the pay button needs', async () => {
+    render(await AuditPage(propsFor({})));
+
+    expect(formProps().checkout).toEqual({ publishableKey: 'pk_test_placeholder', amount: 250 });
+  });
+
+  it('renders without Stripe settings, so a missing key never breaks the page', async () => {
+    vi.mocked(auditCheckoutSettings).mockResolvedValue(undefined);
+
+    render(await AuditPage(propsFor({})));
+
+    expect(formProps().checkout).toBeUndefined();
   });
 
   it('renders the audit page from the CMS, with the form', async () => {

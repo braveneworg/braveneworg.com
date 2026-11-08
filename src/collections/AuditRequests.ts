@@ -1,20 +1,25 @@
-import type { CollectionConfig } from 'payload';
+import type { CollectionConfig, FieldHook } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 
 const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
 
+/** The list view cannot show a group's subfield, so this virtual field reads the payment for the owner. */
+const readPaymentState: FieldHook = ({ data }) => (data?.payment?.paidAt ? 'Paid' : 'Unpaid');
+
 /**
- * Leads from the `/audit` form. Closed to everyone without an admin session:
- * the server action writes through the Local API with `overrideAccess: true`,
- * so the REST and GraphQL endpoints never accept a public write.
+ * Leads from the `/audit` form (an Audit Request in CONTEXT.md). Closed to
+ * everyone without an admin session: the server action writes through the
+ * Local API with `overrideAccess: true`, so the REST and GraphQL endpoints
+ * never accept a public write. The `payment` group is written only by the
+ * Stripe webhook; a request with a `paidAt` is a Paid Audit.
  */
 export const AuditRequests: CollectionConfig = {
   slug: 'audit-requests',
   labels: { singular: 'Audit request', plural: 'Audit requests' },
   admin: {
     useAsTitle: 'businessName',
-    defaultColumns: ['businessName', 'contactName', 'status', 'createdAt'],
+    defaultColumns: ['businessName', 'contactName', 'paymentState', 'status', 'createdAt'],
   },
   defaultSort: '-createdAt',
   access: {
@@ -38,6 +43,28 @@ export const AuditRequests: CollectionConfig = {
         ...UTM_FIELDS.map((name) => ({ name, type: 'text' as const, admin: { readOnly: true } })),
         { name: 'referrer', type: 'text', admin: { readOnly: true } },
       ],
+    },
+    {
+      name: 'payment',
+      type: 'group',
+      admin: { description: 'Written by Stripe through the webhook. Never edit by hand.' },
+      fields: [
+        // The key to the pay page: random, never the document id, never shown.
+        { name: 'payToken', type: 'text', index: true, admin: { hidden: true } },
+        { name: 'checkoutSessionId', type: 'text', index: true, admin: { readOnly: true } },
+        { name: 'paymentIntentId', type: 'text', admin: { readOnly: true } },
+        { name: 'customerId', type: 'text', admin: { readOnly: true } },
+        { name: 'amount', type: 'number', admin: { readOnly: true, description: 'US dollars.' } },
+        { name: 'paidAt', type: 'date', admin: { readOnly: true } },
+      ],
+    },
+    {
+      name: 'paymentState',
+      type: 'text',
+      virtual: true,
+      label: 'Payment',
+      admin: { position: 'sidebar', readOnly: true },
+      hooks: { afterRead: [readPaymentState] },
     },
     {
       name: 'status',

@@ -1,0 +1,193 @@
+# Stripe setup for the $250 audit fee
+
+How payments work in this site and what to set up, in order, for local work,
+Preview and Production. Every audit costs $250; the amount is read from the
+Website Audit service's **starting price** in `/admin`, so the charge and the
+card on `/services` can never disagree. The design decisions are in
+[`docs/adr/0001-embedded-checkout-over-hosted.md`](adr/0001-embedded-checkout-over-hosted.md).
+
+## How a payment flows
+
+1. The visitor submits the form at `/audit`. The request is stored as an
+   **Audit Request** (a lead) with a random **pay token**, the owner is emailed
+   "not paid yet", and the visitor is emailed a confirmation with the link
+   `/audit/pay/<token>`.
+2. The thank-you offers **Pay $250 to confirm**. The button opens Stripe's
+   Embedded Checkout in a modal; without JavaScript it is a plain link to the
+   pay page, which renders the same Checkout inline.
+3. A Server Action (`startAuditCheckout`) creates one Checkout Session for the
+   request (`ui_mode: embedded_page`, a Customer always created, the request
+   id in the metadata) and remembers its id on the request. A second visit
+   reuses the open session; an expired one is replaced.
+4. The card is taken inside Stripe's iframe. Our page never sees card data.
+5. Stripe posts `checkout.session.completed` to `/api/stripe/webhook`. The
+   handler verifies the signature over the raw body, writes the payment onto
+   the request (`payment.paidAt`, the session, Payment Intent and Customer
+   ids, the amount) and sends two emails: "confirmed" to the requester, "paid:
+   record the video" to the owner. A request with a `paidAt` is a **Paid
+   Audit**; the admin list shows **Paid** or **Unpaid**.
+6. Meanwhile the modal's completion callback asks `auditPaymentStatus`, which
+   reads the request and, if the webhook has not landed yet, Stripe. It shows
+   "Paid" or "on its way" but writes nothing. **The webhook is the only
+   writer.**
+
+Bank-debit methods settle later: `checkout.session.async_payment_succeeded`
+is handled the same way as `completed`.
+
+## Libraries
+
+Installed, pinned exactly in `package.json`:
+
+| Package                   | Version | Where it runs                        |
+| ------------------------- | ------- | ------------------------------------ |
+| `stripe`                  | 23.1.0  | Server: sessions, webhook signatures |
+| `@stripe/stripe-js`       | 10.2.1  | Browser: loads Stripe.js             |
+| `@stripe/react-stripe-js` | 7.0.1   | Browser: `EmbeddedCheckoutProvider`  |
+
+Stripe.js is loaded from `js.stripe.com` when the pay button is pressed, never
+bundled or self-hosted (Stripe's PCI requirement).
+
+## Environment variables
+
+Three variables, listed in `.env.example`:
+
+| Variable                             | What it is                                             | Where               |
+| ------------------------------------ | ------------------------------------------------------ | ------------------- |
+| `STRIPE_SECRET_KEY`                  | The account's secret key (`sk_test_…` or `sk_live_…`)  | Server only         |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | The publishable key (`pk_test_…` or `pk_live_…`)       | Sent to the browser |
+| `STRIPE_WEBHOOK_SECRET`              | The signing secret of the webhook endpoint (`whsec_…`) | Server only         |
+
+Test keys in development and Preview, live keys in Production. Without a
+publishable key the form still takes requests and the thank-you offers no pay
+button; without the secret key the pay button shows "Payment is unavailable
+right now"; without the webhook secret every webhook is refused with 400 and
+Stripe shows the endpoint as failing.
+
+## 1. The Stripe account
+
+1. Create the account at <https://dashboard.stripe.com/register> for the
+   business (Brave New Org), and finish **Activate your account** before going
+   live: business details, bank account, identity.
+2. **Settings → Business → Public details**: the business name, support email
+   and phone as they should appear on receipts and card statements. Set the
+   **statement descriptor** to something the owner's clients will recognise.
+3. **Settings → Payments → Payment methods**: cards and the wallets (Apple
+   Pay, Google Pay, Link) are on by default. Leave bank debits off unless the
+   owner wants to wait days for a $250 payment to settle.
+4. **Settings → Emails → Successful payments**: turn on. Stripe then sends the
+   receipt; the site's own "confirmed" email points at it instead of being one.
+5. **Settings → Checkout and Payment Links → Appearance**: optional. The
+   Embedded form inherits these colours; the site's navy is `#0b2545` and its
+   accent blue `#1d5fd6`.
+6. **Stripe Tax stays off.** Whether a recorded consultation is taxable in
+   North Carolina is a question for the owner's accountant. If the answer is
+   yes, enable Stripe Tax in the dashboard and add
+   `automatic_tax: { enabled: true }` to `createCheckoutSession` in
+   `src/lib/services/StripeService.ts`.
+7. **Settings → Customer portal** is not needed: there are no subscriptions
+   yet. The Customer that every payment creates is where Care Plan
+   subscriptions attach later.
+
+## 2. Local development
+
+Local work uses **test mode** and the Stripe CLI to forward webhooks.
+
+```bash
+# 1. Install the CLI (macOS) and sign in to the account
+brew install stripe/stripe-cli/stripe
+stripe login
+
+# 2. Put the test keys in .env (Developers → API keys, with "Test mode" on)
+#    STRIPE_SECRET_KEY=sk_test_…
+#    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…
+
+# 3. Start the site
+pnpm run dev
+
+# 4. In a second terminal, forward webhooks to it. The command prints a
+#    signing secret (whsec_…): put it in .env as STRIPE_WEBHOOK_SECRET and
+#    restart the dev server. The secret stays the same for this machine.
+stripe listen --forward-to localhost:3000/api/stripe/webhook \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded
+```
+
+Then request an audit at <http://localhost:3000/audit>, press **Pay $250 to
+confirm**, and pay with a test card: `4242 4242 4242 4242`, any future expiry,
+any CVC, any ZIP. `4000 0025 0000 3155` forces a 3-D Secure challenge;
+`4000 0000 0000 9995` declines. The `stripe listen` terminal shows the event
+and the `200` from the webhook; the request in `/admin` flips to **Paid** and
+both "paid" emails go out through Resend (if `RESEND_API_KEY` is set; otherwise
+the failure is logged and the payment is still recorded).
+
+To replay an event without paying again:
+
+```bash
+stripe trigger checkout.session.completed
+```
+
+A triggered session carries no `auditRequestId` metadata, so the webhook
+answers 200 with `outcome: "ignored"`. That proves the signature path; use a
+real test payment to prove the write.
+
+## 3. Preview (Vercel)
+
+1. In the Vercel project, **Settings → Environment Variables**, add the three
+   variables to the **Preview** environment with **test** keys.
+2. **Developers → Webhooks → Add endpoint** in the Stripe dashboard (test mode)
+   with the preview URL `https://<preview-host>/api/stripe/webhook`, events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+   Copy its signing secret into `STRIPE_WEBHOOK_SECRET` for Preview.
+
+Preview deployments are made by hand with `vercel deploy` (see README
+"Production setup"), and each gets its own host, so the endpoint URL is only
+right for one preview at a time. For a one-off check, `stripe listen` against a
+preview URL works as well.
+
+## 4. Production
+
+1. Switch the Stripe dashboard to **live mode** and copy the live keys from
+   **Developers → API keys**.
+2. Add the three variables to the **Production** environment in Vercel:
+   `STRIPE_SECRET_KEY=sk_live_…`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_…`
+   and, after the next step, `STRIPE_WEBHOOK_SECRET`.
+3. **Developers → Webhooks → Add endpoint** (live mode):
+   `https://www.braveneworg.com/api/stripe/webhook`, the same two events, API
+   version left at the account default. Copy the signing secret into
+   `STRIPE_WEBHOOK_SECRET` for Production. The host is the one Vercel serves
+   (`www`), not the bare domain it redirects: a 308 would drop the POST body.
+4. Deploy (a merge to `main` runs the `deploy` job once the gates pass), then
+   pay for a real audit with a real card and refund it from the dashboard. Check
+   that the request in `/admin` reads **Paid**, that both emails arrived and
+   that **Developers → Webhooks** shows the delivery as succeeded.
+5. In the dashboard, **Developers → Webhooks → the endpoint**, keep an eye on
+   failed deliveries for the first weeks. Stripe retries a `500` for three
+   days; a `400` means the secret is wrong and is never retried.
+
+## What the owner sees
+
+- **Audit requests** in `/admin` carry a **Payment** column (Paid / Unpaid)
+  and a read-only **Payment** group with the Stripe ids, the amount and when it
+  was paid. Nothing in that group is edited by hand; the webhook writes it.
+- The status pipeline (New, Contacted, Audit sent, Won, Lost) is separate from
+  payment on purpose: an unpaid request is a lead to call, a paid one is a
+  video to record within two business days.
+- Refunds are made in the Stripe dashboard. The site does not model them; the
+  internal note on the request is the place to record one.
+- Changing the price: edit the Website Audit service's **starting price** in
+  `/admin` (and its price text to match). The next Checkout Session charges the
+  new amount; the seed and the business plan should be updated to match.
+
+## Security notes
+
+- The pay token is 32 random bytes as hex, issued when a request is stored and
+  never the document id. Anyone with it can pay for that audit and see that it
+  is paid, nothing more. The actions that take it validate it with Zod and
+  rate-limit by IP.
+- The webhook verifies every event over the raw request body with
+  `stripe.webhooks.constructEvent`; an unsigned or mis-signed request is a 400.
+  The handler is idempotent: a request already paid is left alone when Stripe
+  retries.
+- Card data never touches the site: the form is Stripe's iframe. The CSP allows
+  only Stripe's hosts for it; see `src/lib/security-headers.ts`.
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are server-only. Only the
+  publishable key reaches the browser, by design.

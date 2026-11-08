@@ -44,8 +44,8 @@ a package with no icon falls back to its number.
 
 ## Where the site departs from the boards, and why
 
-- **"Request a website audit", not "Get a free website audit".** The owner
-  prices a requested audit at $250 (README decisions log).
+- **"Request a website audit", not "Get a free website audit".** There are no
+  free audits; every audit is $250 (README decisions log).
 - **"Brave New Org", not "Brave New Org LLC · Licensed and insured".** The
   plan lists the LLC and insurance line as pending; the footer global's
   `legal` field carries it when it is true.

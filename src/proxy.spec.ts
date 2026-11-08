@@ -76,8 +76,12 @@ describe('proxy', () => {
       (await run('/login-challenge/failed')).headers.get('content-security-policy'),
       (await run('/login-challenge')).headers.get('content-security-policy'),
     ]).toEqual([
-      expect.stringContaining('frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com;'),
-      expect.stringContaining('frame-src https://challenges.cloudflare.com;'),
+      expect.stringContaining(
+        'frame-src https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com;'
+      ),
+      expect.stringContaining(
+        'frame-src https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com;'
+      ),
     ]);
   });
 
@@ -93,7 +97,7 @@ describe('proxy', () => {
       hsts: 'max-age=63072000',
       nosniff: 'nosniff',
       referrer: 'strict-origin-when-cross-origin',
-      permissions: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      permissions: 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com"), usb=()',
     });
   });
 

@@ -227,6 +227,14 @@ pnpm run format               # Prettier write (format:check = no write)
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
+- The $250 audit fee is Stripe Embedded Checkout (`stripe`,
+  `@stripe/stripe-js`, `@stripe/react-stripe-js`, pinned exactly). The
+  request is stored first; `startAuditCheckout` opens a session; the webhook
+  at `/api/stripe/webhook` is the only writer of the request's `payment`
+  group, and `auditPaymentStatus` only reads. The price is the Website Audit
+  service's `startingPrice`. CSP and Permissions-Policy allow Stripe's hosts
+  and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
+  why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`.
 - The admin login is behind a Turnstile challenge enforced in `src/proxy.ts`
   (`src/lib/login-challenge.ts`): `/admin/login` redirects to
   `/login-challenge` and `POST /api/users/login` is refused without the signed

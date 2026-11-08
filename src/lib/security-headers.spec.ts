@@ -13,18 +13,23 @@ describe('buildCsp', () => {
     buildCsp({ nonce: 'abc123', isDev: false, mediaHost: 'https://store1.public.blob.vercel-storage.com' })
   );
 
-  it('allows only nonced scripts, their descendants and Turnstile', () => {
-    expect(csp.get('script-src')).toBe("'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com");
+  it('allows only nonced scripts, their descendants, Turnstile and Stripe.js', () => {
+    expect(csp.get('script-src')).toBe(
+      "'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com"
+    );
   });
 
-  it('frames only Turnstile', () => {
-    expect(csp.get('frame-src')).toBe('https://challenges.cloudflare.com');
+  // Embedded Checkout is a Stripe frame; 3-D Secure challenges come from hooks.stripe.com.
+  it('frames only Turnstile and Stripe', () => {
+    expect(csp.get('frame-src')).toBe(
+      'https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com'
+    );
   });
 
   // Only the failed login challenge embeds the YouTube player.
   it('frames YouTube too, where asked', () => {
     expect(directives(buildCsp({ nonce: 'abc123', isDev: false, framesYouTube: true })).get('frame-src')).toBe(
-      'https://challenges.cloudflare.com https://www.youtube-nocookie.com'
+      'https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com'
     );
   });
 
@@ -33,8 +38,10 @@ describe('buildCsp', () => {
     expect(csp.get('img-src')).toBe("'self' data: https://store1.public.blob.vercel-storage.com");
   });
 
-  it('connects only to the site, Turnstile and Vercel Analytics', () => {
-    expect(csp.get('connect-src')).toBe("'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com");
+  it('connects only to the site, Turnstile, Stripe and Vercel Analytics', () => {
+    expect(csp.get('connect-src')).toBe(
+      "'self' https://challenges.cloudflare.com https://api.stripe.com https://vitals.vercel-insights.com"
+    );
   });
 
   it('locks down everything else', () => {
@@ -90,12 +97,14 @@ describe('usesStrictPolicy', () => {
 });
 
 describe('BASE_SECURITY_HEADERS', () => {
+  // `payment` stays open for the site and Stripe's frames: without it, Apple Pay
+  // and Google Pay never appear in Embedded Checkout.
   it('sets HSTS, nosniff, a referrer policy and a permissions policy', () => {
     expect(BASE_SECURITY_HEADERS).toEqual({
       'Strict-Transport-Security': 'max-age=63072000',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com"), usb=()',
     });
   });
 });

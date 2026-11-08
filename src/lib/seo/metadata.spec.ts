@@ -85,8 +85,11 @@ describe('buildMetadata', () => {
 
   it('uses the original upload as it is when it has no dimensions', () => {
     expect(
-      buildMetadata({ meta: { image: { ...IMAGE, sizes: undefined, url: null } }, title: 'Work', path: '/work' })
-        .openGraph
+      buildMetadata({
+        meta: { image: { ...IMAGE, sizes: undefined, url: null, width: null, height: null } },
+        title: 'Work',
+        path: '/work',
+      }).openGraph
     ).toMatchObject({ images: [{ url: '', width: undefined, height: undefined }] });
   });
 

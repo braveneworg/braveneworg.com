@@ -844,6 +844,21 @@ export interface AuditRequest {
     utm_content?: string | null;
     referrer?: string | null;
   };
+  /**
+   * Written by Stripe through the webhook. Never edit by hand.
+   */
+  payment?: {
+    payToken?: string | null;
+    checkoutSessionId?: string | null;
+    paymentIntentId?: string | null;
+    customerId?: string | null;
+    /**
+     * US dollars.
+     */
+    amount?: number | null;
+    paidAt?: string | null;
+  };
+  paymentState?: string | null;
   status: 'new' | 'contacted' | 'audit-sent' | 'won' | 'lost';
   /**
    * Never shown to the requester.
@@ -1358,6 +1373,17 @@ export interface AuditRequestsSelect<T extends boolean = true> {
         utm_content?: T;
         referrer?: T;
       };
+  payment?:
+    | T
+    | {
+        payToken?: T;
+        checkoutSessionId?: T;
+        paymentIntentId?: T;
+        customerId?: T;
+        amount?: T;
+        paidAt?: T;
+      };
+  paymentState?: T;
   status?: T;
   internalNote?: T;
   updatedAt?: T;

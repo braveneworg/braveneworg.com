@@ -16,8 +16,14 @@ test('an audit request travels from the form into the admin', async ({ page, req
   await expect(page.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
   await page.getByRole('button', { name: 'Request a website audit' }).click();
 
+  // The e2e environment sets a Stripe test publishable key, so the thank-you
+  // asks for the payment and the pay button links to the request's pay page.
   await expect(page.getByRole('status')).toHaveText(
-    "Thanks. We'll send a recorded video of your site within 2 business days."
+    'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days.'
+  );
+  await expect(page.getByRole('link', { name: 'Pay $250 to confirm' })).toHaveAttribute(
+    'href',
+    /^\/audit\/pay\/[a-f0-9]{64}$/
   );
 
   const token = await adminToken(request);
@@ -33,6 +39,8 @@ test('an audit request travels from the form into the admin', async ({ page, req
       websiteUrl: 'https://e2e-check.example.com',
       status: 'new',
       source: expect.objectContaining({ utm_source: 'e2e' }),
+      payment: expect.objectContaining({ payToken: expect.stringMatching(/^[a-f0-9]{64}$/) }),
+      paymentState: 'Unpaid',
     }),
   ]);
 });

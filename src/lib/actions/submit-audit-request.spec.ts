@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { EmailService } from '@/lib/services/EmailService';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 import { TurnstileService } from '@/lib/services/TurnstileService';
@@ -11,6 +12,7 @@ import { submitAuditRequest } from './submit-audit-request';
 
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
+vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendOwnerNotification: vi.fn(), sendRequesterConfirmation: vi.fn() },
 }));
@@ -47,8 +49,10 @@ describe('submitAuditRequest', () => {
     vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
       ReturnType<typeof getPayloadClient>
     >);
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
     vi.mocked(RateLimiter.check).mockReturnValue({ allowed: true });
     vi.mocked(TurnstileService.verify).mockResolvedValue(true);
+    vi.mocked(AuditPaymentService.price).mockResolvedValue(250);
     vi.mocked(AuditRequestsRepository.create).mockImplementation(async (data) => ({
       id: 'a1',
       ...data,
@@ -155,12 +159,12 @@ describe('submitAuditRequest', () => {
       expect({
         owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
         requesterEmails: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls.length,
-      }).toEqual({ owner: { captchaVerified: false }, requesterEmails: 0 });
+      }).toEqual({ owner: { captchaVerified: false, amount: 250 }, requesterEmails: 0 });
     });
   });
 
   describe('success', () => {
-    it('stores the request as new, normalised, with its source', async () => {
+    it('stores the request as new, normalised, with its source and a pay token', async () => {
       await submit();
 
       expect(vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0]).toEqual({
@@ -171,24 +175,72 @@ describe('submitAuditRequest', () => {
         phone: '(919) 555-0100',
         message: 'The site is slow on my phone.',
         source: { utm_source: 'google', referrer: 'https://google.com/' },
+        payment: { payToken: expect.stringMatching(/^[a-f0-9]{64}$/) },
         status: 'new',
       });
     });
 
-    it('sends both emails for a verified request, the owner told it was verified', async () => {
+    it('issues a different pay token to every request', async () => {
+      await submit();
+      await submit();
+
+      const [first, second] = vi
+        .mocked(AuditRequestsRepository.create)
+        .mock.calls.map(([data]) => data.payment?.payToken);
+
+      expect(first).not.toBe(second);
+    });
+
+    it('sends both emails for a verified request, the owner told it was verified and the price', async () => {
       await submit();
 
       expect({
         owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0],
         requester: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[0].email,
       }).toMatchObject({
-        owner: [{ email: 'pat@example.com' }, { captchaVerified: true }],
+        owner: [{ email: 'pat@example.com' }, { captchaVerified: true, amount: 250 }],
         requester: 'pat@example.com',
       });
     });
 
-    it('reports success', async () => {
-      expect(await submit()).toEqual({ success: true });
+    // Decision: the confirmation email is the way back to the payment once the tab is closed.
+    it('gives the requester the pay link for the token it stored', async () => {
+      await submit();
+
+      const payToken = vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].payment?.payToken;
+
+      expect(vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[1]).toEqual({
+        payUrl: `https://www.braveneworg.com/audit/pay/${payToken}`,
+        amount: 250,
+      });
+    });
+
+    it('reports success with the pay token, for the pay button on the thank-you', async () => {
+      const result = await submit();
+      const payToken = vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].payment?.payToken;
+
+      expect(result).toEqual({ success: true, payToken });
+    });
+  });
+
+  describe('no price', () => {
+    // A Website Audit service without a starting price is a misconfiguration
+    // the owner must fix; storing a lead whose emails cannot name the fee
+    // would be worse than the generic error, which still offers the phone.
+    it('fails the request before storing it, and logs why', async () => {
+      vi.mocked(AuditPaymentService.price).mockRejectedValue(
+        new Error('The Website Audit service has no starting price')
+      );
+
+      expect({
+        result: await submit(),
+        stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length,
+        logged: logger.error.mock.calls[0]?.[1],
+      }).toEqual({
+        result: { success: false, error: 'Something went wrong. Please try again, or call us.' },
+        stored: 0,
+        logged: 'Audit request failed',
+      });
     });
   });
 
@@ -198,7 +250,7 @@ describe('submitAuditRequest', () => {
     it('still reports success', async () => {
       vi.mocked(EmailService.sendOwnerNotification).mockRejectedValue(new Error('Resend: domain not verified'));
 
-      expect(await submit()).toEqual({ success: true });
+      expect(await submit()).toMatchObject({ success: true });
     });
 
     it('logs the failure through the Payload logger', async () => {

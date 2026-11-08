@@ -89,6 +89,8 @@ export interface AuditFormState {
   success: boolean;
   error?: string;
   fieldErrors?: Partial<Record<AuditField, string>>;
+  /** On success: the key to the stored request's payment, for the pay button. */
+  payToken?: string;
 }
 
 export const AUDIT_FORM_IDLE: AuditFormState = { success: false };

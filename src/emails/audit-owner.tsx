@@ -1,10 +1,13 @@
 import { Body, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components';
 
+import { formatUsd } from '@/lib/format-usd';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 
 interface AuditOwnerEmailProps extends AuditEmailRequest {
   /** False for a request that came in without the Turnstile check. */
   captchaVerified: boolean;
+  /** The audit's price in US dollars, which the requester has not paid yet. */
+  amount: number;
 }
 
 const Row = ({ label, value }: { label: string; value: string | null | undefined }) => (
@@ -13,7 +16,7 @@ const Row = ({ label, value }: { label: string; value: string | null | undefined
   </Text>
 );
 
-/** To the owner: a new request, every field, ready to reply to, flagged when unverified. */
+/** To the owner: a new, unpaid request, every field, ready to reply to, flagged when unverified. */
 export const AuditOwnerEmail = ({
   businessName,
   websiteUrl,
@@ -22,6 +25,7 @@ export const AuditOwnerEmail = ({
   phone,
   message,
   captchaVerified,
+  amount,
 }: AuditOwnerEmailProps) => (
   <Html lang="en">
     <Head />
@@ -35,6 +39,10 @@ export const AuditOwnerEmail = ({
             or a script left it out). The requester was not emailed. Check the details before replying.
           </Text>
         )}
+        <Text>
+          <strong>Not paid yet.</strong> The requester has a link to pay {formatUsd(amount)}; you will get another email
+          when the payment lands. Until then this is a lead to call, not a video to record.
+        </Text>
         <Section>
           <Row label="Business" value={businessName} />
           <Row label="Website" value={websiteUrl} />

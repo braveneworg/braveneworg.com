@@ -19,7 +19,7 @@ import { buildTowns } from './towns';
 const PLAN = {
   'website-audit': {
     title: 'Website Audit',
-    price: 'Free for outreach; $250 when requested',
+    price: '$250',
     timeline: '2 business days',
   },
   'launch-site': { title: 'Launch Site', price: 'from $4,500', timeline: '3 weeks' },
@@ -41,11 +41,9 @@ const PLAN_ADD_ONS = [
 ];
 
 /**
- * The owner's answer on the audit price (README decisions log): "I don't want
- * to work for free, but offer free outreach and initial consultation at $250
- * upon request". The plan's row says the same, so the card keeps it word for
- * word. An audit asked for on the site is a requested one, so no call to action
- * calls it free, and the plan's "Get a free website audit." gives way.
+ * The owner's decision on the audit price (README decisions log): there are
+ * no free audits, every audit is $250. The plan's row says the same, so the
+ * card keeps it word for word and no call to action calls an audit free.
  */
 const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' } as const;
 
@@ -310,7 +308,7 @@ describe('page seeds', () => {
         JSON.stringify({
           blockType: 'ctaBanner',
           heading: 'Send us your website.',
-          body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+          body: "Within 2 business days of payment we'll send back a 5-minute recorded video: what's slow, what's broken on a phone, and what to fix first.",
           icon: 'video',
           cta: AUDIT_CTA,
         }),
@@ -336,12 +334,12 @@ describe('page seeds', () => {
     expect(new Set(auditLinks.map((link) => link?.label))).toEqual(new Set([AUDIT_CTA.label]));
   });
 
-  it('title the audit page with the call to action and state the requested price', () => {
+  it('title the audit page with the call to action and state the price', () => {
     const audit = pages.find(({ slug }) => slug === 'audit');
 
     expect({
       title: audit?.title,
-      states250: JSON.stringify(audit?.layout).includes('A requested audit is $250.'),
+      states250: JSON.stringify(audit?.layout).includes('A website audit is $250.'),
     }).toEqual({
       title: AUDIT_CTA.label,
       states250: true,

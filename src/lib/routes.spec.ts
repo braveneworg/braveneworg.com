@@ -1,4 +1,5 @@
 import {
+  auditPayPath,
   caseStudyPath,
   DEDICATED_PAGE_SLUGS,
   documentPath,
@@ -44,5 +45,11 @@ describe('routes', () => {
     ['services', 'rebuild', '/services/rebuild'],
   ] as const)('finds the path of a %s document', (collection, slug, path) => {
     expect(documentPath(collection, slug)).toBe(path);
+  });
+});
+
+describe('auditPayPath', () => {
+  it('keys the pay page by the pay token', () => {
+    expect(auditPayPath('abc')).toBe('/audit/pay/abc');
   });
 });
