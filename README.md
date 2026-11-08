@@ -101,7 +101,9 @@ The site runs at [http://localhost:3000](http://localhost:3000) and the admin at
 `PREVIEW_SECRET` to long random strings (`openssl rand -hex 32`), keep `DATABASE_URL` pointing at the Docker MongoDB,
 and use Cloudflare's published Turnstile test keys (site key `1x00000000000000000000AA`, secret
 `1x0000000000000000000000000000000AA`), which always pass. Email sends fail without a Resend key; audit requests are
-still stored and the failure is logged. Never commit `.env`.
+still stored and the failure is logged. The $250 audit fee needs Stripe test keys and the Stripe CLI forwarding
+webhooks; without them the form still takes requests and offers no pay button. [`docs/stripe-setup.md`](docs/stripe-setup.md)
+has the steps. Never commit `.env`.
 
 **The first admin user.** The first visit to `/admin` shows "Create first user". The account you create there is the
 owner's login; further users are added from the Users collection.
@@ -133,10 +135,13 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 - **Towns** are the service-area pages at `/web-design/<town>`. Link a case study to a town to show it as local proof.
 - **Posts** are the blog. Each needs an excerpt for the list and a publish date.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
-- **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. Set the status as
-  you work through them and keep notes in the internal note, which the requester never sees. A note reading
-  `captcha: not verified (no-JS submit)` means the request came in without the captcha (usually JavaScript off). That
-  requester got no confirmation email, so reply yourself if it looks genuine; see the decisions log.
+- **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. The **Payment**
+  column reads **Paid** or **Unpaid**: an unpaid request is a lead to call, a paid one is a video to record within two
+  business days. The payment group beside it is written by Stripe and never edited by hand; refunds are made in the
+  Stripe dashboard. Set the status as you work through them and keep notes in the internal note, which the requester
+  never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in without the captcha
+  (usually JavaScript off). That requester got no confirmation email, so reply yourself if it looks genuine; see the
+  decisions log.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
@@ -189,6 +194,11 @@ variable by hand: connecting each store to its environment under its prefix crea
   `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy).
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+- **Stripe.** Live keys in `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, and a live webhook endpoint at
+  `https://www.braveneworg.com/api/stripe/webhook` for `checkout.session.completed` and
+  `checkout.session.async_payment_succeeded`, whose signing secret goes in `STRIPE_WEBHOOK_SECRET`. Preview uses test
+  keys. [`docs/stripe-setup.md`](docs/stripe-setup.md) walks through the account, the dashboard settings, the CLI for
+  local webhooks and the first live payment.
 - **Analytics.** Set `NEXT_PUBLIC_ANALYTICS=vercel` to turn on Vercel Analytics; any other value leaves it off and the
   site makes no analytics request.
 - **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links, and
@@ -266,6 +276,16 @@ results. To launch:
   Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
   proxy verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
   required for anyone to log in to the admin.
+- **The $250 is taken on the site, after the request, with Stripe Embedded Checkout in a modal.** The owner's
+  decisions (2026-11-08): the form stores the request first and the thank-you offers "Pay $250 to confirm", so every
+  lead is kept and the payment is what turns an Audit Request into a Paid Audit; the two-business-day promise runs from
+  payment; Embedded Checkout rather than Stripe's hosted page (recommended and declined, see
+  [`docs/adr/0001-embedded-checkout-over-hosted.md`](docs/adr/0001-embedded-checkout-over-hosted.md)); the
+  `checkout.session.completed` webhook is the only writer of payment state and the browser only reads; payment is a
+  group on the request, not a status, so the pipeline still works for an unpaid lead; the charge reads the Website
+  Audit service's starting price; three Resend emails plus Stripe's receipt; every payment creates a Stripe Customer
+  for the Care Plan subscriptions to come. Stripe Tax is off pending the owner's accountant. Setup is in
+  [`docs/stripe-setup.md`](docs/stripe-setup.md).
 - **Every audit costs $250; there are no free audits.** The owner's decision (2026-11-08), replacing an earlier
   "free for outreach" answer. The plan's pricing row says "$250", so the Website Audit package reads it word for word
   with a starting price of 250; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to
@@ -348,6 +368,9 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 | `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`      |
 | `pnpm e2e`                     | Playwright against `pnpm start`: axe on every sitemap route, keyboard nav, audit |
 
+The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
+no Stripe key has to be real.
+
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
 user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB service, the seed and e2e.
@@ -420,7 +443,7 @@ covered.
 ```
 src/
 ├── app/
-│   ├── (frontend)/         # Public site: layout, pages, sitemap, OG images, preview routes
+│   ├── (frontend)/         # Public site: layout, pages, sitemap, OG images, preview and Stripe webhook routes
 │   ├── (payload)/          # Payload admin + REST/GraphQL routes (generated)
 │   ├── robots.ts
 │   └── globals.css         # Tailwind entry + Blueprint design tokens
@@ -435,7 +458,7 @@ src/
 ├── lib/
 │   ├── actions/            # Server Actions
 │   ├── repositories/       # Cached, tagged Payload reads
-│   ├── services/           # Turnstile, rate limiter, email
+│   ├── services/           # Turnstile, rate limiter, email, Stripe, audit payment
 │   └── validation/         # Zod schemas
 ├── seed/                   # Seed data from the business plan
 ├── proxy.ts                # Nonce CSP and security headers
@@ -443,6 +466,7 @@ src/
 └── payload-types.ts        # Generated by `pnpm run generate:types`
 e2e/                        # Playwright specs and config
 scripts/                    # Repo tooling and the seed script
+docs/adr/                   # Architecture decision records
 docs/lessons/               # Repo-specific lessons, grouped by category
 ```
 
