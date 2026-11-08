@@ -266,15 +266,13 @@ results. To launch:
   Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
   proxy verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
   required for anyone to log in to the admin.
-- **A requested audit costs $250.** The owner's answer: "I don't want to work for free, but offer free outreach and
-  initial consultation at $250 upon request". That is the plan's pricing row, so the Website Audit package reads it word
-  for word, "Free for outreach; $250 when requested", with a starting price of 250; the JSON-LD offer on
-  `/services/website-audit` is that $250. An audit asked for through the site is a requested one, so the site's call to
-  action is "Request a website audit" (header, footer, heroes, banners, the audit page and its form button), not the
-  plan's "Get a free website audit.", and the audit page says "A requested audit is $250." Free audits are the
-  owner's outreach emails, which never pass through the site. Change the price under **Services** and the labels under
-  **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with no CMS page
-  (`src/lib/audit-cta.ts`) are in code.
+- **Every audit costs $250; there are no free audits.** The owner's decision (2026-11-08), replacing an earlier
+  "free for outreach" answer. The plan's pricing row says "$250", so the Website Audit package reads it word for word
+  with a starting price of 250; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to
+  action is "Request a website audit" (header, footer, heroes, banners, the audit page and its form button), never
+  "Get a free website audit", and the audit page says "A website audit is $250." Change the price under **Services**
+  and the labels under **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with
+  no CMS page (`src/lib/audit-cta.ts`) are in code.
 - **Media on Vercel Blob with public URLs.** The owner chose Vercel Pro hosting and Vercel Blob for uploads, with
   `disablePayloadAccessControl` so images come straight from Blob's CDN with no function in the path (media is public
   anyway). `clientUploads` sends the original from the browser to Blob, past Vercel's 4.5 MB request body limit; Payload

@@ -156,7 +156,7 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         'Request a website audit',
         'A recorded video within 2 business days.',
         '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
-        'A requested audit is $250.'
+        'A website audit is $250.'
       )
     ),
     // The route adds the form and, from Site settings, the public email and
