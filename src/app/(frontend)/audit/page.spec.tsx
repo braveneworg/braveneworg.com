@@ -4,11 +4,11 @@ import { render, screen } from '@testing-library/react';
 
 import { AuditForm } from '@/components/forms/audit-form';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
-import { loadPage } from '@/lib/load-page';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
 import AuditPage, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
 vi.mock('@/components/forms/audit-form', () => ({ AuditForm: vi.fn(() => <form aria-label="Audit request" />) }));
 
@@ -28,7 +28,7 @@ const formProps = (): Parameters<typeof AuditForm>[0] => {
 describe('Audit page', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p5',
       slug: 'audit',
       title: 'Request a website audit',

@@ -1,4 +1,6 @@
-import { TURNSTILE_VERIFY_URL, TurnstileService } from './TurnstileService';
+import { TURNSTILE_VERIFY_URL } from '@/lib/turnstile';
+
+import { TurnstileService } from './TurnstileService';
 
 const fetchMock = vi.fn();
 
@@ -6,16 +8,16 @@ const respond = (body: object, ok = true): void => {
   fetchMock.mockResolvedValueOnce({ ok, json: async () => body });
 };
 
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('TURNSTILE_SECRET_KEY', 'turnstile-test-secret');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('TurnstileService.verify', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', fetchMock);
-    vi.stubEnv('TURNSTILE_SECRET_KEY', 'turnstile-test-secret');
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('accepts a token Cloudflare confirms', async () => {
     respond({ success: true });
 
@@ -69,5 +71,40 @@ describe('TurnstileService.verify', () => {
     await TurnstileService.verify('token', 'unknown');
 
     expect(Object.fromEntries(fetchMock.mock.calls[0]?.[1].body as URLSearchParams)).not.toHaveProperty('remoteip');
+  });
+});
+
+// The one way every caller (the lead gate, the login guard, the challenge
+// action) asks about a submission: the token it carried and the request it
+// came in on. The visitor's address is read from the request here, so no
+// caller needs to know which header the hosting proxy uses.
+describe('TurnstileService.verifySubmission', () => {
+  const fromVisitor = new Headers({ 'x-forwarded-for': '203.0.113.7' });
+
+  it('verifies the token with the visitor address from the request', async () => {
+    respond({ success: true });
+
+    expect({
+      verified: await TurnstileService.verifySubmission('token', fromVisitor),
+      body: Object.fromEntries(fetchMock.mock.calls[0]?.[1].body as URLSearchParams),
+    }).toEqual({
+      verified: true,
+      body: { secret: 'turnstile-test-secret', response: 'token', remoteip: '203.0.113.7' },
+    });
+  });
+
+  it.each([undefined, '', '   '])('is "no" without calling Cloudflare when the token is %j', async (token) => {
+    expect({
+      verified: await TurnstileService.verifySubmission(token, fromVisitor),
+      calls: fetchMock.mock.calls.length,
+    }).toEqual({ verified: false, calls: 0 });
+  });
+
+  it('is "no" when the call to Cloudflare throws before it is made', async () => {
+    fetchMock.mockImplementationOnce(() => {
+      throw new Error('fetch is not a function');
+    });
+
+    expect(await TurnstileService.verifySubmission('token', fromVisitor)).toBe(false);
   });
 });

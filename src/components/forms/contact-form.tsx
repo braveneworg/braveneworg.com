@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type FieldErrors, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -11,14 +11,11 @@ import { Input } from '@/components/ui/input';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { Textarea } from '@/components/ui/textarea';
 import { sendContactMessage } from '@/lib/actions/send-contact-message';
-import {
-  CONTACT_FORM_IDLE,
-  CONTACT_HONEYPOT_FIELD,
-  type ContactFormState,
-  type ContactMessageInput,
-  contactMessageSchema,
-} from '@/lib/validation/contact-message';
+import { CONTACT_FORM_IDLE, type ContactMessageInput, contactMessageSchema } from '@/lib/validation/contact-message';
+import { HONEYPOT_FIELD } from '@/lib/validation/form-fields';
 
+import { mergeFieldErrors } from './field-errors';
+import { HoneypotField } from './honeypot-field';
 import { Turnstile } from './turnstile';
 
 interface ContactFormProps {
@@ -29,25 +26,6 @@ interface ContactFormProps {
   /** The phone number as displayed, offered the same way. */
   phone: string;
 }
-
-/**
- * One message per field: the browser-side check wins, then whatever the
- * server returned (the only source when JavaScript is off).
- */
-const mergeFieldErrors = (
-  client: FieldErrors<ContactMessageInput>,
-  server: ContactFormState['fieldErrors'] = {}
-): Map<string, string> => {
-  const merged = new Map<string, string>(Object.entries(server));
-
-  Object.entries(client).forEach(([field, error]) => {
-    if (typeof error?.message === 'string') {
-      merged.set(field, error.message);
-    }
-  });
-
-  return merged;
-};
 
 const Thanks = () => {
   const message = useRef<HTMLOutputElement>(null);
@@ -122,11 +100,7 @@ export const ContactForm = ({ turnstileSiteKey, nonce, email, phone }: ContactFo
       <Field label="How can we help?" error={fieldErrors.get('message')}>
         {(control) => <Textarea {...control} {...register('message')} required />}
       </Field>
-      {/* Honeypot: off-screen, out of the tab order and hidden from assistive technology. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor={CONTACT_HONEYPOT_FIELD}>Leave this empty</label>
-        <input id={CONTACT_HONEYPOT_FIELD} {...register(CONTACT_HONEYPOT_FIELD)} tabIndex={-1} autoComplete="off" />
-      </div>
+      <HoneypotField {...register(HONEYPOT_FIELD)} />
       <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
       <div>
         <Button type="submit" size="lg" disabled={pending}>

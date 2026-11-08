@@ -1,18 +1,18 @@
 import { render, screen } from '@testing-library/react';
 
 import { exampleServices } from '@/components/blocks/example-docs';
-import { loadPage } from '@/lib/load-page';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pricingSeed } from '@/seed/pricing';
 
 import ServicesPage, { generateMetadata } from './page';
 
-vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
 
 describe('Services page', () => {
   beforeEach(() => {
-    vi.mocked(loadPage).mockResolvedValue({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
       id: 'p2',
       slug: 'services',
       title: 'Services',
@@ -29,7 +29,7 @@ describe('Services page', () => {
   it('renders the services page from the CMS', async () => {
     render(await ServicesPage());
 
-    expect(loadPage).toHaveBeenCalledWith('services');
+    expect(PagesRepository.findBySlug).toHaveBeenCalledWith('services', { draft: false });
   });
 
   it('shows the plan prices', async () => {
@@ -58,7 +58,7 @@ describe('Services page', () => {
   });
 
   it('closes the page with the add-ons when the layout has no packages block', async () => {
-    vi.mocked(loadPage).mockResolvedValueOnce({
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValueOnce({
       id: 'p2',
       slug: 'services',
       title: 'Services',

@@ -3,7 +3,7 @@
 import { type MouseEvent, startTransition, useActionState, useEffect, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type FieldErrors, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -15,14 +15,15 @@ import { formatUsd } from '@/lib/format-usd';
 import { auditPayPath } from '@/lib/routes';
 import {
   AUDIT_FORM_IDLE,
-  AUDIT_HONEYPOT_FIELD,
-  type AuditFormState,
   type AuditRequestInput,
   auditRequestSchema,
   type AuditSource,
 } from '@/lib/validation/audit-request';
+import { HONEYPOT_FIELD } from '@/lib/validation/form-fields';
 
 import { AuditCheckout } from './audit-checkout';
+import { mergeFieldErrors } from './field-errors';
+import { HoneypotField } from './honeypot-field';
 import { Turnstile } from './turnstile';
 
 /** What the pay button needs; absent when Stripe or the audit's price is not configured. */
@@ -39,25 +40,6 @@ interface AuditFormProps {
   nonce?: string;
   checkout?: AuditCheckoutSettings;
 }
-
-/**
- * One message per field: the browser-side check wins, then whatever the
- * server returned (the only source when JavaScript is off).
- */
-const mergeFieldErrors = (
-  client: FieldErrors<AuditRequestInput>,
-  server: AuditFormState['fieldErrors'] = {}
-): Map<string, string> => {
-  const merged = new Map<string, string>(Object.entries(server));
-
-  Object.entries(client).forEach(([field, error]) => {
-    if (typeof error?.message === 'string') {
-      merged.set(field, error.message);
-    }
-  });
-
-  return merged;
-};
 
 interface ThanksProps {
   payToken?: string;
@@ -177,11 +159,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
       {Object.entries(source).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {/* Honeypot: off-screen, out of the tab order and hidden from assistive technology. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor={AUDIT_HONEYPOT_FIELD}>Leave this empty</label>
-        <input id={AUDIT_HONEYPOT_FIELD} {...register(AUDIT_HONEYPOT_FIELD)} tabIndex={-1} autoComplete="off" />
-      </div>
+      <HoneypotField {...register(HONEYPOT_FIELD)} />
       <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
       <div>
         <Button type="submit" size="lg" disabled={pending}>

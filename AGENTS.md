@@ -199,13 +199,25 @@ pnpm run format               # Prettier write (format:check = no write)
   `src/globals/` and `src/blocks/<name>/config.ts`. Shared field factories
   (`slug`, `link`, `seo`) and access functions live in `src/lib/fields/` and
   `src/lib/access/`.
-- Content is read only through `src/lib/repositories/`: `'use cache'` +
-  `cacheTag` + `cacheLife('days')`, tagged from `src/lib/cache-tags.ts` (one
-  tag per collection or global, plus the tags of anything the read embeds).
-  Public reads use `overrideAccess: false`; draft reads skip the cache. The
+- Content is read only through `src/lib/repositories/`. Each repository is
+  one descriptor handed to `createDocumentReader` (collection, depth, sort,
+  and the tags from `src/lib/cache-tags.ts` of everything one document
+  embeds); the reader owns `'use cache'` + `cacheLife('days')`, the
+  draft/published switch and the access rule. Globals use
+  `createGlobalReader`. Routes load a document with
+  `loadDocument(repository, slug)` (`src/lib/load-document.ts`), which owns
+  draft mode and the 404 and is memoised per request. The
   `afterChange`/`afterDelete` hooks in `src/lib/hooks/revalidate.ts` are the
-  only thing that expires those tags. A new collection needs a tag, a hook and
-  a repository.
+  only thing that expires the tags. A collection with a public page is one
+  entry in `ROUTED_COLLECTIONS` (`src/lib/routed-collections.ts`), which
+  gives it its path, its preview and its revalidate hooks, plus a tag, a
+  repository and a page.
+- Every lead form posts to a Server Action that hands the form data to the
+  lead gate (`src/lib/lead-gate.ts`): parse, honeypot, rate limit, Turnstile,
+  with the form's own unverified-policy and messages. The action keeps only
+  its side effect. Turnstile facts (host, script, token field, site key) live
+  in `src/lib/turnstile.ts`; `TurnstileService.verifySubmission` is the one
+  way to ask about a token.
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
@@ -275,7 +287,10 @@ pnpm run format               # Prettier write (format:check = no write)
 - `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
   violations. Every page keeps the header `tel:` link and, below `lg`, the
   sticky Call / Get-audit bar. CI runs it after the build, and a change that
-  fails it, or any other CI gate, does not merge. Vercel's Git integration is
+  fails it, or any other CI gate, does not merge. CI retries a failed e2e test
+  once for a second trace, and a test that passes only on the retry still
+  fails the run (`failOnFlakyTests`, pinned by `scripts/e2e-config.spec.ts`).
+  See `docs/lessons/testing/a-flaky-e2e-test-passed-the-gate.md`. Vercel's Git integration is
   off (`vercel.json`): the `deploy` job in `ci.yml` deploys production only
   after the gates pass on `main`, and a pull request gets no preview
   deployment. Never make a Vercel check a required status. Both are pinned by
