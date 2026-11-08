@@ -12,6 +12,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // A test that fails and then passes on retry is "flaky", and by default a
+  // flaky test does not fail the run. With the retry above, a timeout in the
+  // axe check went green and the merge deployed. The retry stays for its second
+  // trace; the run fails all the same.
+  failOnFlakyTests: true,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
