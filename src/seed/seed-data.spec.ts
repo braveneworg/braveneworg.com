@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { caseStudySeeds } from './case-studies';
+import { buildCaseStudies } from './case-studies';
 import { footerSeed } from './footer';
 import { headerSeed } from './header';
+import { mediaSeeds } from './media';
 import { buildPages, type SeedRefs } from './pages';
 import { pricingSeed } from './pricing';
 import { serviceSeeds } from './services';
@@ -57,15 +58,23 @@ const businessPlan = readFileSync(join(import.meta.dirname, '../../brave-new-org
 const planRow = (title: string): string =>
   businessPlan.split('\n').find((line) => line.startsWith(`| ${title} `)) ?? '';
 
-const fakeRefs = (): SeedRefs => {
-  const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
+/** The media the owner uploaded, keyed by file name as the seed keys it. */
+const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.png';
+const HEADSHOT = '2026-20-31-headshot.jpg';
 
-  return {
-    services: ids(serviceSeeds.map(({ slug }) => slug)),
-    caseStudies: ids(caseStudySeeds.map(({ slug }) => slug)),
-    towns: ids(buildTowns({ caseStudies: ids(['north-carolina-pro-services']) }).map(({ slug }) => slug)),
-  };
-};
+const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
+
+const mediaIds = (): Map<string, string> => ids(mediaSeeds.map(({ filename }) => filename));
+
+const caseStudySeeds = buildCaseStudies({ media: mediaIds() });
+
+const fakeRefs = (): SeedRefs => ({
+  services: ids(serviceSeeds.map(({ slug }) => slug)),
+  caseStudies: ids(caseStudySeeds.map(({ slug }) => slug)),
+  towns: ids(buildTowns({ caseStudies: ids(['north-carolina-pro-services']) }).map(({ slug }) => slug)),
+  media: mediaIds(),
+});
 
 describe('the business-plan constants', () => {
   it.each(Object.values(PLAN))('$title matches its row in the plan', ({ title, price, timeline }) => {
@@ -176,6 +185,27 @@ describe('case-study seeds', () => {
   it('leave metrics and testimonials empty until the client supplies them', () => {
     expect({ metrics: ncps?.metrics, testimonials: ncps?.testimonials }).toEqual({ metrics: [], testimonials: [] });
   });
+
+  it('open with the phone screenshot of ncpsweb.com the owner uploaded', () => {
+    expect(ncps?.heroImage).toBe(`${NCPS_SCREENSHOT}-id`);
+  });
+
+  it('refuse to build without the screenshot', () => {
+    expect(() => buildCaseStudies({ media: new Map() })).toThrow(`Seed has no media doc "${NCPS_SCREENSHOT}"`);
+  });
+});
+
+// The three files the owner uploaded through the admin, mirrored into
+// `src/seed/media/` so a re-seed never asks for them again. The alt text is
+// theirs, word for word.
+describe('media seeds', () => {
+  it('carry the NCPS screenshot, the Fake Four screenshot and the headshot', () => {
+    expect(mediaSeeds).toEqual([
+      { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
+      { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
+      { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org' },
+    ]);
+  });
 });
 
 describe('page seeds', () => {
@@ -241,13 +271,44 @@ describe('page seeds', () => {
 
   // The "3 · Blueprint" design: the location linked to its map, the eyebrow
   // the owner extended, a second CTA to the work page and the phone frame,
-  // held by a placeholder until the owner uploads a screenshot.
+  // showing the NCPS screenshot the owner uploaded, with the placeholder kept
+  // for a frame whose image is ever removed.
   it('dress the home hero as the design does', () => {
     expect(homeBlock('hero')).toMatchObject({
       location: { label: 'Wake Forest, NC', href: MAPS_URL },
       eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
       secondaryCta: { label: 'See our work', href: '/work' },
+      image: `${NCPS_SCREENSHOT}-id`,
       imagePlaceholder: 'Phone screenshot: client site, above the fold',
+    });
+  });
+
+  // The owner's About hero, as edited in the admin: the eyebrow and state
+  // added, links to LinkedIn and mkelley33.com in place of the audit CTAs, and
+  // the Fake Four work in progress in the phone frame.
+  it('dress the about hero as the owner did', () => {
+    const about = pages.find(({ slug }) => slug === 'about')?.layout[0];
+
+    expect(about).toEqual({
+      blockType: 'hero',
+      eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
+      heading: 'About',
+      subheading: 'A senior engineer in Wake Forest, NC',
+      primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
+      secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
+      image: `${FAKE_FOUR_SCREENSHOT}-id`,
+      imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
+    });
+  });
+
+  // The owner gave the contact hero the home hero's location line, linked to
+  // the short Maps link they chose, and the same eyebrow.
+  it('place the contact hero as the owner did', () => {
+    const contact = pages.find(({ slug }) => slug === 'contact')?.layout[0];
+
+    expect(contact).toMatchObject({
+      location: { label: 'Wake Forest, NC', href: 'https://maps.app.goo.gl/uwWkttmXFnyHn4CK8' },
+      eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
     });
   });
 
@@ -375,6 +436,12 @@ describe('global seeds', () => {
       region: 'NC',
       mapsUrl: MAPS_URL,
     });
+  });
+
+  // The owner's real number, entered in Site settings; the 555 placeholder
+  // is gone from the seed.
+  it('ring the business on its own number', () => {
+    expect(siteSettingsSeed.phone).toBe('(919) 434-7561');
   });
 
   // The design draws each package with a glyph in place of its number.
