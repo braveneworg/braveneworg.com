@@ -98,3 +98,18 @@ describe('next.config headers', () => {
     expect(everyPath?.headers).toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, nofollow' });
   });
 });
+
+describe('next.config output file tracing', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // `src/lib/seo/og-image.tsx` reads the font with `readFile(join(process.cwd(), …))`,
+  // which the file tracer cannot follow. Without this the production function
+  // has no font, the read rejects, and the Node process exits.
+  it('ships the self-hosted fonts with every server function', async () => {
+    const { outputFileTracingIncludes } = await loadConfig('');
+
+    expect(outputFileTracingIncludes?.['/*']).toContain('assets/fonts/**/*');
+  });
+});
