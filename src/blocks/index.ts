@@ -7,6 +7,7 @@ import { Faq } from './faq/config';
 import { Hero } from './hero/config';
 import { PackagesGrid } from './packagesGrid/config';
 import { ProcessSteps } from './processSteps/config';
+import { Profile } from './profile/config';
 import { RichText } from './richText/config';
 import { StatRow } from './statRow/config';
 import { TestimonialsBlock } from './testimonials/config';
@@ -23,6 +24,7 @@ export const layoutBlocks: Block[] = [
   Faq,
   CtaBanner,
   RichText,
+  Profile,
   ComparisonTable,
   StatRow,
 ];

@@ -164,6 +164,7 @@ export interface Page {
     | FaqBlock
     | CtaBannerBlock
     | RichTextBlock
+    | ProfileBlock
     | ComparisonTableBlock
     | StatRowBlock
   )[];
@@ -698,6 +699,38 @@ export interface RichTextBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProfileBlock".
+ */
+export interface ProfileBlock {
+  /**
+   * The headshot, shown beside the text from tablet width up and above it on a phone.
+   */
+  image?: (string | null) | Media;
+  /**
+   * Shown in the photo slot until the image is uploaded, e.g. "Headshot". Leave empty for no slot.
+   */
+  imagePlaceholder?: string | null;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'profile';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ComparisonTableBlock".
  */
 export interface ComparisonTableBlock {
@@ -1018,6 +1051,7 @@ export interface PagesSelect<T extends boolean = true> {
         faq?: T | FaqBlockSelect<T>;
         ctaBanner?: T | CtaBannerBlockSelect<T>;
         richText?: T | RichTextBlockSelect<T>;
+        profile?: T | ProfileBlockSelect<T>;
         comparisonTable?: T | ComparisonTableBlockSelect<T>;
         statRow?: T | StatRowBlockSelect<T>;
       };
@@ -1169,6 +1203,17 @@ export interface CtaBannerBlockSelect<T extends boolean = true> {
  * via the `definition` "RichTextBlock_select".
  */
 export interface RichTextBlockSelect<T extends boolean = true> {
+  content?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProfileBlock_select".
+ */
+export interface ProfileBlockSelect<T extends boolean = true> {
+  image?: T;
+  imagePlaceholder?: T;
   content?: T;
   id?: T;
   blockName?: T;

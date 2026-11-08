@@ -88,3 +88,7 @@ a package with no icon falls back to its number.
   The boards' nav has no hover or current-page state.
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
+- **The About headshot overlaps the hero.** Owner request (2026-11-08): the
+  profile block straight after the hero lifts its photo over the band's edge,
+  as the phone is on the home page, and the band starts and ends sooner for
+  it. The pairing follows from the layout order alone.

@@ -17,7 +17,7 @@ describe('CMS page', () => {
   it('prebuilds every page that has no route of its own', async () => {
     vi.mocked(PagesRepository.listSlugs).mockResolvedValue(['home', 'services', 'work', 'about', 'audit', 'privacy']);
 
-    expect(await generateStaticParams()).toEqual([{ slug: 'privacy' }]);
+    expect(await generateStaticParams()).toEqual([{ slug: 'about' }, { slug: 'privacy' }]);
   });
 
   it('renders the page for its slug', async () => {

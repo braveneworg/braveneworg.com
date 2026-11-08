@@ -78,6 +78,27 @@ describe('Hero', () => {
     ]).toEqual([true, expect.stringMatching(/\brelative\b.*\bz-10\b.*\bmd:-mb-20\b/)]);
   });
 
+  // The About page: the profile below lifts its photo over the band's edge, so
+  // the band ends sooner than on other inner pages, and starts sooner too.
+  it('ends sooner when the block below lifts its image over the edge', () => {
+    render(<Hero {...heroExample} overlapped />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
+      'md:pt-10',
+      'pb-12',
+      'md:pb-20'
+    );
+  });
+
+  it('keeps the full band on an inner page nothing overlaps', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
+      'md:pt-14',
+      'md:pb-18'
+    );
+  });
+
   it('opens with the location, linked to its map, and the eyebrow', () => {
     render(<Hero {...heroExample} />);
 
