@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 import config from '@payload-config'
 import { NotFoundPage, generatePageMetadata } from '@payloadcms/next/views'
+import { connection } from 'next/server'
 import { importMap } from '../importMap'
 
 type Args = {
@@ -18,7 +19,15 @@ type Args = {
 export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
   generatePageMetadata({ config, params, searchParams })
 
-const NotFound = ({ params, searchParams }: Args) =>
-  NotFoundPage({ config, params, searchParams, importMap })
+// Hand-written (src/app/payload-admin.spec.ts pins it): the prerender renders
+// this not-found boundary alongside the page, and Payload's view reads the
+// clock (`new Date()`), which Cache Components refuses during a prerender.
+// Waiting for the request keeps it request-time only. Re-add after any
+// regeneration.
+const NotFound = async ({ params, searchParams }: Args) => {
+  await connection()
+
+  return NotFoundPage({ config, params, searchParams, importMap })
+}
 
 export default NotFound

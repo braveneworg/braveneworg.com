@@ -50,8 +50,10 @@ the database.
   Date.now() while prerendering"). The Payload layout therefore does
   `await connection()` before rendering anything. That alone was not enough
   either: React renders the page's server component alongside the layout, so
-  the prerender still reached Payload's `RootPage` ("at Page"). The admin
-  page waits for the request too, and the admin renders only at request time.
+  the prerender still reached Payload's `RootPage` ("at Page"), and then the
+  segment's not-found boundary ("at NotFound", a `new Date()`). The admin
+  page and its `not-found.tsx` wait for the request too, and the admin
+  renders only at request time.
 - The login page does not raise it; the issue appears once an admin page
   reads the database. Check the overlay signed in, not on `/admin/login`.
 

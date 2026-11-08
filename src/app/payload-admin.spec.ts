@@ -5,6 +5,8 @@ import { join } from 'node:path';
 const layoutSource = (): string => readFileSync(join(import.meta.dirname, '(payload)', 'layout.tsx'), 'utf-8');
 const pageSource = (): string =>
   readFileSync(join(import.meta.dirname, '(payload)', 'admin', '[[...segments]]', 'page.tsx'), 'utf-8');
+const notFoundSource = (): string =>
+  readFileSync(join(import.meta.dirname, '(payload)', 'admin', '[[...segments]]', 'not-found.tsx'), 'utf-8');
 
 const RENDERS_AT_REQUEST_TIME = /import \{ connection \} from 'next\/server'[\s\S]*await connection\(\)/;
 
@@ -30,5 +32,11 @@ describe('the Payload admin scaffold', () => {
   // layout's wait alone does not keep the prerender out of the page.
   it('renders the page only at request time', () => {
     expect(pageSource()).toMatch(RENDERS_AT_REQUEST_TIME);
+  });
+
+  // The prerender renders the segment's not-found boundary as well, and
+  // Payload's not-found view reads the clock too.
+  it('renders the not-found view only at request time', () => {
+    expect(notFoundSource()).toMatch(RENDERS_AT_REQUEST_TIME);
   });
 });
