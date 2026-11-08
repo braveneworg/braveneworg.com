@@ -1,0 +1,92 @@
+import { headers } from 'next/headers';
+
+import { render, screen } from '@testing-library/react';
+
+import { ContactForm } from '@/components/forms/contact-form';
+import { loadPage } from '@/lib/load-page';
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+
+import ContactPage, { generateMetadata } from './page';
+
+vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
+vi.mock('@/components/forms/contact-form', () => ({ ContactForm: vi.fn(() => <form aria-label="Contact" />) }));
+
+const formProps = (): Parameters<typeof ContactForm>[0] => {
+  const props = vi.mocked(ContactForm).mock.calls[0]?.[0];
+
+  if (props === undefined) {
+    throw new Error('ContactForm was not rendered');
+  }
+
+  return props;
+};
+
+describe('Contact page', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    vi.mocked(loadPage).mockResolvedValue({
+      id: 'p8',
+      slug: 'contact',
+      title: 'Contact',
+      layout: [{ id: 'b1', blockType: 'hero', heading: 'Contact' }],
+      updatedAt: '',
+      createdAt: '',
+    });
+    vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({
+      id: 's1',
+      businessName: 'Brave New Org',
+      description: '',
+      phone: '(919) 555-0100',
+      email: 'web@example.com',
+      locality: 'Wake Forest',
+      region: 'NC',
+    });
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-nonce': 'n0nce' }));
+  });
+
+  it('renders the contact page from the CMS, with the form', async () => {
+    render(await ContactPage());
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).textContent,
+      screen.getByRole('form').getAttribute('aria-label'),
+    ]).toEqual(['Contact', 'Contact']);
+  });
+
+  it('lists the public email and the phone number as links', async () => {
+    render(await ContactPage());
+
+    expect([
+      screen.getByRole('link', { name: 'web@example.com' }).getAttribute('href'),
+      screen.getByRole('link', { name: '(919) 555-0100' }).getAttribute('href'),
+    ]).toEqual(['mailto:web@example.com', 'tel:+19195550100']);
+  });
+
+  it('passes the site key, the nonce and the fallback channels to the form', async () => {
+    render(await ContactPage());
+
+    expect(formProps()).toEqual({
+      turnstileSiteKey: '1x00000000000000000000AA',
+      nonce: 'n0nce',
+      email: 'web@example.com',
+      phone: '(919) 555-0100',
+    });
+  });
+
+  it('renders without Turnstile settings, so a missing key never breaks the page', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', undefined);
+    vi.mocked(headers).mockResolvedValue(new Headers());
+
+    render(await ContactPage());
+
+    expect({ siteKey: formProps().turnstileSiteKey, nonce: formProps().nonce }).toEqual({
+      siteKey: '',
+      nonce: undefined,
+    });
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('Contact');
+  });
+});
