@@ -212,8 +212,8 @@ pnpm run format               # Prettier write (format:check = no write)
   `export const instant = false` in `src/app/(payload)/layout.tsx`: without
   it every admin page raises "Blocking Route" in the dev overlay, whatever
   the validation level. `src/app/payload-layout.spec.ts` pins it; re-add it
-  after any regeneration. See
-  `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
+  after any regeneration.
+  See `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
 - The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
   matched by slug and updated in place, and every write sets
   `context.disableRevalidate`. Copy and prices come only from

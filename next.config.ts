@@ -34,8 +34,8 @@ export default withPayload({
     // in dev that it is not instant (`instant.md`, "Configuring validation
     // defaults"). This level governs navigation validation only: the
     // blocking-route check still needs an `instant = false` in each route
-    // tree, which the frontend and Payload root layouts export. See
-    // `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
+    // tree, which the frontend and Payload root layouts export (AGENTS.md,
+    // "Payload CMS").
     instantInsights: {
       validationLevel: 'manual-warning',
     },
