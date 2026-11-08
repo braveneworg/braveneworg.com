@@ -225,6 +225,7 @@ describe('the measured source set', () => {
       'src/components/forms/audit-form.tsx',
       'src/components/forms/contact-form.tsx',
       'src/components/forms/turnstile.tsx',
+      'src/components/layout/brand-link.tsx',
       'src/components/layout/main-nav.tsx',
       'src/components/layout/mobile-action-bar.tsx',
       'src/components/layout/mobile-menu.tsx',
