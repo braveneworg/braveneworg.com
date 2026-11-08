@@ -232,10 +232,12 @@ pnpm run format               # Prettier write (format:check = no write)
   regeneration.
   See `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
 - The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
-  matched by slug and updated in place, and every write sets
-  `context.disableRevalidate`. Copy and prices come only from
+  matched by slug and updated in place, media by file name (files in
+  `src/seed/media/`, uploaded only when missing, never re-uploaded), and every
+  write sets `context.disableRevalidate`. Copy and prices come only from
   `brave-new-org-business-plan.md`; anything the owner has not supplied stays a
-  marked placeholder.
+  marked placeholder, and what they have entered or uploaded in the admin is
+  mirrored back into the seed so a re-seed never undoes it.
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
@@ -272,7 +274,8 @@ pnpm run format               # Prettier write (format:check = no write)
 - Copy the boards show but the business plan does not support stays an
   owner-editable field left empty, never a hardcoded claim: the service
   `highlight` tag ("Most chosen"), the footer `legal` line ("LLC · Licensed
-  and insured"), the hero `imagePlaceholder` until a screenshot exists.
+  and insured"). The hero `imagePlaceholder` holds the frame when a hero has
+  no image.
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means

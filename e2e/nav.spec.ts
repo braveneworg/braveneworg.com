@@ -20,7 +20,7 @@ test.describe('header on a wide screen', () => {
       'About',
       'Blog',
       'Contact',
-      'Call (919) 555-0100',
+      'Call (919) 434-7561',
       'Request a website audit',
     ]);
   });
@@ -102,7 +102,7 @@ test.describe('header on a phone', () => {
       '/contact',
     ]) {
       await page.goto(path);
-      await expect(page.getByRole('link', { name: 'Call (919) 555-0100' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Call (919) 434-7561' })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Quick actions' })).toBeVisible();
     }
   });
