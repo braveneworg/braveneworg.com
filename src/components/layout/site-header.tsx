@@ -28,11 +28,12 @@ interface SiteHeaderProps {
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
   <header className="bg-ink border-ink-line relative border-b text-white">
-    <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-3.5 md:py-4">
+    {/* One row on a phone, where the name gives way before anything wraps; from md up the row may wrap, as the tablet board does. */}
+    <Container className="flex flex-nowrap items-center justify-between gap-x-3 gap-y-4 py-3.5 md:flex-wrap md:gap-x-8 md:py-4">
       <Link
         href="/"
         aria-label="Brave New Org home"
-        className="font-display md:text-22 flex items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
+        className="font-display md:text-22 flex min-w-0 items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
       >
         <Image
           src="/imgs/bno.png"
@@ -42,7 +43,7 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
           priority
           className="size-9 rounded-full border border-white md:size-11"
         />
-        <span className="whitespace-nowrap">Brave New Org</span>
+        <span className="truncate">Brave New Org</span>
       </Link>
       <nav aria-label="Main" className="hidden md:block">
         <ul className="flex flex-wrap items-center gap-7">
@@ -58,7 +59,7 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
           ))}
         </ul>
       </nav>
-      <div className="flex items-center gap-2 md:gap-3">
+      <div className="flex shrink-0 items-center gap-2 md:gap-3">
         {/* Filled and labelled "Call" on a phone; outlined with the number from md up. Both read "Call (919) 555-0100". */}
         <Button
           href={toTelHref(phone)}

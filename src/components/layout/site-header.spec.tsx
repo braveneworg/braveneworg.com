@@ -27,6 +27,21 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('border-b', 'border-ink-line');
   });
 
+  // At 375px the two groups wrapped onto two rows. On a phone the row never
+  // wraps and the name gives way first; from md up the row may wrap, as the
+  // design's tablet board does.
+  it('keeps the logo, Call and menu on one line on a phone', () => {
+    renderHeader();
+
+    const row = screen.getByRole('banner').firstElementChild;
+    const name = screen.getByText('Brave New Org');
+
+    expect([row?.className, name.className]).toEqual([
+      expect.stringMatching(/\bflex-nowrap\b.*\bmd:flex-wrap\b|\bmd:flex-wrap\b.*\bflex-nowrap\b/),
+      expect.stringContaining('truncate'),
+    ]);
+  });
+
   it('links the logo home', () => {
     renderHeader();
 
