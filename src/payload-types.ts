@@ -191,7 +191,14 @@ export interface Page {
  */
 export interface HeroBlock {
   /**
-   * A short line above the heading, e.g. "Wake Forest, NC · Serving the Triangle".
+   * Where the business is, linked to its map: "Wake Forest, NC" and the Google Maps address.
+   */
+  location?: {
+    label?: string | null;
+    href?: string | null;
+  };
+  /**
+   * A short line above the heading, after the location, e.g. "Serving the Triangle".
    */
   eyebrow?: string | null;
   heading: string;
@@ -283,6 +290,26 @@ export interface PackagesGridBlock {
    * One line under the packages, e.g. what the Care Plan adds.
    */
   note?: string | null;
+  /**
+   * Drawn before the note.
+   */
+  noteIcon?:
+    | (
+        | 'zap'
+        | 'person-standing'
+        | 'shield-check'
+        | 'map-pin'
+        | 'flag'
+        | 'hammer'
+        | 'trending-up'
+        | 'wrench'
+        | 'video'
+        | 'message-circle'
+        | 'file-text'
+        | 'wallet'
+        | 'home'
+      )
+    | null;
   cta?: {
     label?: string | null;
     href?: string | null;
@@ -337,6 +364,26 @@ export interface Service {
     | null;
   timeline: string;
   /**
+   * Drawn in place of the package number.
+   */
+  icon?:
+    | (
+        | 'zap'
+        | 'person-standing'
+        | 'shield-check'
+        | 'map-pin'
+        | 'flag'
+        | 'hammer'
+        | 'trending-up'
+        | 'wrench'
+        | 'video'
+        | 'message-circle'
+        | 'file-text'
+        | 'wallet'
+        | 'home'
+      )
+    | null;
+  /**
    * A short tag after the title, e.g. "Most chosen". Leave empty unless it is true.
    */
   highlight?: string | null;
@@ -368,6 +415,26 @@ export interface Service {
  */
 export interface CaseStudyTeaserBlock {
   heading: string;
+  /**
+   * Drawn before the heading.
+   */
+  icon?:
+    | (
+        | 'zap'
+        | 'person-standing'
+        | 'shield-check'
+        | 'map-pin'
+        | 'flag'
+        | 'hammer'
+        | 'trending-up'
+        | 'wrench'
+        | 'video'
+        | 'message-circle'
+        | 'file-text'
+        | 'wallet'
+        | 'home'
+      )
+    | null;
   caseStudy: string | CaseStudy;
   id?: string | null;
   blockName?: string | null;
@@ -529,6 +596,26 @@ export interface ProcessStepsBlock {
   steps: {
     title: string;
     description?: string | null;
+    /**
+     * Drawn beside the step number.
+     */
+    icon?:
+      | (
+          | 'zap'
+          | 'person-standing'
+          | 'shield-check'
+          | 'map-pin'
+          | 'flag'
+          | 'hammer'
+          | 'trending-up'
+          | 'wrench'
+          | 'video'
+          | 'message-circle'
+          | 'file-text'
+          | 'wallet'
+          | 'home'
+        )
+      | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -557,6 +644,26 @@ export interface FaqBlock {
 export interface CtaBannerBlock {
   heading: string;
   body?: string | null;
+  /**
+   * Drawn beside the heading.
+   */
+  icon?:
+    | (
+        | 'zap'
+        | 'person-standing'
+        | 'shield-check'
+        | 'map-pin'
+        | 'flag'
+        | 'hammer'
+        | 'trending-up'
+        | 'wrench'
+        | 'video'
+        | 'message-circle'
+        | 'file-text'
+        | 'wallet'
+        | 'home'
+      )
+    | null;
   cta: {
     label: string;
     href: string;
@@ -619,6 +726,30 @@ export interface StatRowBlock {
   stats: {
     value: string;
     label: string;
+    /**
+     * Drawn above the value.
+     */
+    icon?:
+      | (
+          | 'zap'
+          | 'person-standing'
+          | 'shield-check'
+          | 'map-pin'
+          | 'flag'
+          | 'hammer'
+          | 'trending-up'
+          | 'wrench'
+          | 'video'
+          | 'message-circle'
+          | 'file-text'
+          | 'wallet'
+          | 'home'
+        )
+      | null;
+    /**
+     * Links the label, e.g. "found in Google Maps" to the map.
+     */
+    href?: string | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -891,6 +1022,12 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "HeroBlock_select".
  */
 export interface HeroBlockSelect<T extends boolean = true> {
+  location?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
   eyebrow?: T;
   heading?: T;
   subheading?: T;
@@ -920,6 +1057,7 @@ export interface PackagesGridBlockSelect<T extends boolean = true> {
   intro?: T;
   services?: T;
   note?: T;
+  noteIcon?: T;
   cta?:
     | T
     | {
@@ -935,6 +1073,7 @@ export interface PackagesGridBlockSelect<T extends boolean = true> {
  */
 export interface CaseStudyTeaserBlockSelect<T extends boolean = true> {
   heading?: T;
+  icon?: T;
   caseStudy?: T;
   id?: T;
   blockName?: T;
@@ -971,6 +1110,7 @@ export interface ProcessStepsBlockSelect<T extends boolean = true> {
     | {
         title?: T;
         description?: T;
+        icon?: T;
         id?: T;
       };
   id?: T;
@@ -999,6 +1139,7 @@ export interface FaqBlockSelect<T extends boolean = true> {
 export interface CtaBannerBlockSelect<T extends boolean = true> {
   heading?: T;
   body?: T;
+  icon?: T;
   cta?:
     | T
     | {
@@ -1044,6 +1185,8 @@ export interface StatRowBlockSelect<T extends boolean = true> {
     | {
         value?: T;
         label?: T;
+        icon?: T;
+        href?: T;
         id?: T;
       };
   id?: T;
@@ -1075,6 +1218,7 @@ export interface ServicesSelect<T extends boolean = true> {
         id?: T;
       };
   timeline?: T;
+  icon?: T;
   highlight?: T;
   featured?: T;
   order?: T;
@@ -1370,6 +1514,10 @@ export interface SiteSetting {
    * State, e.g. NC.
    */
   region: string;
+  /**
+   * The Google Maps address of the town; every mention of it in the footer links there.
+   */
+  mapsUrl?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1426,6 +1574,10 @@ export interface Footer {
    * The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".
    */
   legal?: string | null;
+  /**
+   * A few words after the large phone number, e.g. "Call or text." Leave empty unless it is true.
+   */
+  contactNote?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1459,6 +1611,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   email?: T;
   locality?: T;
   region?: T;
+  mapsUrl?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1517,6 +1670,7 @@ export interface FooterSelect<T extends boolean = true> {
         id?: T;
       };
   legal?: T;
+  contactNote?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

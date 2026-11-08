@@ -39,6 +39,11 @@ describe('Services collection', () => {
     expect(fieldNamed('highlight')).not.toHaveProperty('required', true);
   });
 
+  // The design draws each package with a glyph instead of a number.
+  it('offers an optional icon from the site set', () => {
+    expect(fieldNamed('icon')).toMatchObject({ type: 'select', required: false });
+  });
+
   it('sorts by its order field', () => {
     expect(Services.defaultSort).toBe('order');
   });

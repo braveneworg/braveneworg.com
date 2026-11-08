@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload';
 
 import { paragraphs } from './lexical';
 import { idsFor, type SeedIds } from './refs';
+import { MAPS_URL, siteSettingsSeed } from './site-settings';
 
 export type PageSeed = RequiredDataFromCollectionSlug<'pages'>;
 type Layout = PageSeed['layout'];
@@ -26,13 +27,18 @@ const auditBanner: Layout[number] = {
   blockType: 'ctaBanner',
   heading: 'Send us your website.',
   body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+  icon: 'video',
   cta: AUDIT_CTA,
 };
+
+/** "Wake Forest, NC", linked to the town's map. */
+const LOCATION = { label: `${siteSettingsSeed.locality}, ${siteSettingsSeed.region}`, href: MAPS_URL };
 
 const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
   {
     blockType: 'hero',
-    eyebrow: 'Wake Forest, NC · Serving the Triangle',
+    location: LOCATION,
+    eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
     heading: 'Websites that bring Triangle service businesses more calls.',
     subheading: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
     primaryCta: AUDIT_CTA,
@@ -43,10 +49,10 @@ const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
   {
     blockType: 'statRow',
     stats: [
-      { value: '< 2s', label: 'to load on a phone' },
-      { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
-      { value: '24/7', label: 'monitored, backed up, patched' },
-      { value: 'Local', label: 'found in Google Maps' },
+      { value: '< 2s', label: 'to load on a phone', icon: 'zap' },
+      { value: 'AA', label: 'WCAG 2.2 accessible, every page', icon: 'person-standing' },
+      { value: '24/7', label: 'monitored, backed up, patched', icon: 'shield-check' },
+      { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: LOCATION.href },
     ],
   },
   {
@@ -55,10 +61,27 @@ const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
     intro: 'Pick the package that fits where your business is today.',
     services: idsFor(services, 'services', FEATURED_SERVICES),
     note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+    noteIcon: 'wrench',
+  },
+  {
+    // The sales conversation from the plan: audit, call, one-page proposal, deposit.
+    blockType: 'processSteps',
+    heading: 'How it works',
+    steps: [
+      {
+        title: 'Audit',
+        description: 'A recorded video of your site on a phone, within 2 business days.',
+        icon: 'video',
+      },
+      { title: '20-minute call', description: 'About your business, not the site.', icon: 'message-circle' },
+      { title: 'One-page proposal', description: 'A single recommended package.', icon: 'file-text' },
+      { title: 'Deposit', description: '50% deposit to schedule, 50% at launch.', icon: 'wallet' },
+    ],
   },
   {
     blockType: 'caseStudyTeaser',
     heading: 'Case study · Home services',
+    icon: 'home',
     caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
   },
   { blockType: 'testimonials', heading: 'Reviews', testimonials: [] },

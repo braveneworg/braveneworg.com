@@ -33,6 +33,7 @@ export const professionalService = (settings: SiteSetting, towns: Pick<Town, 'na
     addressCountry: 'US',
   },
   areaServed: towns.map(({ name }) => ({ '@type': 'City', name })),
+  ...(settings.mapsUrl ? { hasMap: settings.mapsUrl } : {}),
 });
 
 export const service = ({ title, summary, slug, startingPrice, price }: Service): JsonLdNode => ({

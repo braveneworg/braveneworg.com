@@ -2,6 +2,7 @@ import type { Field, GlobalConfig } from 'payload';
 
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
+import { validateWebsite } from '@/lib/fields/link';
 
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -38,15 +39,23 @@ describe('global fields', () => {
       'email',
       'locality',
       'region',
+      'mapsUrl',
     ]);
+  });
+
+  // "Found in Google Maps" and every mention of the town link to the map.
+  it('site settings take the Google Maps address as a full https URL', () => {
+    const mapsUrl = SiteSettings.fields.find((field) => 'name' in field && field.name === 'mapsUrl');
+
+    expect(mapsUrl).toMatchObject({ type: 'text', validate: validateWebsite });
   });
 
   it('the header holds the nav and the call to action', () => {
     expect(namesOf(Header.fields)).toEqual(['navItems', 'cta']);
   });
 
-  it('the footer holds links, outside links and the legal line', () => {
-    expect(namesOf(Footer.fields)).toEqual(['links', 'externalLinks', 'legal']);
+  it('the footer holds links, outside links, the legal line and the contact note', () => {
+    expect(namesOf(Footer.fields)).toEqual(['links', 'externalLinks', 'legal', 'contactNote']);
   });
 
   it('pricing holds the add-ons', () => {

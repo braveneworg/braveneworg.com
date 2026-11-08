@@ -1,5 +1,8 @@
 import type { SiteSetting } from '@/payload-types';
 
+/** The Maps URL API search for the town, which opens in the app or the browser. Every mention of the town links here. */
+export const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
+
 export const siteSettingsSeed: Omit<SiteSetting, 'id'> = {
   businessName: 'Brave New Org',
   description: 'Brave New Org builds fast, mobile-first websites for local service businesses in the Triangle.',
@@ -9,4 +12,5 @@ export const siteSettingsSeed: Omit<SiteSetting, 'id'> = {
   email: 'hello@example.com',
   locality: 'Wake Forest',
   region: 'NC',
+  mapsUrl: MAPS_URL,
 };
