@@ -9,6 +9,7 @@ import { Faq } from './faq';
 import { Hero } from './hero';
 import { PackagesGrid } from './packages-grid';
 import { ProcessSteps } from './process-steps';
+import { Profile } from './profile';
 import { RichTextContent } from './rich-text';
 import { StatRow } from './stat-row';
 import { Testimonials } from './testimonials';
@@ -45,6 +46,8 @@ const renderContentBlock = (block: LayoutBlock): ReactNode => {
       return <CtaBanner {...block} />;
     case 'richText':
       return <RichTextContent {...block} />;
+    case 'profile':
+      return <Profile {...block} />;
     case 'comparisonTable':
       return <ComparisonTable {...block} />;
     case 'statRow':

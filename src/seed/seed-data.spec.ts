@@ -206,6 +206,23 @@ describe('page seeds', () => {
     }).toEqual({ title: 'Contact', blocks: ['hero'], promisesTime: false });
   });
 
+  // The About page: the owner's headshot beside the bio. The slot is held by a
+  // placeholder until the owner uploads the photo in the admin.
+  it('lay the about page out as a headshot beside the bio', () => {
+    expect(pages.find(({ slug }) => slug === 'about')?.layout.map(({ blockType }) => blockType)).toEqual([
+      'hero',
+      'profile',
+      'ctaBanner',
+    ]);
+  });
+
+  it('hold the headshot slot until the owner uploads the photo', () => {
+    expect(pages.find(({ slug }) => slug === 'about')?.layout[1]).toMatchObject({
+      blockType: 'profile',
+      imagePlaceholder: 'Headshot',
+    });
+  });
+
   it('give every page at least one layout block', () => {
     expect(pages.every(({ layout }) => layout.length > 0)).toBe(true);
   });

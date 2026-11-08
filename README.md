@@ -317,8 +317,8 @@ results. To launch:
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
-(`(919) 555-0100` is reserved for fiction) in Site settings, the headshot on About, the phone
-screenshot in the home hero (the hero block's `imagePlaceholder` holds its frame), NCPS screenshots, numbers and
+(`(919) 555-0100` is reserved for fiction) in Site settings, the headshot on About and the phone
+screenshot in the home hero (the `imagePlaceholder` of the profile and hero blocks holds each slot), NCPS screenshots, numbers and
 testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
 it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
 not say which, so a service's `highlight` field stays empty until it is true.

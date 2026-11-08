@@ -140,13 +140,18 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         "If you ever need payments, accounts or a store, we've built harder things than that."
       )
     ),
+    // The headshot slot is held by a placeholder until the owner uploads the
+    // photo in the admin.
     page('About', 'about', [
-      ...simplePage(
-        'About',
-        'A senior engineer in Wake Forest.',
-        '10+ years building for Cisco, Centene and NCR.',
-        "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
-      ),
+      { blockType: 'hero', heading: 'About', subheading: 'A senior engineer in Wake Forest.' },
+      {
+        blockType: 'profile',
+        imagePlaceholder: 'Headshot',
+        content: paragraphs(
+          '10+ years building for Cisco, Centene and NCR.',
+          "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
+        ),
+      },
       auditBanner,
     ]),
     page(

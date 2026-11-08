@@ -14,6 +14,8 @@ import { PackagesGrid } from '@/components/blocks/packages-grid';
 import { packagesGridExample } from '@/components/blocks/packages-grid.example';
 import { ProcessSteps } from '@/components/blocks/process-steps';
 import { processStepsExample } from '@/components/blocks/process-steps.example';
+import { Profile } from '@/components/blocks/profile';
+import { profileExample } from '@/components/blocks/profile.example';
 import { RichTextContent } from '@/components/blocks/rich-text';
 import { richTextExample } from '@/components/blocks/rich-text.example';
 import { StatRow } from '@/components/blocks/stat-row';
@@ -36,6 +38,7 @@ const BLOCKS: { slug: string; preview: ReactNode }[] = [
   { slug: 'faq', preview: <Faq {...faqExample} /> },
   { slug: 'ctaBanner', preview: <CtaBanner {...ctaBannerExample} /> },
   { slug: 'richText', preview: <RichTextContent {...richTextExample} /> },
+  { slug: 'profile', preview: <Profile {...profileExample} /> },
   { slug: 'comparisonTable', preview: <ComparisonTable {...comparisonTableExample} /> },
   { slug: 'statRow', preview: <StatRow {...statRowExample} /> },
 ];
