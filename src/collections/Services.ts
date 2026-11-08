@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload';
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
 import { CACHE_TAGS } from '@/lib/cache-tags';
+import { iconField } from '@/lib/fields/icon';
 import { slugField } from '@/lib/fields/slug';
 import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
 import { servicePath } from '@/lib/routes';
@@ -55,6 +56,10 @@ export const Services: CollectionConfig = {
       ],
     },
     { name: 'timeline', type: 'text', required: true },
+    {
+      ...iconField({ description: 'Drawn in place of the package number.' }),
+      admin: { position: 'sidebar', description: 'Drawn in place of the package number.' },
+    },
     {
       name: 'highlight',
       type: 'text',

@@ -7,9 +7,15 @@ export const Hero: Block = {
   interfaceName: 'HeroBlock',
   fields: [
     {
+      ...linkField({ name: 'location', required: false }),
+      admin: {
+        description: 'Where the business is, linked to its map: "Wake Forest, NC" and the Google Maps address.',
+      },
+    },
+    {
       name: 'eyebrow',
       type: 'text',
-      admin: { description: 'A short line above the heading, e.g. "Wake Forest, NC · Serving the Triangle".' },
+      admin: { description: 'A short line above the heading, after the location, e.g. "Serving the Triangle".' },
     },
     { name: 'heading', type: 'text', required: true },
     { name: 'subheading', type: 'textarea' },

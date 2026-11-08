@@ -1,5 +1,7 @@
 import type { Block } from 'payload';
 
+import { iconField } from '@/lib/fields/icon';
+
 export const ProcessSteps: Block = {
   slug: 'processSteps',
   interfaceName: 'ProcessStepsBlock',
@@ -13,6 +15,7 @@ export const ProcessSteps: Block = {
       fields: [
         { name: 'title', type: 'text', required: true },
         { name: 'description', type: 'textarea' },
+        iconField({ description: 'Drawn beside the step number.' }),
       ],
     },
   ],

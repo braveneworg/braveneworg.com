@@ -29,6 +29,14 @@ describe('TownsServed', () => {
     expect(screen.getAllByRole('link')[0]).toHaveClass('bg-tint', 'rounded-md');
   });
 
+  it('pins each chip', () => {
+    render(<TownsServed {...townsServedExample} />);
+
+    expect(
+      screen.getAllByRole('link').every((link) => link.querySelector('svg')?.getAttribute('aria-hidden') === 'true')
+    ).toBe(true);
+  });
+
   it('shows the intro when there is one', () => {
     render(<TownsServed {...townsServedExample} intro="Across the Triangle." />);
 

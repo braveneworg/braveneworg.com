@@ -1,5 +1,6 @@
 import type { Block } from 'payload';
 
+import { iconField } from '@/lib/fields/icon';
 import { linkField } from '@/lib/fields/link';
 
 export const PackagesGrid: Block = {
@@ -14,6 +15,7 @@ export const PackagesGrid: Block = {
       type: 'textarea',
       admin: { description: 'One line under the packages, e.g. what the Care Plan adds.' },
     },
+    iconField({ name: 'noteIcon', description: 'Drawn before the note.' }),
     linkField({ name: 'cta', required: false }),
   ],
 };

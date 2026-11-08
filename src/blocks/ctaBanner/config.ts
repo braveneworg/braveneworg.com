@@ -1,5 +1,6 @@
 import type { Block } from 'payload';
 
+import { iconField } from '@/lib/fields/icon';
 import { linkField } from '@/lib/fields/link';
 
 export const CtaBanner: Block = {
@@ -8,6 +9,7 @@ export const CtaBanner: Block = {
   fields: [
     { name: 'heading', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
+    iconField({ description: 'Drawn beside the heading.' }),
     linkField({ name: 'cta' }),
   ],
 };

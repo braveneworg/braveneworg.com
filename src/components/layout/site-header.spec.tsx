@@ -28,6 +28,13 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('sticky', 'top-0', 'z-40');
   });
 
+  // The letterhead rule of the chosen boards: 3px of the accent across the very top of the page.
+  it('opens the page with the accent letterhead rule', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass('border-t-[3px]', 'border-t-accent');
+  });
+
   // The owner's addition to the boards: a 1px rule in the on-navy outline colour.
   it('closes with a hairline in the on-navy outline colour', () => {
     renderHeader();

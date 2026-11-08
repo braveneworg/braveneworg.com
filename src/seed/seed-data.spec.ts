@@ -51,6 +51,9 @@ const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' } as const;
 
 const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'];
 
+/** The Maps URL API search for the town; "found in Google Maps" and every mention of the town link there. */
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
+
 const businessPlan = readFileSync(join(import.meta.dirname, '../../brave-new-org-business-plan.md'), 'utf-8');
 
 const planRow = (title: string): string =>
@@ -222,13 +225,15 @@ describe('page seeds', () => {
     });
   });
 
-  // The home page in the design's order: no process steps, and reviews only
-  // once a client has given one (the block renders nothing until then).
+  // The home page in the design's order, with the how-it-works strip the
+  // owner chose from round two, and reviews only once a client has given one
+  // (the block renders nothing until then).
   it('lay the home page out as the design does', () => {
     expect(pages.find(({ slug }) => slug === 'home')?.layout.map(({ blockType }) => blockType)).toEqual([
       'hero',
       'statRow',
       'packagesGrid',
+      'processSteps',
       'caseStudyTeaser',
       'testimonials',
       'townsServed',
@@ -236,41 +241,65 @@ describe('page seeds', () => {
     ]);
   });
 
-  // The "3 · Blueprint" design: the eyebrow, a second CTA to the work page and
-  // the phone frame, held by a placeholder until the owner uploads a screenshot.
+  // The "3 · Blueprint" design: the location linked to its map, the eyebrow
+  // the owner extended, a second CTA to the work page and the phone frame,
+  // held by a placeholder until the owner uploads a screenshot.
   it('dress the home hero as the design does', () => {
     expect(homeBlock('hero')).toMatchObject({
-      eyebrow: 'Wake Forest, NC · Serving the Triangle',
+      location: { label: 'Wake Forest, NC', href: MAPS_URL },
+      eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
       secondaryCta: { label: 'See our work', href: '/work' },
       imagePlaceholder: 'Phone screenshot: client site, above the fold',
     });
   });
 
-  it('state the four outcomes as the design words them', () => {
+  it('state the four outcomes as the design words them, each under its icon', () => {
     expect(homeBlock('statRow')).toMatchObject({
       stats: [
-        { value: '< 2s', label: 'to load on a phone' },
-        { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
-        { value: '24/7', label: 'monitored, backed up, patched' },
-        { value: 'Local', label: 'found in Google Maps' },
+        { value: '< 2s', label: 'to load on a phone', icon: 'zap' },
+        { value: 'AA', label: 'WCAG 2.2 accessible, every page', icon: 'person-standing' },
+        { value: '24/7', label: 'monitored, backed up, patched', icon: 'shield-check' },
+        { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: MAPS_URL },
       ],
     });
   });
 
-  it('title the packages as fixed prices and close them with the Care Plan note', () => {
+  it('title the packages as fixed prices and close them with the Care Plan note behind a wrench', () => {
     expect(homeBlock('packagesGrid')).toMatchObject({
       heading: 'Fixed prices. No surprises.',
       intro: 'Pick the package that fits where your business is today.',
       note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+      noteIcon: 'wrench',
     });
+  });
+
+  // The plan's sales conversation: "Audit → 20-minute call about their
+  // business, not the site → one-page proposal with a single recommended
+  // package ***REMOVED*** → deposit."
+  it('walk the sales conversation of the plan in four steps', () => {
+    expect([
+      businessPlan.includes('Audit → 20-minute call about their business, not the site → one-page proposal'),
+      (homeBlock('processSteps') as { steps: { title: string; icon: string }[] }).steps.map(({ title, icon }) => ({
+        title,
+        icon,
+      })),
+    ]).toEqual([
+      true,
+      [
+        { title: 'Audit', icon: 'video' },
+        { title: '20-minute call', icon: 'message-circle' },
+        { title: 'One-page proposal', icon: 'file-text' },
+        { title: 'Deposit', icon: 'wallet' },
+      ],
+    ]);
   });
 
   it('leave the packages without a button, as the design does', () => {
     expect(homeBlock('packagesGrid')).not.toHaveProperty('cta');
   });
 
-  it('introduce the case study by its category', () => {
-    expect(homeBlock('caseStudyTeaser')).toMatchObject({ heading: 'Case study · Home services' });
+  it('introduce the case study by its category, behind a home glyph', () => {
+    expect(homeBlock('caseStudyTeaser')).toMatchObject({ heading: 'Case study · Home services', icon: 'home' });
   });
 
   it('close every page that has a band with the design audit band', () => {
@@ -282,6 +311,7 @@ describe('page seeds', () => {
           blockType: 'ctaBanner',
           heading: 'Send us your website.',
           body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+          icon: 'video',
           cta: AUDIT_CTA,
         }),
       ])
@@ -340,8 +370,29 @@ describe('page seeds', () => {
 });
 
 describe('global seeds', () => {
-  it('name the business and its home town', () => {
-    expect(siteSettingsSeed).toMatchObject({ businessName: 'Brave New Org', locality: 'Wake Forest', region: 'NC' });
+  it('name the business and its home town, with its map', () => {
+    expect(siteSettingsSeed).toMatchObject({
+      businessName: 'Brave New Org',
+      locality: 'Wake Forest',
+      region: 'NC',
+      mapsUrl: MAPS_URL,
+    });
+  });
+
+  // The design draws each package with a glyph in place of its number.
+  it('give every service its glyph', () => {
+    expect(serviceSeeds.map(({ slug, icon }) => `${slug}:${icon}`)).toEqual([
+      'website-audit:video',
+      'launch-site:flag',
+      'rebuild:hammer',
+      'growth-site:trending-up',
+      'care-plan:wrench',
+    ]);
+  });
+
+  // Texting is not in the plan, so the line after the footer's number stays the owner's to fill.
+  it('leave the footer contact note to the owner', () => {
+    expect(footerSeed.contactNote).toBeUndefined();
   });
 
   // The owner's public address, shown in the footer and on the contact page.

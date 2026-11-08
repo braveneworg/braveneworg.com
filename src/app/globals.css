@@ -13,6 +13,7 @@
   --color-accent: #1d5fd6;
   --color-accent-deep: #174cab;
   --color-tint: #eef3fb;
+  --color-paper: #f4f7fc;
   --color-muted: #3b4b66;
   --color-line: #d5deec;
   --color-line-dashed: #b7c6df;
@@ -42,7 +43,11 @@
   --text-34: 2.125rem;
   --text-38: 2.375rem;
   --text-40: 2.5rem;
+  --text-44: 2.75rem;
   --text-56: 3.5rem;
+
+  /* The lifted phone of the case-study band: navy at 18%, well below it. */
+  --shadow-lift: 0 20px 50px rgba(11, 37, 69, 0.18);
 
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-text: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
@@ -60,6 +65,60 @@
     from {
       opacity: 0;
       transform: translateY(-0.5rem);
+    }
+  }
+}
+
+/*
+ * The hero band of the chosen boards (3 · Blueprint, rounds two and three):
+ * an accent glow low behind the phone over navy that darkens toward its foot.
+ * The glow is a background image, so `bg-ink` stays the fallback colour.
+ */
+@utility band-glow {
+  background-image:
+    radial-gradient(900px 620px at 78% 62%, rgba(29, 95, 214, 0.32), transparent 70%),
+    linear-gradient(180deg, var(--color-ink) 0%, #0a2142 100%);
+}
+
+/* Signal rings: faint concentric rings centred where the phone stands, fading out around it. */
+@utility band-rings {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: repeating-radial-gradient(
+      circle at 78% 62%,
+      rgba(157, 189, 245, 0.11) 0 1px,
+      transparent 1px 44px
+    );
+    mask-image: radial-gradient(ellipse 55% 85% at 78% 62%, #000 10%, transparent 70%);
+  }
+}
+
+/*
+ * The angled edge: a white wedge over the band's foot, so the band ends on a
+ * diagonal that rises to the right. 40px tall on a phone and 72px from md up;
+ * the landing hero deepens it to 110px and lets the phone overlap it.
+ */
+@utility band-wedge {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 40px;
+    background: #ffffff;
+    clip-path: polygon(0 100%, 100% 0, 100% 100%);
+
+    @media (width >= 48rem) {
+      height: 72px;
     }
   }
 }

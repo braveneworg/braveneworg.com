@@ -25,5 +25,12 @@ export const Footer: GlobalConfig = {
         description: 'The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".',
       },
     },
+    {
+      name: 'contactNote',
+      type: 'text',
+      admin: {
+        description: 'A few words after the large phone number, e.g. "Call or text." Leave empty unless it is true.',
+      },
+    },
   ],
 };

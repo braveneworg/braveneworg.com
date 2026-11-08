@@ -29,7 +29,33 @@ describe('CaseStudyTeaser', () => {
   it('holds a phone-shaped screenshot slot until the client supplies one', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 
-    expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[5/9]');
+    expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[1/2]');
+  });
+
+  // The chosen board's band: full-bleed paper between hairlines, the phone lifted over its top edge.
+  it('is a paper band with the phone breaking its top edge', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
+
+    const slot = screen.getByText('Phone screenshot').parentElement;
+
+    expect([
+      screen.getByRole('region').classList.contains('bg-paper'),
+      screen.getByRole('region').classList.contains('border-y'),
+      slot?.classList.contains('-mt-14'),
+      slot?.classList.contains('shadow-lift'),
+    ]).toEqual([true, true, true, true]);
+  });
+
+  it('draws the glyph before the heading when one is set', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
+
+    expect(screen.getByRole('heading', { level: 2 }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('draws no glyph without one', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} icon={null} />);
+
+    expect(screen.getByRole('heading', { level: 2 }).querySelector('svg')).toBeNull();
   });
 
   it('shows the case study image once there is one', () => {

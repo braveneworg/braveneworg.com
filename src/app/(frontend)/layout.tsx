@@ -103,6 +103,8 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           email={settings.email}
           locality={settings.locality}
           region={settings.region}
+          mapsUrl={settings.mapsUrl}
+          contactNote={footer.contactNote}
         />
         <MobileActionBar phone={settings.phone} />
         <Analytics />

@@ -261,6 +261,7 @@ describe('the measured source set', () => {
       'src/lib/blob-token.ts',
       'src/lib/cache-tags.ts',
       'src/lib/client-ip.ts',
+      'src/lib/fields/icon.ts',
       'src/lib/fields/link.ts',
       'src/lib/fields/seo.ts',
       'src/lib/fields/slug.ts',

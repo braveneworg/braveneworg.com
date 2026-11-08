@@ -12,6 +12,7 @@ const SETTINGS: SiteSetting = {
   email: 'hello@example.com',
   locality: 'Wake Forest',
   region: 'NC',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC',
 };
 
 const byslug = (slug: string): Service => exampleServices.find((candidate) => candidate.slug === slug) as Service;
@@ -36,7 +37,12 @@ describe('professionalService', () => {
         { '@type': 'City', name: 'Wake Forest' },
         { '@type': 'City', name: 'Raleigh' },
       ],
+      hasMap: 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC',
     });
+  });
+
+  it('leaves the map out until the owner sets one', () => {
+    expect(professionalService({ ...SETTINGS, mapsUrl: null }, [])).not.toHaveProperty('hasMap');
   });
 });
 

@@ -43,17 +43,43 @@ const HeroCtas = ({ primaryCta, secondaryCta }: Pick<HeroBlock, 'primaryCta' | '
     </div>
   ) : null;
 
+/** The line above the headline: the location, linked to its map, and the eyebrow, joined by a middle dot. */
+const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) => {
+  const place = isLink(location) ? location : null;
+
+  if (!place && !eyebrow) {
+    return null;
+  }
+
+  return (
+    <p className="text-ink-eyebrow text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm">
+      {place ? (
+        <a
+          href={place.href}
+          className="decoration-ink-line underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        >
+          {place.label}
+        </a>
+      ) : null}
+      {place && eyebrow ? ' · ' : null}
+      {eyebrow}
+    </p>
+  );
+};
+
 interface HeroProps extends HeroBlock {
-  /** The home page: the spotlight covers the headline and lede. Elsewhere it sits behind the headline alone. */
+  /** The home page: the spotlight covers the headline and lede, and the phone overlaps the deeper wedge. */
   landing?: boolean;
 }
 
 /**
  * The page's h1 on the navy band. One per page, first in the layout. The
- * phone frame beside it shows from md up, and only when there is an image or
- * a placeholder to hold its place.
+ * band carries the chosen boards' accent glow and signal rings and ends on
+ * the angled edge; the phone frame beside the headline shows from md up, and
+ * only when there is an image or a placeholder to hold its place.
  */
 export const Hero = ({
+  location,
   eyebrow,
   heading,
   subheading,
@@ -75,15 +101,14 @@ export const Hero = ({
   ) : null;
 
   return (
-    // The band clips the spotlight, so it never spills onto the header or the white page below.
-    <section className="bg-ink relative overflow-hidden text-white">
-      <Container className="flex flex-wrap items-center gap-12 pt-9 pb-8 md:pt-14 md:pb-18">
+    // The band's own `::before` draws the rings and its `::after` the white wedge; the phone, positioned above the
+    // wedge, is the only thing allowed to cross the band's edge, so nothing else is clipped.
+    <section className={cn('bg-ink band-glow band-rings band-wedge text-white', landing && 'md:after:h-[110px]')}>
+      <Container
+        className={cn('flex flex-wrap items-center gap-12 pt-9 pb-14 md:pt-14', landing ? 'md:pb-8' : 'md:pb-18')}
+      >
         <div className="flex min-w-0 flex-1 basis-115 flex-col">
-          {eyebrow ? (
-            <p className="text-ink-eyebrow text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm">
-              {eyebrow}
-            </p>
-          ) : null}
+          <Opener location={location} eyebrow={eyebrow} />
           {landing ? (
             <div className={cn(SPOTLIGHT, LANDING_SPOTLIGHT)}>
               {headline}
@@ -98,8 +123,13 @@ export const Hero = ({
           <HeroCtas primaryCta={primaryCta} secondaryCta={secondaryCta} />
         </div>
         {isUpload(image) || imagePlaceholder ? (
-          <div className="hidden md:flex md:shrink md:grow-0 md:basis-85 md:justify-center">
-            <PhoneFrame image={image} placeholder={imagePlaceholder} />
+          <div
+            className={cn(
+              'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:justify-center',
+              landing && 'md:-mb-20'
+            )}
+          >
+            <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
           </div>
         ) : null}
       </Container>
