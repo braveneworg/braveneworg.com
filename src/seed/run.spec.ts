@@ -67,7 +67,7 @@ describe('runSeed', () => {
       services: 5,
       'case-studies': 1,
       towns: 6,
-      pages: 7,
+      pages: 8,
       'global:site-settings': 1,
       'global:header': 1,
       'global:footer': 1,
@@ -120,7 +120,7 @@ describe('runSeed', () => {
       services: serviceSeeds.length,
       'case-studies': 1,
       towns: 6,
-      pages: 7,
+      pages: 8,
       globals: 4,
     });
   });

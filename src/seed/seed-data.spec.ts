@@ -183,8 +183,29 @@ describe('case-study seeds', () => {
 describe('page seeds', () => {
   const pages = buildPages(fakeRefs());
 
-  it('seed the home, services, work, about, audit, privacy and terms pages', () => {
-    expect(pages.map(({ slug }) => slug)).toEqual(['home', 'services', 'work', 'about', 'audit', 'privacy', 'terms']);
+  it('seed the home, services, work, about, audit, contact, privacy and terms pages', () => {
+    expect(pages.map(({ slug }) => slug)).toEqual([
+      'home',
+      'services',
+      'work',
+      'about',
+      'audit',
+      'contact',
+      'privacy',
+      'terms',
+    ]);
+  });
+
+  // The contact page's own channels are listed by the route from Site
+  // settings, so the page document carries only the heading and one line.
+  it('introduce the contact page without a reply-time promise', () => {
+    const contact = pages.find(({ slug }) => slug === 'contact');
+
+    expect({
+      title: contact?.title,
+      blocks: contact?.layout.map(({ blockType }) => blockType),
+      promisesTime: /business day|hours/i.test(JSON.stringify(contact?.layout)),
+    }).toEqual({ title: 'Contact', blocks: ['hero'], promisesTime: false });
   });
 
   it('give every page at least one layout block', () => {
@@ -374,13 +395,34 @@ describe('global seeds', () => {
     expect(footerSeed.contactNote).toBeUndefined();
   });
 
+  // The owner's public address, shown in the footer and on the contact page.
+  it('give the business its public email', () => {
+    expect(siteSettingsSeed.email).toBe('web@braveneworg.com');
+  });
+
+  it('end the header nav with Contact', () => {
+    expect((headerSeed.navItems ?? []).map(({ link }) => link)).toEqual([
+      { label: 'Services', href: '/services' },
+      { label: 'Work', href: '/work' },
+      { label: 'About', href: '/about' },
+      { label: 'Blog', href: '/blog' },
+      { label: 'Contact', href: '/contact' },
+    ]);
+  });
+
   it('end the header with the audit CTA', () => {
     expect(headerSeed.cta).toEqual(AUDIT_CTA);
   });
 
   // The design's footer: the company links; the nav carries the rest.
   it('keep the footer to the company links', () => {
-    expect((footerSeed.links ?? []).map(({ link }) => link.label)).toEqual(['About', 'Blog', 'Privacy', 'Terms']);
+    expect((footerSeed.links ?? []).map(({ link }) => link.label)).toEqual([
+      'About',
+      'Blog',
+      'Contact',
+      'Privacy',
+      'Terms',
+    ]);
   });
 
   it('link mkelley33.com from the footer only', () => {

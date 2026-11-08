@@ -61,7 +61,9 @@ a package with no icon falls back to its number.
   The address lives in the site-settings `mapsUrl`, the hero's `location`
   link and the stat's `href`.
 - **A menu button on a phone.** The phone board has only the logo and a Call
-  button; the icon-only menu keeps the other pages reachable.
+  button; the icon-only menu keeps the other pages reachable. It lists the
+  pages alone, closed by the header's hairline and a shadow that falls
+  downward only; the audit CTA on a phone is the sticky bar's Get audit.
 - **Footer links on a phone.** The phone board's footer is two lines; the
   company links and the email stay so Privacy and Terms are reachable from a
   phone.

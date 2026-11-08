@@ -9,7 +9,7 @@ const NAV = [
 ];
 
 const renderMenu = (): ReturnType<typeof userEvent.setup> => {
-  render(<MobileMenu navItems={NAV} cta={{ label: 'Request a website audit', href: '/audit' }} />);
+  render(<MobileMenu navItems={NAV} />);
 
   return userEvent.setup();
 };
@@ -54,16 +54,27 @@ describe('MobileMenu', () => {
     );
   });
 
-  it('lists the nav links and the CTA once open', async () => {
+  // The audit CTA is not repeated here: on a phone it is the sticky bar's
+  // Get audit, and from md up it sits in the header itself.
+  it('lists only the nav links once open', async () => {
     const user = renderMenu();
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Services',
-      'Work',
-      'Request a website audit',
-    ]);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Services', 'Work']);
+  });
+
+  // The panel ends in the header's own hairline, and its shadow falls on the
+  // page below it only, never up into the header or out to the sides.
+  it('closes with a hairline and a shadow that falls downward only', async () => {
+    const user = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    const panel = screen.getByRole('navigation', { name: 'Main menu' });
+
+    expect(panel).toHaveClass('border-b', 'border-ink-line', 'shadow-menu');
+    expect(panel).not.toHaveClass('shadow-lg');
   });
 
   // The panel slides down and fades in; the OS reduced-motion setting zeroes

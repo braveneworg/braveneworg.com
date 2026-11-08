@@ -8,11 +8,11 @@ import { extendTailwindMerge } from 'tailwind-merge';
  */
 const BLUEPRINT_FONT_SIZES = ['13', '15', '17', '19', '22', '26', '28', '32', '34', '38', '40', '44', '56'];
 
-/** The named shadows the theme adds, which tailwind-merge would otherwise read as colours. */
-const BLUEPRINT_SHADOWS = ['lift'];
+/** The box shadows `globals.css` adds; unregistered, `shadow-lift` and `shadow-menu` read as shadow colours the same way. */
+const BLUEPRINT_SHADOWS = ['lift', 'menu'];
 
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: BLUEPRINT_FONT_SIZES, shadow: BLUEPRINT_SHADOWS } },
+  extend: { theme: { shadow: BLUEPRINT_SHADOWS, text: BLUEPRINT_FONT_SIZES } },
 });
 
 export const cn = (...inputs: ClassValue[]): string => twMerge(clsx(inputs));

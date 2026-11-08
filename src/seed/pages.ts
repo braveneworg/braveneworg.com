@@ -159,6 +159,11 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         'A requested audit is $250.'
       )
     ),
+    // The route adds the form and, from Site settings, the public email and
+    // phone. No reply-time promise: the plan makes none for contact.
+    page('Contact', 'contact', [
+      { blockType: 'hero', heading: 'Contact', subheading: 'Tell us what you need and how to reach you.' },
+    ]),
     // TODO: privacy policy and terms pending from the owner.
     page(
       'Privacy',

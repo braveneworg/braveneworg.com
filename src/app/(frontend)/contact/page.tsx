@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+
+import { RenderBlocks } from '@/components/blocks/render-blocks';
+import { ContactChannels } from '@/components/contact/contact-channels';
+import { ContactForm } from '@/components/forms/contact-form';
+import { PageJsonLd } from '@/components/seo/page-json-ld';
+import { Container } from '@/components/ui/container';
+import { loadPage } from '@/lib/load-page';
+import { getNonce } from '@/lib/nonce';
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+import { pageMetadata } from '@/lib/seo/page-metadata';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata(await loadPage('contact'));
+}
+
+/** The CMS page's blocks, then the form, then the public email and phone from Site settings. */
+export default async function ContactPage() {
+  const [page, settings, nonce] = await Promise.all([
+    loadPage('contact'),
+    GlobalsRepository.siteSettings(),
+    getNonce(),
+  ]);
+
+  return (
+    <>
+      <PageJsonLd page={page} nonce={nonce} />
+      <RenderBlocks blocks={page.layout} />
+      <Container className="flex flex-col gap-10 pt-9 md:pt-18">
+        <ContactForm
+          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+          nonce={nonce}
+          email={settings.email}
+          phone={settings.phone}
+        />
+        <ContactChannels email={settings.email} phone={settings.phone} />
+      </Container>
+    </>
+  );
+}

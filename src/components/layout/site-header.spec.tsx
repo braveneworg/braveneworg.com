@@ -138,10 +138,12 @@ describe('SiteHeader', () => {
     ]);
   });
 
-  it('carries the audit CTA from md up', () => {
+  // The header's CTA is the only one it renders: the phone menu lists the
+  // pages alone, since the sticky bar already offers Get audit on a phone.
+  it('carries the audit CTA from md up, once', () => {
     renderHeader();
 
-    expect(screen.getAllByRole('link', { name: 'Request a website audit' })[0]).toHaveAttribute('href', '/audit');
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
   it('offers a menu button for small screens', () => {
