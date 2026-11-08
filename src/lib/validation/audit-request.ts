@@ -1,16 +1,6 @@
 import { z } from 'zod';
 
-// This schema also runs in the browser. Zod 4 probes `new Function('')` to
-// decide whether to compile parsers, and the site's nonce CSP refuses eval, so
-// every page that loads the schema logged a CSP violation (and Lighthouse
-// marked best-practices down). Jitless parsing never probes.
-z.config({ jitless: true });
-
-/**
- * The honeypot: a field hidden from people and assistive technology that only
- * a bot fills in. Named so browser autofill leaves it alone.
- */
-export const AUDIT_HONEYPOT_FIELD = 'fax_number';
+import { emailField, type FormState, leadFormFields, optionalText, requiredText } from './form-fields';
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const PLAIN_HTTP = /^http:/i;
@@ -35,17 +25,6 @@ const toHttpsUrl = (value: string): string | null => {
   return url.pathname === '/' && !url.search && !url.hash ? url.origin : url.toString();
 };
 
-const requiredText = (message: string, max: number): z.ZodString =>
-  z.string().trim().min(1, message).max(max, `Keep this under ${max} characters.`);
-
-const optionalText = (max: number): z.ZodType<string | undefined, string | undefined> =>
-  z
-    .string()
-    .trim()
-    .max(max, `Keep this under ${max} characters.`)
-    .optional()
-    .transform((value) => value || undefined);
-
 /** One schema for the browser-side check and the server action. */
 export const auditRequestSchema = z.object({
   businessName: requiredText('Enter your business name.', 200),
@@ -63,14 +42,10 @@ export const auditRequestSchema = z.object({
       return url;
     }),
   contactName: requiredText('Enter your name.', 200),
-  email: z
-    .string()
-    .trim()
-    .pipe(z.email({ error: 'Enter an email address, like you@example.com.' })),
+  email: emailField,
   phone: optionalText(40),
   message: optionalText(2000),
-  [AUDIT_HONEYPOT_FIELD]: z.string().max(0).optional(),
-  turnstileToken: optionalText(4096),
+  ...leadFormFields,
   utm_source: optionalText(200),
   utm_medium: optionalText(200),
   utm_campaign: optionalText(200),
@@ -82,13 +57,13 @@ export const auditRequestSchema = z.object({
 export type AuditRequestInput = z.input<typeof auditRequestSchema>;
 export type AuditRequest = z.output<typeof auditRequestSchema>;
 
-export type AuditField = 'businessName' | 'websiteUrl' | 'contactName' | 'email' | 'phone' | 'message';
+/** The fields the form shows, so only their errors are returned to it. */
+export const AUDIT_FIELDS = ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message'] as const;
+
+export type AuditField = (typeof AUDIT_FIELDS)[number];
 
 /** What the server action returns to the form. */
-export interface AuditFormState {
-  success: boolean;
-  error?: string;
-  fieldErrors?: Partial<Record<AuditField, string>>;
+export interface AuditFormState extends FormState<AuditField> {
   /** On success: the key to the stored request's payment, for the pay button. */
   payToken?: string;
 }

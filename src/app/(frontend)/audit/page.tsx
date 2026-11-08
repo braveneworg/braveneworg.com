@@ -11,6 +11,7 @@ import { auditSource } from '@/lib/audit-source';
 import { loadPage } from '@/lib/load-page';
 import { NONCE_HEADER } from '@/lib/security-headers';
 import { pageMetadata } from '@/lib/seo/page-metadata';
+import { turnstileSiteKey } from '@/lib/turnstile';
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(await loadPage('audit'));
@@ -32,7 +33,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
       <Container className="pt-9 md:pt-18">
         <AuditForm
           source={auditSource(query, requestHeaders.get('referer'))}
-          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+          turnstileSiteKey={turnstileSiteKey()}
           nonce={nonce}
           checkout={checkout}
         />

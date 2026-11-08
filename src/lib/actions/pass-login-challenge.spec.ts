@@ -6,7 +6,7 @@ import { TurnstileService } from '@/lib/services/TurnstileService';
 
 import { passLoginChallenge } from './pass-login-challenge';
 
-vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verify: vi.fn() } }));
+vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verifySubmission: vi.fn() } }));
 
 const setCookie = vi.fn();
 
@@ -23,13 +23,15 @@ describe('passLoginChallenge', () => {
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
     vi.mocked(headers).mockResolvedValue(new Headers({ 'x-forwarded-for': '203.0.113.7' }));
     vi.mocked(cookies).mockResolvedValue({ set: setCookie } as unknown as Awaited<ReturnType<typeof cookies>>);
-    vi.mocked(TurnstileService.verify).mockResolvedValue(true);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
   });
 
-  it('checks the token with Cloudflare, with the visitor address', async () => {
+  it('checks the token with Cloudflare, against the request it came in on', async () => {
     await passLoginChallenge(form('token-from-widget'));
 
-    expect(TurnstileService.verify).toHaveBeenCalledWith('token-from-widget', '203.0.113.7');
+    const [token, requestHeaders] = vi.mocked(TurnstileService.verifySubmission).mock.calls[0] ?? [];
+
+    expect([token, requestHeaders?.get('x-forwarded-for')]).toEqual(['token-from-widget', '203.0.113.7']);
   });
 
   it('sets a signed, short-lived, httpOnly pass and goes to the admin login', async () => {
@@ -57,7 +59,7 @@ describe('passLoginChallenge', () => {
   });
 
   it('goes to the failed page when Cloudflare rejects the token, setting nothing', async () => {
-    vi.mocked(TurnstileService.verify).mockResolvedValue(false);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
 
     await passLoginChallenge(form('stale'));
 
@@ -67,10 +69,10 @@ describe('passLoginChallenge', () => {
   it('goes to the failed page without asking Cloudflare when there is no token', async () => {
     await passLoginChallenge(form());
 
-    expect([vi.mocked(TurnstileService.verify).mock.calls.length, vi.mocked(redirect).mock.calls[0]?.[0]]).toEqual([
-      0,
-      '/login-challenge/failed',
-    ]);
+    expect([
+      vi.mocked(TurnstileService.verifySubmission).mock.calls.length,
+      vi.mocked(redirect).mock.calls[0]?.[0],
+    ]).toEqual([0, '/login-challenge/failed']);
   });
 
   it('goes to the failed page when no pass can be signed', async () => {
@@ -79,13 +81,5 @@ describe('passLoginChallenge', () => {
     await passLoginChallenge(form('token-from-widget'));
 
     expect([setCookie.mock.calls, vi.mocked(redirect).mock.calls[0]?.[0]]).toEqual([[], '/login-challenge/failed']);
-  });
-
-  it('treats a verification that throws as a failure', async () => {
-    vi.mocked(TurnstileService.verify).mockRejectedValue(new Error('network'));
-
-    await passLoginChallenge(form('token-from-widget'));
-
-    expect(vi.mocked(redirect).mock.calls[0]?.[0]).toBe('/login-challenge/failed');
   });
 });

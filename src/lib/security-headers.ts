@@ -1,7 +1,9 @@
+import { TURNSTILE_HOST } from '@/lib/turnstile';
+
 /** The request header the proxy carries the CSP nonce in. */
 export const NONCE_HEADER = 'x-nonce';
 
-const TURNSTILE = 'https://challenges.cloudflare.com';
+const TURNSTILE = TURNSTILE_HOST;
 /**
  * Stripe.js and its Embedded Checkout frames, per Stripe's security guide:
  * scripts and frames from `js.stripe.com` (the wildcard lets Stripe.js start

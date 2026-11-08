@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { AUDIT_HONEYPOT_FIELD, auditRequestSchema } from './audit-request';
+import { auditRequestSchema } from './audit-request';
+import { HONEYPOT_FIELD } from './form-fields';
 
 const VALID = {
   businessName: 'North Carolina Pro Services',
@@ -9,7 +10,7 @@ const VALID = {
   email: 'pat@example.com',
   phone: '(919) 555-0100',
   message: 'The site is slow on my phone.',
-  [AUDIT_HONEYPOT_FIELD]: '',
+  [HONEYPOT_FIELD]: '',
 };
 
 const parse = (overrides: Record<string, unknown>): ReturnType<typeof auditRequestSchema.safeParse> =>
@@ -66,7 +67,7 @@ describe('auditRequestSchema', () => {
   });
 
   it('requires the honeypot to be empty', () => {
-    expect(errorPaths({ [AUDIT_HONEYPOT_FIELD]: 'I am a bot' })).toEqual([AUDIT_HONEYPOT_FIELD]);
+    expect(errorPaths({ [HONEYPOT_FIELD]: 'I am a bot' })).toEqual([HONEYPOT_FIELD]);
   });
 
   it('accepts an optional Turnstile token', () => {

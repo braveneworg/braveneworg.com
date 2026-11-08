@@ -1,57 +1,44 @@
-import { headers } from 'next/headers';
-
+import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { EmailService } from '@/lib/services/EmailService';
-import { RateLimiter } from '@/lib/services/RateLimiter';
-import { TurnstileService } from '@/lib/services/TurnstileService';
-import { AUDIT_FORM_IDLE, AUDIT_HONEYPOT_FIELD } from '@/lib/validation/audit-request';
+import { AUDIT_FORM_IDLE, type AuditRequest } from '@/lib/validation/audit-request';
 
 import { submitAuditRequest } from './submit-audit-request';
 
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { create: vi.fn() } }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendOwnerNotification: vi.fn(), sendRequesterConfirmation: vi.fn() },
 }));
-vi.mock('@/lib/services/RateLimiter', () => ({ RateLimiter: { check: vi.fn() } }));
-vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verify: vi.fn() } }));
 
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
-
-const FIELDS = {
+const REQUEST: AuditRequest = {
   businessName: 'North Carolina Pro Services',
-  websiteUrl: 'ncpsweb.com',
+  websiteUrl: 'https://ncpsweb.com',
   contactName: 'Pat Owner',
   email: 'pat@example.com',
   phone: '(919) 555-0100',
   message: 'The site is slow on my phone.',
-  [AUDIT_HONEYPOT_FIELD]: '',
   turnstileToken: 'token-from-widget',
   utm_source: 'google',
+  utm_medium: undefined,
+  utm_campaign: undefined,
+  utm_term: undefined,
+  utm_content: undefined,
   referrer: 'https://google.com/',
 };
 
-const form = (overrides: Record<string, string> = {}): FormData => {
-  const data = new FormData();
-  Object.entries({ ...FIELDS, ...overrides }).forEach(([key, value]) => data.append(key, value));
-  return data;
+const accepted = (verified = true): void => {
+  vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'accepted', data: REQUEST, verified });
 };
 
-const submit = (overrides?: Record<string, string>): ReturnType<typeof submitAuditRequest> =>
-  submitAuditRequest(AUDIT_FORM_IDLE, form(overrides));
+const submit = (): ReturnType<typeof submitAuditRequest> => submitAuditRequest(AUDIT_FORM_IDLE, new FormData());
 
 describe('submitAuditRequest', () => {
   beforeEach(() => {
-    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-forwarded-for': '203.0.113.7' }));
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
-    vi.mocked(RateLimiter.check).mockReturnValue({ allowed: true });
-    vi.mocked(TurnstileService.verify).mockResolvedValue(true);
+    accepted();
     vi.mocked(AuditPaymentService.price).mockResolvedValue(250);
     vi.mocked(AuditRequestsRepository.create).mockImplementation(async (data) => ({
       id: 'a1',
@@ -63,80 +50,40 @@ describe('submitAuditRequest', () => {
     vi.mocked(EmailService.sendRequesterConfirmation).mockResolvedValue(undefined);
   });
 
-  describe('invalid input', () => {
-    it('returns an error for each bad field', async () => {
-      expect(await submit({ email: 'nope', websiteUrl: '' })).toEqual({
-        success: false,
-        error: 'Check the highlighted fields.',
-        fieldErrors: {
-          email: 'Enter an email address, like you@example.com.',
-          websiteUrl: 'Enter your website address.',
+  describe('gate', () => {
+    // Policy: the owner keeps a no-JavaScript request, flagged; the gate is told so.
+    it('keeps unverified requests and names the fields the form shows', async () => {
+      await submit();
+
+      expect(vi.mocked(receiveSubmission).mock.calls[0]?.[1]).toMatchObject({
+        unverified: 'keep',
+        fields: ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message'],
+        messages: {
+          tooMany: 'Too many requests from your connection. Please try again in a few minutes, or call us.',
+          notAPerson: 'We could not confirm the request came from a person. Please try again.',
         },
       });
     });
 
-    it('stores nothing', async () => {
-      await submit({ email: 'nope' });
-
-      expect(AuditRequestsRepository.create).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('filled honeypot', () => {
-    // A bot is told it succeeded, so it has nothing to learn from.
-    it('looks like a success to the sender', async () => {
-      expect(await submit({ [AUDIT_HONEYPOT_FIELD]: 'http://spam.example' })).toEqual({ success: true });
-    });
-
-    it('stores and sends nothing', async () => {
-      await submit({ [AUDIT_HONEYPOT_FIELD]: 'http://spam.example' });
-
-      expect([
-        vi.mocked(AuditRequestsRepository.create).mock.calls.length,
-        vi.mocked(EmailService.sendOwnerNotification).mock.calls.length,
-        vi.mocked(RateLimiter.check).mock.calls.length,
-      ]).toEqual([0, 0, 0]);
-    });
-  });
-
-  describe('rate-limited', () => {
-    it('asks the visitor to wait or call', async () => {
-      vi.mocked(RateLimiter.check).mockReturnValue({ allowed: false });
-
-      expect(await submit()).toEqual({
-        success: false,
-        error: 'Too many requests from your connection. Please try again in a few minutes, or call us.',
-      });
-    });
-
-    it('limits by the visitor IP', async () => {
-      await submit();
-
-      expect(RateLimiter.check).toHaveBeenCalledWith('203.0.113.7');
-    });
-  });
-
-  describe('captcha failed', () => {
-    it('refuses the request and stores nothing', async () => {
-      vi.mocked(TurnstileService.verify).mockResolvedValue(false);
+    it('returns the gate’s answer as is, storing nothing', async () => {
+      const state = { success: false, error: 'Check the highlighted fields.', fieldErrors: { email: 'Nope.' } };
+      vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'answered', state });
 
       expect({ result: await submit(), stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length }).toEqual({
-        result: { success: false, error: 'We could not confirm the request came from a person. Please try again.' },
+        result: state,
         stored: 0,
       });
     });
-
-    it('verifies the token with the visitor IP', async () => {
-      await submit();
-
-      expect(TurnstileService.verify).toHaveBeenCalledWith('token-from-widget', '203.0.113.7');
-    });
   });
 
-  describe('no token (JavaScript off)', () => {
-    it('is accepted, stored as new with a note that the captcha was not verified', async () => {
+  describe('unverified (JavaScript off)', () => {
+    beforeEach(() => {
+      accepted(false);
+    });
+
+    it('is stored as new with a note that the captcha was not verified', async () => {
       expect({
-        result: await submit({ turnstileToken: '' }),
+        result: await submit(),
         stored: vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0],
       }).toMatchObject({
         result: { success: true },
@@ -144,17 +91,11 @@ describe('submitAuditRequest', () => {
       });
     });
 
-    it('skips the Turnstile check', async () => {
-      await submit({ turnstileToken: '' });
-
-      expect(TurnstileService.verify).not.toHaveBeenCalled();
-    });
-
     // Without a verified token anyone could have typed the address, so the
     // site never emails it: that would let a script send branded mail to
     // strangers. The owner still hears about the request, marked unverified.
     it('notifies the owner, marked unverified, and does not email the requester', async () => {
-      await submit({ turnstileToken: '' });
+      await submit();
 
       expect({
         owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
@@ -163,8 +104,8 @@ describe('submitAuditRequest', () => {
     });
   });
 
-  describe('success', () => {
-    it('stores the request as new, normalised, with its source and a pay token', async () => {
+  describe('verified', () => {
+    it('stores the request as new, with its source and a pay token, without the token', async () => {
       await submit();
 
       expect(vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0]).toEqual({
@@ -191,7 +132,7 @@ describe('submitAuditRequest', () => {
       expect(first).not.toBe(second);
     });
 
-    it('sends both emails for a verified request, the owner told it was verified and the price', async () => {
+    it('sends both emails, the owner told it was verified and the price', async () => {
       await submit();
 
       expect({
@@ -235,7 +176,7 @@ describe('submitAuditRequest', () => {
       expect({
         result: await submit(),
         stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length,
-        logged: logger.error.mock.calls[0]?.[1],
+        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
       }).toEqual({
         result: { success: false, error: 'Something went wrong. Please try again, or call us.' },
         stored: 0,
@@ -245,20 +186,20 @@ describe('submitAuditRequest', () => {
   });
 
   describe('email failure', () => {
+    beforeEach(() => {
+      vi.mocked(EmailService.sendOwnerNotification).mockRejectedValue(new Error('Resend: domain not verified'));
+    });
+
     // The request is already stored and visible in the admin, so the visitor
     // is not asked to send it again.
     it('still reports success', async () => {
-      vi.mocked(EmailService.sendOwnerNotification).mockRejectedValue(new Error('Resend: domain not verified'));
-
       expect(await submit()).toMatchObject({ success: true });
     });
 
-    it('logs the failure through the Payload logger', async () => {
-      vi.mocked(EmailService.sendOwnerNotification).mockRejectedValue(new Error('Resend: domain not verified'));
-
+    it('logs the failure against the stored request', async () => {
       await submit();
 
-      expect(logger.error).toHaveBeenCalledWith(
+      expect(logLeadError).toHaveBeenCalledWith(
         expect.objectContaining({ auditRequestId: 'a1' }),
         'Audit request stored, but an email failed'
       );
@@ -269,17 +210,10 @@ describe('submitAuditRequest', () => {
     it('returns a generic error and logs the cause', async () => {
       vi.mocked(AuditRequestsRepository.create).mockRejectedValue(new Error('database unavailable'));
 
-      expect({ result: await submit(), logged: logger.error.mock.calls[0]?.[1] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
         result: { success: false, error: 'Something went wrong. Please try again, or call us.' },
-        logged: 'Audit request failed',
+        logged: [{ err: expect.any(Error) }, 'Audit request failed'],
       });
-    });
-
-    it('still answers when Payload is too broken to log', async () => {
-      vi.mocked(AuditRequestsRepository.create).mockRejectedValue(new Error('database unavailable'));
-      vi.mocked(getPayloadClient).mockRejectedValue(new Error('cannot connect'));
-
-      expect(await submit()).toEqual({ success: false, error: 'Something went wrong. Please try again, or call us.' });
     });
   });
 });

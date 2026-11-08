@@ -6,7 +6,7 @@ import { TurnstileService } from '@/lib/services/TurnstileService';
 
 import { config, proxy } from './proxy';
 
-vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verify: vi.fn() } }));
+vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verifySubmission: vi.fn() } }));
 
 interface NextInit {
   request?: { headers?: Headers };
@@ -29,7 +29,7 @@ describe('proxy', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv('PREVIEW_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
-    vi.mocked(TurnstileService.verify).mockResolvedValue(false);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 
   afterEach(() => {
@@ -123,7 +123,7 @@ describe('proxy', () => {
 describe('proxy, the admin login challenge', () => {
   beforeEach(() => {
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
-    vi.mocked(TurnstileService.verify).mockResolvedValue(false);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 
   afterEach(() => {
@@ -153,7 +153,7 @@ describe('proxy, the admin login challenge', () => {
   });
 
   it('lets the login request through with a Turnstile token Cloudflare accepts', async () => {
-    vi.mocked(TurnstileService.verify).mockResolvedValue(true);
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
 
     const { headers } = await run('/api/users/login', { method: 'POST', headers: { 'x-turnstile-token': 'token' } });
 

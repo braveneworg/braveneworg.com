@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 
 import Script from 'next/script';
 
+import { TURNSTILE_SCRIPT_SRC, TURNSTILE_TOKEN_FIELD } from '@/lib/turnstile';
+
 interface TurnstileRenderOptions {
   sitekey: string;
   'response-field-name': string;
@@ -29,7 +31,7 @@ interface TurnstileProps {
 /**
  * Cloudflare Turnstile's managed widget, with no npm dependency. Explicit
  * rendering, so the widget also appears after a client-side navigation. It
- * writes its token into a hidden `turnstileToken` input inside the form.
+ * writes its token into a hidden input inside the form, named `TURNSTILE_TOKEN_FIELD`.
  */
 export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false }: TurnstileProps) => {
   const slot = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false }: Turnstile
 
       widgetId.current = api.render(slot.current, {
         sitekey: siteKey,
-        'response-field-name': 'turnstileToken',
+        'response-field-name': TURNSTILE_TOKEN_FIELD,
         ...(callback ? { callback } : {}),
       });
     }
@@ -63,12 +65,7 @@ export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false }: Turnstile
   return (
     <>
       <div ref={slot} />
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive"
-        nonce={nonce}
-        onReady={renderWidget}
-      />
+      <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" nonce={nonce} onReady={renderWidget} />
     </>
   );
 };

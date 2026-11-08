@@ -1,11 +1,12 @@
-import { CONTACT_HONEYPOT_FIELD, contactMessageSchema } from './contact-message';
+import { contactMessageSchema } from './contact-message';
+import { HONEYPOT_FIELD } from './form-fields';
 
 const VALID = {
   name: 'Pat Owner',
   email: 'pat@example.com',
   phone: '(919) 555-0100',
   message: 'Can you take on a site rebuild this winter?',
-  [CONTACT_HONEYPOT_FIELD]: '',
+  [HONEYPOT_FIELD]: '',
 };
 
 const parse = (overrides: Record<string, unknown>): ReturnType<typeof contactMessageSchema.safeParse> =>
@@ -52,7 +53,7 @@ describe('contactMessageSchema', () => {
   });
 
   it('rejects a filled honeypot', () => {
-    expect(errorPaths({ [CONTACT_HONEYPOT_FIELD]: 'http://spam.example' })).toEqual([CONTACT_HONEYPOT_FIELD]);
+    expect(errorPaths({ [HONEYPOT_FIELD]: 'http://spam.example' })).toEqual([HONEYPOT_FIELD]);
   });
 
   it('carries the Turnstile token when the widget supplied one, and nothing when it did not', () => {

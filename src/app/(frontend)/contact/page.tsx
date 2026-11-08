@@ -9,6 +9,7 @@ import { loadPage } from '@/lib/load-page';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
+import { turnstileSiteKey } from '@/lib/turnstile';
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(await loadPage('contact'));
@@ -28,7 +29,7 @@ export default async function ContactPage() {
       <RenderBlocks blocks={page.layout} />
       <Container className="flex flex-col gap-10 pt-9 md:pt-18">
         <ContactForm
-          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+          turnstileSiteKey={turnstileSiteKey()}
           nonce={nonce}
           email={settings.email}
           phone={settings.phone}

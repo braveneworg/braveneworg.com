@@ -3,7 +3,6 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-import { clientIp } from '@/lib/client-ip';
 import {
   ADMIN_LOGIN_PATH,
   issueLoginPass,
@@ -14,19 +13,11 @@ import {
 import { TurnstileService } from '@/lib/services/TurnstileService';
 import { loginChallengeSchema } from '@/lib/validation/login-challenge';
 
-/** Cloudflare's verdict on the form's token; anything that goes wrong counts as "no". */
+/** Cloudflare's verdict on the form's token; a form without one is "no" outright. */
 const verify = async (formData: FormData): Promise<boolean> => {
   const parsed = loginChallengeSchema.safeParse(Object.fromEntries(formData));
 
-  if (!parsed.success) {
-    return false;
-  }
-
-  try {
-    return await TurnstileService.verify(parsed.data.turnstileToken, clientIp(await headers()));
-  } catch {
-    return false;
-  }
+  return parsed.success && TurnstileService.verifySubmission(parsed.data.turnstileToken, await headers());
 };
 
 /**

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
+import { TURNSTILE_TOKEN_FIELD } from '@/lib/turnstile';
+
 /** The challenge form carries one thing: the token Turnstile wrote into it. */
-export const loginChallengeSchema = z.object({ turnstileToken: z.string().trim().min(1) });
+export const loginChallengeSchema = z.object({ [TURNSTILE_TOKEN_FIELD]: z.string().trim().min(1) });
 
 export type LoginChallengeInput = z.infer<typeof loginChallengeSchema>;
