@@ -9,6 +9,7 @@ import { faqExample } from './faq.example';
 import { heroExample } from './hero.example';
 import { packagesGridExample } from './packages-grid.example';
 import { processStepsExample } from './process-steps.example';
+import { profileExample } from './profile.example';
 import { RenderBlocks } from './render-blocks';
 import { richTextExample } from './rich-text.example';
 import { statRowExample } from './stat-row.example';
@@ -29,6 +30,7 @@ const LAYOUT: Page['layout'] = [
   withId(richTextExample, 'b9'),
   withId(comparisonTableExample, 'b10'),
   withId(statRowExample, 'b11'),
+  withId(profileExample, 'b12'),
 ];
 
 describe('RenderBlocks', () => {
@@ -64,6 +66,26 @@ describe('RenderBlocks', () => {
     ]).toEqual([true, true]);
   });
 
+  // The About page: a profile straight after the hero lifts its photo over the
+  // band, and the band ends sooner for it. Decided by the layout order alone.
+  it('lifts a profile over the hero it follows', () => {
+    render(<RenderBlocks blocks={[heroExample, profileExample]} />);
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild?.classList.contains('md:pb-20'),
+      screen.getByText('Headshot').parentElement?.classList.contains('md:-mt-14'),
+    ]).toEqual([true, true]);
+  });
+
+  it('leaves a profile that does not follow the hero where it is', () => {
+    render(<RenderBlocks blocks={[heroExample, richTextExample, profileExample]} />);
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild?.classList.contains('md:pb-18'),
+      screen.getByText('Headshot').parentElement?.classList.contains('md:-mt-14'),
+    ]).toEqual([true, false]);
+  });
+
   it('renders the self-contained blocks too', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 
@@ -71,7 +93,8 @@ describe('RenderBlocks', () => {
       screen.getByRole('table', { name: comparisonTableExample.heading }),
       screen.getByText("If you ever need payments, accounts or a store, we've built harder things than that."),
       screen.getByText('< 2s'),
-    ]).toHaveLength(3);
+      screen.getByText('10+ years building for Cisco, Centene and NCR.'),
+    ]).toHaveLength(4);
   });
 
   it('still renders a block that has no id yet', () => {

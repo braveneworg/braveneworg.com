@@ -12,6 +12,7 @@ describe('layoutBlocks', () => {
       'faq',
       'ctaBanner',
       'richText',
+      'profile',
       'comparisonTable',
       'statRow',
     ]);
@@ -30,6 +31,7 @@ describe('layoutBlocks', () => {
       'FaqBlock',
       'CtaBannerBlock',
       'RichTextBlock',
+      'ProfileBlock',
       'ComparisonTableBlock',
       'StatRowBlock',
     ]);
@@ -55,6 +57,12 @@ describe('layoutBlocks', () => {
       'image',
       'imagePlaceholder',
     ]);
+  });
+
+  // The About page's headshot beside its text, the slot held until the owner
+  // uploads the photo in the admin.
+  it('lets the profile hold a headshot slot beside its text until the photo arrives', () => {
+    expect(fieldNames('profile')).toEqual(['image', 'imagePlaceholder', 'content']);
   });
 
   it('lets the packages grid close with a note and a glyph before it', () => {
