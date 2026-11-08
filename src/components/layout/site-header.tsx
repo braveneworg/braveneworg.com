@@ -50,7 +50,7 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
             <li key={href}>
               <Link
                 href={href}
-                className="font-medium text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                className="decoration-ink-line font-medium text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 {label}
               </Link>

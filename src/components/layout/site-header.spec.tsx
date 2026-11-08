@@ -54,6 +54,17 @@ describe('SiteHeader', () => {
     ).toEqual(['/services', '/work']);
   });
 
+  // On hover only the underline colours, in the steel blue the footer's links use.
+  it('underlines a hovered nav link in the footer links colour, leaving the text white', () => {
+    renderHeader();
+
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Work' })).toHaveClass(
+      'text-white',
+      'hover:underline',
+      'decoration-ink-line'
+    );
+  });
+
   it('shows the nav from md up and leaves the phone to the menu button', () => {
     renderHeader();
 
