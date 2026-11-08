@@ -18,6 +18,7 @@ const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
+const HEADSHOT = '2026-20-31-headshot.jpg';
 /** The owner's eyebrow line, on the home, about and contact heroes. */
 const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
 const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];
@@ -128,8 +129,9 @@ const simplePage = (heading: string, subheading: string, ...body: string[]): Lay
 ];
 
 // The owner's About page, as edited in the admin: links to LinkedIn and to
-// mkelley33.com in place of the audit CTAs, and the Fake Four work in progress
-// in the phone frame.
+// mkelley33.com in place of the audit CTAs, the Fake Four work in progress in
+// the phone frame, and the headshot beside the bio. The placeholder only holds
+// the slot should the photo ever be removed in the admin.
 const aboutLayout = ({ media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
@@ -142,7 +144,9 @@ const aboutLayout = ({ media }: SeedRefs): Layout => [
     imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
   },
   {
-    blockType: 'richText',
+    blockType: 'profile',
+    image: idsFor(media, 'media', [HEADSHOT])[0],
+    imagePlaceholder: 'Headshot',
     content: paragraphs(
       '10+ years building for Cisco, Centene and NCR.',
       "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
