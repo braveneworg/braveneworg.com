@@ -15,6 +15,18 @@ describe('CaseStudyDetail', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('North Carolina Pro Services');
   });
 
+  it('introduces the client as a case study on the navy band', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.getByText('Case study · North Carolina Pro Services').closest('section')).toHaveClass('bg-ink');
+  });
+
+  it('holds a phone-shaped slot until the client supplies a screenshot', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[1/2]');
+  });
+
   it('links the live site by its domain', () => {
     render(<CaseStudyDetail caseStudy={NCPS} />);
 

@@ -240,6 +240,15 @@ results. To launch:
   is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
   could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
   still notified, with "captcha not verified" in the subject and body.
+- **The admin login sits behind a Turnstile challenge.** `src/proxy.ts` sends `/admin/login` to `/login-challenge`
+  until the browser holds a pass, and refuses `POST /api/users/login` without one. The challenge page shows the
+  Turnstile widget; a token Cloudflare accepts earns a pass (an HMAC over an expiry, signed with `PAYLOAD_SECRET`,
+  httpOnly, SameSite=Lax, ten minutes) and a redirect to the login; a token it rejects lands on
+  `/login-challenge/failed`, which autoplays the official "Never Gonna Give You Up" from YouTube's cookie-free host
+  with a "Try logging in again" link at the top. The video is never hosted here; the player and the browser cache it.
+  Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
+  proxy verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
+  required for anyone to log in to the admin.
 - **A requested audit costs $250.** The owner's answer: "I don't want to work for free, but offer free outreach and
   initial consultation at $250 upon request". That is the plan's pricing row, so the Website Audit package reads it word
   for word, "Free for outreach; $250 when requested", with a starting price of 250; the JSON-LD offer on
@@ -273,9 +282,11 @@ results. To launch:
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
-(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, NCPS
-screenshots, numbers and testimonial, the LLC and insurance line in the footer, the privacy policy and terms, "who it's
-for" on each package, and every credential above.
+(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, the phone
+screenshot in the home hero (the hero block's `imagePlaceholder` holds its frame), NCPS screenshots, numbers and
+testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
+it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
+not say which, so a service's `highlight` field stays empty until it is true.
 
 ## Scripts
 
@@ -369,7 +380,10 @@ docs/lessons/               # Repo-specific lessons, grouped by category
 ```
 
 `/styleguide` (development only; a 404 in production) shows the colours, type scale, spacing, every primitive and every
-block with its example.
+block with its example. The look is the "3 · Blueprint" direction of the owner's design canvas, described with its
+boards and the few deliberate departures in [`docs/design/blueprint-boards.md`](docs/design/blueprint-boards.md): navy
+ink on white, one accent blue, Manrope for headings and IBM Plex Sans for text, drawn at 390, 834 and 1280. The phone
+and desktop layouts switch at `md`; the sticky Call / Get-audit bar stays below `lg`.
 
 ### Path aliases
 

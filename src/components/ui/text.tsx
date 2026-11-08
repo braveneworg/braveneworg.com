@@ -3,12 +3,19 @@ import type { HTMLAttributes } from 'react';
 
 import { cn } from '@/lib/utils';
 
+/**
+ * Body copy in IBM Plex Sans: the phone size first, the desktop size from
+ * `md` up. Line height follows the design's root: 1.5 on a phone, 1.55 on a
+ * desktop.
+ */
 export const textVariants = cva('font-text', {
   variants: {
     size: {
-      lead: 'text-lg leading-relaxed sm:text-xl',
-      body: 'text-base leading-relaxed',
-      small: 'text-sm leading-normal',
+      lead: 'text-17 leading-normal md:text-xl md:leading-[1.55]',
+      intro: 'text-15 leading-normal md:text-lg md:leading-[1.55]',
+      body: 'text-base leading-normal md:text-17 md:leading-[1.55]',
+      small: 'text-sm leading-normal md:text-base md:leading-[1.55]',
+      caption: 'text-13 leading-normal md:text-15 md:leading-[1.55]',
     },
     tone: {
       default: 'text-ink',

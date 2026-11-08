@@ -29,6 +29,16 @@ describe('Services collection', () => {
     expect([fieldNamed('included')?.type, fieldNamed('tiers')?.type]).toEqual(['array', 'array']);
   });
 
+  // The design tags one package "Most chosen". The plan does not say which,
+  // so the tag is a field the owner fills in once it is true.
+  it('offers an optional highlight tag', () => {
+    expect(fieldNamed('highlight')).toMatchObject({ type: 'text' });
+  });
+
+  it('never requires the highlight tag', () => {
+    expect(fieldNamed('highlight')).not.toHaveProperty('required', true);
+  });
+
   it('sorts by its order field', () => {
     expect(Services.defaultSort).toBe('order');
   });

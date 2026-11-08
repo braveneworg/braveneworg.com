@@ -56,6 +56,14 @@ export const Services: CollectionConfig = {
     },
     { name: 'timeline', type: 'text', required: true },
     {
+      name: 'highlight',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        description: 'A short tag after the title, e.g. "Most chosen". Leave empty unless it is true.',
+      },
+    },
+    {
       name: 'featured',
       type: 'checkbox',
       defaultValue: false,

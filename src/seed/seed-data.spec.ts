@@ -163,6 +163,13 @@ describe('case-study seeds', () => {
     });
   });
 
+  // The design's teaser sentence, made of the plan's own facts about the site.
+  it('summarise NCPS as the design does', () => {
+    expect(ncps?.summary).toBe(
+      'A Triangle home renovation company serving Raleigh, Durham, Chapel Hill, Cary and Apex. Quote and call buttons above the fold, seven services, a four-step process and three featured projects.'
+    );
+  });
+
   // Metrics and the owner quote are pending from the client. Nothing is
   // invented to fill them.
   it('leave metrics and testimonials empty until the client supplies them', () => {
@@ -181,6 +188,9 @@ describe('page seeds', () => {
     expect(pages.every(({ layout }) => layout.length > 0)).toBe(true);
   });
 
+  const homeBlock = (blockType: string): object | undefined =>
+    pages.find(({ slug }) => slug === 'home')?.layout.find((block) => block.blockType === blockType);
+
   it('lead the home page with the plan headline and audit CTA', () => {
     const hero = pages.find(({ slug }) => slug === 'home')?.layout[0];
 
@@ -189,6 +199,72 @@ describe('page seeds', () => {
       heading: 'Websites that bring Triangle service businesses more calls.',
       primaryCta: AUDIT_CTA,
     });
+  });
+
+  // The home page in the design's order: no process steps, and reviews only
+  // once a client has given one (the block renders nothing until then).
+  it('lay the home page out as the design does', () => {
+    expect(pages.find(({ slug }) => slug === 'home')?.layout.map(({ blockType }) => blockType)).toEqual([
+      'hero',
+      'statRow',
+      'packagesGrid',
+      'caseStudyTeaser',
+      'testimonials',
+      'townsServed',
+      'ctaBanner',
+    ]);
+  });
+
+  // The "3 · Blueprint" design: the eyebrow, a second CTA to the work page and
+  // the phone frame, held by a placeholder until the owner uploads a screenshot.
+  it('dress the home hero as the design does', () => {
+    expect(homeBlock('hero')).toMatchObject({
+      eyebrow: 'Wake Forest, NC · Serving the Triangle',
+      secondaryCta: { label: 'See our work', href: '/work' },
+      imagePlaceholder: 'Phone screenshot: client site, above the fold',
+    });
+  });
+
+  it('state the four outcomes as the design words them', () => {
+    expect(homeBlock('statRow')).toMatchObject({
+      stats: [
+        { value: '< 2s', label: 'to load on a phone' },
+        { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
+        { value: '24/7', label: 'monitored, backed up, patched' },
+        { value: 'Local', label: 'found in Google Maps' },
+      ],
+    });
+  });
+
+  it('title the packages as fixed prices and close them with the Care Plan note', () => {
+    expect(homeBlock('packagesGrid')).toMatchObject({
+      heading: 'Fixed prices. No surprises.',
+      intro: 'Pick the package that fits where your business is today.',
+      note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+    });
+  });
+
+  it('leave the packages without a button, as the design does', () => {
+    expect(homeBlock('packagesGrid')).not.toHaveProperty('cta');
+  });
+
+  it('introduce the case study by its category', () => {
+    expect(homeBlock('caseStudyTeaser')).toMatchObject({ heading: 'Case study · Home services' });
+  });
+
+  it('close every page that has a band with the design audit band', () => {
+    const bands = pages.flatMap(({ layout }) => layout.filter((block) => block.blockType === 'ctaBanner'));
+
+    expect(new Set(bands.map((band) => JSON.stringify(band)))).toEqual(
+      new Set([
+        JSON.stringify({
+          blockType: 'ctaBanner',
+          heading: 'Send us your website.',
+          body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+          cta: AUDIT_CTA,
+        }),
+      ])
+    );
   });
 
   it('link every call to action for the audit with the same unpriced label', () => {
@@ -249,6 +325,11 @@ describe('global seeds', () => {
 
   it('end the header with the audit CTA', () => {
     expect(headerSeed.cta).toEqual(AUDIT_CTA);
+  });
+
+  // The design's footer: the company links; the nav carries the rest.
+  it('keep the footer to the company links', () => {
+    expect((footerSeed.links ?? []).map(({ link }) => link.label)).toEqual(['About', 'Blog', 'Privacy', 'Terms']);
   });
 
   it('link mkelley33.com from the footer only', () => {

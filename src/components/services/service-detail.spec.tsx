@@ -15,6 +15,18 @@ const byslug = (slug: string): (typeof exampleServices)[number] => {
 };
 
 describe('ServiceDetail', () => {
+  it('opens on the navy band with the price and timeline on one line', () => {
+    render(<ServiceDetail service={byslug('rebuild')} />);
+
+    expect(screen.getByText('from $8,500 · 4–6 weeks').closest('section')).toHaveClass('bg-ink');
+  });
+
+  it('lists what is included as tint cards', () => {
+    render(<ServiceDetail service={byslug('rebuild')} />);
+
+    expect(screen.getByRole('list', { name: "What's included" }).firstElementChild).toHaveClass('bg-tint');
+  });
+
   it('shows the tiers of a plan that has them instead of one price', () => {
     render(<ServiceDetail service={byslug('care-plan')} />);
 

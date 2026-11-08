@@ -11,6 +11,12 @@ describe('CaseStudyTeaser', () => {
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('North Carolina Pro Services');
   });
 
+  it('names the region by its heading, the eyebrow of the card', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
+
+    expect(screen.getByRole('region', { name: 'Case study · Home services' })).toBeInTheDocument();
+  });
+
   it('links the full case study by name', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 
@@ -20,10 +26,10 @@ describe('CaseStudyTeaser', () => {
     );
   });
 
-  it('holds the screenshot slot until the client supplies one', () => {
+  it('holds a phone-shaped screenshot slot until the client supplies one', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 
-    expect(screen.getByText('(image coming soon)', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[5/9]');
   });
 
   it('shows the case study image once there is one', () => {
@@ -45,11 +51,11 @@ describe('CaseStudyTeaser', () => {
       />
     );
 
-    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toHaveClass('object-cover', 'object-top');
   });
 
-  it('leaves out the built list when it is empty', () => {
-    render(<CaseStudyTeaser {...caseStudyTeaserExample} caseStudy={{ ...exampleCaseStudies[0], built: [] }} />);
+  it('leaves what was built to the case study page', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });

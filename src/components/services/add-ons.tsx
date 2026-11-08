@@ -8,7 +8,7 @@ interface AddOnsProps {
 /** The add-ons from the pricing global, priced separately from any package. */
 export const AddOns = ({ addOns }: AddOnsProps) =>
   addOns && addOns.length > 0 ? (
-    <Section heading="Add-ons" intro="Priced separately, added to any package." tone="tint">
+    <Section heading="Add-ons" intro="Priced separately, added to any package.">
       <dl className="divide-line border-line max-w-3xl divide-y border-y">
         {addOns.map(({ name, price }) => (
           <div key={name} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4">

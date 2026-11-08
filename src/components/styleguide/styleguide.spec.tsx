@@ -28,7 +28,20 @@ describe('Styleguide', () => {
       within(screen.getByRole('region', { name: 'Colours' }))
         .getAllByRole('term')
         .map((term) => term.textContent)
-    ).toEqual(['ink #0B2545', 'accent #1D5FD6', 'tint #EEF3FB', 'muted #3B4B66', 'line #D5DEEC', 'white #FFFFFF']);
+    ).toEqual([
+      'ink #0B2545',
+      'accent #1D5FD6',
+      'accent-deep #174CAB',
+      'tint #EEF3FB',
+      'muted #3B4B66',
+      'line #D5DEEC',
+      'line-dashed #B7C6DF',
+      'ink-soft #C9D6EA',
+      'ink-eyebrow #9DBDF5',
+      'ink-line #4A6A99',
+      'accent-soft #E3ECFB',
+      'white #FFFFFF',
+    ]);
   });
 
   it('shows every primitive', () => {
@@ -43,6 +56,7 @@ describe('Styleguide', () => {
       'Field, Input and Textarea',
       'PhoneLink',
       'ImagePlaceholder',
+      'PhoneFrame',
       'RichText',
       'Container',
     ]);

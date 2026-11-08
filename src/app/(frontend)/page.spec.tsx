@@ -33,6 +33,12 @@ describe('Home page', () => {
     );
   });
 
+  it('is the landing page, so its hero spotlights the headline and lede', async () => {
+    render(await Home());
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.className).toContain('before:inset-[-50%]');
+  });
+
   it('leads with the audit CTA', async () => {
     render(await Home());
 

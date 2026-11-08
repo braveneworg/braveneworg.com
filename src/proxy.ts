@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { blobOrigin } from '@/lib/blob-origin';
 import { blobToken } from '@/lib/blob-token';
+import { guardAdminLogin, LOGIN_CHALLENGE_FAILED_PATH } from '@/lib/login-challenge';
 import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
@@ -10,14 +11,22 @@ const withBaseHeaders = (response: NextResponse): NextResponse => {
 };
 
 /**
- * A fresh nonce and a strict CSP for every page request, following
- * `02-guides/content-security-policy.md`. Next.js reads the policy from the
- * request headers and nonces its own scripts; the layout and pages read
- * `x-nonce` for the scripts they render. `/admin` and `/api` get the baseline
- * headers and a framing rule only.
+ * The admin login stays behind its challenge, then a fresh nonce and a strict
+ * CSP for every page request, following `02-guides/content-security-policy.md`.
+ * Next.js reads the policy from the request headers and nonces its own
+ * scripts; the layout and pages read `x-nonce` for the scripts they render.
+ * `/admin` and `/api` get the baseline headers and a framing rule only.
  */
-export const proxy = (request: NextRequest): NextResponse => {
-  if (!usesStrictPolicy(request.nextUrl.pathname)) {
+export const proxy = async (request: NextRequest): Promise<NextResponse> => {
+  const guarded = await guardAdminLogin(request);
+
+  if (guarded) {
+    return withBaseHeaders(guarded);
+  }
+
+  const { pathname } = request.nextUrl;
+
+  if (!usesStrictPolicy(pathname)) {
     const response = NextResponse.next();
     response.headers.set('Content-Security-Policy', ADMIN_CSP);
     return withBaseHeaders(response);
@@ -28,6 +37,7 @@ export const proxy = (request: NextRequest): NextResponse => {
     nonce,
     isDev: process.env.NODE_ENV === 'development',
     mediaHost: blobOrigin(blobToken(process.env)),
+    framesYouTube: pathname === LOGIN_CHALLENGE_FAILED_PATH,
   });
 
   const requestHeaders = new Headers(request.headers);

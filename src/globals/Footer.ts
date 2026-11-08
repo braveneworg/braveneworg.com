@@ -18,6 +18,12 @@ export const Footer: GlobalConfig = {
       admin: { description: 'Links to other sites. The footer is the only place they appear.' },
       fields: [linkField()],
     },
-    { name: 'legal', type: 'text', admin: { description: 'Company and insurance line, after the copyright year.' } },
+    {
+      name: 'legal',
+      type: 'text',
+      admin: {
+        description: 'The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".',
+      },
+    },
   ],
 };

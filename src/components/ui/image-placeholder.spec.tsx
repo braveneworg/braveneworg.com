@@ -15,6 +15,18 @@ describe('ImagePlaceholder', () => {
     expect(container.firstElementChild).toHaveClass('aspect-video');
   });
 
+  it('holds a phone screenshot at a phone shape', () => {
+    const { container } = render(<ImagePlaceholder label="Phone screenshot" aspect="phone" />);
+
+    expect(container.firstElementChild).toHaveClass('aspect-[5/9]');
+  });
+
+  it('is drawn as the dashed slot of the design', () => {
+    const { container } = render(<ImagePlaceholder label="Screenshot" />);
+
+    expect(container.firstElementChild).toHaveClass('border-2', 'border-dashed', 'border-line-dashed');
+  });
+
   it('is not an image, so nothing pretends one is there', () => {
     render(<ImagePlaceholder label="Screenshot" />);
 

@@ -49,5 +49,20 @@ describe('cn', () => {
     it('collapses conflicting utilities that share a responsive variant', () => {
       expect(cn('sm:flex-col', 'sm:flex-row')).toBe('sm:flex-row');
     });
+
+    // The Blueprint sizes in `globals.css` (`text-13` … `text-56`) are font
+    // sizes. Unregistered, tailwind-merge reads any unknown `text-*` as a
+    // colour and drops the size against `text-ink`.
+    it('keeps a Blueprint font size next to a text colour', () => {
+      expect(cn('text-ink', 'text-13')).toBe('text-ink text-13');
+    });
+
+    it('collapses two Blueprint font sizes to the last one', () => {
+      expect(cn('text-13', 'text-15')).toBe('text-15');
+    });
+
+    it('lets a Blueprint font size replace a default one', () => {
+      expect(cn('text-base', 'text-17')).toBe('text-17');
+    });
   });
 });

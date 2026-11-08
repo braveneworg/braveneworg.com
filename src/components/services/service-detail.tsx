@@ -1,6 +1,5 @@
 import { CtaBanner } from '@/components/blocks/cta-banner';
 import { Section } from '@/components/blocks/section';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
@@ -12,37 +11,42 @@ interface ServiceDetailProps {
   service: Service;
 }
 
-const Price = ({ title, price, tiers }: Pick<Service, 'title' | 'price' | 'tiers'>) =>
+/** The price and timeline on one line, as in the design's package rows; a plan with tiers lists them instead. */
+const Price = ({ title, price, timeline, tiers }: Pick<Service, 'title' | 'price' | 'timeline' | 'tiers'>) =>
   tiers && tiers.length > 0 ? (
-    <ul aria-label={`${title} tiers`} className="flex flex-col gap-2">
+    <ul aria-label={`${title} tiers`} className="text-17 flex flex-col gap-1.5 md:text-lg">
       {tiers.map(({ name, price: tierPrice, details }) => (
         <li key={name} className="flex flex-wrap items-baseline gap-x-3">
           <span className="font-semibold">{name}</span>
-          <span className="font-display text-accent text-2xl font-extrabold">{tierPrice}</span>
-          {details ? <span className="text-muted">{details}</span> : null}
+          <span className="font-semibold">{tierPrice}</span>
+          {details ? <span className="text-ink-soft">{details}</span> : null}
         </li>
       ))}
     </ul>
   ) : (
-    <p className="font-display text-accent text-3xl font-extrabold">{price}</p>
+    <p className="text-17 font-semibold md:text-lg">
+      {price} · {timeline}
+    </p>
   );
 
+/** One package: its band, what is included, who it is for, and the audit band. */
 export const ServiceDetail = ({ service }: ServiceDetailProps) => {
-  const { title, summary, included, whoFor, timeline } = service;
+  const { title, summary, included, whoFor } = service;
 
   return (
     <>
-      <section className="border-line border-b py-14 sm:py-20">
-        <Container className="flex max-w-3xl flex-col items-start gap-6">
-          <Heading level={1} size="display">
+      <section className="bg-ink text-white">
+        <Container className="flex flex-col items-start pt-9 pb-8 md:pt-14 md:pb-18">
+          <Heading level={1} size="display" className="text-white md:max-w-[15ch]">
             {title}
           </Heading>
-          <Price {...service} />
-          <Badge>{timeline}</Badge>
-          <Text size="lead" tone="muted">
+          <div className="mt-4 md:mt-5">
+            <Price {...service} />
+          </div>
+          <Text size="lead" className="text-ink-soft mt-4 md:mt-5 md:max-w-[48ch]">
             {summary}
           </Text>
-          <Button href={AUDIT_CTA.href} size="lg">
+          <Button href={AUDIT_CTA.href} size="lg" className="mt-6 md:mt-7">
             {AUDIT_CTA.label}
           </Button>
         </Container>
@@ -51,7 +55,7 @@ export const ServiceDetail = ({ service }: ServiceDetailProps) => {
         <Section heading="What's included">
           <ul aria-label="What's included" className="grid gap-3 sm:grid-cols-2">
             {included.map(({ item }) => (
-              <li key={item} className="border-accent text-ink border-l-4 pl-4">
+              <li key={item} className="bg-tint text-ink rounded-lg px-4 py-3">
                 {item}
               </li>
             ))}
@@ -59,7 +63,7 @@ export const ServiceDetail = ({ service }: ServiceDetailProps) => {
         </Section>
       ) : null}
       {whoFor ? (
-        <Section heading="Who it's for" tone="tint">
+        <Section heading="Who it's for">
           <Text className="max-w-2xl">{whoFor}</Text>
         </Section>
       ) : null}

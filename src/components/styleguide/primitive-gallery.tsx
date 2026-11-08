@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field';
 import { Heading } from '@/components/ui/heading';
 import { ImagePlaceholder } from '@/components/ui/image-placeholder';
 import { Input } from '@/components/ui/input';
+import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
@@ -29,9 +30,15 @@ export const PrimitiveGallery = () => (
       <div className="flex flex-wrap gap-3">
         <Button href="/audit">Primary link</Button>
         <Button variant="secondary">Secondary</Button>
+        <Button variant="ink">Ink</Button>
         <Button variant="ghost">Ghost</Button>
+        <Button size="sm">Small</Button>
         <Button size="lg">Large</Button>
         <Button disabled>Disabled</Button>
+      </div>
+      <div className="bg-ink flex flex-wrap gap-3 rounded-lg p-4">
+        <Button variant="on-ink">On ink</Button>
+        <Button variant="white">White</Button>
       </div>
     </Specimen>
     <Specimen name="Heading">
@@ -75,6 +82,11 @@ export const PrimitiveGallery = () => (
     </Specimen>
     <Specimen name="ImagePlaceholder">
       <ImagePlaceholder label="Headshot" aspect="portrait" className="max-w-xs" />
+    </Specimen>
+    <Specimen name="PhoneFrame">
+      <div className="bg-ink rounded-lg p-6">
+        <PhoneFrame placeholder="Phone screenshot: client site, above the fold" />
+      </div>
     </Specimen>
     <Specimen name="RichText">
       <RichText data={paragraphs('Rich text from the CMS.', 'Each paragraph keeps a readable measure.')} />

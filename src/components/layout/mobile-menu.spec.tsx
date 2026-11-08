@@ -21,6 +21,19 @@ describe('MobileMenu', () => {
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).not.toBeInTheDocument();
   });
 
+  // The design's phone header is the logo and a Call button; the menu is the
+  // one icon added so the other pages stay reachable, and it goes from md up.
+  it('is an icon-only button that leaves from md up', () => {
+    renderMenu();
+
+    const button = screen.getByRole('button', { name: 'Menu' });
+
+    expect([button.parentElement, screen.getByText('Menu')]).toEqual([
+      expect.objectContaining({ className: expect.stringContaining('md:hidden') }),
+      expect.objectContaining({ className: expect.stringContaining('sr-only') }),
+    ]);
+  });
+
   it('opens from the keyboard and reports it', async () => {
     const user = renderMenu();
 

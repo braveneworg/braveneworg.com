@@ -36,13 +36,13 @@ describe('RenderBlocks', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Packages',
-      'Work',
+      'Fixed prices. No surprises.',
+      'Case study · Home services',
       'Reviews',
       'Towns we serve',
       'How it works',
       'Questions',
-      'Your website on a phone.',
+      'Send us your website.',
     ]);
   });
 
@@ -52,20 +52,32 @@ describe('RenderBlocks', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heroExample.heading);
   });
 
+  it('gives the hero the landing spotlight only when told the page is the landing page', () => {
+    const { unmount } = render(<RenderBlocks blocks={[heroExample]} landing />);
+    const landing = screen.getByRole('heading', { level: 1 }).parentElement?.className.includes('before:inset-[-50%]');
+    unmount();
+    render(<RenderBlocks blocks={[heroExample]} />);
+
+    expect([
+      landing,
+      screen.getByRole('heading', { level: 1 }).parentElement?.className.includes('before:w-144'),
+    ]).toEqual([true, true]);
+  });
+
   it('renders the self-contained blocks too', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 
     expect([
       screen.getByRole('table', { name: comparisonTableExample.heading }),
       screen.getByText("If you ever need payments, accounts or a store, we've built harder things than that."),
-      screen.getByText('Under 2 seconds'),
+      screen.getByText('< 2s'),
     ]).toHaveLength(3);
   });
 
   it('still renders a block that has no id yet', () => {
     render(<RenderBlocks blocks={[statRowExample]} />);
 
-    expect(screen.getByText('Under 2 seconds')).toBeInTheDocument();
+    expect(screen.getByText('< 2s')).toBeInTheDocument();
   });
 
   it('renders nothing for an empty layout', () => {

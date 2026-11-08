@@ -32,7 +32,10 @@ export default withPayload({
     // reaches its scripts (see `instant` in the frontend layout). Validate only
     // segments that opt in with `instant`, rather than warning on every page
     // in dev that it is not instant (`instant.md`, "Configuring validation
-    // defaults").
+    // defaults"). This level governs navigation validation only: the
+    // blocking-route check still needs an `instant = false` in each route
+    // tree, which the frontend and Payload root layouts export (AGENTS.md,
+    // "Payload CMS").
     instantInsights: {
       validationLevel: 'manual-warning',
     },

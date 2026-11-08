@@ -20,7 +20,13 @@ export const adminToken = async (request: APIRequestContext): Promise<string> =>
   };
 
   await request.post('/api/users/first-register', { data: credentials });
-  const login = await request.post('/api/users/login', { data: credentials });
+  // The login sits behind the Turnstile challenge (`src/lib/login-challenge.ts`).
+  // With no browser session to hold the pass, the request carries a token
+  // instead; Cloudflare's test secret accepts any value.
+  const login = await request.post('/api/users/login', {
+    data: credentials,
+    headers: { 'x-turnstile-token': 'e2e-run' },
+  });
   expect(login.ok()).toBe(true);
 
   const { token } = (await login.json()) as { token: string };

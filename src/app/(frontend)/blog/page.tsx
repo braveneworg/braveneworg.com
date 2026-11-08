@@ -22,29 +22,38 @@ export default async function BlogPage() {
   const posts = await PostsRepository.list();
 
   return (
-    <Container className="flex max-w-3xl flex-col gap-10 py-14 sm:py-20">
-      <Heading level={1} size="display">
-        Blog
-      </Heading>
-      {posts.length > 0 ? (
-        <ol className="divide-line border-line flex flex-col divide-y border-y">
-          {posts.map(({ id, title, slug, excerpt, publishedAt }) => (
-            <li key={id} className="flex flex-col gap-2 py-6">
-              <time dateTime={publishedAt} className="text-muted text-sm">
-                {formatDate(publishedAt)}
-              </time>
-              <Heading size="md">
-                <Link href={postPath(slug)} className="hover:text-accent underline-offset-4 hover:underline">
-                  {title}
-                </Link>
-              </Heading>
-              <Text tone="muted">{excerpt}</Text>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <Text tone="muted">No articles yet.</Text>
-      )}
-    </Container>
+    <>
+      <section className="bg-ink text-white">
+        <Container className="pt-9 pb-8 md:pt-14 md:pb-18">
+          <Heading level={1} size="display" className="text-white">
+            Blog
+          </Heading>
+        </Container>
+      </section>
+      <Container className="pt-9 md:pt-18">
+        {posts.length > 0 ? (
+          <ol className="divide-line border-line flex max-w-3xl flex-col divide-y border-y">
+            {posts.map(({ id, title, slug, excerpt, publishedAt }) => (
+              <li key={id} className="flex flex-col gap-2 py-6">
+                <time dateTime={publishedAt} className="text-muted text-sm">
+                  {formatDate(publishedAt)}
+                </time>
+                <Heading size="sm">
+                  <Link
+                    href={postPath(slug)}
+                    className="hover:text-accent focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+                  >
+                    {title}
+                  </Link>
+                </Heading>
+                <Text tone="muted">{excerpt}</Text>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <Text tone="muted">No articles yet.</Text>
+        )}
+      </Container>
+    </>
   );
 }

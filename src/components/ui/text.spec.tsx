@@ -15,14 +15,23 @@ describe('Text', () => {
     expect(screen.getByText('Inline').tagName).toBe('SPAN');
   });
 
+  // The Blueprint scale, phone size first and the desktop size from `md` up.
   it.each([
-    ['lead', 'text-lg'],
-    ['body', 'text-base'],
-    ['small', 'text-sm'],
-  ] as const)('sizes the %s variant', (size, className) => {
+    ['lead', 'text-17', 'md:text-xl'],
+    ['intro', 'text-15', 'md:text-lg'],
+    ['body', 'text-base', 'md:text-17'],
+    ['small', 'text-sm', 'md:text-base'],
+    ['caption', 'text-13', 'md:text-15'],
+  ] as const)('sizes the %s variant for a phone and a desktop', (size, phone, desktop) => {
     render(<Text size={size}>Sized</Text>);
 
-    expect(screen.getByText('Sized')).toHaveClass(className);
+    expect(screen.getByText('Sized')).toHaveClass(phone, desktop);
+  });
+
+  it('sets body copy in the text face', () => {
+    render(<Text>Body copy</Text>);
+
+    expect(screen.getByText('Body copy')).toHaveClass('font-text');
   });
 
   it('mutes secondary copy', () => {
