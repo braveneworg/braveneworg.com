@@ -1,3 +1,5 @@
+import { usePathname } from 'next/navigation';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -8,7 +10,8 @@ const NAV = [
   { label: 'Work', href: '/work' },
 ];
 
-const renderMenu = (): ReturnType<typeof userEvent.setup> => {
+const renderMenu = (pathname = '/'): ReturnType<typeof userEvent.setup> => {
+  vi.mocked(usePathname).mockReturnValue(pathname);
   render(<MobileMenu navItems={NAV} />);
 
   return userEvent.setup();
@@ -62,6 +65,42 @@ describe('MobileMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Menu' }));
 
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Services', 'Work']);
+  });
+
+  it('names the current page for assistive technology', async () => {
+    const user = renderMenu('/work/north-carolina-pro-services');
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(
+      [screen.getByRole('link', { name: 'Work' }), screen.getByRole('link', { name: 'Services' })].map((link) =>
+        link.getAttribute('aria-current')
+      )
+    ).toEqual(['page', null]);
+  });
+
+  // A phone has no hover, so the current page is the only item lit: the same
+  // ring glow as the wide nav, drawn behind the label rather than the whole row.
+  it('lights the current page with the ring glow behind its label', async () => {
+    const user = renderMenu('/work');
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(
+      [screen.getByText('Work'), screen.getByText('Services')].map((label) =>
+        label.className.includes('before:nav-glow')
+      )
+    ).toEqual([true, false]);
+  });
+
+  it('lights nothing on a page outside the nav', async () => {
+    const user = renderMenu('/');
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(
+      screen.getAllByRole('link').map((link) => link.getAttribute('aria-current') ?? link.className)
+    ).not.toContain('page');
   });
 
   // The panel ends in the header's own hairline, and its shadow falls on the

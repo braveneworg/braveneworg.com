@@ -1,5 +1,6 @@
 import type { CaseStudy, Service, Testimonial, Town } from '@/payload-types';
-import { caseStudySeeds } from '@/seed/case-studies';
+import { buildCaseStudies } from '@/seed/case-studies';
+import { mediaSeeds } from '@/seed/media';
 import { serviceSeeds } from '@/seed/services';
 import { buildTowns } from '@/seed/towns';
 
@@ -14,7 +15,10 @@ export const exampleServices: Service[] = serviceSeeds.map((seed) => ({
   id: `example-${seed.slug}`,
 }));
 
-export const exampleCaseStudies: CaseStudy[] = caseStudySeeds.map((seed) => ({
+// Media stays an id, as a depth-0 read leaves it: the examples draw no images.
+export const exampleCaseStudies: CaseStudy[] = buildCaseStudies({
+  media: new Map(mediaSeeds.map(({ filename }) => [filename, `example-${filename}`])),
+}).map((seed) => ({
   ...seed,
   ...STAMP,
   id: `example-${seed.slug}`,
