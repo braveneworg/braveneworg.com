@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 
 import { matchesPreviewSecret } from '@/lib/preview-secret';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
-import { documentPath } from '@/lib/routes';
+import { documentPath } from '@/lib/routed-collections';
 import { previewParamsSchema } from '@/lib/validation/preview';
 
 /**

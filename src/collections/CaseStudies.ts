@@ -2,14 +2,10 @@ import type { CollectionConfig } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 import { authenticatedOrPublished } from '@/lib/access/authenticatedOrPublished';
-import { CACHE_TAGS } from '@/lib/cache-tags';
 import { validateWebsite } from '@/lib/fields/link';
 import { slugField } from '@/lib/fields/slug';
-import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
 import { draftPreview } from '@/lib/preview-url';
-import { caseStudyPath } from '@/lib/routes';
-
-const revalidateOptions = { tag: CACHE_TAGS.caseStudies, path: caseStudyPath };
+import { routedCollectionHooks } from '@/lib/routed-collections';
 
 export const CaseStudies: CollectionConfig = {
   slug: 'case-studies',
@@ -26,10 +22,7 @@ export const CaseStudies: CollectionConfig = {
     delete: authenticated,
   },
   versions: { drafts: { autosave: { interval: 375 } } },
-  hooks: {
-    afterChange: [revalidateAfterChange(revalidateOptions)],
-    afterDelete: [revalidateAfterDelete(revalidateOptions)],
-  },
+  hooks: routedCollectionHooks('case-studies'),
   fields: [
     { name: 'title', type: 'text', required: true },
     slugField(),
