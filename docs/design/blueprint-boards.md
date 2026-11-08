@@ -79,5 +79,12 @@ a package with no icon falls back to its number.
   accent glow and the rings.
 - **A hairline under the header, and the frosted strip below it.** Owner
   additions (2026-11-07, 2026-11-08) the boards do not draw.
+- **A ring glow under the nav.** Owner addition (2026-11-08): the hero's
+  accent glow and signal rings in miniature (`nav-glow` in `globals.css`,
+  rings 10px apart against the hero's 44px) behind the current page's link,
+  in the phone menu too. From `md` up one element slides under the pointer or
+  keyboard focus and back to the current page when they leave
+  (`main-nav.tsx`); on a page outside the nav it fades in and out instead.
+  The boards' nav has no hover or current-page state.
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
