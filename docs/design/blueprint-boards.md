@@ -41,3 +41,7 @@ the site.
 - **A soft spotlight behind the hero headline.** The owner asked for a
   subtle white radial glow centred on the headline and lede, fading out
   across the band (2026-11-07). The boards' hero is flat navy.
+- **A hairline under the header.** The owner asked for a 1px rule between
+  the header and the hero (2026-11-07), in the on-navy outline colour the
+  boards use for the phone button and the frame. The boards run header and
+  hero together.

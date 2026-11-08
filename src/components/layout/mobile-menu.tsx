@@ -64,7 +64,8 @@ export const MobileMenu = ({ navItems, cta }: MobileMenuProps) => {
         <nav
           id={panelId}
           aria-label="Main menu"
-          className="bg-ink border-ink-line absolute inset-x-0 top-full z-40 border-t text-white shadow-lg"
+          // The header's own hairline sits above the panel, so it carries none of its own.
+          className="bg-ink absolute inset-x-0 top-full z-40 text-white shadow-lg"
         >
           <ul className="flex flex-col px-5 py-2">
             {navItems.map(({ label, href }) => (

@@ -27,7 +27,7 @@ interface SiteHeaderProps {
  * they do not fit on one.
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
-  <header className="bg-ink relative text-white">
+  <header className="bg-ink border-ink-line relative border-b text-white">
     <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-3.5 md:py-4">
       <Link
         href="/"

@@ -20,6 +20,13 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('bg-ink', 'text-white');
   });
 
+  // The owner's addition to the boards: a 1px rule in the on-navy outline colour.
+  it('closes with a hairline in the on-navy outline colour', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass('border-b', 'border-ink-line');
+  });
+
   it('links the logo home', () => {
     renderHeader();
 
