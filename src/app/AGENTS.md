@@ -19,8 +19,8 @@ so that nothing under `app/` is anything but routing.
   hydration-safe IDs.
 - `globalThis`, not `window`, for client globals (SSR safety). Wrap risky
   subtrees in error boundaries; handle async failures gracefully. Never ship
-  `console.log`. Never use `alert` / `prompt` — use
-  shadcn/ui dialogs.
+  `console.log`. Never use `alert` / `prompt` — render the
+  message inline (an `aria-live` region or a native `<dialog>`).
 
 ## Forms
 
@@ -31,8 +31,8 @@ so that nothing under `app/` is anything but routing.
 
 - Mobile-first; Tailwind v4 utilities only — no `@apply`, no inline styles.
   Compose conditional classes with `cn()`.
-- Never create a new UI primitive — use shadcn/ui from `@/components/ui`.
-  Icons from `lucide-react`; Never use checkboxes in
+- Primitives live in `src/components/ui`; reuse before creating. There is no
+  component library. Icons from `lucide-react`; Never use checkboxes in
   mobile-first UIs — use toggles or radio buttons.
 - Semantic HTML, ARIA, and keyboard navigation are required.
 
@@ -42,5 +42,5 @@ so that nothing under `app/` is anything but routing.
   `next/dynamic`) with skeleton/Suspense fallbacks — but in the App Router
   `next/dynamic` never SSRs the real component.
 - Use `next/image` for images. Memoize (`memo` / `useCallback` / `useMemo`)
-  only where profiling shows it helps — never by default. Lean on TanStack
-  Query caching instead of hand-rolled client caches.
+  only where profiling shows it helps — never by default. Content is cached
+  on the server by the repositories; never add a client-side content cache.

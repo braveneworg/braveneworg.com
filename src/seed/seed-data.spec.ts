@@ -1,0 +1,340 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { caseStudySeeds } from './case-studies';
+import { footerSeed } from './footer';
+import { headerSeed } from './header';
+import { buildPages, type SeedRefs } from './pages';
+import { pricingSeed } from './pricing';
+import { serviceSeeds } from './services';
+import { siteSettingsSeed } from './site-settings';
+import { buildTowns } from './towns';
+
+/**
+ * Copy and prices are owner decisions recorded in the business plan. The
+ * constants below are copied from its "Services and pricing" table, and the
+ * first test proves every one of them still appears there, so a price changed
+ * in the seed without the plan (or the other way round) fails here.
+ */
+const PLAN = {
+  'website-audit': {
+    title: 'Website Audit',
+    price: 'Free for outreach; $250 when requested',
+    timeline: '2 business days',
+  },
+  'launch-site': { title: 'Launch Site', price: 'from $4,500', timeline: '3 weeks' },
+  rebuild: { title: 'Rebuild', price: 'from $8,500', timeline: '4–6 weeks' },
+  'growth-site': { title: 'Growth Site', price: 'from $14,000', timeline: '6–8 weeks' },
+  'care-plan': {
+    title: 'Care Plan',
+    price: '$149/mo (Essential) · $299/mo (Plus: 5 hrs, priority response)',
+    timeline: 'ongoing',
+  },
+} as const;
+
+const PLAN_ADD_ONS = [
+  { name: 'Online booking', price: '$750' },
+  { name: 'Stripe payments or deposits', price: '$1,200' },
+  { name: 'Light e-commerce under 50 products', price: '$2,500' },
+  { name: 'Professional copywriting and photography through partners', price: 'pass-through plus 15%' },
+  { name: 'Additional service-area pages', price: '$300 each' },
+];
+
+/**
+ * The owner's answer on the audit price (README decisions log): "I don't want
+ * to work for free, but offer free outreach and initial consultation at $250
+ * upon request". The plan's row says the same, so the card keeps it word for
+ * word. An audit asked for on the site is a requested one, so no call to action
+ * calls it free, and the plan's "Get a free website audit." gives way.
+ */
+const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' } as const;
+
+const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'];
+
+const businessPlan = readFileSync(join(import.meta.dirname, '../../brave-new-org-business-plan.md'), 'utf-8');
+
+const planRow = (title: string): string =>
+  businessPlan.split('\n').find((line) => line.startsWith(`| ${title} `)) ?? '';
+
+const fakeRefs = (): SeedRefs => {
+  const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
+
+  return {
+    services: ids(serviceSeeds.map(({ slug }) => slug)),
+    caseStudies: ids(caseStudySeeds.map(({ slug }) => slug)),
+    towns: ids(buildTowns({ caseStudies: ids(['north-carolina-pro-services']) }).map(({ slug }) => slug)),
+  };
+};
+
+describe('the business-plan constants', () => {
+  it.each(Object.values(PLAN))('$title matches its row in the plan', ({ title, price, timeline }) => {
+    expect(planRow(title)).toEqual(expect.stringContaining(`| ${price}`));
+    expect(planRow(title)).toEqual(expect.stringContaining(`| ${timeline}`));
+  });
+
+  it('lists the add-ons as the plan prices them', () => {
+    const addOnsLine = (
+      businessPlan.split('\n').find((line) => line.startsWith('Add-ons, priced separately')) ?? ''
+    ).toLowerCase();
+
+    expect(PLAN_ADD_ONS.filter(({ name, price }) => !addOnsLine.includes(`${name.toLowerCase()} (${price})`))).toEqual(
+      []
+    );
+  });
+});
+
+describe('service seeds', () => {
+  it('seeds the four products and the Care Plan, in plan order', () => {
+    expect(serviceSeeds.map(({ slug }) => slug)).toEqual(Object.keys(PLAN));
+  });
+
+  it('gives every service a price and a timeline', () => {
+    expect(serviceSeeds.every(({ price, timeline }) => price.length > 0 && timeline.length > 0)).toBe(true);
+  });
+
+  it('prices every service exactly as the plan does', () => {
+    expect(serviceSeeds.map(({ slug, title, price, timeline }) => ({ slug, title, price, timeline }))).toEqual(
+      Object.entries(PLAN).map(([slug, row]) => ({ slug, ...row }))
+    );
+  });
+
+  it('records the starting price of each fixed-price product in dollars', () => {
+    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([250, 4500, 8500, 14000, 149]);
+  });
+
+  it('leaves who each package is for to the owner, as the plan does not say', () => {
+    expect(serviceSeeds.filter(({ whoFor }) => whoFor)).toEqual([]);
+  });
+
+  it('splits the Care Plan into its Essential and Plus tiers', () => {
+    expect(serviceSeeds.find(({ slug }) => slug === 'care-plan')?.tiers).toEqual([
+      { name: 'Essential', price: '$149/mo', details: null },
+      { name: 'Plus', price: '$299/mo', details: '5 hrs, priority response' },
+    ]);
+  });
+
+  it('features the three packages the home page shows', () => {
+    expect(serviceSeeds.filter(({ featured }) => featured).map(({ slug }) => slug)).toEqual([
+      'launch-site',
+      'rebuild',
+      'growth-site',
+    ]);
+  });
+});
+
+describe('add-on seeds', () => {
+  it('match the plan', () => {
+    expect(pricingSeed.addOns).toEqual(PLAN_ADD_ONS);
+  });
+});
+
+describe('town seeds', () => {
+  const towns = buildTowns({ caseStudies: new Map([['north-carolina-pro-services', 'ncps-id']]) });
+
+  it('cover the six towns the plan serves', () => {
+    expect(towns.map(({ name, slug }) => ({ name, slug }))).toEqual(
+      TOWNS.map((name) => ({ name, slug: name.toLowerCase().replace(' ', '-') }))
+    );
+  });
+
+  it('link the NCPS case study as local proof where NCPS works', () => {
+    expect(towns.filter(({ caseStudies }) => caseStudies?.includes('ncps-id')).map(({ name }) => name)).toEqual([
+      'Raleigh',
+      'Durham',
+      'Cary',
+      'Apex',
+      'Chapel Hill',
+    ]);
+  });
+
+  it('give every town a headline', () => {
+    expect(towns.every(({ headline }) => headline.includes(' service businesses '))).toBe(true);
+  });
+});
+
+describe('case-study seeds', () => {
+  const [ncps] = caseStudySeeds;
+
+  it('seed NCPS as the flagship', () => {
+    expect({ slug: ncps?.slug, client: ncps?.client, website: ncps?.website }).toEqual({
+      slug: 'north-carolina-pro-services',
+      client: 'North Carolina Pro Services',
+      website: 'https://ncpsweb.com',
+    });
+  });
+
+  // The design's teaser sentence, made of the plan's own facts about the site.
+  it('summarise NCPS as the design does', () => {
+    expect(ncps?.summary).toBe(
+      'A Triangle home renovation company serving Raleigh, Durham, Chapel Hill, Cary and Apex. Quote and call buttons above the fold, seven services, a four-step process and three featured projects.'
+    );
+  });
+
+  // Metrics and the owner quote are pending from the client. Nothing is
+  // invented to fill them.
+  it('leave metrics and testimonials empty until the client supplies them', () => {
+    expect({ metrics: ncps?.metrics, testimonials: ncps?.testimonials }).toEqual({ metrics: [], testimonials: [] });
+  });
+});
+
+describe('page seeds', () => {
+  const pages = buildPages(fakeRefs());
+
+  it('seed the home, services, work, about, audit, privacy and terms pages', () => {
+    expect(pages.map(({ slug }) => slug)).toEqual(['home', 'services', 'work', 'about', 'audit', 'privacy', 'terms']);
+  });
+
+  it('give every page at least one layout block', () => {
+    expect(pages.every(({ layout }) => layout.length > 0)).toBe(true);
+  });
+
+  const homeBlock = (blockType: string): object | undefined =>
+    pages.find(({ slug }) => slug === 'home')?.layout.find((block) => block.blockType === blockType);
+
+  it('lead the home page with the plan headline and audit CTA', () => {
+    const hero = pages.find(({ slug }) => slug === 'home')?.layout[0];
+
+    expect(hero).toMatchObject({
+      blockType: 'hero',
+      heading: 'Websites that bring Triangle service businesses more calls.',
+      primaryCta: AUDIT_CTA,
+    });
+  });
+
+  // The home page in the design's order: no process steps, and reviews only
+  // once a client has given one (the block renders nothing until then).
+  it('lay the home page out as the design does', () => {
+    expect(pages.find(({ slug }) => slug === 'home')?.layout.map(({ blockType }) => blockType)).toEqual([
+      'hero',
+      'statRow',
+      'packagesGrid',
+      'caseStudyTeaser',
+      'testimonials',
+      'townsServed',
+      'ctaBanner',
+    ]);
+  });
+
+  // The "3 · Blueprint" design: the eyebrow, a second CTA to the work page and
+  // the phone frame, held by a placeholder until the owner uploads a screenshot.
+  it('dress the home hero as the design does', () => {
+    expect(homeBlock('hero')).toMatchObject({
+      eyebrow: 'Wake Forest, NC · Serving the Triangle',
+      secondaryCta: { label: 'See our work', href: '/work' },
+      imagePlaceholder: 'Phone screenshot: client site, above the fold',
+    });
+  });
+
+  it('state the four outcomes as the design words them', () => {
+    expect(homeBlock('statRow')).toMatchObject({
+      stats: [
+        { value: '< 2s', label: 'to load on a phone' },
+        { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
+        { value: '24/7', label: 'monitored, backed up, patched' },
+        { value: 'Local', label: 'found in Google Maps' },
+      ],
+    });
+  });
+
+  it('title the packages as fixed prices and close them with the Care Plan note', () => {
+    expect(homeBlock('packagesGrid')).toMatchObject({
+      heading: 'Fixed prices. No surprises.',
+      intro: 'Pick the package that fits where your business is today.',
+      note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+    });
+  });
+
+  it('leave the packages without a button, as the design does', () => {
+    expect(homeBlock('packagesGrid')).not.toHaveProperty('cta');
+  });
+
+  it('introduce the case study by its category', () => {
+    expect(homeBlock('caseStudyTeaser')).toMatchObject({ heading: 'Case study · Home services' });
+  });
+
+  it('close every page that has a band with the design audit band', () => {
+    const bands = pages.flatMap(({ layout }) => layout.filter((block) => block.blockType === 'ctaBanner'));
+
+    expect(new Set(bands.map((band) => JSON.stringify(band)))).toEqual(
+      new Set([
+        JSON.stringify({
+          blockType: 'ctaBanner',
+          heading: 'Send us your website.',
+          body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+          cta: AUDIT_CTA,
+        }),
+      ])
+    );
+  });
+
+  it('link every call to action for the audit with the same unpriced label', () => {
+    const auditLinks = [
+      headerSeed.cta,
+      ...(footerSeed.links ?? []).map(({ link }) => link),
+      ...pages.flatMap(({ layout }) =>
+        layout.flatMap((block) =>
+          block.blockType === 'hero'
+            ? [block.primaryCta, block.secondaryCta]
+            : block.blockType === 'ctaBanner'
+              ? [block.cta]
+              : []
+        )
+      ),
+    ].filter((link) => link?.href === '/audit');
+
+    expect(new Set(auditLinks.map((link) => link?.label))).toEqual(new Set([AUDIT_CTA.label]));
+  });
+
+  it('title the audit page with the call to action and state the requested price', () => {
+    const audit = pages.find(({ slug }) => slug === 'audit');
+
+    expect({
+      title: audit?.title,
+      states250: JSON.stringify(audit?.layout).includes('A requested audit is $250.'),
+    }).toEqual({
+      title: AUDIT_CTA.label,
+      states250: true,
+    });
+  });
+
+  it('show the three featured packages on the home page', () => {
+    const grid = pages
+      .find(({ slug }) => slug === 'home')
+      ?.layout.find(({ blockType }) => blockType === 'packagesGrid');
+
+    expect(grid).toMatchObject({ services: ['launch-site-id', 'rebuild-id', 'growth-site-id'] });
+  });
+
+  it('show every service on the services page', () => {
+    const grid = pages
+      .find(({ slug }) => slug === 'services')
+      ?.layout.find(({ blockType }) => blockType === 'packagesGrid');
+
+    expect(grid).toMatchObject({ services: serviceSeeds.map(({ slug }) => `${slug}-id`) });
+  });
+
+  it('refuse to build a page that names a document the seed did not create', () => {
+    expect(() => buildPages({ ...fakeRefs(), services: new Map() })).toThrow('Seed has no services doc "launch-site"');
+  });
+});
+
+describe('global seeds', () => {
+  it('name the business and its home town', () => {
+    expect(siteSettingsSeed).toMatchObject({ businessName: 'Brave New Org', locality: 'Wake Forest', region: 'NC' });
+  });
+
+  it('end the header with the audit CTA', () => {
+    expect(headerSeed.cta).toEqual(AUDIT_CTA);
+  });
+
+  // The design's footer: the company links; the nav carries the rest.
+  it('keep the footer to the company links', () => {
+    expect((footerSeed.links ?? []).map(({ link }) => link.label)).toEqual(['About', 'Blog', 'Privacy', 'Terms']);
+  });
+
+  it('link mkelley33.com from the footer only', () => {
+    expect(
+      [headerSeed.navItems, footerSeed.externalLinks].map((links) => JSON.stringify(links).includes('mkelley33'))
+    ).toEqual([false, true]);
+  });
+});

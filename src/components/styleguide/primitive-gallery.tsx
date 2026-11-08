@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Container } from '@/components/ui/container';
+import { Field } from '@/components/ui/field';
+import { Heading } from '@/components/ui/heading';
+import { ImagePlaceholder } from '@/components/ui/image-placeholder';
+import { Input } from '@/components/ui/input';
+import { PhoneFrame } from '@/components/ui/phone-frame';
+import { PhoneLink } from '@/components/ui/phone-link';
+import { RichText } from '@/components/ui/rich-text';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
+import { paragraphs } from '@/seed/lexical';
+
+const Specimen = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="border-line flex flex-col gap-4 border-t pt-6">
+    <Heading level={3} size="sm" className="text-muted font-mono">
+      {name}
+    </Heading>
+    {children}
+  </div>
+);
+
+export const PrimitiveGallery = () => (
+  <div className="flex flex-col gap-10">
+    <Specimen name="Button">
+      <div className="flex flex-wrap gap-3">
+        <Button href="/audit">Primary link</Button>
+        <Button variant="secondary">Secondary</Button>
+        <Button variant="ink">Ink</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button size="sm">Small</Button>
+        <Button size="lg">Large</Button>
+        <Button disabled>Disabled</Button>
+      </div>
+      <div className="bg-ink flex flex-wrap gap-3 rounded-lg p-4">
+        <Button variant="on-ink">On ink</Button>
+        <Button variant="white">White</Button>
+      </div>
+    </Specimen>
+    <Specimen name="Heading">
+      <Heading level={4} size="md">
+        Level 4, size md
+      </Heading>
+    </Specimen>
+    <Specimen name="Text">
+      <Text size="lead">Lead text for introductions.</Text>
+      <Text>Body text, the default.</Text>
+      <Text size="small" tone="muted">
+        Small muted text for secondary details.
+      </Text>
+    </Specimen>
+    <Specimen name="Badge">
+      <div className="flex gap-2">
+        <Badge>3 weeks</Badge>
+        <Badge>ongoing</Badge>
+      </div>
+    </Specimen>
+    <Specimen name="Card">
+      <Card className="max-w-sm">
+        <Text>A card groups one item: a package, a town, a post.</Text>
+      </Card>
+    </Specimen>
+    <Specimen name="Field, Input and Textarea">
+      <div className="grid max-w-xl gap-6">
+        <Field label="Business name" hint="As customers know it.">
+          {(control) => <Input {...control} />}
+        </Field>
+        <Field label="Email" error="Enter an email address.">
+          {(control) => <Input type="email" {...control} />}
+        </Field>
+        <Field label="What's bothering you?" optional>
+          {(control) => <Textarea {...control} />}
+        </Field>
+      </div>
+    </Specimen>
+    <Specimen name="PhoneLink">
+      <PhoneLink phone="(919) 555-0100" className="text-accent underline" />
+    </Specimen>
+    <Specimen name="ImagePlaceholder">
+      <ImagePlaceholder label="Headshot" aspect="portrait" className="max-w-xs" />
+    </Specimen>
+    <Specimen name="PhoneFrame">
+      <div className="bg-ink rounded-lg p-6">
+        <PhoneFrame placeholder="Phone screenshot: client site, above the fold" />
+      </div>
+    </Specimen>
+    <Specimen name="RichText">
+      <RichText data={paragraphs('Rich text from the CMS.', 'Each paragraph keeps a readable measure.')} />
+    </Specimen>
+    <Specimen name="Container">
+      <Container className="bg-tint py-4">
+        <Text size="small">Content width with side padding.</Text>
+      </Container>
+    </Specimen>
+  </div>
+);

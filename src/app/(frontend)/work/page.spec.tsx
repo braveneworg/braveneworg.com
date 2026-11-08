@@ -1,0 +1,76 @@
+import { render, screen, within } from '@testing-library/react';
+
+import { exampleCaseStudies } from '@/components/blocks/example-docs';
+import { loadPage } from '@/lib/load-page';
+import { CaseStudiesRepository } from '@/lib/repositories/CaseStudiesRepository';
+import { paragraphs } from '@/seed/lexical';
+
+import WorkPage, { generateMetadata } from './page';
+
+vi.mock('@/lib/load-page', () => ({ loadPage: vi.fn() }));
+vi.mock('@/lib/repositories/CaseStudiesRepository', () => ({ CaseStudiesRepository: { list: vi.fn() } }));
+
+const WORK_PAGE = {
+  id: 'p3',
+  slug: 'work',
+  title: 'Work',
+  layout: [
+    { id: 'b1', blockType: 'hero' as const, heading: 'Work' },
+    { id: 'b2', blockType: 'richText' as const, content: paragraphs('We have built harder things than that.') },
+  ],
+  updatedAt: '',
+  createdAt: '',
+};
+
+describe('Work page', () => {
+  beforeEach(() => {
+    vi.mocked(loadPage).mockResolvedValue(WORK_PAGE);
+    vi.mocked(CaseStudiesRepository.list).mockResolvedValue(exampleCaseStudies);
+  });
+
+  it('renders the work page from the CMS', async () => {
+    render(await WorkPage());
+
+    expect(loadPage).toHaveBeenCalledWith('work');
+  });
+
+  it('links every published case study', async () => {
+    render(await WorkPage());
+
+    const list = screen.getByRole('region', { name: 'Case studies' });
+
+    expect(within(list).getByRole('link', { name: 'North Carolina Pro Services' })).toHaveAttribute(
+      'href',
+      '/work/north-carolina-pro-services'
+    );
+  });
+
+  it('lists the case studies right after the hero, ahead of the rest of the layout', async () => {
+    render(await WorkPage());
+
+    const order = [
+      screen.getByRole('heading', { level: 1 }),
+      screen.getByRole('heading', { level: 2, name: 'Case studies' }),
+      screen.getByText('We have built harder things than that.'),
+    ];
+
+    expect(
+      order.every(
+        (node, index) =>
+          index === 0 || Boolean(order[index - 1]?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+      )
+    ).toBe(true);
+  });
+
+  it('says so when there are no case studies yet', async () => {
+    vi.mocked(CaseStudiesRepository.list).mockResolvedValueOnce([]);
+
+    render(await WorkPage());
+
+    expect(screen.getByRole('region', { name: 'Case studies' })).toHaveTextContent('Case studies are on their way.');
+  });
+
+  it('is titled from the CMS page', async () => {
+    expect((await generateMetadata()).title).toBe('Work');
+  });
+});

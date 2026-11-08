@@ -1,10 +1,10 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-10-10
+Last updated: 2026-11-07
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -50,6 +50,10 @@ never preload everything.
    partial) appears in any output or input: stop, tell the user it must be
    rotated, do not repeat it, and wait.
 
+   The one exception is `.env.example`: it may be read and written, and it
+   holds placeholder values only — never a real value, never one copied
+   from another `.env*` file.
+
 ## Directory guides (load on demand)
 
 Before working under a directory, read its `AGENTS.md`:
@@ -70,7 +74,8 @@ subdirectories:
 | Category        | Load before                                      |
 | --------------- | ------------------------------------------------ |
 | `git-workflow/` | branching, committing, pushing, PRs, code review |
-| `react-nextjs/` | UI components, dynamic imports, Radix, bundling  |
+| `payload/`      | Payload config, auth, admin, uploads             |
+| `react-nextjs/` | UI components, dynamic imports, bundling         |
 | `testing/`      | writing or debugging unit tests, vitest mocks    |
 | `tooling/`      | shell-heavy work, lint config, stress-repro runs |
 | `validation/`   | Zod schemas, validating external input           |
@@ -89,14 +94,23 @@ Versions track `package.json` — update this block when they change.
   `package.json` must match `mise.toml`; `scripts/toolchain-pins.spec.ts`
   fails when they drift. There is no `.nvmrc`.
 - Next.js 16 (App Router, Turbopack dev, webpack build), React 19.
-- shadcn/ui (Radix), Tailwind v4, lucide-react, RHF 7 + Zod 4;
-  TanStack Query 5; Vitest 4
-- `shadcn` itself is **not** a dependency and must not become one. Add
-  components with `pnpm dlx shadcn@latest add <component>`; its Tailwind
-  stylesheet is vendored at `src/app/shadcn.css`. The package is the CLI, and
-  installing it for one CSS file pulled in ~220 packages — the only route to
-  7 of the 16 vulnerable packages in the 2026-10 audit, one of them unfixable.
-  Never run `shadcn init` here.
+- Payload CMS 3.93 (`payload` + `@payloadcms/*`, all pinned to the same
+  exact version) installed into this Next app — admin at `/admin`, REST and
+  GraphQL under `/api`, config in `src/payload.config.ts` (imported as
+  `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich
+  text, Vercel Blob media storage (`@payloadcms/storage-vercel-blob`; uploads
+  stay in `media/` on disk without the environment's token, which
+  `src/lib/blob-token.ts` picks by `VERCEL_ENV`),
+  `@payloadcms/plugin-seo`. Payload v4 is beta and not
+  used; never run `create-payload-app`. `src/app/(payload)/**`,
+  `importMap.js` and `src/payload-types.ts` are generated
+  (`pnpm generate:importmap`, `pnpm generate:types`): lint, Prettier and
+  coverage ignore them, and they never take suppression comments.
+- Tailwind v4 with the Blueprint tokens in `src/app/globals.css`,
+  lucide-react, RHF 7 + Zod 4 (`@hookform/resolvers`); Vitest 4. No
+  component library — the primitives in `src/components/ui/` are written
+  here. shadcn/ui, Radix and TanStack Query were removed; do not re-add them,
+  and never run the `shadcn` CLI.
 - oxlint 1 (`.oxlintrc.json`), not ESLint — typescript-eslint hard-throws on
   TypeScript 7, so the whole ESLint stack is incompatible with this repo's
   compiler. oxlint parses TS natively in Rust and has no `typescript` peer.
@@ -177,6 +191,95 @@ pnpm run format               # Prettier write (format:check = no write)
   directories of code need an entry, or they are committed unlinted while the
   hook still reports success.
   See `docs/lessons/tooling/lint-staged-globs-decide-the-staged-gate.md`.
+
+## Payload CMS
+
+- Payload 3 (not 4) runs inside this Next app. Config lives in
+  `src/payload.config.ts`; one named export per file in `src/collections/`,
+  `src/globals/` and `src/blocks/<name>/config.ts`. Shared field factories
+  (`slug`, `link`, `seo`) and access functions live in `src/lib/fields/` and
+  `src/lib/access/`.
+- Content is read only through `src/lib/repositories/`: `'use cache'` +
+  `cacheTag` + `cacheLife('days')`, tagged from `src/lib/cache-tags.ts` (one
+  tag per collection or global, plus the tags of anything the read embeds).
+  Public reads use `overrideAccess: false`; draft reads skip the cache. The
+  `afterChange`/`afterDelete` hooks in `src/lib/hooks/revalidate.ts` are the
+  only thing that expires those tags. A new collection needs a tag, a hook and
+  a repository.
+- Generated files are never edited or annotated: `src/payload-types.ts`
+  (`pnpm run generate:types` after any collection or block change),
+  `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
+  Lint, Prettier and coverage ignore them. The exceptions are four
+  hand-written lines in the admin scaffold: `export const instant = false`
+  in `src/app/(payload)/layout.tsx`, without which every admin page raises
+  "Blocking Route" in the dev overlay whatever the validation level, and
+  `await connection()` before the render in that layout and in the admin
+  segment's `page.tsx` and `not-found.tsx`, so Cache Components never
+  prerenders the admin and meets Payload's `Date.now()` and `new Date()`.
+  `src/app/payload-admin.spec.ts` pins all four; re-add them after any
+  regeneration.
+  See `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
+- The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
+  matched by slug and updated in place, and every write sets
+  `context.disableRevalidate`. Copy and prices come only from
+  `brave-new-org-business-plan.md`; anything the owner has not supplied stays a
+  marked placeholder.
+- Server actions write with the Local API and `overrideAccess: true` only for
+  collections closed to the public (`audit-requests`), and log only through
+  `payload.logger`.
+- The admin login is behind a Turnstile challenge enforced in `src/proxy.ts`
+  (`src/lib/login-challenge.ts`): `/admin/login` redirects to
+  `/login-challenge` and `POST /api/users/login` is refused without the signed
+  pass cookie or an `x-turnstile-token` header Cloudflare accepts. A failed
+  challenge lands on `/login-challenge/failed`. Keep the e2e login helper
+  sending the header, and never put the YouTube host in the CSP anywhere but
+  that one page.
+
+## Design system and styleguide
+
+- The reference is the "3 · Blueprint" row of the owner's design canvas: a
+  phone board at 390, a tablet board at 834 and a fluid desktop board at 1280. `docs/design/blueprint-boards.md` links it, says how to render the
+  boards for comparison, and lists the deliberate departures. Match the
+  boards; do not reinterpret them. The tokens are in `src/app/globals.css`
+  (colours, the pixel-named `--text-*` sizes the boards set outside
+  Tailwind's scale, the two fonts); every custom `--text-*` size must also be
+  listed in `cn()` (`src/lib/utils.ts`), or tailwind-merge reads it as a
+  colour and drops it.
+  See `docs/lessons/tooling/tailwind-merge-reads-a-custom-text-size-as-a-colour.md`.
+- Phone and desktop layouts switch at `md`; the sticky Call / Get-audit bar
+  stays below `lg`. Bands are spaced by their top padding alone; the footer's
+  margin closes the page.
+- Copy the boards show but the business plan does not support stays an
+  owner-editable field left empty, never a hardcoded claim: the service
+  `highlight` tag ("Most chosen"), the footer `legal` line ("LLC · Licensed
+  and insured"), the hero `imagePlaceholder` until a screenshot exists.
+- Every block and every primitive has an example and a spec. Block examples
+  live in `src/components/blocks/<name>.example.ts`, shared by the spec and
+  `/styleguide` (development only, a 404 in production). Adding a block means
+  a Payload config, a component, an example, a spec and a `render-blocks`
+  case.
+
+## Performance and accessibility budgets
+
+- `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
+  violations. Every page keeps the header `tel:` link and, below `lg`, the
+  sticky Call / Get-audit bar. CI runs it after the build, and a change that
+  fails it, or any other CI gate, does not merge. Vercel's Git integration is
+  off (`vercel.json`): the `deploy` job in `ci.yml` deploys production only
+  after the gates pass on `main`, and a pull request gets no preview
+  deployment. Never make a Vercel check a required status. Both are pinned by
+  `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts`.
+- Performance is **not enforced automatically**. Lighthouse was removed from
+  CI, so the budgets (mobile preset, on `/`, `/services`,
+  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
+  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
+  owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
+  Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
+  has the steps. While the site is noindexed before launch, Lighthouse's SEO
+  score cannot reach 1. Lifting the noindex is in README "Launch checklist".
+- The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
+  third parties limited to Turnstile and (when enabled) Vercel Analytics.
+  Client code that probes `eval` trips it — see the Zod `jitless` setting.
 
 ## Conventions
 

@@ -65,6 +65,15 @@ vi.mock('next/navigation', () => ({
   useSelectedLayoutSegments: vi.fn(() => []),
 }));
 
+// Pure stub for next/headers. Pages read draft mode and request headers through
+// it; outside a request the real module throws. Draft mode is off and the
+// request carries no headers unless a spec overrides these.
+vi.mock('next/headers', () => ({
+  draftMode: vi.fn(async () => ({ isEnabled: false, enable: vi.fn(), disable: vi.fn() })),
+  headers: vi.fn(async () => new Headers()),
+  cookies: vi.fn(async () => ({ get: vi.fn(), getAll: vi.fn(() => []), has: vi.fn(() => false) })),
+}));
+
 // Mock ResizeObserver which is not available in Node.js test environment
 // This is commonly needed for components that use responsive layouts or size detection
 class MockResizeObserver {

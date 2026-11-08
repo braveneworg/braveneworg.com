@@ -1,5 +1,72 @@
-import type { NextConfig } from 'next';
+import { withPayload } from '@payloadcms/next/withPayload';
 
-const nextConfig: NextConfig = {/* config options here */};
+import { blobOrigin } from './src/lib/blob-origin';
+import { blobToken } from './src/lib/blob-token';
 
-export default nextConfig;
+const mediaOrigin = blobOrigin(blobToken(process.env));
+
+/**
+ * Keep the site out of search engines until launch. `src/app/(frontend)/layout.tsx`
+ * already renders `<meta name="robots" content="noindex, nofollow">`, but a
+ * meta tag reaches only crawlers that fetch and parse the HTML. This header
+ * goes out on every response — pages, images, feeds, API routes — so bots that
+ * never render a page get the same instruction. Remove both at launch (README
+ * "Launch checklist").
+ */
+const ROBOTS_HEADER = { key: 'X-Robots-Tag', value: 'noindex, nofollow' } as const;
+
+export default withPayload({
+  // `withPayload` keeps these rules and appends its own `/:path*` rule after them.
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [ROBOTS_HEADER],
+    },
+  ],
+  // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
+  // Cache Components; the docs pair it with `partialPrefetching`.
+  cacheComponents: true,
+  partialPrefetching: true,
+  experimental: {
+    // Every page blocks on purpose: it renders per request so the CSP nonce
+    // reaches its scripts (see `instant` in the frontend layout). Validate only
+    // segments that opt in with `instant`, rather than warning on every page
+    // in dev that it is not instant (`instant.md`, "Configuring validation
+    // defaults"). This level governs navigation validation only: the
+    // blocking-route check still needs an `instant = false` in each route
+    // tree, which the frontend and Payload root layouts export (AGENTS.md,
+    // "Payload CMS").
+    instantInsights: {
+      validationLevel: 'manual-warning',
+    },
+  },
+  // Metadata blocks for every client instead of streaming. Streamed metadata
+  // starts the response inside a Suspense boundary, so a `notFound()` from a
+  // page or `generateMetadata` came back as a 200 with `noindex`; blocking
+  // keeps a real 404. Every page already blocks on the same cached reads in
+  // the frontend layout, so nothing is lost (`htmlLimitedBots.md`).
+  htmlLimitedBots: /.*/,
+  // `src/lib/seo/og-image.tsx` reads its font by a path built at runtime,
+  // which the file tracer cannot follow, so the production function bundle
+  // had no font: the read rejected and the Node process exited (`exit status
+  // 128` in the Vercel logs). Ship the fonts with every server function.
+  outputFileTracingIncludes: {
+    '/*': ['assets/fonts/**/*'],
+  },
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    // Only the logo and Payload uploads go through the optimiser. Uploads on
+    // this site go by path: `MediaImage` turns Payload's absolute upload URLs
+    // into paths, so the optimiser reads them from the app, not its own origin.
+    localPatterns: [
+      { pathname: '/imgs/**', search: '' },
+      { pathname: '/api/media/file/**', search: '' },
+    ],
+    // With a Blob token, uploads live on that one store's CDN. Only its host is
+    // allowed, never `*.public.blob.vercel-storage.com`, which would let
+    // `/_next/image` optimise any Vercel user's store.
+    remotePatterns: mediaOrigin
+      ? [{ protocol: 'https', hostname: new URL(mediaOrigin).hostname, pathname: '/media/**', search: '' }]
+      : [],
+  },
+});

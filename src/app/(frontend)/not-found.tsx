@@ -1,0 +1,28 @@
+import { Button } from '@/components/ui/button';
+import { Container } from '@/components/ui/container';
+import { Heading } from '@/components/ui/heading';
+import { Text } from '@/components/ui/text';
+import { AUDIT_CTA } from '@/lib/audit-cta';
+
+export default function NotFound() {
+  return (
+    <Container className="flex flex-col items-start gap-6 pt-9 md:pt-18">
+      <p className="text-accent text-13 font-semibold tracking-[0.08em] uppercase md:text-sm">404</p>
+      <Heading level={1} size="xl">
+        Page not found
+      </Heading>
+      <Text size="lead" tone="muted">
+        That page does not exist or has moved.
+      </Text>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button href="/" variant="secondary">
+          Home
+        </Button>
+        <Button href="/services" variant="secondary">
+          Services
+        </Button>
+        <Button href={AUDIT_CTA.href}>{AUDIT_CTA.label}</Button>
+      </div>
+    </Container>
+  );
+}

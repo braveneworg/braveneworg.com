@@ -1,0 +1,62 @@
+import 'server-only';
+
+interface RateLimiterOptions {
+  /** Requests allowed per key inside one window. */
+  limit: number;
+  windowMs: number;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+}
+
+/**
+ * An in-memory sliding window per key (the visitor's IP). Refused requests are
+ * not recorded, so retrying while blocked does not extend the block.
+ *
+ * Memory is per server instance: on Vercel each instance counts on its own, so
+ * this slows a single sender down rather than enforcing a global cap.
+ * Turnstile is the primary guard; see the README decisions log.
+ *
+ * Keys whose window has passed are swept out at most once per window, so
+ * memory holds only visitors seen in the last two windows.
+ */
+export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
+  const hits = new Map<string, number[]>();
+  let lastSweep = 0;
+
+  const sweep = (now: number): void => {
+    if (now - lastSweep < windowMs) {
+      return;
+    }
+
+    lastSweep = now;
+    hits.forEach((times, key) => {
+      if (times.every((time) => now - time >= windowMs)) {
+        hits.delete(key);
+      }
+    });
+  };
+
+  return {
+    /** How many visitors are being tracked. */
+    size: (): number => hits.size,
+    check: (key: string, now: number = Date.now()): RateLimitResult => {
+      sweep(now);
+      const recent = (hits.get(key) ?? []).filter((time) => now - time < windowMs);
+
+      if (recent.length >= limit) {
+        hits.set(key, recent);
+        return { allowed: false };
+      }
+
+      hits.set(key, [...recent, now]);
+      return { allowed: true };
+    },
+  };
+};
+
+const TEN_MINUTES = 10 * 60 * 1000;
+
+/** The audit form's limiter: 5 requests per IP per 10 minutes. */
+export const RateLimiter = createRateLimiter({ limit: 5, windowMs: TEN_MINUTES });

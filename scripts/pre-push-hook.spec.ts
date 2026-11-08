@@ -12,6 +12,7 @@ import {
   type HookResult,
   readPnpmLog,
   runHook,
+  type RunHookOptions,
   updateRef,
   updateRefAs,
 } from './husky-test-utils';
@@ -27,12 +28,22 @@ import {
  */
 
 /** Invoke the hook exactly as git does: `pre-push <remote-name> <remote-url>`. */
-const runPrePush = (fixture: Fixture, stdin: string): Promise<HookResult> =>
+const runPrePush = (fixture: Fixture, stdin: string, shell?: RunHookOptions['shell']): Promise<HookResult> =>
   runHook(fixture, {
     args: ['origin', git(fixture.local, 'remote', 'get-url', 'origin')],
     hook: 'pre-push',
+    shell,
     stdin,
   });
+
+/**
+ * The hook's own account of a run, for an assertion's failure message. A failed
+ * run's EXIT trap names the stage that died and replays the log on stderr, and
+ * the log shows how far the hook got. Without these a CI failure reads only
+ * `expected 2 to be 0`.
+ */
+const explain = (result: HookResult): string =>
+  `hook stderr:\n${result.stderr || '(empty)'}\nhook log:\n${result.log || '(empty)'}`;
 
 /** Every `pnpm` invocation the full gate makes, in the order it makes them. */
 const FULL_GATE: readonly string[] = ['run typecheck', 'run lint', 'run format:check', 'run test:coverage:check'];
@@ -59,7 +70,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, updateRef('main', sha, remoteSha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Pushing directly to this branch is not allowed/);
     });
 
@@ -71,7 +82,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).not.toMatch(/Pushing directly to this branch is not allowed/);
       expect(result.log).toMatch(/has no refs at all/);
     });
@@ -91,7 +102,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Pushing directly to this branch is not allowed/);
     });
 
@@ -103,7 +114,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Could not reach 'origin'/);
     });
 
@@ -113,7 +124,7 @@ describe('pre-push hook', () => {
     it('still blocks a push from main when git supplied no ref lines', async () => {
       const result = await runPrePush(fixture, '');
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Pushing directly to this branch is not allowed/);
     });
 
@@ -128,7 +139,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, updateRefAs('feat/thing', sha, 'main', remoteSha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/This push updates 'main' on 'origin'/);
     });
 
@@ -140,7 +151,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, updateRefAs('feat/thing', sha, 'main', '0'.repeat(40)));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).toMatch(/has no refs at all/);
     });
   });
@@ -166,7 +177,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).toMatch(/Only deleting/);
     });
 
@@ -175,7 +186,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha));
 
-      expect({ code: result.code, pnpm: pnpmCalls(fixture) }).toEqual({ code: 0, pnpm: [] });
+      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: [] });
     });
 
     // Skipping the checks for a deletion must not become a way to remove the
@@ -187,7 +198,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, deleteRef('main', mainSha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Deleting 'main' on 'origin' is not allowed/);
     });
 
@@ -200,7 +211,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha) + createRef('feat/next', sha));
 
-      expect({ code: result.code, pnpm: pnpmCalls(fixture) }).toEqual({ code: 0, pnpm: FULL_GATE });
+      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
     });
   });
 
@@ -227,7 +238,26 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/thing', sha));
 
-      expect({ code: result.code, pnpm: pnpmCalls(fixture) }).toEqual({ code: 0, pnpm: FULL_GATE });
+      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
+    });
+  });
+
+  // husky runs the hook with `sh`, and which shell that is depends on the
+  // machine: bash in POSIX mode on macOS, dash on Debian and Ubuntu. The hook
+  // probed for a terminal with `{ : >>/dev/tty; }`, and `:` is a special
+  // builtin, whose failed redirection makes dash exit 2 on the spot — inside an
+  // `if`, under `2>/dev/null`, before any trap was set. Every pre-push spec
+  // passed on a Mac and failed on CI, and a push from a Linux GUI client (no
+  // terminal) would have died the same way with nothing on screen.
+  describe('shell portability', () => {
+    it.each([['sh'], ['dash']] as const)('runs the full gate under %s with no terminal attached', async (shell) => {
+      git(fixture.local, 'push', 'origin', 'main');
+      git(fixture.local, 'checkout', '-b', 'feat/thing');
+      const sha = commit(fixture.local, 'feat: a thing');
+
+      const result = await runPrePush(fixture, createRef('feat/thing', sha), shell);
+
+      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
     });
   });
 
@@ -238,7 +268,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/thing', sha));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).toMatch(/does not exist on 'origin' yet/);
     });
 
@@ -253,7 +283,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/thing', sha));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).toMatch(/does not exist on 'origin' yet/);
     });
 
@@ -263,7 +293,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/thing', sha));
 
-      expect(result.code).toBe(0);
+      expect(result.code, explain(result)).toBe(0);
       expect(result.log).toMatch(/type-check passed/);
       expect(result.log).toMatch(/oxlint passed/);
       // Matches both the current "✅ All tests passed" and the shorter wording
@@ -283,7 +313,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/thing', sha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/Failed to fetch latest changes/);
     });
   });
@@ -294,7 +324,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/WIP \/ fixup! \/ squash! commits present/);
     });
 
@@ -309,7 +339,7 @@ describe('pre-push hook', () => {
 
       const result = await runPrePush(fixture, createRef('feat/stale', stale));
 
-      expect(result.code).toBe(1);
+      expect(result.code, explain(result)).toBe(1);
       expect(result.log).toMatch(/is missing commits from 'origin\/main'/);
     });
   });
@@ -340,7 +370,10 @@ describe('pre-push hook', () => {
         stdin: createRef('feat/thing', sha),
       });
 
-      expect({ code: result.code, matched: expected.test(result.log ?? '') }).toEqual({ code: 1, matched: true });
+      expect({ code: result.code, matched: expected.test(result.log ?? '') }, explain(result)).toEqual({
+        code: 1,
+        matched: true,
+      });
     });
 
     // pnpm appends run-args to the END of the script string, and

@@ -1,50 +1,71 @@
-import { Button as ButtonPrimitive } from '@base-ui/react/button';
+import Link from 'next/link';
+
 import { cva, type VariantProps } from 'class-variance-authority';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/lib/utils';
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+/**
+ * Every button in the design is set in the text face with 6px corners and a
+ * fixed minimum height: 44px (`sm`) in the header, 48px (`md`) in cards and
+ * the action bar, 52px growing to 56px (`lg`) in the hero and the audit band.
+ * `on-ink` is the outlined button on a navy band, `ink` the navy button on
+ * white, `white` the white button on the accent band. The variant is listed
+ * after the size so its weight and padding win.
+ */
+export const buttonVariants = cva(
+  'font-text inline-flex items-center justify-center gap-2 rounded-md py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-60',
   {
     variants: {
-      variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/80',
-        outline:
-          'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
-        ghost:
-          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
-        destructive:
-          'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
-        link: 'text-primary underline-offset-4 hover:underline',
-      },
       size: {
-        default: 'h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: 'h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        icon: 'size-8',
-        'icon-xs':
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
-        'icon-lg': 'size-9',
+        sm: 'min-h-11 px-4 text-15',
+        md: 'min-h-12 px-5.5 text-15',
+        lg: 'min-h-13 px-7 text-17 md:min-h-14 md:text-lg',
+      },
+      variant: {
+        primary: 'bg-accent hover:bg-accent-deep focus-visible:outline-accent font-bold text-white',
+        secondary: 'border-ink text-ink hover:bg-tint focus-visible:outline-accent border-[1.5px] bg-white font-bold',
+        'on-ink':
+          'border-ink-line border-[1.5px] font-semibold text-white hover:bg-white/10 focus-visible:outline-white',
+        ink: 'bg-ink hover:bg-accent focus-visible:outline-accent font-semibold text-white',
+        white: 'text-ink hover:bg-tint bg-white font-bold focus-visible:outline-white',
+        ghost:
+          'text-ink focus-visible:outline-accent px-2 font-semibold underline underline-offset-4 hover:no-underline',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
+    defaultVariants: { variant: 'primary', size: 'md' },
   }
 );
 
-function Button({
-  className,
-  variant = 'default',
-  size = 'default',
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return <ButtonPrimitive data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
-}
+type Variants = VariantProps<typeof buttonVariants>;
 
-export { Button, buttonVariants };
+type LinkButtonProps = Variants & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
+type NativeButtonProps = Variants & ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined };
+
+export type ButtonProps = LinkButtonProps | NativeButtonProps;
+
+/**
+ * One look for every call to action. With an `href` it is a link (a
+ * client-side `next/link` for site paths); without one it is a `<button>`,
+ * `type="button"` unless told otherwise.
+ */
+export function Button(props: ButtonProps) {
+  if (props.href !== undefined) {
+    const { variant, size, className, href, children, ...rest } = props;
+    const classes = cn(buttonVariants({ variant, size }), className);
+
+    return href.startsWith('/') ? (
+      <Link href={href} className={classes} {...rest}>
+        {children}
+      </Link>
+    ) : (
+      <a href={href} className={classes} {...rest}>
+        {children}
+      </a>
+    );
+  }
+
+  const { variant, size, className, type = 'button', ...rest } = props;
+
+  return <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...rest} />;
+}

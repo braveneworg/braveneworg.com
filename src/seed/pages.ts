@@ -1,0 +1,147 @@
+import type { RequiredDataFromCollectionSlug } from 'payload';
+
+import { paragraphs } from './lexical';
+import { idsFor, type SeedIds } from './refs';
+
+export type PageSeed = RequiredDataFromCollectionSlug<'pages'>;
+type Layout = PageSeed['layout'];
+
+export interface SeedRefs {
+  services: SeedIds;
+  caseStudies: SeedIds;
+  towns: SeedIds;
+}
+
+const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
+const NCPS = 'north-carolina-pro-services';
+const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];
+const ALL_SERVICES = ['website-audit', ...FEATURED_SERVICES, 'care-plan'];
+const ALL_TOWNS = ['wake-forest', 'raleigh', 'durham', 'cary', 'apex', 'chapel-hill'];
+
+// Copy is from `brave-new-org-business-plan.md`: the website table, the
+// positioning section ("Lead with those four outcomes") and the sales
+// conversation, worded as the "3 · Blueprint" design words it. Answers in the
+// FAQ restate the proposal terms.
+const auditBanner: Layout[number] = {
+  blockType: 'ctaBanner',
+  heading: 'Send us your website.',
+  body: "We'll send back a 5-minute recorded video within 2 business days: what's slow, what's broken on a phone, and what to fix first.",
+  cta: AUDIT_CTA,
+};
+
+const homeLayout = ({ services, caseStudies, towns }: SeedRefs): Layout => [
+  {
+    blockType: 'hero',
+    eyebrow: 'Wake Forest, NC · Serving the Triangle',
+    heading: 'Websites that bring Triangle service businesses more calls.',
+    subheading: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
+    primaryCta: AUDIT_CTA,
+    secondaryCta: { label: 'See our work', href: '/work' },
+    // TODO: a phone screenshot of a client site pending from the owner.
+    imagePlaceholder: 'Phone screenshot: client site, above the fold',
+  },
+  {
+    blockType: 'statRow',
+    stats: [
+      { value: '< 2s', label: 'to load on a phone' },
+      { value: 'AA', label: 'WCAG 2.2 accessible, every page' },
+      { value: '24/7', label: 'monitored, backed up, patched' },
+      { value: 'Local', label: 'found in Google Maps' },
+    ],
+  },
+  {
+    blockType: 'packagesGrid',
+    heading: 'Fixed prices. No surprises.',
+    intro: 'Pick the package that fits where your business is today.',
+    services: idsFor(services, 'services', FEATURED_SERVICES),
+    note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+  },
+  {
+    blockType: 'caseStudyTeaser',
+    heading: 'Case study · Home services',
+    caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
+  },
+  { blockType: 'testimonials', heading: 'Reviews', testimonials: [] },
+  { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
+  auditBanner,
+];
+
+const servicesLayout = ({ services }: SeedRefs): Layout => [
+  { blockType: 'hero', heading: 'Services', subheading: 'Four fixed-price products and one recurring plan.' },
+  { blockType: 'packagesGrid', heading: 'Packages', services: idsFor(services, 'services', ALL_SERVICES) },
+  {
+    blockType: 'faq',
+    heading: 'Questions',
+    items: [
+      {
+        question: 'How long does it take?',
+        answer: 'Launch Site: 3 weeks. Rebuild: 4–6 weeks. Growth Site: 6–8 weeks.',
+      },
+      {
+        question: 'What do I provide?',
+        answer: 'Your content, by a date we agree in writing. If it arrives later, the timeline moves.',
+      },
+      { question: 'Who owns it?', answer: 'You own the site and the domain. We hold hosting only under a Care Plan.' },
+      {
+        question: 'What if I already have a site?',
+        answer:
+          "That's what the Rebuild is for: everything in Launch plus content migration, portfolio/case-study pages, booking or payments, redirects, 2 rounds of revisions.",
+      },
+    ],
+  },
+  auditBanner,
+];
+
+const simplePage = (heading: string, subheading: string, ...body: string[]): Layout => [
+  { blockType: 'hero', heading, subheading },
+  { blockType: 'richText', content: paragraphs(...body) },
+];
+
+export const buildPages = (refs: SeedRefs): PageSeed[] => {
+  const page = (title: string, slug: string, layout: Layout): PageSeed => ({
+    title,
+    slug,
+    layout,
+    _status: 'published',
+  });
+
+  return [
+    page('Home', 'home', homeLayout(refs)),
+    page('Services', 'services', servicesLayout(refs)),
+    page(
+      'Work',
+      'work',
+      simplePage(
+        'Work',
+        'Case studies with real numbers.',
+        "If you ever need payments, accounts or a store, we've built harder things than that."
+      )
+    ),
+    page('About', 'about', [
+      ...simplePage(
+        'About',
+        'A senior engineer in Wake Forest.',
+        '10+ years building for Cisco, Centene and NCR.',
+        "What that means for a local business: your site loads in under two seconds on a phone, works for customers with disabilities, won't get hacked or go down, and shows up in local Google results."
+      ),
+      auditBanner,
+    ]),
+    page(
+      'Request a website audit',
+      'audit',
+      simplePage(
+        'Request a website audit',
+        'A recorded video within 2 business days.',
+        '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
+        'A requested audit is $250.'
+      )
+    ),
+    // TODO: privacy policy and terms pending from the owner.
+    page(
+      'Privacy',
+      'privacy',
+      simplePage('Privacy', 'How this site handles your information.', 'This page is being written.')
+    ),
+    page('Terms', 'terms', simplePage('Terms', 'The terms for using this site.', 'This page is being written.')),
+  ];
+};

@@ -1,0 +1,106 @@
+import { render } from '@testing-library/react';
+
+import { Turnstile } from './turnstile';
+
+interface ScriptProps {
+  src: string;
+  nonce?: string;
+  onReady?: () => void;
+}
+
+const scriptProps: ScriptProps[] = [];
+
+vi.mock('next/script', () => ({
+  default: (props: ScriptProps) => {
+    scriptProps.push(props);
+    return null;
+  },
+}));
+
+describe('Turnstile', () => {
+  beforeEach(() => {
+    scriptProps.length = 0;
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'turnstile');
+  });
+
+  it('loads the Turnstile script for explicit rendering, with the CSP nonce', () => {
+    render(<Turnstile siteKey="1x00000000000000000000AA" nonce="abc123" />);
+
+    expect(scriptProps[0]).toMatchObject({
+      src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+      nonce: 'abc123',
+    });
+  });
+
+  it('renders the managed widget into its slot once the script is ready', () => {
+    const renderWidget = vi.fn(() => 'widget-1');
+    Reflect.set(globalThis, 'turnstile', { render: renderWidget, remove: vi.fn() });
+    const { container } = render(<Turnstile siteKey="1x00000000000000000000AA" />);
+
+    scriptProps[0]?.onReady?.();
+
+    expect(renderWidget).toHaveBeenCalledWith(container.firstElementChild, {
+      sitekey: '1x00000000000000000000AA',
+      'response-field-name': 'turnstileToken',
+    });
+  });
+
+  it('removes the widget when the form goes away', () => {
+    const remove = vi.fn();
+    Reflect.set(globalThis, 'turnstile', { render: vi.fn(() => 'widget-1'), remove });
+    const { unmount } = render(<Turnstile siteKey="1x00000000000000000000AA" />);
+    scriptProps[0]?.onReady?.();
+
+    unmount();
+
+    expect(remove).toHaveBeenCalledWith('widget-1');
+  });
+
+  it('submits the enclosing form the moment the widget passes, when asked to', () => {
+    let options: { callback?: () => void } | undefined;
+    Reflect.set(globalThis, 'turnstile', {
+      render: vi.fn((_slot: HTMLElement, given: { callback?: () => void }) => {
+        options = given;
+        return 'widget-1';
+      }),
+      remove: vi.fn(),
+    });
+    const { container } = render(
+      <form>
+        <Turnstile siteKey="1x00000000000000000000AA" submitOnSuccess />
+      </form>
+    );
+    const form = container.querySelector('form');
+    const requestSubmit = form ? vi.spyOn(form, 'requestSubmit').mockImplementation(() => undefined) : undefined;
+
+    scriptProps[0]?.onReady?.();
+    options?.callback?.();
+
+    expect(requestSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('passes no callback unless asked to submit', () => {
+    const renderWidget = vi.fn((_slot: HTMLElement, _options: object) => 'widget-1');
+    Reflect.set(globalThis, 'turnstile', { render: renderWidget, remove: vi.fn() });
+    render(
+      <form>
+        <Turnstile siteKey="1x00000000000000000000AA" />
+      </form>
+    );
+
+    scriptProps[0]?.onReady?.();
+
+    expect(renderWidget.mock.calls[0]?.[1]).not.toHaveProperty('callback');
+  });
+
+  it('does nothing if the script has not defined its API', () => {
+    const { container } = render(<Turnstile siteKey="1x00000000000000000000AA" />);
+
+    scriptProps[0]?.onReady?.();
+
+    expect(container.firstElementChild).toBeEmptyDOMElement();
+  });
+});

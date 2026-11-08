@@ -1,0 +1,48 @@
+import {
+  caseStudyPath,
+  DEDICATED_PAGE_SLUGS,
+  documentPath,
+  HOME_SLUG,
+  pagePath,
+  postPath,
+  servicePath,
+  townPath,
+} from './routes';
+
+describe('routes', () => {
+  it('serves the home page at the site root', () => {
+    expect(pagePath(HOME_SLUG)).toBe('/');
+  });
+
+  it('serves every other CMS page at its slug', () => {
+    expect(pagePath('privacy')).toBe('/privacy');
+  });
+
+  it('nests services, case studies, towns and posts under their sections', () => {
+    expect([
+      servicePath('launch-site'),
+      caseStudyPath('north-carolina-pro-services'),
+      townPath('wake-forest'),
+      postPath('why-your-site-loses-customers'),
+    ]).toEqual([
+      '/services/launch-site',
+      '/work/north-carolina-pro-services',
+      '/web-design/wake-forest',
+      '/blog/why-your-site-loses-customers',
+    ]);
+  });
+
+  it('names the pages documents that have a route of their own', () => {
+    expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'about', 'audit']);
+  });
+
+  it.each([
+    ['pages', 'home', '/'],
+    ['case-studies', 'north-carolina-pro-services', '/work/north-carolina-pro-services'],
+    ['towns', 'cary', '/web-design/cary'],
+    ['posts', 'a-post', '/blog/a-post'],
+    ['services', 'rebuild', '/services/rebuild'],
+  ] as const)('finds the path of a %s document', (collection, slug, path) => {
+    expect(documentPath(collection, slug)).toBe(path);
+  });
+});

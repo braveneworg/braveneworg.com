@@ -1,0 +1,72 @@
+import type { Field, NamedGroupField, TextField, TextFieldSingleValidation } from 'payload';
+
+import { linkField, validateHref, validateWebsite } from './link';
+
+type ValidateOptions = Parameters<TextFieldSingleValidation>[1];
+
+const check = (value: string | null | undefined, required: boolean): ReturnType<TextFieldSingleValidation> =>
+  validateHref(value, { required } as ValidateOptions);
+
+const subField = (group: NamedGroupField, name: string): Field | undefined =>
+  group.fields.find((field) => 'name' in field && field.name === name);
+
+describe('validateHref', () => {
+  it.each(['/services', 'https://ncpsweb.com', 'tel:+19195550100', 'mailto:hello@example.com', '#main-content'])(
+    'accepts %s',
+    (href) => {
+      expect(check(href, true)).toBe(true);
+    }
+  );
+
+  it.each(['javascript:alert(1)', 'http://insecure.example.com', 'services'])('rejects %s', (href) => {
+    expect(check(href, true)).toBe('Start the link with /, https://, tel: or mailto:');
+  });
+
+  it('requires a value when the link is required', () => {
+    expect(check('', true)).toBe('This link needs an address.');
+  });
+
+  it('allows an empty optional link', () => {
+    expect(check(undefined, false)).toBe(true);
+  });
+});
+
+describe('validateWebsite', () => {
+  const checkWebsite = (value: string | null | undefined): ReturnType<TextFieldSingleValidation> =>
+    validateWebsite(value, {} as ValidateOptions);
+
+  it('accepts a full https address', () => {
+    expect(checkWebsite('https://ncpsweb.com')).toBe(true);
+  });
+
+  it.each(['ncpsweb.com', 'http://ncpsweb.com', 'https://'])('rejects %s', (value) => {
+    expect(checkWebsite(value)).toBe('Enter the full address, starting with https://');
+  });
+
+  it('allows the field to stay empty', () => {
+    expect(checkWebsite(null)).toBe(true);
+  });
+});
+
+describe('linkField', () => {
+  it('is a group named link by default, with a label and an address', () => {
+    const field = linkField();
+
+    expect({
+      name: field.name,
+      label: subField(field, 'label'),
+      href: subField(field, 'href'),
+    }).toMatchObject({
+      name: 'link',
+      label: { type: 'text', required: true },
+      href: { type: 'text', required: true, validate: validateHref },
+    });
+  });
+
+  it('takes a name and can be optional', () => {
+    const field = linkField({ name: 'secondaryCta', required: false });
+    const label = subField(field, 'label') as TextField;
+
+    expect({ name: field.name, required: label.required }).toEqual({ name: 'secondaryCta', required: false });
+  });
+});

@@ -1,0 +1,35 @@
+import { render, screen } from '@testing-library/react';
+
+import { ImagePlaceholder } from './image-placeholder';
+
+describe('ImagePlaceholder', () => {
+  it('says which image is still to come', () => {
+    const { container } = render(<ImagePlaceholder label="Headshot" />);
+
+    expect(container).toHaveTextContent('Headshot (image coming soon)');
+  });
+
+  it('keeps the slot the shape of the final image so nothing shifts', () => {
+    const { container } = render(<ImagePlaceholder label="Screenshot" aspect="video" />);
+
+    expect(container.firstElementChild).toHaveClass('aspect-video');
+  });
+
+  it('holds a phone screenshot at a phone shape', () => {
+    const { container } = render(<ImagePlaceholder label="Phone screenshot" aspect="phone" />);
+
+    expect(container.firstElementChild).toHaveClass('aspect-[5/9]');
+  });
+
+  it('is drawn as the dashed slot of the design', () => {
+    const { container } = render(<ImagePlaceholder label="Screenshot" />);
+
+    expect(container.firstElementChild).toHaveClass('border-2', 'border-dashed', 'border-line-dashed');
+  });
+
+  it('is not an image, so nothing pretends one is there', () => {
+    render(<ImagePlaceholder label="Screenshot" />);
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});

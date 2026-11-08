@@ -1,0 +1,139 @@
+import { render, screen } from '@testing-library/react';
+
+import { Hero } from './hero';
+import { heroExample } from './hero.example';
+
+describe('Hero', () => {
+  it('is the page h1 on a navy band', () => {
+    render(<Hero {...heroExample} />);
+
+    const heading = screen.getByRole('heading', { level: 1 });
+
+    expect([heading.textContent, heading.closest('section')?.className.includes('bg-ink')]).toEqual([
+      heroExample.heading,
+      true,
+    ]);
+  });
+
+  // On the landing page a soft white radial glow sits behind the headline and
+  // lede, centred on them and fading out across the band; the eyebrow and CTAs
+  // sit outside it.
+  it('spotlights the headline and lede on the landing page', () => {
+    render(<Hero {...heroExample} landing />);
+
+    const spotlight = screen.getByRole('heading', { level: 1 }).parentElement;
+
+    expect([
+      spotlight?.className.includes('before:bg-[radial-gradient('),
+      spotlight?.className.includes('before:inset-[-50%]'),
+      spotlight?.textContent,
+    ]).toEqual([true, true, `${heroExample.heading}${heroExample.subheading}`]);
+  });
+
+  // Everywhere else a smaller, fixed oval sits just behind the headline, which
+  // the wrapper shrinks to; the lede stays outside it.
+  it('puts a smaller spot behind the headline alone on other pages', () => {
+    render(<Hero {...heroExample} />);
+
+    const spotlight = screen.getByRole('heading', { level: 1 }).parentElement;
+
+    expect([
+      spotlight?.className.includes('before:w-144'),
+      spotlight?.className.includes('self-start'),
+      spotlight?.textContent,
+    ]).toEqual([true, true, heroExample.heading]);
+  });
+
+  it('keeps the CTAs above the glow', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'See our work' }).parentElement).toHaveClass('relative');
+  });
+
+  it('opens with the eyebrow when there is one', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
+      'Wake Forest, NC · Serving the Triangle'
+    );
+  });
+
+  it('starts with the heading when there is no eyebrow', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toBeNull();
+  });
+
+  it('shows the subheading', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByText(heroExample.subheading ?? '')).toBeInTheDocument();
+  });
+
+  it('links the primary CTA', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
+  });
+
+  it('outlines the secondary CTA on the band', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'See our work' })).toHaveClass('border-ink-line');
+  });
+
+  it('shows a lone primary CTA when there is no secondary one', () => {
+    render(<Hero blockType="hero" heading="Audit" primaryCta={{ label: 'Request a website audit', href: '/audit' }} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Request a website audit']);
+  });
+
+  it('shows a lone secondary CTA when there is no primary one', () => {
+    render(<Hero blockType="hero" heading="Work" secondaryCta={{ label: 'See our work', href: '/work' }} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['See our work']);
+  });
+
+  it('renders no CTA links when none are set', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  // The design's phone frame stands beside the heading from md up only.
+  it('holds the phone frame from md up until the image arrives', () => {
+    render(<Hero {...heroExample} />);
+
+    const slot = screen.getByText('Phone screenshot: client site, above the fold');
+
+    expect([slot.className.includes('aspect-[1/2]'), slot.parentElement?.className.includes('md:flex')]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('shows no frame without an image or a placeholder', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.queryByText('(image coming soon)', { exact: false })).not.toBeInTheDocument();
+  });
+
+  it('shows a populated image with its alt text', () => {
+    render(
+      <Hero
+        {...heroExample}
+        image={{
+          id: 'm1',
+          alt: 'A phone showing a fast site',
+          url: '/api/media/file/hero.jpg',
+          width: 1600,
+          height: 1000,
+          createdAt: '',
+          updatedAt: '',
+        }}
+      />
+    );
+
+    expect(screen.getByRole('img', { name: 'A phone showing a fast site' })).toBeInTheDocument();
+  });
+});

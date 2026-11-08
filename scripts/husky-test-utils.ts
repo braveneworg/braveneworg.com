@@ -67,6 +67,13 @@ export interface RunHookOptions {
    * take a different branch than CI.
    */
   path?: string;
+  /**
+   * Shell that runs the hook. husky runs `sh`, which is bash in POSIX mode on
+   * macOS and dash on Debian and Ubuntu — CI's runner. The two disagree about
+   * special-builtin errors, so a spec that names `dash` holds a developer's Mac
+   * to what CI will do.
+   */
+  shell?: 'dash' | 'sh';
 }
 
 /** A `PATH` containing the fixture's stubs and the base system tools only. */
@@ -224,7 +231,7 @@ export const readPnpmLog = (fixture: Fixture): string =>
  * live `tail` nor spills its log into the terminal running the suite.
  */
 export const runHook = async (fixture: Fixture, options: RunHookOptions): Promise<HookResult> => {
-  const { args = [], env = {}, hook, stdin = '' } = options;
+  const { args = [], env = {}, hook, shell = 'sh', stdin = '' } = options;
   // Annotated rather than inlined: `spawn` picks its return type by overload,
   // and an un-annotated literal collapses to the intersection of every overload
   // — leaving `stdin`/`stdout` typed `never`. `SpawnOptionsWithoutStdio` selects
@@ -243,7 +250,7 @@ export const runHook = async (fixture: Fixture, options: RunHookOptions): Promis
     },
     stdio: 'pipe',
   };
-  const child = spawn('sh', ['-e', path.join(HUSKY_DIR, hook), ...args], spawnOptions);
+  const child = spawn(shell, ['-e', path.join(HUSKY_DIR, hook), ...args], spawnOptions);
 
   let stdout = '';
   let stderr = '';
@@ -251,12 +258,23 @@ export const runHook = async (fixture: Fixture, options: RunHookOptions): Promis
   child.stderr.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => (stdout += chunk));
   child.stderr.on('data', (chunk: string) => (stderr += chunk));
-  child.stdin.end(stdin);
-
-  const code = await new Promise<number>((resolve, reject) => {
+  const exited = new Promise<number>((resolve, reject) => {
     child.once('error', reject);
+    // Most hooks never read stdin, so the write below can land on a pipe whose
+    // reader has already exited. That is EPIPE, and it is not a failure: git
+    // ignores it when it feeds pre-push its ref lines, and so does this. On
+    // Linux even the empty write for "no stdin" can hit it. Unhandled, it is an
+    // uncaught exception that fails the whole run though every test passed.
+    child.stdin.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EPIPE') {
+        reject(error);
+      }
+    });
     child.once('close', (status) => resolve(status ?? 1));
   });
+  child.stdin.end(stdin);
+
+  const code = await exited;
 
   const logPath = path.join(fixture.tmp, `husky-${hook}.log`);
 
