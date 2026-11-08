@@ -36,15 +36,69 @@ export interface DocumentReader<TDoc> {
   listSlugs: () => Promise<string[]>;
 }
 
+/** What one read needs to know, as plain values: a `'use cache'` closure may capture only those. */
+interface ReadArgs<TSlug extends SluggedCollection> {
+  collection: TSlug;
+  depth: number;
+  drafts: boolean;
+  draft: boolean;
+}
+
+interface ListArgs<TSlug extends SluggedCollection> extends ReadArgs<TSlug> {
+  sort: Sort;
+}
+
+// A visitor's read goes through the collection's access rules, which hide
+// unpublished documents. Draft mode is the owner previewing, so it reads all.
+// A collection without versions is never asked for a draft.
+const draftArgs = (drafts: boolean, draft: boolean): { draft?: boolean; overrideAccess: boolean } =>
+  drafts ? { draft, overrideAccess: draft } : { overrideAccess: draft };
+
+const readOne = async <TSlug extends SluggedCollection>(
+  slug: string,
+  { collection, depth, drafts, draft }: ReadArgs<TSlug>
+): Promise<DataFromCollectionSlug<TSlug> | null> => {
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection,
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth,
+    ...draftArgs(drafts, draft),
+  });
+
+  return docs[0] ?? null;
+};
+
+const readAll = async <TSlug extends SluggedCollection>({
+  collection,
+  depth,
+  sort,
+  drafts,
+  draft,
+}: ListArgs<TSlug>): Promise<DataFromCollectionSlug<TSlug>[]> => {
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection,
+    sort,
+    pagination: false,
+    depth,
+    ...draftArgs(drafts, draft),
+  });
+
+  return docs;
+};
+
 /**
- * The one way the site reads a content collection. A visitor's read goes
- * through the collection's access rules, which hide unpublished documents,
- * and is cached for days under the given tags; the revalidate hooks expire
- * them. Draft mode is the owner previewing: it reads the latest draft, past
- * the access rules, and never touches the cache.
+ * The one way the site reads a content collection. A visitor's read is
+ * cached for days under the given tags; the revalidate hooks expire them.
+ * Draft mode reads the latest draft, past the access rules, and never touches
+ * the cache.
  *
- * The cached functions are closures, so the descriptor's values join their
- * cache keys and two readers never share an entry.
+ * The cached functions are closures over the descriptor's values, which join
+ * their cache keys, so two readers never share an entry. They capture values
+ * only: a captured function cannot be serialised, and the build fails with
+ * "Functions cannot be passed directly to Client Components".
  */
 export const createDocumentReader = <TSlug extends SluggedCollection>({
   collection,
@@ -57,41 +111,12 @@ export const createDocumentReader = <TSlug extends SluggedCollection>({
 }: DocumentReaderOptions<TSlug>): DocumentReader<DataFromCollectionSlug<TSlug>> => {
   type Doc = DataFromCollectionSlug<TSlug>;
 
-  const draftArgs = (draft: boolean): { draft?: boolean; overrideAccess: boolean } =>
-    drafts ? { draft, overrideAccess: draft } : { overrideAccess: draft };
-
-  const read = async (slug: string, draft: boolean): Promise<Doc | null> => {
-    const payload = await getPayloadClient();
-    const { docs } = await payload.find({
-      collection,
-      where: { slug: { equals: slug } },
-      limit: 1,
-      depth,
-      ...draftArgs(draft),
-    });
-
-    return docs[0] ?? null;
-  };
-
   const readPublished = async (slug: string): Promise<Doc | null> => {
     'use cache';
     cacheTag(...tags);
     cacheLife('days');
 
-    return read(slug, false);
-  };
-
-  const readAll = async (draft: boolean): Promise<Doc[]> => {
-    const payload = await getPayloadClient();
-    const { docs } = await payload.find({
-      collection,
-      sort,
-      pagination: false,
-      depth: listDepth,
-      ...draftArgs(draft),
-    });
-
-    return docs;
+    return readOne(slug, { collection, depth, drafts, draft: false });
   };
 
   const readAllPublished = async (): Promise<Doc[]> => {
@@ -99,14 +124,16 @@ export const createDocumentReader = <TSlug extends SluggedCollection>({
     cacheTag(...listTags);
     cacheLife('days');
 
-    return readAll(false);
+    return readAll({ collection, depth: listDepth, sort, drafts, draft: false });
   };
 
-  const list = ({ draft = false }: ReadOptions = {}): Promise<Doc[]> => (draft ? readAll(true) : readAllPublished());
+  const list = ({ draft = false }: ReadOptions = {}): Promise<Doc[]> =>
+    draft ? readAll({ collection, depth: listDepth, sort, drafts, draft: true }) : readAllPublished();
 
   return {
     list,
-    findBySlug: (slug, { draft = false } = {}) => (draft ? read(slug, true) : readPublished(slug)),
+    findBySlug: (slug, { draft = false } = {}) =>
+      draft ? readOne(slug, { collection, depth, drafts, draft: true }) : readPublished(slug),
     listSlugs: async () => (await list()).map(({ slug }) => slug),
   };
 };
