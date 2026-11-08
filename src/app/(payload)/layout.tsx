@@ -14,7 +14,7 @@ type Args = {
   children: React.ReactNode
 }
 
-// Hand-written (src/app/payload-layout.spec.ts pins both lines): the admin
+// Hand-written (src/app/payload-admin.spec.ts pins both lines): the admin
 // reads cookies, the database and the clock on every request, so it can never
 // be prerendered. `instant = false` lets the route block without a
 // "Blocking Route" issue in the dev overlay, and waiting for the request before

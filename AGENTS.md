@@ -208,12 +208,14 @@ pnpm run format               # Prettier write (format:check = no write)
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
-  Lint, Prettier and coverage ignore them. The exceptions are two lines in
-  `src/app/(payload)/layout.tsx`: `export const instant = false`, without
-  which every admin page raises "Blocking Route" in the dev overlay whatever
-  the validation level, and `await connection()` before the render, so Cache
-  Components never prerenders the admin and meets Payload's `Date.now()`.
-  `src/app/payload-layout.spec.ts` pins both; re-add them after any
+  Lint, Prettier and coverage ignore them. The exceptions are three
+  hand-written lines in the admin scaffold: `export const instant = false`
+  in `src/app/(payload)/layout.tsx`, without which every admin page raises
+  "Blocking Route" in the dev overlay whatever the validation level, and
+  `await connection()` before the render in both that layout and
+  `src/app/(payload)/admin/[[...segments]]/page.tsx`, so Cache Components
+  never prerenders the admin and meets Payload's `Date.now()`.
+  `src/app/payload-admin.spec.ts` pins all three; re-add them after any
   regeneration.
   See `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`.
 - The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
