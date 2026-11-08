@@ -20,7 +20,7 @@ test.describe('header on a wide screen', () => {
       'About',
       'Blog',
       'Contact',
-      'Call (919) 555-0100',
+      'Call (919) 434-7561',
       'Request a website audit',
     ]);
   });
@@ -31,6 +31,28 @@ test.describe('header on a wide screen', () => {
     await page.keyboard.press('Enter');
 
     await expect(page).toHaveURL(/#main-content$/);
+  });
+
+  test('the current section is named for assistive technology and lit', async ({ page }) => {
+    await page.goto('/work/north-carolina-pro-services');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+
+    await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('[data-nav-glow]')).toBeVisible();
+  });
+
+  test('the glow slides to a hovered link and back', async ({ page }) => {
+    await page.goto('/work');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    const glow = nav.locator('[data-nav-glow]');
+    const position = (): Promise<string> => glow.evaluate((element) => element.style.getPropertyValue('--glow-x'));
+    const resting = await position();
+
+    await nav.getByRole('link', { name: 'About' }).hover();
+    await expect.poll(position).not.toBe(resting);
+
+    await page.mouse.move(640, 400);
+    await expect.poll(position).toBe(resting);
   });
 
   test('a nav link opens its page from the keyboard', async ({ page }) => {
@@ -61,6 +83,15 @@ test.describe('header on a phone', () => {
     await expect(menu).toBeFocused();
   });
 
+  test('the menu names the current page', async ({ page }) => {
+    await page.goto('/work/north-carolina-pro-services');
+    await page.getByRole('button', { name: 'Menu' }).click();
+
+    await expect(
+      page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Work' })
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
   test('the phone number and the sticky Call and Get-audit bar are on every page', async ({ page }) => {
     for (const path of [
       '/',
@@ -71,7 +102,7 @@ test.describe('header on a phone', () => {
       '/contact',
     ]) {
       await page.goto(path);
-      await expect(page.getByRole('link', { name: 'Call (919) 555-0100' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Call (919) 434-7561' })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Quick actions' })).toBeVisible();
     }
   });

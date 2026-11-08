@@ -90,6 +90,7 @@ describe('SiteHeader', () => {
     );
   });
 
+  // The nav itself (order, current page, the glow) is MainNav's; the header passes the global's items through.
   it('lists the nav items from the header global', () => {
     renderHeader();
 
@@ -100,23 +101,6 @@ describe('SiteHeader', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
     ).toEqual(['/services', '/work']);
-  });
-
-  // On hover only the underline colours, in the steel blue the footer's links use.
-  it('underlines a hovered nav link in the footer links colour, leaving the text white', () => {
-    renderHeader();
-
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Work' })).toHaveClass(
-      'text-white',
-      'hover:underline',
-      'decoration-ink-line'
-    );
-  });
-
-  it('shows the nav from md up and leaves the phone to the menu button', () => {
-    renderHeader();
-
-    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('hidden', 'md:block');
   });
 
   it('shows the phone number as a tel: link on every screen size', () => {

@@ -109,7 +109,13 @@ has the steps. Never commit `.env`.
 owner's login; further users are added from the Users collection.
 
 **Seeding again.** `pnpm seed` matches every document by slug and updates it in place, so running it twice leaves one
-copy of each. It does not expire the site's cache (it runs outside Next.js); restart the dev server after seeding.
+copy of each. Media is matched by file name: the files in `src/seed/media/` are uploaded only when the database has no
+file of that name, and an existing upload keeps its file and URL and gets only its alt text refreshed. It does not
+expire the site's cache (it runs outside Next.js); restart the dev server after seeding.
+
+**Keeping the seed current.** The seed is the record of the content, so an edit made in the admin that should survive
+the next re-seed is copied back into `src/seed/` (and a new upload into `src/seed/media/`, with its alt text in
+`src/seed/media.ts`). Values the seed does not know about are overwritten by the next `pnpm seed`.
 
 > `PageProps`, `LayoutProps`, and `RouteContext` are globals Next generates into `.next/types` — they don't exist until
 > `next dev`, `next build`, or `next typegen` has run. `pnpm run typecheck` runs `next typegen` first, so nothing here
@@ -316,12 +322,14 @@ results. To launch:
 
 ## Owner-supplied placeholders
 
-These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
-(`(919) 555-0100` is reserved for fiction) in Site settings, the headshot on About and the phone
-screenshot in the home hero (the `imagePlaceholder` of the profile and hero blocks holds each slot), NCPS screenshots, numbers and
+These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
 testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
 it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
 not say which, so a service's `highlight` field stays empty until it is true.
+
+Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
+screenshot in the home hero and on the case study, the About hero (LinkedIn and mkelley33.com links, the Fake Four
+screenshot) and the headshot in `src/seed/media/`.
 
 ## Scripts
 

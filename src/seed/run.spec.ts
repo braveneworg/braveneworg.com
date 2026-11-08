@@ -1,11 +1,15 @@
+import path from 'node:path';
+
 import type { Payload } from 'payload';
 
+import { mediaSeeds } from './media';
 import { runSeed } from './run';
 import { serviceSeeds } from './services';
 
 interface StoredDoc {
   id: string;
-  slug: string;
+  slug?: string;
+  filename?: string;
 }
 
 interface Call {
@@ -14,8 +18,10 @@ interface Call {
 }
 
 /**
- * Just enough of the Local API for the seed: a slug lookup, create, update and
- * updateGlobal, all against in-memory arrays. No Mongo, no Payload runtime.
+ * Just enough of the Local API for the seed: a lookup by one field (slug, or
+ * filename for media), create, update and updateGlobal, all against in-memory
+ * arrays. No Mongo, no Payload runtime; a `filePath` becomes the stored
+ * `filename`, as Payload's upload handling would make it.
  */
 const fakePayload = (): { payload: Payload; store: Map<string, StoredDoc[]>; calls: Call[] } => {
   const store = new Map<string, StoredDoc[]>();
@@ -26,12 +32,14 @@ const fakePayload = (): { payload: Payload; store: Map<string, StoredDoc[]>; cal
   const payload = {
     find: vi.fn(async ({ collection, where, context }) => {
       calls.push({ op: 'find', context });
-      return { docs: docsIn(collection).filter(({ slug }) => slug === where.slug.equals) };
+      const matches = (doc: StoredDoc): boolean =>
+        'slug' in where ? doc.slug === where.slug.equals : doc.filename === where.filename.equals;
+      return { docs: docsIn(collection).filter(matches) };
     }),
-    create: vi.fn(async ({ collection, data, context }) => {
+    create: vi.fn(async ({ collection, data, filePath, context }) => {
       calls.push({ op: 'create', context });
       nextId += 1;
-      const doc = { ...data, id: `id-${nextId}` };
+      const doc = { ...data, ...(filePath ? { filename: path.basename(filePath) } : {}), id: `id-${nextId}` };
       store.set(collection, [...docsIn(collection), doc]);
       return doc;
     }),
@@ -64,6 +72,7 @@ describe('runSeed', () => {
     await runSeed(payload);
 
     expect(counts(store)).toEqual({
+      media: 3,
       services: 5,
       'case-studies': 1,
       towns: 6,
@@ -105,6 +114,56 @@ describe('runSeed', () => {
     expect(store.get('services')?.map(({ id }) => id)).toEqual(firstIds);
   });
 
+  // The owner uploaded these once; the seed must never make them do it again.
+  it('uploads each media file from src/seed/media the first time', async () => {
+    const { payload } = fakePayload();
+
+    await runSeed(payload);
+
+    const uploads = vi
+      .mocked(payload.create)
+      .mock.calls.filter(([{ collection }]) => collection === 'media')
+      .map(([{ data, filePath }]) => ({ alt: (data as { alt: string }).alt, filePath }));
+
+    expect(uploads).toEqual(
+      mediaSeeds.map(({ filename, alt }) => ({
+        alt,
+        filePath: path.join(import.meta.dirname, 'media', filename),
+      }))
+    );
+  });
+
+  it('on a second run keeps the uploaded file and refreshes only its alt text', async () => {
+    const { payload } = fakePayload();
+
+    await runSeed(payload);
+    vi.mocked(payload.update).mockClear();
+    await runSeed(payload);
+
+    const mediaUpdates = vi
+      .mocked(payload.update)
+      .mock.calls.filter(([{ collection }]) => collection === 'media')
+      .map(([options]) => ({ data: options.data, filePath: 'filePath' in options ? options.filePath : undefined }));
+
+    expect(mediaUpdates).toEqual(mediaSeeds.map(({ alt }) => ({ data: { alt }, filePath: undefined })));
+  });
+
+  it('points the home hero and the case study at the uploaded NCPS screenshot', async () => {
+    const { payload, store } = fakePayload();
+
+    await runSeed(payload);
+
+    const screenshot = store.get('media')?.find(({ filename }) => filename === 'ncpsweb-phone-1.webp')?.id;
+    const home = store.get('pages')?.find(({ slug }) => slug === 'home') as
+      { layout: { image?: string }[] } | undefined;
+    const ncps = store.get('case-studies')?.[0] as { heroImage?: string } | undefined;
+
+    expect({ hero: home?.layout[0]?.image, caseStudy: ncps?.heroImage }).toEqual({
+      hero: screenshot,
+      caseStudy: screenshot,
+    });
+  });
+
   it('turns revalidation off for every write, since no Next.js server is running', async () => {
     const { payload, calls } = fakePayload();
 
@@ -117,6 +176,7 @@ describe('runSeed', () => {
     const { payload } = fakePayload();
 
     expect(await runSeed(payload)).toEqual({
+      media: mediaSeeds.length,
       services: serviceSeeds.length,
       'case-studies': 1,
       towns: 6,

@@ -101,6 +101,20 @@
 }
 
 /*
+ * The nav's ring glow: the hero's accent glow and signal rings in miniature,
+ * behind the current page's link and, from md up, under the pointer. The
+ * rings sit 10px apart where the hero's sit 44px apart, and the mask fades
+ * the whole thing out toward the edges of its box, as the hero's does.
+ */
+@utility nav-glow {
+  pointer-events: none;
+  background-image:
+    radial-gradient(closest-side, rgba(29, 95, 214, 0.62), rgba(29, 95, 214, 0.26) 50%, transparent),
+    repeating-radial-gradient(circle, rgba(157, 189, 245, 0.22) 0 1px, transparent 1px 10px);
+  mask-image: radial-gradient(closest-side, #000 35%, transparent);
+}
+
+/*
  * The angled edge: a white wedge over the band's foot, so the band ends on a
  * diagonal that rises to the right. 40px tall on a phone and 72px from md up;
  * the landing hero deepens it to 110px and lets the phone overlap it.
