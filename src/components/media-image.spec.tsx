@@ -25,6 +25,24 @@ describe('MediaImage', () => {
     expect(screen.getByRole('img', { name: 'The NCPS home page on a phone' })).toHaveAttribute('sizes', '100vw');
   });
 
+  // Next 16 deprecates `priority` (a preload hint) for the two attributes the
+  // browser acts on, so an above-the-fold upload sets both itself.
+  it('loads an above-the-fold upload eagerly and first', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" priority />);
+
+    const img = screen.getByRole('img');
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
+  });
+
+  it('loads any other upload lazily', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" />);
+
+    const img = screen.getByRole('img');
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['lazy', 'auto']);
+  });
+
   it('reserves the upload’s own dimensions', () => {
     render(<MediaImage media={MEDIA} sizes="100vw" />);
 
