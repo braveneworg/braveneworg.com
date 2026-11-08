@@ -66,6 +66,38 @@ describe('MobileMenu', () => {
     ]);
   });
 
+  // The panel slides down and fades in; the OS reduced-motion setting zeroes
+  // every animation in globals.css, so no check is needed here.
+  it('animates the panel in', async () => {
+    const user = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(screen.getByRole('navigation', { name: 'Main menu' })).toHaveClass('animate-menu-in');
+  });
+
+  // The hamburger tweens into an X, so the icon has to be one element that
+  // survives the toggle rather than two icons swapped.
+  it('keeps one icon across the toggle so it can tween', async () => {
+    const user = renderMenu();
+    const button = screen.getByRole('button', { name: 'Menu' });
+    const iconBefore = button.querySelector('[aria-hidden="true"]');
+
+    await user.click(button);
+
+    expect(button.querySelector('[aria-hidden="true"]')).toBe(iconBefore);
+  });
+
+  it('eases the icon bars in and out', () => {
+    renderMenu();
+
+    const bars = [...screen.getByRole('button', { name: 'Menu' }).querySelectorAll('[aria-hidden="true"] > *')];
+
+    expect(bars.map((bar) => bar.className)).toEqual(
+      Array.from({ length: 3 }, () => expect.stringContaining('ease-in-out'))
+    );
+  });
+
   it('closes on Escape and returns focus to the button', async () => {
     const user = renderMenu();
 
