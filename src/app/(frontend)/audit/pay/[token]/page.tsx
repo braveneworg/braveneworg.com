@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import type { Metadata } from 'next';
 
@@ -20,9 +21,14 @@ export const metadata: Metadata = {
  * The link in the confirmation email, and where a redirect-based payment
  * method returns. Keyed by the request's pay token, never its id; an unknown
  * token is a 404 like any other wrong URL. Checkout itself decides whether to
- * show the form or the paid confirmation.
+ * show the form or the paid confirmation. The page renders only at request
+ * time: without `connection()` Cache Components prerenders a fallback shell
+ * for the unknown token and meets Payload's clock on the way (see
+ * `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`).
  */
 export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[token]'>) {
+  await connection();
+
   const { token } = await params;
   const parsed = payTokenSchema.safeParse(token);
 

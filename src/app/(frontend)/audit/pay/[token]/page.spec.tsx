@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import { render, screen } from '@testing-library/react';
 
@@ -8,6 +9,7 @@ import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsReposit
 
 import AuditPayPage, { metadata } from './page';
 
+vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { findByPayToken: vi.fn() } }));
 vi.mock('@/components/forms/audit-checkout', () => ({ AuditCheckout: vi.fn(() => <div data-testid="checkout" />) }));
@@ -74,6 +76,14 @@ describe('Audit pay page', () => {
     render(await AuditPayPage(propsFor(TOKEN)));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Payment is unavailable right now. Please call us.');
+  });
+
+  // Payload reads the clock when it initialises, which Cache Components refuses
+  // during the fallback-shell prerender of an unknown token.
+  it('renders only at request time', async () => {
+    await AuditPayPage(propsFor(TOKEN));
+
+    expect(connection).toHaveBeenCalledOnce();
   });
 
   it('keeps the pay pages out of search engines and out of the title template', () => {
