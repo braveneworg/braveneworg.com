@@ -147,7 +147,6 @@ describe('the measured source set', () => {
   it('is exactly the first-party modules with specs', () => {
     expect(measuredFiles(resolveExclude())).toEqual([
       'src/app/(frontend)/[slug]/page.tsx',
-      'src/app/(frontend)/about/page.tsx',
       'src/app/(frontend)/api/exit-preview/route.ts',
       'src/app/(frontend)/api/preview/route.ts',
       'src/app/(frontend)/api/stripe/webhook/route.ts',
@@ -178,6 +177,7 @@ describe('the measured source set', () => {
       'src/blocks/index.ts',
       'src/blocks/packagesGrid/config.ts',
       'src/blocks/processSteps/config.ts',
+      'src/blocks/profile/config.ts',
       'src/blocks/richText/config.ts',
       'src/blocks/statRow/config.ts',
       'src/blocks/testimonials/config.ts',
@@ -208,6 +208,8 @@ describe('the measured source set', () => {
       'src/components/blocks/packages-grid.tsx',
       'src/components/blocks/process-steps.example.ts',
       'src/components/blocks/process-steps.tsx',
+      'src/components/blocks/profile.example.ts',
+      'src/components/blocks/profile.tsx',
       'src/components/blocks/render-blocks.tsx',
       'src/components/blocks/rich-text.example.ts',
       'src/components/blocks/rich-text.tsx',

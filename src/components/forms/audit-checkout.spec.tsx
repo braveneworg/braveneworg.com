@@ -24,6 +24,13 @@ vi.mock('@stripe/react-stripe-js', () => ({
 
 const TOKEN = 'd'.repeat(64);
 
+// A server action answers on a later tick, after the first render has shown
+// its loading status; the specs for the server's first answer wait on that.
+const onALaterTick = <T,>(value: T): Promise<T> =>
+  new Promise((resolve) => {
+    setTimeout(() => resolve(value), 0);
+  });
+
 const renderCheckout = (onStatus = vi.fn()): ReturnType<typeof render> =>
   render(<AuditCheckout payToken={TOKEN} publishableKey="pk_test_placeholder" amount={250} onPaid={onStatus} />);
 
@@ -90,23 +97,26 @@ describe('AuditCheckout', () => {
     );
   });
 
+  // The loading status is on screen until the server answers, so these wait
+  // for the answer's own text rather than for the first status element.
   it('shows the confirmation at once for a request already paid', async () => {
-    vi.mocked(startAuditCheckout).mockResolvedValue({ success: true, data: { kind: 'paid' } });
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'paid' } }));
     const onPaid = vi.fn();
     renderCheckout(onPaid);
+    const status = await screen.findByText(/^Paid\./);
 
     expect({
-      text: (await screen.findByRole('status')).textContent,
+      role: status.closest('output'),
       stripe: screen.queryByTestId('embedded-checkout'),
       told: onPaid.mock.calls.length,
-    }).toEqual({ text: expect.stringContaining('Paid.'), stripe: null, told: 1 });
+    }).toEqual({ role: status, stripe: null, told: 1 });
   });
 
   it('shows the processing note for a request whose payment is settling', async () => {
-    vi.mocked(startAuditCheckout).mockResolvedValue({ success: true, data: { kind: 'processing' } });
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'processing' } }));
     renderCheckout();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Your payment is on its way.');
+    expect(await screen.findByText(/^Your payment is on its way\./)).toHaveRole('status');
   });
 
   it('shows the server’s error when the session cannot start', async () => {

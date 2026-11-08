@@ -67,9 +67,24 @@ const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) 
   );
 };
 
+/**
+ * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
+ * padding is what keeps the text above it. On the landing page the phone hangs over the deeper wedge; when the
+ * block below lifts its image over the edge, the band keeps 24px between the lede and that image and starts sooner.
+ */
+const bandPadding = ({ landing, overlapped }: { landing: boolean; overlapped: boolean }): string => {
+  if (landing) {
+    return 'pb-14 md:pt-14 md:pb-8';
+  }
+
+  return overlapped ? 'pb-12 md:pt-10 md:pb-20' : 'pb-14 md:pt-14 md:pb-18';
+};
+
 interface HeroProps extends HeroBlock {
   /** The home page: the spotlight covers the headline and lede, and the phone overlaps the deeper wedge. */
   landing?: boolean;
+  /** The block below lifts its image over the band's angled edge, so the band starts and ends sooner. */
+  overlapped?: boolean;
 }
 
 /**
@@ -88,6 +103,7 @@ export const Hero = ({
   image,
   imagePlaceholder,
   landing = false,
+  overlapped = false,
 }: HeroProps) => {
   const headline = (
     <Heading level={1} size="display" className="text-white md:max-w-[15ch]">
@@ -112,9 +128,7 @@ export const Hero = ({
         landing && 'md:after:h-[110px]'
       )}
     >
-      <Container
-        className={cn('flex flex-wrap items-center gap-12 pt-9 pb-14 md:pt-14', landing ? 'md:pb-8' : 'md:pb-18')}
-      >
+      <Container className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }))}>
         <div className="flex min-w-0 flex-1 basis-115 flex-col">
           <Opener location={location} eyebrow={eyebrow} />
           {landing ? (
