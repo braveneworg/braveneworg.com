@@ -47,8 +47,14 @@
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-text: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
 
-  /* The phone menu panel: a short slide down with a slight fade in. */
+  /*
+   * The phone menu panel: a short slide down with a slight fade in, and a
+   * shadow in the band's own navy that falls on the page below it only. The
+   * negative spread matches the blur, so none of it climbs into the header
+   * or past the sides; the offset carries it below the panel's hairline.
+   */
   --animate-menu-in: menu-in 250ms ease-in-out;
+  --shadow-menu: 0 8px 12px -8px rgb(11 37 69 / 0.3);
 
   @keyframes menu-in {
     from {

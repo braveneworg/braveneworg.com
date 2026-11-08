@@ -64,5 +64,15 @@ describe('cn', () => {
     it('lets a Blueprint font size replace a default one', () => {
       expect(cn('text-base', 'text-17')).toBe('text-17');
     });
+
+    // `shadow-menu` is the phone menu's box shadow from `globals.css`.
+    // Unregistered, tailwind-merge reads an unknown `shadow-*` as a shadow
+    // colour, so it would neither replace `shadow-lg` nor survive `shadow-ink`.
+    it('reads the menu shadow as a box shadow, not a colour', () => {
+      expect([cn('shadow-lg', 'shadow-menu'), cn('shadow-menu', 'shadow-ink')]).toEqual([
+        'shadow-menu',
+        'shadow-menu shadow-ink',
+      ]);
+    });
   });
 });

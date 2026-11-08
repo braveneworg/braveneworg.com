@@ -74,7 +74,7 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
         <Button href={cta.href} size="sm" className="hidden whitespace-nowrap md:inline-flex">
           {cta.label}
         </Button>
-        <MobileMenu navItems={navItems} cta={cta} />
+        <MobileMenu navItems={navItems} />
       </div>
     </Container>
   </header>
