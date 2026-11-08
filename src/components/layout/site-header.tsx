@@ -28,7 +28,10 @@ interface SiteHeaderProps {
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
   // Pinned to the top so the page scrolls behind it; above the content and the action bar, below the skip link.
-  <header className="bg-ink border-ink-line sticky top-0 z-40 border-b text-white">
+  // The frosted strip (`after:`) hangs 1rem below the hairline: content scrolling behind shows through it blurred, a
+  // hint that the page continues above. It is positioned against the sticky header, takes no clicks, and the open
+  // phone menu, a sibling at the same `top-full` with its own z-index, paints over it.
+  <header className="bg-ink border-ink-line after:bg-ink/10 sticky top-0 z-40 border-b text-white after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:mt-px after:h-4 after:backdrop-blur-xs">
     {/* One row on a phone, where the name gives way before anything wraps; from md up the row may wrap, as the tablet board does. */}
     <Container className="flex flex-nowrap items-center justify-between gap-x-3 gap-y-4 py-3.5 md:flex-wrap md:gap-x-8 md:py-4">
       <Link
