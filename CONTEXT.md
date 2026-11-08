@@ -52,6 +52,46 @@ Restoring a database backup into a local database to prove the backup can be
 read. A backup that has never been rehearsed is unverified.
 _Avoid_: test restore, dry run
 
+### Leads
+
+**Audit request**:
+A lead asking for the Website Audit: a business, its website, and what is
+bothering the owner about it. Kept as a record the owner works through in the
+admin.
+_Avoid_: Audit lead, audit submission
+
+**Contact message**:
+A note from a visitor who wants to talk: who they are, how to reach them, and
+why they are writing. Delivered to the owner's inbox and kept nowhere else.
+_Avoid_: Contact request, inquiry, enquiry, contact submission
+
+**Requester**:
+The visitor who sent an audit request or a contact message.
+_Avoid_: Sender, lead, user, customer
+
+**Owner**:
+The person who runs the business and answers every lead.
+_Avoid_: Admin, operator
+
+### Addresses
+
+**Public email**:
+The one address the site shows visitors to write to, in the footer and on the
+contact page. Owner-editable in Site settings.
+_Avoid_: Site email, support email, web email
+
+**Notification address**:
+Where a form's messages are delivered. Each form has its own, and none of them
+is shown to visitors.
+_Avoid_: Owner email, admin email, notify email
+
+### Protection
+
+**Verified**:
+A form submission Cloudflare Turnstile confirmed came from a person. An
+audit request is kept, flagged, when unverified; a contact message is refused.
+_Avoid_: Captcha passed, human, legit
+
 ### Header
 
 **Hairline**:

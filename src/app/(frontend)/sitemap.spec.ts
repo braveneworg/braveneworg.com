@@ -17,7 +17,15 @@ vi.mock('@/lib/repositories/PostsRepository', () => ({ PostsRepository: { list: 
 describe('sitemap', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
-    vi.mocked(PagesRepository.listSlugs).mockResolvedValue(['home', 'services', 'about', 'audit', 'work', 'privacy']);
+    vi.mocked(PagesRepository.listSlugs).mockResolvedValue([
+      'home',
+      'services',
+      'about',
+      'audit',
+      'contact',
+      'work',
+      'privacy',
+    ]);
     vi.mocked(ServicesRepository.list).mockResolvedValue([{ ...exampleServices[0], updatedAt: '' } as never]);
     vi.mocked(CaseStudiesRepository.list).mockResolvedValue(exampleCaseStudies);
     vi.mocked(TownsRepository.list).mockResolvedValue(exampleTowns.slice(0, 1));
@@ -31,6 +39,7 @@ describe('sitemap', () => {
       'https://braveneworg.test/work',
       'https://braveneworg.test/about',
       'https://braveneworg.test/audit',
+      'https://braveneworg.test/contact',
       'https://braveneworg.test/blog',
       'https://braveneworg.test/privacy',
       'https://braveneworg.test/services/website-audit',

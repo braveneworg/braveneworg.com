@@ -5,6 +5,7 @@ export const footerSeed: Omit<Footer, 'id'> = {
   links: [
     { link: { label: 'About', href: '/about' } },
     { link: { label: 'Blog', href: '/blog' } },
+    { link: { label: 'Contact', href: '/contact' } },
     { link: { label: 'Privacy', href: '/privacy' } },
     { link: { label: 'Terms', href: '/terms' } },
   ],
