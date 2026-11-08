@@ -117,7 +117,8 @@ copy of each. It does not expire the site's cache (it runs outside Next.js); res
 
 Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 
-- **Pages** (Home, Services, Work, About, Request a website audit, Privacy, Terms). Each page is a stack of blocks:
+- **Pages** (Home, Services, Work, About, Request a website audit, Contact, Privacy, Terms). Each page is a stack of
+  blocks:
   hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
   table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
   shows; leave it empty to use the page's own title and hero subheading.
@@ -136,7 +137,10 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   you work through them and keep notes in the internal note, which the requester never sees. A note reading
   `captcha: not verified (no-JS submit)` means the request came in without the captcha (usually JavaScript off). That
   requester got no confirmation email, so reply yourself if it looks genuine; see the decisions log.
-- **Globals**: **Site settings** (business name, phone, email, town), **Header** (nav and the call to action),
+- **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
+  `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
+  email and phone beside the form.
+- **Globals**: **Site settings** (business name, phone, the public email, town), **Header** (nav and the call to action),
   **Footer** (links, outside links, the legal line) and **Pricing** (add-ons).
 
 ## Production setup
@@ -181,7 +185,8 @@ variable by hand: connecting each store to its environment under its prefix crea
   `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
   token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
-  (`Brave New Org <audits@your-domain>`) and `AUDIT_NOTIFY_EMAIL` (where new requests go).
+  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go) and
+  `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy).
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
 - **Analytics.** Set `NEXT_PUBLIC_ANALYTICS=vercel` to turn on Vercel Analytics; any other value leaves it off and the
@@ -243,6 +248,15 @@ results. To launch:
   is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
   could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
   still notified, with "captcha not verified" in the subject and body.
+- **Contact messages are email-only, and refused without a captcha.** The owner's decision: a message from `/contact`
+  is delivered to `CONTACT_NOTIFY_EMAIL` and kept nowhere else, so there is no collection, no admin workflow and no
+  stored copy. Three things follow. A failed send is reported to the visitor honestly ("your message was not sent",
+  with the public email and phone as the way around it) and the message is logged through `payload.logger`, since
+  there is no record to fall back on. A submission without a Turnstile token (JavaScript off) is refused, unlike an
+  audit request, because nothing is stored for the owner to judge later and the inbox would be open to scripts. And
+  the sender gets no confirmation email: the business plan makes no contact promise to print, and an auto-reply with
+  no promise is one more branded email a script could aim at a stranger. The public address shown on the page (and in
+  the footer) is Site settings' email; the delivery address is never shown.
 - **The admin login sits behind a Turnstile challenge.** `src/proxy.ts` sends `/admin/login` to `/login-challenge`
   until the browser holds a pass, and refuses `POST /api/users/login` without one. The challenge page shows the
   Turnstile widget; a token Cloudflare accepts earns a pass (an HMAC over an expiry, signed with `PAYLOAD_SECRET`,
@@ -285,7 +299,7 @@ results. To launch:
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: the phone number
-(`(919) 555-0100` is reserved for fiction) and business email in Site settings, the headshot on About, the phone
+(`(919) 555-0100` is reserved for fiction) in Site settings, the headshot on About, the phone
 screenshot in the home hero (the hero block's `imagePlaceholder` holds its frame), NCPS screenshots, numbers and
 testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
 it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
@@ -418,7 +432,7 @@ src/
 ├── components/
 │   ├── ui/                 # Design-system primitives
 │   ├── blocks/             # One React component and one example per block
-│   └── layout/, forms/, …  # Header, footer, audit form, SEO, styleguide
+│   └── layout/, forms/, …  # Header, footer, audit and contact forms, SEO, styleguide
 ├── emails/                 # React Email templates
 ├── lib/
 │   ├── actions/            # Server Actions

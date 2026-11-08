@@ -6,7 +6,9 @@ import { Resend } from 'resend';
 
 import { AuditConfirmationEmail } from '@/emails/audit-confirmation';
 import { AuditOwnerEmail } from '@/emails/audit-owner';
+import { ContactOwnerEmail } from '@/emails/contact-owner';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
+import type { ContactMessage } from '@/lib/validation/contact-message';
 
 const required = (value: string | undefined, name: string): string => {
   if (!value) {
@@ -60,4 +62,16 @@ const sendRequesterConfirmation = async (request: AuditEmailRequest): Promise<vo
     react: createElement(AuditConfirmationEmail, request),
   });
 
-export const EmailService = { sendOwnerNotification, sendRequesterConfirmation };
+/**
+ * Delivers a contact message to the owner's contact address; replying goes to
+ * the requester. There is no stored copy, so a failure here is the message lost.
+ */
+const sendContactMessage = async (message: ContactMessage): Promise<void> =>
+  send({
+    to: required(process.env.CONTACT_NOTIFY_EMAIL, 'CONTACT_NOTIFY_EMAIL'),
+    replyTo: message.email,
+    subject: `New contact message from ${message.name}`,
+    react: createElement(ContactOwnerEmail, message),
+  });
+
+export const EmailService = { sendOwnerNotification, sendRequesterConfirmation, sendContactMessage };

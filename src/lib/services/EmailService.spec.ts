@@ -87,3 +87,43 @@ describe('EmailService', () => {
     );
   });
 });
+
+const MESSAGE = {
+  name: 'Pat Owner',
+  email: 'pat@example.com',
+  phone: '(919) 555-0100',
+  message: 'Can you take on a site rebuild this winter?',
+};
+
+describe('EmailService.sendContactMessage', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('CONTACT_NOTIFY_EMAIL', 'admin@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-2' }, error: null });
+  });
+
+  // Its own address, not the audit one: the owner routes the two differently.
+  it('sends the message to the contact address, replying to the requester', async () => {
+    await EmailService.sendContactMessage(MESSAGE);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'admin@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'New contact message from Pat Owner',
+    });
+  });
+
+  it('renders the email from its React template', async () => {
+    await EmailService.sendContactMessage(MESSAGE);
+
+    expect(send.mock.calls[0]?.[0].react).toBeTruthy();
+  });
+
+  it('throws when the contact address is not configured', async () => {
+    vi.stubEnv('CONTACT_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendContactMessage(MESSAGE)).rejects.toThrow('CONTACT_NOTIFY_EMAIL is not set');
+  });
+});

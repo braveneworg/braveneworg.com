@@ -9,7 +9,7 @@ import { caseStudyPath, DEDICATED_PAGE_SLUGS, pagePath, postPath, servicePath, t
 import { absoluteUrl } from '@/lib/seo/metadata';
 
 // Routes with code of their own. `/` is the home page.
-const FIXED_PATHS = ['/', '/services', '/work', '/about', '/audit', '/blog'];
+const FIXED_PATHS = ['/', '/services', '/work', '/about', '/audit', '/contact', '/blog'];
 
 const entry = (path: string, updatedAt?: string): MetadataRoute.Sitemap[number] => ({
   url: absoluteUrl(path),

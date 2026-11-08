@@ -1,0 +1,33 @@
+// @vitest-environment node
+// react-email renders through Node streams, which happy-dom does not provide.
+import { render } from '@react-email/components';
+
+import { ContactOwnerEmail } from './contact-owner';
+
+const MESSAGE = {
+  name: 'Pat Owner',
+  email: 'pat@example.com',
+  phone: '(919) 555-0100',
+  message: 'Can you take on a site rebuild this winter?',
+};
+
+describe('ContactOwnerEmail', () => {
+  it('lists every field the requester sent', async () => {
+    const text = await render(<ContactOwnerEmail {...MESSAGE} />, { plainText: true });
+
+    expect(Object.values(MESSAGE).every((value) => text.includes(value))).toBe(true);
+  });
+
+  it('says when the phone was left empty', async () => {
+    const text = await render(<ContactOwnerEmail {...MESSAGE} phone={undefined} />, { plainText: true });
+
+    expect(text).toContain('not given');
+  });
+
+  // Nothing is stored, so the email has to say that this is the only copy.
+  it('tells the owner the email is the only copy', async () => {
+    const text = await render(<ContactOwnerEmail {...MESSAGE} />, { plainText: true });
+
+    expect(text).toContain('This email is the only copy: nothing is kept in the admin.');
+  });
+});
