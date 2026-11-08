@@ -22,6 +22,16 @@ describe('PhoneFrame', () => {
     );
   });
 
+  // The frame sits beside the h1, above the fold: the screenshot is fetched
+  // eagerly and first, never lazily on scroll.
+  it('loads the screenshot eagerly, ahead of everything else', () => {
+    render(<PhoneFrame image={IMAGE} />);
+
+    const img = screen.getByRole('img', { name: 'NCPS on a phone' });
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
+  });
+
   // A narrower slot crops the screenshot from the bottom, never the site's header.
   it('keeps the top of the screenshot when the slot crops it', () => {
     render(<PhoneFrame image={IMAGE} />);

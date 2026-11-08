@@ -60,7 +60,7 @@ const planRow = (title: string): string =>
 
 /** The media the owner uploaded, keyed by file name as the seed keys it. */
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.png';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
 const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));

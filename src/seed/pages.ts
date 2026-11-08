@@ -17,7 +17,7 @@ export interface SeedRefs {
 const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.png';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
 /** The owner's eyebrow line, on the home, about and contact heroes. */
 const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
 const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];

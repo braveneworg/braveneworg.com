@@ -18,6 +18,8 @@ export const mediaFilePath = (filename: string): string => path.join(MEDIA_DIR, 
 // block (PR #21) shows; nothing on main references it yet.
 export const mediaSeeds: MediaSeed[] = [
   { filename: 'ncpsweb-phone-1.webp', alt: 'ncpsweb.com screenshot' },
-  { filename: 'fakefourrecords-mobile.png', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
+  // The owner's PNG screenshot (1.3 MB) re-encoded as WebP at quality 85,
+  // under 200 KB for the About hero's frame above the fold.
+  { filename: 'fakefourrecords-mobile.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
   { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org' },
 ];
