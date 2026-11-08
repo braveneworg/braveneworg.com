@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { BlockIcon } from '@/components/ui/block-icon';
 import { Button } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
@@ -32,32 +33,49 @@ interface PackageRowProps {
   number: number;
 }
 
+// Lit in the accent while the row's title link is hovered or focused.
+const FOLLOWS_TITLE = 'group-has-[a:hover]/row:bg-accent group-has-[a:focus-visible]/row:bg-accent transition-colors';
+
 /**
- * One numbered row of the design. On a phone the price shares the title row
- * and the timeline closes the summary; from md up the price and timeline
- * share a line under the title. A highlighted package carries its tag after
- * the title and an accent number. A plan with tiers lists them instead of a
- * price line.
+ * One row of the design, behind the package's glyph in a tint square, or
+ * its number in a disc when the owner has set no glyph. On a phone the
+ * price shares the title row and the timeline closes the summary; from md
+ * up the price and timeline share a line under the title. A highlighted
+ * package carries its tag after the title and an accent number. A plan with
+ * tiers lists them instead of a price line.
  */
 const PackageRow = ({
-  service: { title, slug, summary, price, timeline, tiers, highlight },
+  service: { title, slug, summary, price, timeline, tiers, highlight, icon },
   number,
 }: PackageRowProps) => {
   const hasTiers = tiers !== null && tiers !== undefined && tiers.length > 0;
 
   return (
-    // `group/row` lets the number follow the title link's hover and focus: the
+    // `group/row` lets the glyph follow the title link's hover and focus: the
     // only link in a row is its title.
     <li className="group/row border-line flex gap-3.5 border-b py-4 md:gap-4 md:py-7">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'font-display text-13 md:text-15 group-has-[a:hover]/row:bg-accent group-has-[a:focus-visible]/row:bg-accent flex size-7 shrink-0 items-center justify-center rounded-full font-extrabold text-white transition-colors md:size-8.5',
-          highlight ? 'bg-accent' : 'bg-ink'
-        )}
-      >
-        {number}
-      </span>
+      {icon ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            FOLLOWS_TITLE,
+            'bg-tint text-ink flex size-9 shrink-0 items-center justify-center rounded-lg group-has-[a:focus-visible]/row:text-white group-has-[a:hover]/row:text-white md:size-11'
+          )}
+        >
+          <BlockIcon name={icon} size={19} className="md:size-5.5" />
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            FOLLOWS_TITLE,
+            'font-display text-13 md:text-15 flex size-7 shrink-0 items-center justify-center rounded-full font-extrabold text-white md:size-8.5',
+            highlight ? 'bg-accent' : 'bg-ink'
+          )}
+        >
+          {number}
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* A long price (the audit's) wraps under the title instead of pushing past the column. */}
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:flex-col md:items-start md:gap-1">
@@ -87,8 +105,9 @@ const PackageRow = ({
   );
 };
 
-export const PackagesGrid = ({ heading, intro, services, note, cta }: PackagesGridBlock) => (
-  <Section heading={heading} intro={intro}>
+/** The packages on the chosen board's paper band, closed by the note behind its glyph. */
+export const PackagesGrid = ({ heading, intro, services, note, noteIcon, cta }: PackagesGridBlock) => (
+  <Section heading={heading} intro={intro} surface="paper">
     <div className="flex flex-col gap-5">
       <ol className="border-line grid border-t md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:gap-x-8">
         {populated<Service>(services).map((service, index) => (
@@ -96,7 +115,8 @@ export const PackagesGrid = ({ heading, intro, services, note, cta }: PackagesGr
         ))}
       </ol>
       {note ? (
-        <Text size="caption" tone="muted">
+        <Text size="caption" tone="muted" className="flex items-start gap-2.5">
+          <BlockIcon name={noteIcon} size={18} className="text-accent mt-0.5 shrink-0" />
           {note}
         </Text>
       ) : null}

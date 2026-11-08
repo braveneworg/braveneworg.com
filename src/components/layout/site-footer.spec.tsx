@@ -2,7 +2,19 @@ import { render, screen, within } from '@testing-library/react';
 
 import { SiteFooter } from './site-footer';
 
-const renderFooter = (towns = [{ name: 'Wake Forest', slug: 'wake-forest' }]): void => {
+const MAPS = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
+
+interface Overrides {
+  towns?: { name: string; slug: string }[];
+  mapsUrl?: string | null;
+  contactNote?: string | null;
+}
+
+const renderFooter = ({
+  towns = [{ name: 'Wake Forest', slug: 'wake-forest' }],
+  mapsUrl = MAPS,
+  contactNote = null,
+}: Overrides = {}): void => {
   render(
     <SiteFooter
       links={[{ label: 'Services', href: '/services' }]}
@@ -13,6 +25,8 @@ const renderFooter = (towns = [{ name: 'Wake Forest', slug: 'wake-forest' }]): v
       email="hello@example.com"
       locality="Wake Forest"
       region="NC"
+      mapsUrl={mapsUrl}
+      contactNote={contactNote}
     />
   );
 };
@@ -24,18 +38,60 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  // The phone design closes on a quiet white footer above the action bar; the
-  // desktop design on a navy band in three columns.
-  it('is white on a phone and navy from md up', () => {
+  // The chosen boards close the page light: the paper band under a hairline, on every screen.
+  it('closes the page on paper under a hairline', () => {
     renderFooter();
 
-    expect(screen.getByRole('contentinfo')).toHaveClass('bg-white', 'md:bg-ink');
+    expect(screen.getByRole('contentinfo')).toHaveClass('bg-paper', 'border-t', 'border-line');
   });
 
   it('clears the fixed action bar below lg', () => {
     renderFooter();
 
     expect(screen.getByRole('contentinfo')).toHaveClass('pb-28', 'lg:pb-12');
+  });
+
+  // The footer leads with the number: 28px on a phone, 44px from md up, in the display face.
+  it('leads with the number set large, as a tel: link', () => {
+    renderFooter();
+
+    const number = screen.getByRole('link', { name: '(919) 555-0100' });
+
+    expect([number.getAttribute('href'), number.className]).toEqual([
+      'tel:+19195550100',
+      expect.stringMatching(/\bfont-display\b.*\btext-28\b.*\bmd:text-44\b/),
+    ]);
+  });
+
+  it('follows the number with the contact note when there is one', () => {
+    renderFooter({ contactNote: 'Call or text.' });
+
+    expect(screen.getByText(/Call or text\./)).toBeInTheDocument();
+  });
+
+  it('leaves the note out when the owner has not set one', () => {
+    renderFooter();
+
+    expect(screen.queryByText(/Call or text/)).not.toBeInTheDocument();
+  });
+
+  // Every mention of the town links to its map.
+  it('links every mention of the town to its map', () => {
+    renderFooter();
+
+    expect(screen.getAllByRole('link', { name: 'Wake Forest, NC' }).map((link) => link.getAttribute('href'))).toEqual([
+      MAPS,
+      MAPS,
+    ]);
+  });
+
+  it('names the town in plain text until a map is set', () => {
+    renderFooter({ mapsUrl: null });
+
+    expect([
+      screen.queryByRole('link', { name: 'Wake Forest, NC' }),
+      screen.getByRole('contentinfo').textContent,
+    ]).toEqual([null, expect.stringContaining('Wake Forest, NC')]);
   });
 
   it('lists the site links under Company', () => {
@@ -56,11 +112,13 @@ describe('SiteFooter', () => {
   });
 
   it('reads the service area as one sentence', () => {
-    renderFooter([
-      { name: 'Wake Forest', slug: 'wake-forest' },
-      { name: 'Raleigh', slug: 'raleigh' },
-      { name: 'Durham', slug: 'durham' },
-    ]);
+    renderFooter({
+      towns: [
+        { name: 'Wake Forest', slug: 'wake-forest' },
+        { name: 'Raleigh', slug: 'raleigh' },
+        { name: 'Durham', slug: 'durham' },
+      ],
+    });
 
     expect(screen.getByText('Service area').nextElementSibling).toHaveTextContent(
       'Serving Wake Forest, Raleigh, Durham.'
@@ -75,18 +133,15 @@ describe('SiteFooter', () => {
     ).toHaveAttribute('href', 'https://mkelley33.com');
   });
 
-  it('gives the phone and email as links', () => {
+  it('gives the email as a link, under the company line', () => {
     renderFooter();
 
-    expect([
-      screen.getByRole('link', { name: '(919) 555-0100' }).getAttribute('href'),
-      screen.getByRole('link', { name: 'hello@example.com' }).getAttribute('href'),
-    ]).toEqual(['tel:+19195550100', 'mailto:hello@example.com']);
+    expect(screen.getByRole('link', { name: 'hello@example.com' })).toHaveAttribute('href', 'mailto:hello@example.com');
   });
 
-  it('shows the legal line and the location', () => {
+  it('shows the legal line', () => {
     renderFooter();
 
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Brave New Org · Wake Forest, NC');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Brave New Org');
   });
 });

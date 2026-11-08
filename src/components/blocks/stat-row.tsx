@@ -1,19 +1,40 @@
+import { BlockIcon } from '@/components/ui/block-icon';
 import { Container } from '@/components/ui/container';
 import type { StatRowBlock } from '@/payload-types';
 
+// Underlined in the hairline colour so a linked label reads as one inside the strip.
+const LINK =
+  'decoration-line focus-visible:outline-accent underline underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2';
+
 /**
- * The design's four tint cards under the hero: two across on a phone, as many
- * as fit at 200px from md up. Each value is the description (`dd`) of its
- * label (`dt`), shown value first.
+ * The chosen board's strip under the hero: each outcome on a hairline, its
+ * icon in the accent over the value in ink, two across on a phone and as
+ * many as fit at 220px from md up. Each value is the description (`dd`) of
+ * its label (`dt`), shown value first; a label with an address is a link.
  */
 export const StatRow = ({ stats }: StatRowBlock) => (
-  <section className="pt-7 md:pt-12">
+  // 72px from md up clears the phone that overlaps the hero's angled edge above it.
+  <section className="pt-6 md:pt-18">
     <Container>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] md:gap-4">
-        {stats.map(({ value, label }) => (
-          <div key={label} className="bg-tint flex flex-col-reverse justify-end rounded-lg p-4 md:p-6">
-            <dt className="text-muted text-13 md:text-15 mt-1.5 md:mt-2">{label}</dt>
-            <dd className="font-display text-accent text-26 md:text-34 leading-none font-extrabold">{value}</dd>
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] md:gap-x-8 md:gap-y-6">
+        {stats.map(({ value, label, icon, href }) => (
+          <div
+            key={label}
+            className="border-line flex flex-col-reverse justify-end gap-2 border-t pt-3.5 md:gap-2.5 md:pt-4.5"
+          >
+            <dt className="text-muted text-13 md:text-15">
+              {href ? (
+                <a href={href} className={LINK}>
+                  {label}
+                </a>
+              ) : (
+                label
+              )}
+            </dt>
+            <dd className="font-display text-ink text-26 md:text-34 flex flex-col gap-2 leading-none font-extrabold md:gap-2.5">
+              <BlockIcon name={icon} size={20} className="text-accent md:size-5.5" />
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

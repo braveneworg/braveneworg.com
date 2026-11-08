@@ -50,15 +50,58 @@ describe('Hero', () => {
     expect(screen.getByRole('link', { name: 'See our work' }).parentElement).toHaveClass('relative');
   });
 
-  it('opens with the eyebrow when there is one', () => {
+  // The band of the chosen boards: an accent glow low behind the phone over
+  // navy that darkens toward its foot, faint signal rings centred where the
+  // phone stands, and a white wedge that ends the band on a diagonal.
+  it('lights the band with the glow and the signal rings and ends it on the angled edge', () => {
     render(<Hero {...heroExample} />);
 
-    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
-      'Wake Forest, NC · Serving the Triangle'
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
+      'band-glow',
+      'band-rings',
+      'band-wedge'
     );
   });
 
-  it('starts with the heading when there is no eyebrow', () => {
+  it('cuts the deeper wedge on the landing page, where the phone overlaps it', () => {
+    render(<Hero {...heroExample} landing />);
+
+    expect([
+      screen.getByRole('heading', { level: 1 }).closest('section')?.className.includes('md:after:h-[110px]'),
+      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className,
+    ]).toEqual([true, expect.stringMatching(/\brelative\b.*\bz-10\b.*\bmd:-mb-20\b/)]);
+  });
+
+  it('opens with the location, linked to its map, and the eyebrow', () => {
+    render(<Hero {...heroExample} />);
+
+    const opener = screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling;
+
+    expect([opener?.textContent, screen.getByRole('link', { name: 'Wake Forest, NC' }).getAttribute('href')]).toEqual([
+      'Wake Forest, NC · Serving the Triangle, surrounding communities, and beyond',
+      heroExample.location?.href,
+    ]);
+  });
+
+  it('opens with the eyebrow alone when there is no location', () => {
+    render(<Hero blockType="hero" heading="Services" eyebrow="Serving the Triangle" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
+      /^Serving the Triangle$/
+    );
+  });
+
+  it('opens with the location alone when there is no eyebrow', () => {
+    render(
+      <Hero blockType="hero" heading="Services" location={{ label: 'Wake Forest, NC', href: 'https://maps.example' }} />
+    );
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
+      /^Wake Forest, NC$/
+    );
+  });
+
+  it('starts with the heading when there is neither', () => {
     render(<Hero blockType="hero" heading="Services" />);
 
     expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toBeNull();

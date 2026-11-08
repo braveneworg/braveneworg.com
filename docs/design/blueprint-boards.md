@@ -16,8 +16,31 @@ spacing in `src/app/globals.css` and the components comes from them. To
 compare a change against them, strip the canvas runtime from the two files
 (drop the `support.js` script, the `<x-dc>` and `<helmet>` wrappers and the
 `text/x-dc` script, resolve `{{accent}}` to `#1D5FD6`, point the logo at
-`public/imgs/bno.png`) and screenshot the result at 390, 834 and 1280 beside
-the site.
+`public/imgs/bno.png` and the screenshot assets at local files) and screenshot
+the result at 390, 834 and 1280 beside the site.
+
+## What row 3 is made of (2026-11-08)
+
+Row 3 was rebuilt from the one-idea boards of rows 3b, 3c and 3d, which stay
+on the canvas as the record of what was offered. The owner chose:
+
+| Pick    | Board                        | On the site                                                                 |
+| ------- | ---------------------------- | --------------------------------------------------------------------------- |
+| 3b · B  | Stat strip with icons        | `stat-row.tsx`: each outcome on a hairline, its icon in the accent          |
+| 3b · C  | Service glyphs               | `packages-grid.tsx`, `towns-served.tsx`, `cta-banner.tsx`: `BlockIcon`      |
+| 3b · E  | Paper bands                  | `--color-paper`; `Section surface="paper"`; the case-study and footer bands |
+| —       | Hero background              | `band-glow`: an accent glow low behind the phone over navy darkening below  |
+| 3c · 2  | Angled hero edge             | `band-wedge`: a white wedge; the landing phone overlaps it (`md:-mb-20`)    |
+| 3c · 6  | How-it-works strip           | `process-steps.tsx`, seeded between the packages and the case study         |
+| 3c · 7  | Case study band              | `case-study-teaser.tsx`: paper band, the phone lifted over its top edge     |
+| 3c · 9  | Footer leads with the number | `site-footer.tsx`: the number at 28px, 44px from md up                      |
+| 3c · 10 | Letterhead rule, light close | 3px accent `border-t` on the header; the footer on paper under a hairline   |
+| 3d · 4  | Signal rings                 | `band-rings`: faint concentric rings centred where the phone stands         |
+
+The three band utilities are `@utility` rules in `globals.css`, so a spec can
+assert them by name. Icons are chosen per document in the admin from the set
+in `src/lib/fields/icon.ts` and drawn by `src/components/ui/block-icon.tsx`;
+a package with no icon falls back to its number.
 
 ## Where the site departs from the boards, and why
 
@@ -28,27 +51,31 @@ the site.
   `legal` field carries it when it is true.
 - **No "Most chosen" tag.** The plan does not say which package is most
   chosen; a service's `highlight` field shows the tag once the owner sets it.
+- **No "Call or text." after the footer's number.** Texting is not in the
+  plan; the footer global's `contactNote` field carries it once it is true.
+- **The eyebrow reads "Serving the Triangle, surrounding communities, and
+  beyond".** The owner's wording (2026-11-08); the boards stop at "the
+  Triangle". The location before it, "Wake Forest, NC", links to the town's
+  Google Maps search, as does every other mention of the town (the "found in
+  Google Maps" stat, the footer) and the business's `hasMap` in the JSON-LD.
+  The address lives in the site-settings `mapsUrl`, the hero's `location`
+  link and the stat's `href`.
 - **A menu button on a phone.** The phone board has only the logo and a Call
   button; the icon-only menu keeps the other pages reachable.
 - **Footer links on a phone.** The phone board's footer is two lines; the
-  company links and the phone and email stay so Privacy and Terms are
-  reachable from a phone.
+  company links and the email stay so Privacy and Terms are reachable from a
+  phone.
 - **Package summaries are the plan's full lines.** The phone board shortens
   them; one summary field serves every width, with the timeline closing it on
   a phone as the board does.
-- **The phone number is the 555 placeholder**, not the board's
-  `(919) 000-0000`, until the owner supplies the real one.
+- **The phone number is the 555 placeholder**, not the board's real number,
+  until the owner supplies it in the admin.
 - **A soft spotlight behind the hero headline.** The owner asked for a
   subtle white radial glow (2026-11-07). On the home page it is centred on
   the headline and lede and fades out across the band; on every other page
-  a smaller, fixed oval sits just behind the headline. The boards' hero is
-  flat navy.
-- **A hairline under the header.** The owner asked for a 1px rule between
-  the header and the hero (2026-11-07), in the on-navy outline colour the
-  boards use for the phone button and the frame. The boards run header and
-  hero together.
-- **A frosted strip under the hairline.** The owner asked for a 1rem band
-  below the hairline that content scrolling behind the header shows through,
-  blurred and faintly tinted navy (2026-11-08), as a hint that the page
-  continues above. It is pure CSS and present at every width and scroll
-  position; over the navy hero it is invisible. The boards have no such band.
+  a smaller, fixed oval sits just behind the headline. It sits over the
+  accent glow and the rings.
+- **A hairline under the header, and the frosted strip below it.** Owner
+  additions (2026-11-07, 2026-11-08) the boards do not draw.
+- **Inner-page heroes end on the angled edge too**, at 72px from md up where
+  the landing hero's wedge is 110px; the boards draw the home page only.

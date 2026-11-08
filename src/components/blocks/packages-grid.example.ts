@@ -9,5 +9,6 @@ export const packagesGridExample: PackagesGridBlock = {
   intro: 'Pick the package that fits where your business is today.',
   services: exampleServices.filter(({ featured }) => featured),
   note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+  noteIcon: 'wrench',
   cta: { label: 'See every package', href: '/services' },
 };

@@ -27,10 +27,42 @@ describe('PackagesGrid', () => {
     ).toEqual(['/services/launch-site', '/services/rebuild', '/services/growth-site']);
   });
 
-  it('numbers the packages in order', () => {
+  // The chosen board draws each package with its glyph in place of a number, on the paper band.
+  it('draws each package glyph in place of its number', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((item) => [item.querySelector('svg') !== null, /^\d/.test(item.textContent ?? '')])
+    ).toEqual([
+      [true, false],
+      [true, false],
+      [true, false],
+    ]);
+  });
+
+  it('sits on the paper band', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByRole('region')).toHaveClass('bg-paper');
+  });
+
+  it('numbers the packages in order when the owner gave them no glyph', () => {
+    render(
+      <PackagesGrid
+        {...packagesGridExample}
+        services={exampleServices.filter(({ featured }) => featured).map((s) => ({ ...s, icon: null }))}
+      />
+    );
+
     expect(screen.getAllByRole('listitem').map((item) => item.textContent?.charAt(0))).toEqual(['1', '2', '3']);
+  });
+
+  it('draws the glyph before the note', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByText(/^Every site can stay on a Care Plan/).querySelector('svg')).not.toBeNull();
   });
 
   it('shows each price with its timeline', () => {
@@ -64,7 +96,7 @@ describe('PackagesGrid', () => {
       <PackagesGrid
         blockType="packagesGrid"
         heading="Packages"
-        services={[{ ...service('rebuild'), highlight: 'Most chosen' }]}
+        services={[{ ...service('rebuild'), icon: null, highlight: 'Most chosen' }]}
       />
     );
 
@@ -74,9 +106,17 @@ describe('PackagesGrid', () => {
     ]);
   });
 
-  // Hovering (or focusing) a title turns its number the title's hover colour.
+  // Hovering (or focusing) a title turns its glyph or number the title's hover colour.
   it('lights the number in the accent while its title is hovered or focused', () => {
-    render(<PackagesGrid {...packagesGridExample} />);
+    render(
+      <PackagesGrid
+        {...packagesGridExample}
+        services={[
+          { ...service('launch-site'), icon: null },
+          { ...service('rebuild'), icon: null },
+        ]}
+      />
+    );
 
     const number = screen.getByText('2');
 
@@ -88,9 +128,25 @@ describe('PackagesGrid', () => {
   });
 
   it('numbers an ordinary package in navy', () => {
-    render(<PackagesGrid {...packagesGridExample} />);
+    render(
+      <PackagesGrid
+        {...packagesGridExample}
+        services={[
+          { ...service('launch-site'), icon: null },
+          { ...service('rebuild'), icon: null },
+        ]}
+      />
+    );
 
     expect(screen.getByText('2')).toHaveClass('bg-ink');
+  });
+
+  it('lights the glyph in the accent while its title is hovered', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getAllByRole('listitem')[0]?.firstElementChild?.className).toEqual(
+      expect.stringContaining('group-has-[a:hover]/row:bg-accent')
+    );
   });
 
   it('skips services the read did not populate', () => {

@@ -6,5 +6,6 @@ import { exampleCaseStudies } from './example-docs';
 export const caseStudyTeaserExample: CaseStudyTeaserBlock = {
   blockType: 'caseStudyTeaser',
   heading: 'Case study · Home services',
+  icon: 'home',
   caseStudy: exampleCaseStudies[0],
 };

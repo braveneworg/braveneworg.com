@@ -21,14 +21,44 @@ describe('StatRow', () => {
     ]);
   });
 
-  it('draws each stat as a tint card with its value in the accent', () => {
+  // The chosen board's strip: each stat on a hairline, its icon in the accent over the value in ink.
+  it('draws each stat on a hairline with its icon over the value in ink', () => {
     render(<StatRow {...statRowExample} />);
 
     const [value] = screen.getAllByRole('definition');
+    const cell = value?.parentElement;
 
-    expect([value?.className.includes('text-accent'), value?.parentElement?.className.includes('bg-tint')]).toEqual([
-      true,
-      true,
-    ]);
+    expect([
+      value?.className.includes('text-ink'),
+      cell?.className.includes('border-t'),
+      cell?.querySelector('svg')?.getAttribute('aria-hidden'),
+    ]).toEqual([true, true, 'true']);
+  });
+
+  it('links a label that has an address', () => {
+    render(<StatRow {...statRowExample} />);
+
+    expect(screen.getByRole('link', { name: 'found in Google Maps' })).toHaveAttribute(
+      'href',
+      statRowExample.stats[3]?.href
+    );
+  });
+
+  it('leaves a label without an address as plain text', () => {
+    render(<StatRow {...statRowExample} />);
+
+    expect(screen.queryByRole('link', { name: 'to load on a phone' })).not.toBeInTheDocument();
+  });
+
+  it('clears the phone that overlaps the hero edge above it from md up', () => {
+    render(<StatRow {...statRowExample} />);
+
+    expect(screen.getAllByRole('definition')[0]?.closest('section')).toHaveClass('md:pt-18');
+  });
+
+  it('draws no icon for a stat without one', () => {
+    render(<StatRow blockType="statRow" stats={[{ value: '3', label: 'weeks' }]} />);
+
+    expect(screen.getByRole('definition').parentElement?.querySelector('svg')).toBeNull();
   });
 });
