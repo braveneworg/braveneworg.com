@@ -23,3 +23,16 @@ describe('isActivePath', () => {
     expect([isActivePath('/', '/'), isActivePath('/work', '/')]).toEqual([true, false]);
   });
 });
+
+// In production the server renders the home page with `usePathname()` set to
+// `/index`, the root route's internal name, and the client hydrates with the
+// same value. The home link stays lit under that spelling too.
+describe('isActivePath with the root route’s internal name', () => {
+  it('matches the home link on /index', () => {
+    expect(isActivePath('/index', '/')).toBe(true);
+  });
+
+  it('matches no other link on /index', () => {
+    expect(isActivePath('/index', '/work')).toBe(false);
+  });
+});

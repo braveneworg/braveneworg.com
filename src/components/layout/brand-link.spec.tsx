@@ -50,6 +50,19 @@ describe('BrandLink', () => {
     expect(renderBrand('/')).toHaveAttribute('aria-current', 'page');
   });
 
+  // Production renders the home page with the pathname spelled `/index` on
+  // the server and at hydration; the glow must already rest behind the words
+  // on that first paint, not wait for a client navigation.
+  it('rests the glow behind the words on the first paint of the home page', () => {
+    renderBrand('/index');
+
+    expect(glowBox()).toHaveClass('before:opacity-100');
+  });
+
+  it('names the home page as current on that first paint', () => {
+    expect(renderBrand('/index')).toHaveAttribute('aria-current', 'page');
+  });
+
   it('names no current page elsewhere', () => {
     expect(renderBrand('/work')).not.toHaveAttribute('aria-current');
   });
