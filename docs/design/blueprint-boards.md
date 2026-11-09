@@ -86,6 +86,11 @@ a package with no icon falls back to its number.
   keyboard focus and back to the current page when they leave
   (`main-nav.tsx`); on a page outside the nav it fades in and out instead.
   The boards' nav has no hover or current-page state.
+- **The same ring glow behind the name.** Owner addition (2026-11-08): the
+  home page is outside the nav, so there the glow rests centred behind the
+  words "Brave New Org" in the header, on every screen size; on every other
+  page it fades in behind the words while the pointer or keyboard focus is
+  on the logo link (`brand-link.tsx`). The logo mark itself stays clear of it.
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the

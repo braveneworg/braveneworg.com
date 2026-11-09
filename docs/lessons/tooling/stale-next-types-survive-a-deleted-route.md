@@ -38,6 +38,10 @@ deletion carries the orphan.
   `.next/types/` directory) and run `pnpm run typecheck` again.
 - Check it before resolving anything else: a merge that deletes an App
   Router file will do this in every worktree that has ever built it.
+- A worktree that has run `next dev` has a second copy of the mirror,
+  `.next/dev/types/validator.ts`, which fails the same way
+  (`Cannot find module '../../../src/app/(frontend)/about/page.js'`).
+  Delete that file too; `tsconfig.json` includes `.next/dev/types/**/*.ts`.
 
 ## Generalisation
 
