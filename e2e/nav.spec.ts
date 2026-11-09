@@ -25,6 +25,13 @@ test.describe('header on a wide screen', () => {
     ]);
   });
 
+  // The glow rests behind the name on the landing page from the first paint, with no client navigation first.
+  test('the home link is the current page on a first visit to the landing page', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('link', { name: 'Brave New Org home' })).toHaveAttribute('aria-current', 'page');
+  });
+
   test('the skip link moves to the main content', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');
