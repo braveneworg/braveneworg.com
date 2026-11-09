@@ -37,7 +37,10 @@ const Portrait = ({ image, imagePlaceholder, lifted }: PortraitProps) => {
 };
 
 interface ProfileProps extends ProfileBlock {
-  /** Straight after the hero: the photo is lifted over the band's edge, as the phone is on the home page. */
+  /**
+   * Straight after the hero: the photo is lifted over the band's edge, as the phone is on the home page. From lg up
+   * the hero's phone hangs past that edge above the text, so the text starts lower to keep clear of it.
+   */
   lifted?: boolean;
 }
 
@@ -51,7 +54,7 @@ export const Profile = ({ image, imagePlaceholder, content, lifted = false }: Pr
   <section className={cn(lifted ? 'pt-0' : 'pt-9 md:pt-18')}>
     <Container className="flex flex-col items-start gap-6 md:flex-row md:gap-12">
       <Portrait image={image} imagePlaceholder={imagePlaceholder} lifted={lifted} />
-      <RichText data={content} className={cn('min-w-0 flex-1', lifted && 'md:pt-9')} />
+      <RichText data={content} className={cn('min-w-0 flex-1', lifted && 'md:pt-9 lg:pt-12')} />
     </Container>
   </section>
 );

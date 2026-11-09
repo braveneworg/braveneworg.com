@@ -70,7 +70,8 @@ const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) 
 /**
  * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
  * padding is what keeps the text above it. On the landing page the phone hangs over the deeper wedge; when the
- * block below lifts its image over the edge, the band keeps 24px between the lede and that image and starts sooner.
+ * block below lifts its image over the edge, the band keeps 24px between the lede and that image and starts sooner,
+ * and from lg up the phone's negative margin cancels this bottom padding and hangs it 24px past the band's edge.
  */
 const bandPadding = ({ landing, overlapped }: { landing: boolean; overlapped: boolean }): string => {
   if (landing) {
@@ -83,7 +84,10 @@ const bandPadding = ({ landing, overlapped }: { landing: boolean; overlapped: bo
 interface HeroProps extends HeroBlock {
   /** The home page: the spotlight covers the headline and lede, and the phone overlaps the deeper wedge. */
   landing?: boolean;
-  /** The block below lifts its image over the band's angled edge, so the band starts and ends sooner. */
+  /**
+   * The block below lifts its image over the band's angled edge, so the band starts and ends sooner; from lg up,
+   * where the phone stands beside the text, the phone hangs 24px past the edge and the band is shorter still.
+   */
   overlapped?: boolean;
 }
 
@@ -148,7 +152,8 @@ export const Hero = ({
           <div
             className={cn(
               'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:justify-center',
-              landing && 'md:-mb-20'
+              landing && 'md:-mb-20',
+              overlapped && 'lg:-mb-26'
             )}
           >
             <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />

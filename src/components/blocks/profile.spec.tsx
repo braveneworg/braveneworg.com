@@ -43,6 +43,14 @@ describe('Profile', () => {
     expect(screen.getByText('Headshot').parentElement).toHaveClass('relative', 'z-10', '-mt-6', 'md:-mt-14');
   });
 
+  // From lg up the hero's phone hangs past the band's edge above the text, so
+  // the text starts lower there to keep clear of it.
+  it('starts the text clear of the hanging phone from lg up when it follows the hero', () => {
+    render(<Profile {...profileExample} lifted />);
+
+    expect(screen.getByText('Headshot').parentElement?.nextElementSibling).toHaveClass('md:pt-9', 'lg:pt-12');
+  });
+
   it('spaces itself from the band above like any other block when nothing is lifted', () => {
     render(<Profile {...profileExample} />);
 

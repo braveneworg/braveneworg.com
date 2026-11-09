@@ -96,4 +96,6 @@ a package with no icon falls back to its number.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the
   profile block straight after the hero lifts its photo over the band's edge,
   as the phone is on the home page, and the band starts and ends sooner for
-  it. The pairing follows from the layout order alone.
+  it. The pairing follows from the layout order alone. From lg up the About
+  phone hangs 24px past the band's bottom edge, so the band is shorter and
+  the profile text starts lower to clear it (owner request, 2026-11-08).
