@@ -90,6 +90,28 @@ describe('Hero', () => {
     );
   });
 
+  // From lg up, where the phone stands beside the text, it hangs 24px past the
+  // band's bottom edge, so the band is shorter by its 80px padding and 24px more.
+  it('hangs the phone just past the bottom edge from lg up when the block below is lifted', () => {
+    render(<Hero {...heroExample} overlapped />);
+
+    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className).toEqual(
+      expect.stringMatching(/\brelative\b.*\bz-10\b.*\blg:-mb-26\b/)
+    );
+  });
+
+  it('keeps the phone inside the band on the landing page and on inner pages nothing overlaps', () => {
+    const { rerender } = render(<Hero {...heroExample} />);
+    const inner = screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className;
+
+    rerender(<Hero {...heroExample} landing />);
+
+    expect([
+      inner?.includes('lg:-mb-26'),
+      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className.includes('lg:-mb-26'),
+    ]).toEqual([false, false]);
+  });
+
   it('keeps the full band on an inner page nothing overlaps', () => {
     render(<Hero {...heroExample} />);
 
