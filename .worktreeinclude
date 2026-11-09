@@ -1,0 +1,4 @@
+# Gitignored files the agent harness copies into every new worktree.
+# gitignore syntax; file names only, never values. The Read(.env*) deny
+# rules in .claude/settings.json still keep the copied files unreadable.
+.env*
