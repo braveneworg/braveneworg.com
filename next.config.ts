@@ -55,13 +55,11 @@ export default withPayload({
   },
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Only the logo and Payload uploads go through the optimiser. Uploads on
-    // this site go by path: `MediaImage` turns Payload's absolute upload URLs
-    // into paths, so the optimiser reads them from the app, not its own origin.
-    localPatterns: [
-      { pathname: '/imgs/**', search: '' },
-      { pathname: '/api/media/file/**', search: '' },
-    ],
+    // Only Payload uploads go through the optimiser; the logo is an SVG, which
+    // `next/image` serves as-is. Uploads on this site go by path: `MediaImage`
+    // turns Payload's absolute upload URLs into paths, so the optimiser reads
+    // them from the app, not its own origin.
+    localPatterns: [{ pathname: '/api/media/file/**', search: '' }],
     // With a Blob token, uploads live on that one store's CDN. Only its host is
     // allowed, never `*.public.blob.vercel-storage.com`, which would let
     // `/_next/image` optimise any Vercel user's store.

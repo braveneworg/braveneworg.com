@@ -16,7 +16,7 @@ spacing in `src/app/globals.css` and the components comes from them. To
 compare a change against them, strip the canvas runtime from the two files
 (drop the `support.js` script, the `<x-dc>` and `<helmet>` wrappers and the
 `text/x-dc` script, resolve `{{accent}}` to `#1D5FD6`, point the logo at
-`public/imgs/bno.png` and the screenshot assets at local files) and screenshot
+`public/imgs/bno.svg` and the screenshot assets at local files) and screenshot
 the result at 390, 834 and 1280 beside the site.
 
 ## What row 3 is made of (2026-11-08)

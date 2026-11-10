@@ -20,8 +20,15 @@ describe('BrandLink', () => {
     expect(renderBrand('/services')).toHaveAttribute('href', '/');
   });
 
-  it('draws the logo as a circle in a white ring', () => {
-    expect(renderBrand('/services').querySelector('img')).toHaveClass('rounded-full', 'border-white');
+  // The mark is a vector with its own round ink ground and border ring, so
+  // the link adds no clipping or border of its own. Next serves an `.svg`
+  // src as-is, outside the image optimiser.
+  it('draws the vector logo', () => {
+    expect(renderBrand('/services').querySelector('img')).toHaveAttribute('src', '/imgs/bno.svg');
+  });
+
+  it('adds no ring or clipping of its own around the mark', () => {
+    expect(renderBrand('/services').querySelector('img')).not.toHaveClass('rounded-full', 'border', 'border-white');
   });
 
   // The name gives way before anything else wraps on a phone. The clipping

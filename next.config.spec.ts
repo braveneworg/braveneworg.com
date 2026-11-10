@@ -26,12 +26,14 @@ describe('next.config images', () => {
 
   describe('without a Blob token', () => {
     // `MediaImage` passes uploads on this site by path (`src/components/media-image.tsx`).
-    it.each(['/api/media/file/hero.png', '/imgs/bno.png'])('optimises %s', async (src) => {
-      expect(optimises(await loadConfig(''), src)).toBe(true);
+    it('optimises an upload', async () => {
+      expect(optimises(await loadConfig(''), '/api/media/file/hero.png')).toBe(true);
     });
 
     it.each([
       ['another path on the site', '/api/audit-requests'],
+      // The logo is an SVG, which `next/image` serves as-is, never optimised.
+      ['the logo', '/imgs/bno.svg'],
       ['an upload with a query string', '/api/media/file/hero.png?w=1'],
       ['an absolute URL', 'https://braveneworg.test/api/media/file/hero.png'],
       ['a Blob store', 'https://store1.public.blob.vercel-storage.com/media/abc/hero.png'],

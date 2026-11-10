@@ -37,14 +37,8 @@ export const BrandLink = () => {
       aria-current={home ? 'page' : undefined}
       className="group font-display md:text-22 flex min-w-0 items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
     >
-      <Image
-        src="/imgs/bno.png"
-        alt=""
-        width={44}
-        height={44}
-        priority
-        className="size-9 rounded-full border border-white md:size-11"
-      />
+      {/* The mark carries its own round ink ground and border ring. Next serves an `.svg` src as-is, outside the optimiser. */}
+      <Image src="/imgs/bno.svg" alt="" width={44} height={44} priority className="size-9 md:size-11" />
       {/* The clipping box is the words' own, inside the glow's, so truncating the name never cuts the glow off. */}
       <span className={cn(GLOW, home ? LIT : ON_HOVER)}>
         <span className="block truncate">Brave New Org</span>
