@@ -94,8 +94,8 @@ _Avoid_: test restore, dry run
 **Audit request**:
 A lead asking for the Website Audit: a business, its website, and what is
 bothering the owner about it. Kept as a record the owner works through in the
-admin.
-_Avoid_: Audit lead, audit submission
+admin, whether or not its fee has been paid.
+_Avoid_: Audit lead, audit submission, order, free audit
 
 **Contact message**:
 A note from a visitor who wants to talk: who they are, how to reach them, and
@@ -103,7 +103,8 @@ why they are writing. Delivered to the owner's inbox and kept nowhere else.
 _Avoid_: Contact request, inquiry, enquiry, contact submission
 
 **Requester**:
-The visitor who sent an audit request or a contact message.
+The visitor who sent an audit request, a contact message or a code request.
+Not yet a client.
 _Avoid_: Sender, lead, user, customer
 
 **Owner**:
@@ -156,17 +157,42 @@ _Avoid_: Scroll peek, header veil, blur
 
 ### Audits
 
-**Audit Request**:
-A lead: a visitor's ask for a recorded video review of their site, captured by
-the audit form. It exists whether or not its fee has been paid.
-_Avoid_: Lead, enquiry, submission, order, free audit
-
 **Paid Audit**:
 An Audit Request whose $250 fee has a confirmed payment. There is no other
 kind of audit: the owner records the video for a Paid Audit within two
 business days and for nothing else.
 _Avoid_: Purchase, order, booking, confirmed request
 
-**Requester**:
-The person who submitted an Audit Request. Not yet a client.
-_Avoid_: Customer, user, lead
+### Promo codes
+
+**Promo code**:
+Seven letters a requester types on the audit form for a discount off the
+audit fee. Reusable, not tied to a person; the owner switches it on and off.
+_Avoid_: coupon, voucher, discount code
+
+**Ladder**:
+A code's ordered steps, each a number of redemptions at a percent. After the
+last step the code stays at that percent. A flat code is a one-step ladder.
+_Avoid_: tiers, schedule, decay
+
+**Redemption**:
+An audit request taking a code when it is stored. It fixes that request's
+discount, paid or not. A code's redemptions are counted from the requests
+that hold it, so deleting a request frees its slot.
+_Avoid_: use, claim, application
+
+**Offered code**:
+The one active code the site itself hands out through the request-a-code
+modal. The owner flags it in the admin; flagging another unflags it.
+_Avoid_: default code, public code, site code
+
+**Code request**:
+A visitor asking the site for a code: an email address and nothing else.
+Emailed to the visitor and to the owner, kept nowhere.
+_Avoid_: signup, lead, promo lead
+
+**Coupon**:
+The Stripe object that carries a percent onto a Checkout Session. Four exist,
+one per percent, made by the site on first use. Stripe's word, never the
+site's: a visitor sees a promo code.
+_Avoid_: discount, promotion code
