@@ -11,7 +11,10 @@ interface StoredDoc {
   id: string;
   slug?: string;
   filename?: string;
+  code?: string;
   title?: string;
+  active?: boolean;
+  offered?: boolean;
 }
 
 interface Call {
@@ -20,9 +23,9 @@ interface Call {
 }
 
 /**
- * Just enough of the Local API for the seed: a lookup by one field (slug, or
- * filename for media), create, update and updateGlobal, all against in-memory
- * arrays. No Mongo, no Payload runtime; a `filePath` becomes the stored
+ * Just enough of the Local API for the seed: a lookup by one field (slug,
+ * filename for media, code for promo codes), create, update and updateGlobal,
+ * all against in-memory arrays. No Mongo, no Payload runtime; a `filePath` becomes the stored
  * `filename`, as Payload's upload handling would make it.
  */
 const fakePayload = (): { payload: Payload; store: Map<string, StoredDoc[]>; calls: Call[] } => {
@@ -34,8 +37,13 @@ const fakePayload = (): { payload: Payload; store: Map<string, StoredDoc[]>; cal
   const payload = {
     find: vi.fn(async ({ collection, where, context }) => {
       calls.push({ op: 'find', context });
-      const matches = (doc: StoredDoc): boolean =>
-        'slug' in where ? doc.slug === where.slug.equals : doc.filename === where.filename.equals;
+      const matches = (doc: StoredDoc): boolean => {
+        if ('slug' in where) {
+          return doc.slug === where.slug.equals;
+        }
+
+        return 'code' in where ? doc.code === where.code.equals : doc.filename === where.filename.equals;
+      };
       return { docs: docsIn(collection).filter(matches) };
     }),
     create: vi.fn(async ({ collection, data, filePath, context }) => {
@@ -81,6 +89,7 @@ describe('runSeed', () => {
       pages: 8,
       categories: 1,
       posts: 1,
+      'promo-codes': 50,
       'global:site-settings': 1,
       'global:header': 1,
       'global:footer': 1,
@@ -187,6 +196,7 @@ describe('runSeed', () => {
       pages: 8,
       categories: categorySeeds.length,
       posts: 1,
+      'promo-codes': 50,
       globals: 4,
     });
   });
@@ -229,6 +239,43 @@ describe('runSeed', () => {
       await runSeed(payload);
 
       expect((await runSeed(payload)).posts).toBe(0);
+    });
+  });
+
+  // Launch copy too: the owner switches codes off and offers one in the
+  // admin, and a re-seed must never switch anything back.
+  describe('promo codes', () => {
+    it('creates the fifty codes, switched on and none offered', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+
+      const codes = store.get('promo-codes') ?? [];
+
+      expect({
+        count: codes.length,
+        on: codes.every(({ active }) => active),
+        offered: codes.some(({ offered }) => offered),
+      }).toEqual({ count: 50, on: true, offered: false });
+    });
+
+    it('never updates a code that already exists', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+      const [first, ...rest] = store.get('promo-codes') as StoredDoc[];
+      store.set('promo-codes', [{ ...(first as StoredDoc), active: false }, ...rest]);
+      await runSeed(payload);
+
+      expect(store.get('promo-codes')?.[0]?.active).toBe(false);
+    });
+
+    it('reports zero codes on a run that created none', async () => {
+      const { payload } = fakePayload();
+
+      await runSeed(payload);
+
+      expect((await runSeed(payload))['promo-codes']).toBe(0);
     });
   });
 });

@@ -12,7 +12,9 @@ const readPaymentState: FieldHook = ({ data }) => (data?.payment?.paidAt ? 'Paid
  * everyone without an admin session: the server action writes through the
  * Local API with `overrideAccess: true`, so the REST and GraphQL endpoints
  * never accept a public write. The `payment` group is written only by the
- * Stripe webhook; a request with a `paidAt` is a Paid Audit.
+ * Stripe webhook; a request with a `paidAt` is a Paid Audit. The `promo`
+ * group is the Redemption: fixed when the request is stored, and what the
+ * code's standing counts.
  */
 export const AuditRequests: CollectionConfig = {
   slug: 'audit-requests',
@@ -56,6 +58,24 @@ export const AuditRequests: CollectionConfig = {
         { name: 'customerId', type: 'text', admin: { readOnly: true } },
         { name: 'amount', type: 'number', admin: { readOnly: true, description: 'US dollars.' } },
         { name: 'paidAt', type: 'date', admin: { readOnly: true } },
+      ],
+    },
+    {
+      name: 'promo',
+      type: 'group',
+      admin: { description: 'The promo code the request was stored with. Fixed then; never edit by hand.' },
+      fields: [
+        { name: 'code', type: 'text', index: true, admin: { readOnly: true } },
+        { name: 'percent', type: 'number', admin: { readOnly: true, description: 'Percent off.' } },
+        {
+          name: 'amount',
+          type: 'number',
+          admin: {
+            readOnly: true,
+            description:
+              'US dollars, after the discount, at the price when stored. The charge applies the percent to the current price.',
+          },
+        },
       ],
     },
     {

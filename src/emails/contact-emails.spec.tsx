@@ -30,4 +30,8 @@ describe('ContactOwnerEmail', () => {
 
     expect(text).toContain('This email is the only copy: nothing is kept in the admin.');
   });
+
+  it('wears the branded shell', async () => {
+    expect(await render(<ContactOwnerEmail {...MESSAGE} />)).toContain('alt="Brave New Org, LLC"');
+  });
 });

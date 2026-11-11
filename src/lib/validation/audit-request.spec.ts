@@ -78,6 +78,18 @@ describe('auditRequestSchema', () => {
     expect(parse({ turnstileToken: '' }).data?.turnstileToken).toBeUndefined();
   });
 
+  it('reads a promo code the way the form shows it', () => {
+    expect(parse({ promoCode: 'ea kwt mc' }).data?.promoCode).toBe('EAKWTMC');
+  });
+
+  it('treats an empty promo code as none', () => {
+    expect(parse({ promoCode: '' }).data?.promoCode).toBeUndefined();
+  });
+
+  it('refuses a promo code of the wrong shape', () => {
+    expect(errorPaths({ promoCode: 'FREE50' })).toEqual(['promoCode']);
+  });
+
   it('keeps where the visitor came from', () => {
     expect(
       parse({ utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'audit', referrer: 'https://google.com/' }).data

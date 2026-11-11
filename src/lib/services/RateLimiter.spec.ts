@@ -1,4 +1,4 @@
-import { createRateLimiter, RateLimiter } from './RateLimiter';
+import { createRateLimiter, PromoRateLimiter, RateLimiter } from './RateLimiter';
 
 const MINUTE = 60_000;
 
@@ -74,5 +74,19 @@ describe('RateLimiter', () => {
     const results = [0, 1, 2, 3, 4, 5].map(() => RateLimiter.check('192.0.2.55').allowed);
 
     expect(results).toEqual([true, true, true, true, true, false]);
+  });
+});
+
+describe('PromoRateLimiter', () => {
+  // Guessing is the one attack on a seven-letter code; ten tries per ten
+  // minutes is nothing against 537,824 codes per prefix, and it keeps a typo
+  // from spending the lead gate's budget for the submission and the payment.
+  it('allows 10 tries per IP per 10 minutes, apart from the app-wide limiter', () => {
+    const results = Array.from({ length: 11 }, () => PromoRateLimiter.check('192.0.2.56').allowed);
+
+    expect({ results, appWide: RateLimiter.check('192.0.2.56').allowed }).toEqual({
+      results: [...Array.from({ length: 10 }, () => true), false],
+      appWide: true,
+    });
   });
 });

@@ -9,6 +9,10 @@ import { AuditOwnerEmail } from '@/emails/audit-owner';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
+import { PromoCodeEmail } from '@/emails/promo-code';
+import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
+import type { StoredPromo } from '@/lib/promo-code';
+import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
 
@@ -41,26 +45,29 @@ const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUD
 interface OwnerNotificationOptions {
   /** Whether Turnstile verified the request; the subject and body say so when not. */
   captchaVerified: boolean;
-  /** The audit's price in US dollars. */
+  /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
+  promo?: StoredPromo;
 }
 
 /** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
 const sendOwnerNotification = async (
   request: AuditEmailRequest,
-  { captchaVerified, amount }: OwnerNotificationOptions
+  { captchaVerified, amount, promo }: OwnerNotificationOptions
 ): Promise<void> =>
   send({
     to: ownerAddress(),
     replyTo: request.email,
     subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount }),
+    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount, promo }),
   });
 
 interface RequesterConfirmationOptions {
   /** The request's pay page. */
   payUrl: string;
+  /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
+  promo?: StoredPromo;
 }
 
 /**
@@ -69,12 +76,12 @@ interface RequesterConfirmationOptions {
  */
 const sendRequesterConfirmation = async (
   request: AuditEmailRequest,
-  { payUrl, amount }: RequesterConfirmationOptions
+  { payUrl, amount, promo }: RequesterConfirmationOptions
 ): Promise<void> =>
   send({
     to: request.email,
     subject: 'Your website audit request',
-    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount }),
+    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount, promo }),
   });
 
 /**
@@ -112,10 +119,29 @@ const sendOwnerPaidNotification = async (request: AuditEmailRequest, { amount, p
     react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt }),
   });
 
+/** To a visitor who asked for a code: the offered code, large and labelled. Only after the lead gate verified them. */
+const sendPromoCode = async (email: string, offered: OfferedCode): Promise<void> =>
+  send({
+    to: email,
+    subject: 'Your promo code for a website audit',
+    react: createElement(PromoCodeEmail, offered),
+  });
+
+/** To the owner's promo address: who asked and what they got, for follow-up if the code goes unused. The one record. */
+const sendPromoCodeRequested = async (email: string, offered: OfferedCode): Promise<void> =>
+  send({
+    to: required(process.env.PROMO_NOTIFY_EMAIL, 'PROMO_NOTIFY_EMAIL'),
+    replyTo: email,
+    subject: `Promo code requested by ${email}`,
+    react: createElement(PromoCodeRequestedEmail, { email, ...offered }),
+  });
+
 export const EmailService = {
   sendOwnerNotification,
   sendRequesterConfirmation,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,
+  sendPromoCode,
+  sendPromoCodeRequested,
 };

@@ -16,6 +16,7 @@ const REQUEST = {
   message: 'The site is slow on my phone.',
 };
 const PAY_URL = 'https://www.braveneworg.com/audit/pay/abc123';
+const PROMO = { code: 'EAKWTMC', percent: 33 };
 
 describe('AuditOwnerEmail', () => {
   it('lists every field the requester sent', async () => {
@@ -49,6 +50,20 @@ describe('AuditOwnerEmail', () => {
     expect(text).not.toContain('Captcha not verified');
   });
 
+  it('names the promo code and the discounted price when the request holds one', async () => {
+    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={167.5} promo={PROMO} />, {
+      plainText: true,
+    });
+
+    expect(text).toContain('The requester has a link to pay $167.50 with promo code EAKWTMC (33% off)');
+  });
+
+  it('says nothing about a code when there is none', async () => {
+    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
+
+    expect(text).not.toContain('promo code');
+  });
+
   // Decision: an unpaid request is a lead to call; the video is owed only once paid.
   it('tells the owner the request is unpaid and what that means', async () => {
     const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
@@ -69,6 +84,14 @@ describe('AuditConfirmationEmail', () => {
     expect([text.includes('Hi Pat Owner'), text.includes('Pay $250 to confirm it')]).toEqual([true, true]);
   });
 
+  it('names the promo code and the discounted price when the request holds one', async () => {
+    const text = await render(<AuditConfirmationEmail {...REQUEST} payUrl={PAY_URL} amount={167.5} promo={PROMO} />, {
+      plainText: true,
+    });
+
+    expect(text).toContain('Pay $167.50 with promo code EAKWTMC (33% off) to confirm it');
+  });
+
   it('links the pay page, so a closed tab is not the end of it', async () => {
     expect(await email()).toContain(PAY_URL);
   });
@@ -81,7 +104,7 @@ describe('AuditConfirmationEmail', () => {
   });
 
   it('is signed with the legal name', async () => {
-    expect((await email()).trimEnd().endsWith('Brave New Org, LLC')).toBe(true);
+    expect(await email()).toContain('Brave New Org, LLC · Wake Forest, North Carolina · www.braveneworg.com');
   });
 });
 
@@ -100,7 +123,7 @@ describe('AuditPaidEmail', () => {
   });
 
   it('is signed with the legal name', async () => {
-    expect((await email()).trimEnd().endsWith('Brave New Org, LLC')).toBe(true);
+    expect(await email()).toContain('Brave New Org, LLC · Wake Forest, North Carolina · www.braveneworg.com');
   });
 });
 
@@ -129,5 +152,21 @@ describe('AuditPaidOwnerEmail', () => {
     );
 
     expect(text).toContain('Phone: not given');
+  });
+});
+
+// One shell for every email: the logo in the header is the sign it is worn.
+describe('the audit emails', () => {
+  it('all wear the branded shell', async () => {
+    const paidAt = '2026-11-08T17:05:00.000Z';
+    const emails = [
+      <AuditOwnerEmail key="owner" {...REQUEST} captchaVerified amount={250} />,
+      <AuditConfirmationEmail key="confirmation" {...REQUEST} payUrl={PAY_URL} amount={250} />,
+      <AuditPaidEmail key="paid" {...REQUEST} amount={250} />,
+      <AuditPaidOwnerEmail key="paid-owner" {...REQUEST} amount={250} paidAt={paidAt} />,
+    ];
+    const rendered = await Promise.all(emails.map((email) => render(email)));
+
+    expect(rendered.map((html) => html.includes('alt="Brave New Org, LLC"'))).toEqual([true, true, true, true]);
   });
 });

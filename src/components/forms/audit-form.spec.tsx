@@ -7,6 +7,34 @@ import { AuditForm } from './audit-form';
 
 vi.mock('@/lib/actions/submit-audit-request', () => ({ submitAuditRequest: vi.fn() }));
 vi.mock('./turnstile', () => ({ Turnstile: () => null }));
+vi.mock('./promo-code-field', () => ({
+  PromoCodeField: ({
+    amount,
+    registration,
+    error,
+    onRequestCode,
+  }: {
+    amount: number;
+    registration: { name: string };
+    error?: string;
+    onRequestCode: () => void;
+  }) => (
+    <>
+      <label>
+        Promo code
+        <input name={registration.name} data-amount={amount} data-error={error} />
+      </label>
+      <button type="button" onClick={onRequestCode}>
+        Request one
+      </button>
+    </>
+  ),
+}));
+vi.mock('./promo-code-request-form', () => ({
+  PromoCodeRequestForm: ({ turnstileSiteKey }: { turnstileSiteKey: string }) => (
+    <form aria-label="Request a promo code" data-site-key={turnstileSiteKey} />
+  ),
+}));
 vi.mock('./audit-checkout', () => ({
   AuditCheckout: ({ payToken, onPaid }: { payToken: string; onPaid?: () => void }) => (
     <button type="button" data-testid="checkout" data-token={payToken} onClick={onPaid}>
@@ -170,6 +198,88 @@ describe('AuditForm', () => {
         text: (await screen.findByRole('status')).textContent,
         button: screen.queryByRole('link', { name: /Pay/ }),
       }).toEqual({ text: 'Thanks, your request is in. We’ll be in touch about the next step.', button: null });
+    });
+  });
+
+  describe('promo code', () => {
+    it('offers the field with the audit’s price when Stripe is configured', () => {
+      renderForm();
+
+      expect(screen.getByLabelText('Promo code').getAttribute('data-amount')).toBe('250');
+    });
+
+    // Without Stripe there is no payment to discount, so no field.
+    it('leaves the field out without Stripe', () => {
+      renderForm(null);
+
+      expect(screen.queryByLabelText('Promo code')).toBeNull();
+    });
+
+    it('submits the code with the request', async () => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true });
+      const user = renderForm();
+      await fillRequired(user);
+      await user.type(screen.getByLabelText('Promo code'), 'EAKWTMC');
+
+      await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+
+      await waitFor(() => expect(vi.mocked(submitAuditRequest).mock.calls[0]?.[1].get('promoCode')).toBe('EAKWTMC'));
+    });
+
+    it('hands the field the server’s error for it', async () => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({
+        success: false,
+        error: 'Check the highlighted fields.',
+        fieldErrors: { promoCode: 'That code is not valid.' },
+      });
+      const user = renderForm();
+      await fillRequired(user);
+
+      await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Promo code').getAttribute('data-error')).toBe('That code is not valid.')
+      );
+    });
+
+    // Decision: "Request one" opens a modal with the code-request form,
+    // outside the audit form so the two forms never nest.
+    it('opens the request-a-code modal from the field, with the Turnstile key', async () => {
+      const user = renderForm();
+
+      await user.click(screen.getByRole('button', { name: 'Request one' }));
+
+      expect({
+        dialog: screen.getByRole('dialog', { name: 'Request a promo code' }).hasAttribute('open'),
+        form: screen.getByRole('form', { name: 'Request a promo code' }).getAttribute('data-site-key'),
+        nested: screen.getByRole('form', { name: 'Audit request' }).querySelector('form'),
+      }).toEqual({ dialog: true, form: '1x00000000000000000000AA', nested: null });
+    });
+
+    it('closes the request-a-code modal from its close button', async () => {
+      const user = renderForm();
+      await user.click(screen.getByRole('button', { name: 'Request one' }));
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open')).toBe(false);
+    });
+
+    // Decision: the discount is fixed when the request is stored, so the
+    // thank-you and the pay button show the price the server fixed.
+    it('thanks with the price the server fixed, discount included', async () => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN, amount: 167.5 });
+
+      await submitFilled();
+
+      expect({
+        status: (await screen.findByRole('status')).textContent,
+        button: screen.getByRole('link', { name: 'Pay $167.50 to confirm' }).getAttribute('href'),
+      }).toEqual({
+        status:
+          'Thanks, your request is in. Pay $167.50 to confirm it and we’ll send a recorded video of your site within 2 business days.',
+        button: `/audit/pay/${TOKEN}`,
+      });
     });
   });
 

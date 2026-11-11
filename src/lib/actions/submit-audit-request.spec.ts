@@ -2,6 +2,7 @@ import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { EmailService } from '@/lib/services/EmailService';
+import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { AUDIT_FORM_IDLE, type AuditRequest } from '@/lib/validation/audit-request';
 
 import { submitAuditRequest } from './submit-audit-request';
@@ -12,6 +13,9 @@ vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { pr
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendOwnerNotification: vi.fn(), sendRequesterConfirmation: vi.fn() },
 }));
+vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { quote: vi.fn() } }));
+
+const QUOTE = { code: 'EAKWTMC', percent: 33, amount: 167.5 };
 
 const REQUEST: AuditRequest = {
   businessName: 'North Carolina Pro Services',
@@ -20,6 +24,7 @@ const REQUEST: AuditRequest = {
   email: 'pat@example.com',
   phone: '(919) 555-0100',
   message: 'The site is slow on my phone.',
+  promoCode: undefined,
   turnstileToken: 'token-from-widget',
   utm_source: 'google',
   utm_medium: undefined,
@@ -29,8 +34,8 @@ const REQUEST: AuditRequest = {
   referrer: 'https://google.com/',
 };
 
-const accepted = (verified = true): void => {
-  vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'accepted', data: REQUEST, verified });
+const accepted = (verified = true, data: AuditRequest = REQUEST): void => {
+  vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'accepted', data, verified });
 };
 
 const submit = (): ReturnType<typeof submitAuditRequest> => submitAuditRequest(AUDIT_FORM_IDLE, new FormData());
@@ -57,7 +62,7 @@ describe('submitAuditRequest', () => {
 
       expect(vi.mocked(receiveSubmission).mock.calls[0]?.[1]).toMatchObject({
         unverified: 'keep',
-        fields: ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message'],
+        fields: ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message', 'promoCode'],
         messages: {
           tooMany: 'Too many requests from your connection. Please try again in a few minutes, or call us.',
           notAPerson: 'We could not confirm the request came from a person. Please try again.',
@@ -156,11 +161,69 @@ describe('submitAuditRequest', () => {
       });
     });
 
-    it('reports success with the pay token, for the pay button on the thank-you', async () => {
+    it('reports success with the pay token and the price, for the thank-you', async () => {
       const result = await submit();
       const payToken = vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].payment?.payToken;
 
-      expect(result).toEqual({ success: true, payToken });
+      expect(result).toEqual({ success: true, payToken, amount: 250 });
+    });
+
+    it('stores no promo group without a code, and asks for no quote', async () => {
+      await submit();
+
+      expect({
+        promo: vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].promo,
+        quoted: vi.mocked(PromoCodeService.quote).mock.calls.length,
+      }).toEqual({ promo: undefined, quoted: 0 });
+    });
+  });
+
+  describe('with a promo code', () => {
+    beforeEach(() => {
+      accepted(true, { ...REQUEST, promoCode: 'EAKWTMC' });
+      vi.mocked(PromoCodeService.quote).mockResolvedValue(QUOTE);
+    });
+
+    // Decision: the redemption is the stored request. The percent is fixed
+    // here, so the thank-you, the pay page and Checkout all charge the same.
+    it('fixes the code, the percent and the discounted amount on the request', async () => {
+      await submit();
+
+      expect({
+        asked: vi.mocked(PromoCodeService.quote).mock.calls[0],
+        promo: vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].promo,
+      }).toEqual({ asked: ['EAKWTMC', 250], promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 } });
+    });
+
+    it('reports the discounted price for the thank-you', async () => {
+      expect(await submit()).toMatchObject({ success: true, amount: 167.5 });
+    });
+
+    it('names the code and the discounted price in both emails', async () => {
+      await submit();
+
+      expect({
+        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
+        requester: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[1],
+      }).toMatchObject({
+        owner: { amount: 167.5, promo: { code: 'EAKWTMC', percent: 33 } },
+        requester: { amount: 167.5, promo: { code: 'EAKWTMC', percent: 33 } },
+      });
+    });
+
+    // A code switched off between Apply and submit is a field error, never a
+    // silent full-price request the visitor did not agree to.
+    it('refuses a code the service has no quote for, as a field error, storing nothing', async () => {
+      vi.mocked(PromoCodeService.quote).mockResolvedValue(null);
+
+      expect({ result: await submit(), stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length }).toEqual({
+        result: {
+          success: false,
+          error: 'Check the highlighted fields.',
+          fieldErrors: { promoCode: 'That code is not valid.' },
+        },
+        stored: 0,
+      });
     });
   });
 

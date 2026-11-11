@@ -9,6 +9,7 @@ import { mediaFilePath } from './media-files';
 import { buildPages } from './pages';
 import { buildPosts } from './posts';
 import { pricingSeed } from './pricing';
+import { promoCodeSeeds } from './promo-codes';
 import type { SeedIds } from './refs';
 import { serviceSeeds } from './services';
 import { siteSettingsSeed } from './site-settings';
@@ -29,11 +30,25 @@ export interface SeedSummary {
   categories: number;
   /** Posts created by this run. A post that already exists is never touched. */
   posts: number;
+  /** Promo codes created by this run. A code that already exists is never touched. */
+  'promo-codes': number;
   globals: number;
 }
 
 const findId = async (payload: Payload, collection: SluggedCollection, slug: string): Promise<string | undefined> => {
   const { docs } = await payload.find({ collection, where: { slug: { equals: slug } }, limit: 1, depth: 0, context });
+
+  return docs[0]?.id;
+};
+
+const findPromoCodeId = async (payload: Payload, code: string): Promise<string | undefined> => {
+  const { docs } = await payload.find({
+    collection: 'promo-codes',
+    where: { code: { equals: code } },
+    limit: 1,
+    depth: 0,
+    context,
+  });
 
   return docs[0]?.id;
 };
@@ -99,20 +114,19 @@ const upsertBySlug = async <TData extends { slug: string }>(
 };
 
 /**
- * Creates each document whose slug is not yet in the database and leaves the
- * others exactly as they are: launch copy, which the admin owns from the
- * first run on. Returns how many were created.
+ * Creates each document `find` does not know and leaves the others exactly
+ * as they are: launch copy, which the admin owns from the first run on.
+ * Returns how many were created.
  */
-const createMissing = async <TData extends { slug: string }>(
-  payload: Payload,
-  collection: SluggedCollection,
+const createMissing = async <TData>(
   seeds: TData[],
+  find: (data: TData) => Promise<string | undefined>,
   create: (data: TData) => Promise<{ id: string }>
 ): Promise<number> => {
   let created = 0;
 
   for (const data of seeds) {
-    if ((await findId(payload, collection, data.slug)) === undefined) {
+    if ((await find(data)) === undefined) {
       await create(data);
       created += 1;
     }
@@ -149,8 +163,15 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
       ? payload.update({ collection: 'categories', id, data, depth: 0, context })
       : payload.create({ collection: 'categories', data, depth: 0, context })
   );
-  const posts = await createMissing(payload, 'posts', buildPosts({ categories }), (data) =>
-    payload.create({ collection: 'posts', data, depth: 0, context })
+  const posts = await createMissing(
+    buildPosts({ categories }),
+    ({ slug }) => findId(payload, 'posts', slug),
+    (data) => payload.create({ collection: 'posts', data, depth: 0, context })
+  );
+  const promoCodes = await createMissing(
+    promoCodeSeeds,
+    ({ code }) => findPromoCodeId(payload, code),
+    (data) => payload.create({ collection: 'promo-codes', data, depth: 0, context })
   );
 
   await payload.updateGlobal({ slug: 'site-settings', data: siteSettingsSeed, context });
@@ -166,6 +187,7 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
     pages: pages.size,
     categories: categories.size,
     posts,
+    'promo-codes': promoCodes,
     globals: 4,
   };
 };

@@ -75,6 +75,7 @@ export interface Config {
     posts: Post;
     categories: Category;
     'audit-requests': AuditRequest;
+    'promo-codes': PromoCode;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -92,6 +93,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'audit-requests': AuditRequestsSelect<false> | AuditRequestsSelect<true>;
+    'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -899,12 +901,62 @@ export interface AuditRequest {
     amount?: number | null;
     paidAt?: string | null;
   };
+  /**
+   * The promo code the request was stored with. Fixed then; never edit by hand.
+   */
+  promo?: {
+    code?: string | null;
+    /**
+     * Percent off.
+     */
+    percent?: number | null;
+    /**
+     * US dollars, after the discount, at the price when stored. The charge applies the percent to the current price.
+     */
+    amount?: number | null;
+  };
   paymentState?: string | null;
   status: 'new' | 'contacted' | 'audit-sent' | 'won' | 'lost';
   /**
    * Never shown to the requester.
    */
   internalNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Discounts off the website audit. A code is redeemed when an audit request is stored with it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: string;
+  /**
+   * Seven letters: EA, FF, TH, TW or FT, then five of C D F H J K M N P R T V W X.
+   */
+  code: string;
+  /**
+   * Each step: how many redemptions at what percent. After the last step the code stays at that percent until it is switched off.
+   */
+  ladder: {
+    redemptions: number;
+    percent: number;
+    id?: string | null;
+  }[];
+  /**
+   * Off ends the code. Requests that already hold it keep their discount.
+   */
+  active?: boolean | null;
+  /**
+   * The one code the "Request one" form emails. Turning this on turns it off on every other code.
+   */
+  offered?: boolean | null;
+  standing?: string | null;
+  /**
+   * Where the code was handed out. Never shown to visitors.
+   */
+  note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -989,6 +1041,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-requests';
         value: string | AuditRequest;
+      } | null)
+    | ({
+        relationTo: 'promo-codes';
+        value: string | PromoCode;
       } | null)
     | ({
         relationTo: 'media';
@@ -1438,9 +1494,36 @@ export interface AuditRequestsSelect<T extends boolean = true> {
         amount?: T;
         paidAt?: T;
       };
+  promo?:
+    | T
+    | {
+        code?: T;
+        percent?: T;
+        amount?: T;
+      };
   paymentState?: T;
   status?: T;
   internalNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  code?: T;
+  ladder?:
+    | T
+    | {
+        redemptions?: T;
+        percent?: T;
+        id?: T;
+      };
+  active?: T;
+  offered?: T;
+  standing?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

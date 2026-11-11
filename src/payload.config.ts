@@ -14,6 +14,7 @@ import { Categories } from '@/collections/Categories';
 import { Media } from '@/collections/Media';
 import { Pages } from '@/collections/Pages';
 import { Posts } from '@/collections/Posts';
+import { PromoCodes } from '@/collections/PromoCodes';
 import { Services } from '@/collections/Services';
 import { Testimonials } from '@/collections/Testimonials';
 import { Towns } from '@/collections/Towns';
@@ -38,7 +39,19 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Pages, Services, CaseStudies, Testimonials, Towns, Posts, Categories, AuditRequests, Media, Users],
+  collections: [
+    Pages,
+    Services,
+    CaseStudies,
+    Testimonials,
+    Towns,
+    Posts,
+    Categories,
+    AuditRequests,
+    PromoCodes,
+    Media,
+    Users,
+  ],
   globals: [SiteSettings, Header, Footer, Pricing],
   editor: lexicalEditor(),
   db: mongooseAdapter({ url: process.env.DATABASE_URL ?? '' }),

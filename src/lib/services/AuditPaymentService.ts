@@ -2,13 +2,14 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
+import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { EmailService } from '@/lib/services/EmailService';
-import { StripeService } from '@/lib/services/StripeService';
+import { type SessionPromo, StripeService } from '@/lib/services/StripeService';
 import { checkoutSessionMetadataSchema } from '@/lib/validation/audit-payment';
 import type { AuditRequest } from '@/payload-types';
 
@@ -51,6 +52,13 @@ const sessionStatus = (session: Stripe.Checkout.Session): PaymentStatus => {
   return session.status === 'complete' ? 'processing' : 'unpaid';
 };
 
+/** The coupon for the percent fixed on the request at submission; nothing for a request stored without a code. */
+const sessionPromo = async (request: AuditRequest): Promise<SessionPromo | undefined> => {
+  const promo = storedPromo(request);
+
+  return promo ? { couponId: await StripeService.ensureCoupon(promo.percent), code: promo.code } : undefined;
+};
+
 const openSession = async (request: AuditRequest, payToken: string): Promise<Stripe.Checkout.Session> => {
   const session = await StripeService.createCheckoutSession({
     auditRequestId: request.id,
@@ -59,6 +67,7 @@ const openSession = async (request: AuditRequest, payToken: string): Promise<Str
     websiteUrl: request.websiteUrl,
     amount: await price(),
     returnUrl: absoluteUrl(auditPayPath(payToken)),
+    promo: await sessionPromo(request),
   });
 
   await AuditRequestsRepository.saveCheckoutSession(request.id, session.id);

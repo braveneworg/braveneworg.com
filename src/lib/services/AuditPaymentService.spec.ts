@@ -22,7 +22,7 @@ vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendRequesterPaidConfirmation: vi.fn(), sendOwnerPaidNotification: vi.fn() },
 }));
 vi.mock('@/lib/services/StripeService', () => ({
-  StripeService: { createCheckoutSession: vi.fn(), retrieveCheckoutSession: vi.fn() },
+  StripeService: { createCheckoutSession: vi.fn(), retrieveCheckoutSession: vi.fn(), ensureCoupon: vi.fn() },
 }));
 
 const TOKEN = 'f'.repeat(64);
@@ -79,6 +79,7 @@ describe('AuditPaymentService', () => {
     vi.mocked(AuditRequestsRepository.recordPayment).mockResolvedValue(PAID_REQUEST);
     vi.mocked(StripeService.createCheckoutSession).mockResolvedValue(OPEN_SESSION);
     vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue(OPEN_SESSION);
+    vi.mocked(StripeService.ensureCoupon).mockResolvedValue('audit-33-off');
     vi.mocked(EmailService.sendRequesterPaidConfirmation).mockResolvedValue(undefined);
     vi.mocked(EmailService.sendOwnerPaidNotification).mockResolvedValue(undefined);
   });
@@ -119,6 +120,31 @@ describe('AuditPaymentService', () => {
         amount: 250,
         returnUrl: `https://www.braveneworg.com/audit/pay/${TOKEN}`,
       });
+    });
+
+    it('creates a session without a promo for a request stored without one', async () => {
+      await AuditPaymentService.startCheckout(TOKEN);
+
+      expect({
+        promo: vi.mocked(StripeService.createCheckoutSession).mock.calls[0]?.[0].promo,
+        coupons: vi.mocked(StripeService.ensureCoupon).mock.calls.length,
+      }).toEqual({ promo: undefined, coupons: 0 });
+    });
+
+    // Decision: the percent fixed at submission is what Checkout charges; the
+    // coupon for that percent is made on first use.
+    it('puts the request’s promo code on the session through the coupon for its percent', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+        ...REQUEST,
+        promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 },
+      });
+
+      await AuditPaymentService.startCheckout(TOKEN);
+
+      expect({
+        coupon: vi.mocked(StripeService.ensureCoupon).mock.calls[0],
+        promo: vi.mocked(StripeService.createCheckoutSession).mock.calls[0]?.[0].promo,
+      }).toEqual({ coupon: [33], promo: { couponId: 'audit-33-off', code: 'EAKWTMC' } });
     });
 
     it('remembers the session on the request and hands back its client secret', async () => {

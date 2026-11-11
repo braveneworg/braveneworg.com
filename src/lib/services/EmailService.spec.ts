@@ -62,6 +62,17 @@ describe('EmailService', () => {
     });
   });
 
+  it('passes the promo code on to the templates of both request emails', async () => {
+    const promo = { code: 'EAKWTMC', percent: 33 };
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 167.5, promo });
+    await EmailService.sendRequesterConfirmation(REQUEST, { ...PAY, amount: 167.5, promo });
+
+    expect(send.mock.calls.map(([message]) => message.react.props)).toMatchObject([
+      { amount: 167.5, promo },
+      { amount: 167.5, promo },
+    ]);
+  });
+
   it('renders each email from its React template', async () => {
     await EmailService.sendRequesterConfirmation(REQUEST, PAY);
 
@@ -147,5 +158,45 @@ describe('EmailService.sendContactMessage', () => {
     vi.stubEnv('CONTACT_NOTIFY_EMAIL', undefined);
 
     await expect(EmailService.sendContactMessage(MESSAGE)).rejects.toThrow('CONTACT_NOTIFY_EMAIL is not set');
+  });
+});
+
+const OFFERED = { code: 'EAKWTMC', percent: 33, tiered: true };
+
+describe('EmailService promo codes', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('PROMO_NOTIFY_EMAIL', 'admin@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-3' }, error: null });
+  });
+
+  it('sends the visitor their code', async () => {
+    await EmailService.sendPromoCode('pat@example.com', OFFERED);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'pat@example.com',
+      subject: 'Your promo code for a website audit',
+    });
+  });
+
+  // Its own address: the owner follows these up apart from leads and messages.
+  it('tells the promo address who asked, replying to them', async () => {
+    await EmailService.sendPromoCodeRequested('pat@example.com', OFFERED);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'admin@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'Promo code requested by pat@example.com',
+    });
+  });
+
+  it('throws when the promo address is not configured', async () => {
+    vi.stubEnv('PROMO_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendPromoCodeRequested('pat@example.com', OFFERED)).rejects.toThrow(
+      'PROMO_NOTIFY_EMAIL is not set'
+    );
   });
 });
