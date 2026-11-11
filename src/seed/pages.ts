@@ -145,7 +145,8 @@ const aboutLayout = ({ media }: SeedRefs): Layout => [
     secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
     image: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],
     imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
-    // The owner's choice (2026-11-10): the live site, which has no case study yet.
+    // The staging site of the redesign in the frame (owner, 2026-11-10); the public site is still
+    // fakefourinc.com. Point this there once the redesign launches. There is no case study yet.
     imageWebsite: 'https://fakefourrecords.com',
   },
   {

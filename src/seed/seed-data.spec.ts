@@ -326,7 +326,7 @@ describe('page seeds', () => {
       secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
       image: `${FAKE_FOUR_SCREENSHOT}-id`,
       imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
-      // The owner's choice (2026-11-10): the live site, with no case study yet.
+      // The staging site of the redesign in the frame, with no case study yet.
       imageWebsite: 'https://fakefourrecords.com',
     });
   });
