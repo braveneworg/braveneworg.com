@@ -3,10 +3,10 @@ import { join } from 'node:path';
 
 // Next turns these files into <link rel="icon"> and <link rel="apple-touch-icon">
 // tags (node_modules/next/dist/docs/…/01-metadata/app-icons.md). They used to
-// be create-next-app's triangle; the site's icon is the BNO shield from the
-// logo in public/imgs/bno.png. icon.svg is the source: the rasters are
-// rendered from it with sharp, and the 16 and 32 px entries drop the thin
-// ring and enlarge the shield, which otherwise blur into one blob.
+// be create-next-app's triangle; the site's icon is the header mark,
+// public/imgs/bno.svg. icon.svg is a copy of it: the rasters are rendered
+// from it with sharp, and the 16 and 32 px entries drop the rings and
+// enlarge the shield, which otherwise blur into one blob.
 const favicon = readFileSync(join(import.meta.dirname, 'favicon.ico'));
 const iconSvg = readFileSync(join(import.meta.dirname, 'icon.svg'), 'utf-8');
 const appleIcon = readFileSync(join(import.meta.dirname, 'apple-icon.png'));
@@ -44,6 +44,16 @@ describe('app icons', () => {
   it('ships a square vector icon for browsers that take one', () => {
     expect(iconSvg).toMatch(/^<svg /);
     expect(iconSvg).toMatch(/viewBox="0 0 (\d+) \1"/);
+  });
+
+  // The icon is the header mark (public/imgs/bno.svg): the ink disc and the
+  // gradient shield, so the tab matches the header.
+  it('draws the icon on the header ink', () => {
+    expect(iconSvg).toContain('fill="#0b2545"');
+  });
+
+  it('gives the icon the gradient shield', () => {
+    expect(iconSvg).toContain('<linearGradient');
   });
 
   it('ships a 180 px apple touch icon', () => {

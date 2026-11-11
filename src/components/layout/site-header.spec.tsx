@@ -81,12 +81,13 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Brave New Org home' })).toHaveAttribute('href', '/');
   });
 
-  it('draws the logo as a circle in a white ring', () => {
+  // The vector mark carries its own ring; `BrandLink`'s spec covers the rest.
+  it('draws the vector logo in the brand link', () => {
     renderHeader();
 
-    expect(screen.getByRole('link', { name: 'Brave New Org home' }).querySelector('img')).toHaveClass(
-      'rounded-full',
-      'border-white'
+    expect(screen.getByRole('link', { name: 'Brave New Org home' }).querySelector('img')).toHaveAttribute(
+      'src',
+      '/imgs/bno.svg'
     );
   });
 
