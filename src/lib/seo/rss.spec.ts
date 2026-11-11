@@ -20,7 +20,7 @@ describe('buildRss', () => {
 
   it('is an RSS 2.0 channel for the blog', () => {
     expect(buildRss([])).toMatch(
-      /^<\?xml version="1.0" encoding="UTF-8"\?>\n<rss version="2.0"><channel><title>Brave New Org blog<\/title><link>https:\/\/braveneworg.test\/blog<\/link>/
+      /^<\?xml version="1.0" encoding="UTF-8"\?>\n<rss version="2.0"><channel><title>Brave New Org, LLC blog<\/title><link>https:\/\/braveneworg.test\/blog<\/link>/
     );
   });
 

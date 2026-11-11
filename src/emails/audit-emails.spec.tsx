@@ -79,6 +79,10 @@ describe('AuditConfirmationEmail', () => {
       'Once paid, you will get a recorded video of https://ncpsweb.com within 2 business days'
     );
   });
+
+  it('is signed with the legal name', async () => {
+    expect((await email()).trimEnd().endsWith('Brave New Org, LLC')).toBe(true);
+  });
 });
 
 describe('AuditPaidEmail', () => {
@@ -93,6 +97,10 @@ describe('AuditPaidEmail', () => {
   // Decision: Stripe's receipt is the receipt; this email does not pretend to be one.
   it('points at the Stripe receipt instead of being one', async () => {
     expect(await email()).toContain('Stripe sends your receipt separately.');
+  });
+
+  it('is signed with the legal name', async () => {
+    expect((await email()).trimEnd().endsWith('Brave New Org, LLC')).toBe(true);
   });
 });
 

@@ -66,7 +66,7 @@ Stripe shows the endpoint as failing.
 ## 1. The Stripe account
 
 1. Create the account at <https://dashboard.stripe.com/register> for the
-   business (Brave New Org), and finish **Activate your account** before going
+   business (Brave New Org, LLC), and finish **Activate your account** before going
    live: business details, bank account, identity.
 2. **Settings → Business → Public details**: the business name, support email
    and phone as they should appear on receipts and card statements. Set the

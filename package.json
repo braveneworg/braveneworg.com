@@ -1,7 +1,7 @@
 {
   "name": "next-kitchen-sink",
   "version": "1.0.0",
-  "description": "Brave New Org marketing site: Next.js App Router with Payload CMS, React, TypeScript and Tailwind CSS.",
+  "description": "Brave New Org, LLC marketing site: Next.js App Router with Payload CMS, React, TypeScript and Tailwind CSS.",
   "type": "module",
   "engines": {
     "node": "^24.21.0"

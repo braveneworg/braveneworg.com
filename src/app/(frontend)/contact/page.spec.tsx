@@ -35,7 +35,7 @@ describe('Contact page', () => {
     });
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({
       id: 's1',
-      businessName: 'Brave New Org',
+      businessName: 'Brave New Org, LLC',
       description: '',
       phone: '(919) 555-0100',
       email: 'web@example.com',

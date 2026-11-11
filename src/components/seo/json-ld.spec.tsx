@@ -4,7 +4,7 @@ import { JsonLd } from './json-ld';
 
 describe('JsonLd', () => {
   it('renders the data as a JSON-LD script with the CSP nonce', () => {
-    const { container } = render(<JsonLd data={{ '@type': 'Thing', name: 'Brave New Org' }} nonce="n0nce" />);
+    const { container } = render(<JsonLd data={{ '@type': 'Thing', name: 'Brave New Org, LLC' }} nonce="n0nce" />);
     const script = container.querySelector('script');
 
     expect({
@@ -14,7 +14,7 @@ describe('JsonLd', () => {
     }).toEqual({
       type: 'application/ld+json',
       nonce: 'n0nce',
-      json: { '@type': 'Thing', name: 'Brave New Org' },
+      json: { '@type': 'Thing', name: 'Brave New Org, LLC' },
     });
   });
 

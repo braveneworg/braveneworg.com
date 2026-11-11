@@ -210,7 +210,7 @@ describe('media seeds', () => {
     expect(mediaSeeds).toEqual([
       { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
       { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
-      { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org' },
+      { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
       { filename: MKELLEY33_SCREENSHOT, alt: 'My professional development website' },
     ]);
   });
@@ -483,11 +483,23 @@ describe('page seeds', () => {
 describe('global seeds', () => {
   it('name the business and its home town, with its map', () => {
     expect(siteSettingsSeed).toMatchObject({
-      businessName: 'Brave New Org',
+      businessName: 'Brave New Org, LLC',
       locality: 'Wake Forest',
       region: 'NC',
       mapsUrl: MAPS_URL,
     });
+  });
+
+  // The owner's decision (2026-11-11): the name carries ", LLC" everywhere but
+  // the header brand.
+  it('describe the business under its legal name', () => {
+    expect(siteSettingsSeed.description).toBe(
+      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
+    );
+  });
+
+  it('open the footer with the legal name', () => {
+    expect(footerSeed.legal).toBe('Brave New Org, LLC');
   });
 
   // The owner's real number, entered in Site settings; the 555 placeholder
