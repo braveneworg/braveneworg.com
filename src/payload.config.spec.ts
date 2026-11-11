@@ -1,7 +1,10 @@
 import type { VercelBlobStorageOptions } from '@payloadcms/storage-vercel-blob';
-import type { Config } from 'payload';
+import type { Config, EmailAdapter, SanitizedConfig } from 'payload';
 
-const { vercelBlobStorage } = vi.hoisted(() => ({
+import { payloadEmail } from '@/lib/payload-email';
+
+const { emailAdapter, vercelBlobStorage } = vi.hoisted(() => ({
+  emailAdapter: vi.fn() as unknown as EmailAdapter,
   vercelBlobStorage: vi.fn(
     (_options: VercelBlobStorageOptions) =>
       (config: Config): Config =>
@@ -10,22 +13,27 @@ const { vercelBlobStorage } = vi.hoisted(() => ({
 }));
 
 vi.mock('@payloadcms/storage-vercel-blob', () => ({ vercelBlobStorage }));
+vi.mock('@/lib/payload-email', () => ({ payloadEmail: vi.fn(() => emailAdapter) }));
+
+let config: SanitizedConfig | undefined;
+let options: VercelBlobStorageOptions | undefined;
+let emailEnv: Parameters<typeof payloadEmail>[0] | undefined;
+
+// The config is built once. Mocks are reset before each test, so keep what it
+// passed.
+beforeAll(async () => {
+  vi.stubEnv('VERCEL_ENV', 'development');
+  vi.stubEnv('DEV_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
+  config = await (await import('./payload.config')).default;
+  [[options]] = vercelBlobStorage.mock.calls;
+  [[emailEnv]] = vi.mocked(payloadEmail).mock.calls;
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('payload config media storage', () => {
-  let options: VercelBlobStorageOptions | undefined;
-
-  // Mocks are reset before each test, so keep what the config passed.
-  beforeAll(async () => {
-    vi.stubEnv('VERCEL_ENV', 'development');
-    vi.stubEnv('DEV_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
-    await import('./payload.config');
-    [[options]] = vercelBlobStorage.mock.calls;
-  });
-
-  afterAll(() => {
-    vi.unstubAllEnvs();
-  });
-
   // Public URLs on Blob's CDN, with no function in the path.
   it('serves media straight from the Blob store under media/', () => {
     expect({ collections: options?.collections, token: options?.token }).toEqual({
@@ -47,5 +55,16 @@ describe('payload config media storage', () => {
 
   it('keeps the media schema the same with or without a token', () => {
     expect(options?.alwaysInsertFields).toBe(true);
+  });
+});
+
+describe('payload config email', () => {
+  // Password resets and anything else Payload sends itself.
+  it('takes its email adapter from the environment', () => {
+    expect(emailEnv).toBe(process.env);
+  });
+
+  it('sends with that adapter', () => {
+    expect(config?.email).toBe(emailAdapter);
   });
 });
