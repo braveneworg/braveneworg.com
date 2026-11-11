@@ -53,6 +53,9 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     // holds the frame if the image is ever removed.
     image: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
     imagePlaceholder: 'Phone screenshot: client site, above the fold',
+    // The live site link above the frame and the case study link below it.
+    imageWebsite: 'https://ncpsweb.com',
+    imageCaseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
   },
   {
     blockType: 'statRow',
@@ -142,6 +145,8 @@ const aboutLayout = ({ media }: SeedRefs): Layout => [
     secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
     image: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],
     imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
+    // The owner's choice (2026-11-10): the live site, which has no case study yet.
+    imageWebsite: 'https://fakefourrecords.com',
   },
   {
     blockType: 'profile',

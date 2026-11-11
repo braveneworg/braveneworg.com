@@ -220,6 +220,14 @@ export interface HeroBlock {
    * Shown in the frame until the image is uploaded, e.g. "Phone screenshot: client site, above the fold". Leave empty for no frame.
    */
   imagePlaceholder?: string | null;
+  /**
+   * The site in the screenshot, starting with https://. Shown above the frame as a link that opens in a new tab. Leave empty for no link.
+   */
+  imageWebsite?: string | null;
+  /**
+   * The case study about the site in the screenshot. Linked below the frame once it is published. Leave empty for no link.
+   */
+  imageCaseStudy?: (string | null) | CaseStudy;
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
@@ -278,6 +286,95 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies".
+ */
+export interface CaseStudy {
+  id: string;
+  title: string;
+  /**
+   * The address of this page. Filled in from the title when left empty.
+   */
+  slug: string;
+  client: string;
+  /**
+   * The client's site, starting with https://.
+   */
+  website?: string | null;
+  summary: string;
+  /**
+   * The business and what they needed.
+   */
+  needs?: string | null;
+  /**
+   * What was built.
+   */
+  built?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Before-and-after numbers. Only real ones.
+   */
+  metrics?:
+    | {
+        label: string;
+        before?: string | null;
+        after: string;
+        id?: string | null;
+      }[]
+    | null;
+  testimonials?: (string | Testimonial)[] | null;
+  heroImage?: (string | null) | Media;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  meta?: {
+    /**
+     * The headline Google shows for this page. Leave it empty to use the page title.
+     */
+    title?: string | null;
+    /**
+     * The sentence under the headline in Google results. One or two plain sentences.
+     */
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (string | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: string;
+  quote: string;
+  author: string;
+  role?: string | null;
+  business?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -440,95 +537,6 @@ export interface CaseStudyTeaserBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'caseStudyTeaser';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "case-studies".
- */
-export interface CaseStudy {
-  id: string;
-  title: string;
-  /**
-   * The address of this page. Filled in from the title when left empty.
-   */
-  slug: string;
-  client: string;
-  /**
-   * The client's site, starting with https://.
-   */
-  website?: string | null;
-  summary: string;
-  /**
-   * The business and what they needed.
-   */
-  needs?: string | null;
-  /**
-   * What was built.
-   */
-  built?:
-    | {
-        item: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Before-and-after numbers. Only real ones.
-   */
-  metrics?:
-    | {
-        label: string;
-        before?: string | null;
-        after: string;
-        id?: string | null;
-      }[]
-    | null;
-  testimonials?: (string | Testimonial)[] | null;
-  heroImage?: (string | null) | Media;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  meta?: {
-    /**
-     * The headline Google shows for this page. Leave it empty to use the page title.
-     */
-    title?: string | null;
-    /**
-     * The sentence under the headline in Google results. One or two plain sentences.
-     */
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (string | null) | Media;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "testimonials".
- */
-export interface Testimonial {
-  id: string;
-  quote: string;
-  author: string;
-  role?: string | null;
-  business?: string | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1094,6 +1102,8 @@ export interface HeroBlockSelect<T extends boolean = true> {
       };
   image?: T;
   imagePlaceholder?: T;
+  imageWebsite?: T;
+  imageCaseStudy?: T;
   id?: T;
   blockName?: T;
 }

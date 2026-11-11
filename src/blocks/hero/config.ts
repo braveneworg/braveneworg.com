@@ -1,6 +1,6 @@
 import type { Block } from 'payload';
 
-import { linkField } from '@/lib/fields/link';
+import { linkField, validateWebsite } from '@/lib/fields/link';
 
 export const Hero: Block = {
   slug: 'hero',
@@ -33,6 +33,24 @@ export const Hero: Block = {
       admin: {
         description:
           'Shown in the frame until the image is uploaded, e.g. "Phone screenshot: client site, above the fold". Leave empty for no frame.',
+      },
+    },
+    {
+      name: 'imageWebsite',
+      type: 'text',
+      validate: validateWebsite,
+      admin: {
+        description:
+          'The site in the screenshot, starting with https://. Shown above the frame as a link that opens in a new tab. Leave empty for no link.',
+      },
+    },
+    {
+      name: 'imageCaseStudy',
+      type: 'relationship',
+      relationTo: 'case-studies',
+      admin: {
+        description:
+          'The case study about the site in the screenshot. Linked below the frame once it is published. Leave empty for no link.',
       },
     },
   ],

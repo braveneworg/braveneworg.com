@@ -1,10 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
+import { LiveSiteLink } from '@/components/ui/live-site-link';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { Text } from '@/components/ui/text';
+import { caseStudyPath } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type { HeroBlock } from '@/payload-types';
+import type { CaseStudy, HeroBlock } from '@/payload-types';
 
 type Cta = HeroBlock['primaryCta'];
 
@@ -67,6 +69,51 @@ const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) 
   );
 };
 
+/** A case study a visitor can open: populated and published. A draft's page is a 404. */
+const publishedCaseStudy = (caseStudy: HeroBlock['imageCaseStudy']): CaseStudy | null =>
+  typeof caseStudy === 'object' && caseStudy !== null && caseStudy._status === 'published' ? caseStudy : null;
+
+/**
+ * The case study link: from the phone screenshot to the case study about the site it pictures. The phone can hang
+ * past the band's edge, so the link is the white button, which reads on the navy band and on the white page alike.
+ */
+const CaseStudyLink = ({ caseStudy }: { caseStudy: CaseStudy }) => (
+  <Button href={caseStudyPath(caseStudy.slug)} size="sm" variant="white" className="border-line shadow-lift border">
+    {/* One inline box, so the button's flex layout keeps the spaces between the words. */}
+    <span>
+      Read the <span className="sr-only">{caseStudy.client} </span>case study
+      <span aria-hidden="true"> →</span>
+    </span>
+  </Button>
+);
+
+interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite' | 'imageCaseStudy'> {
+  landing: boolean;
+  overlapped: boolean;
+}
+
+/**
+ * The phone screenshot's column, from md up: the live site link, the frame, the case study link. Without an image or
+ * a placeholder there is no frame, and so nothing to caption: the column and both links are left out.
+ */
+const HeroPhone = ({ image, imagePlaceholder, imageWebsite, imageCaseStudy, landing, overlapped }: HeroPhoneProps) => {
+  const caseStudy = publishedCaseStudy(imageCaseStudy);
+
+  return isUpload(image) || imagePlaceholder ? (
+    <div
+      className={cn(
+        'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3',
+        landing && 'md:-mb-20',
+        overlapped && 'lg:-mb-26'
+      )}
+    >
+      <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
+      <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
+      {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
+    </div>
+  ) : null;
+};
+
 /**
  * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
  * padding is what keeps the text above it. On the landing page the phone hangs over the deeper wedge; when the
@@ -95,7 +142,8 @@ interface HeroProps extends HeroBlock {
  * The page's h1 on the navy band. One per page, first in the layout. The
  * band carries the chosen boards' accent glow and signal rings and ends on
  * the angled edge; the phone frame beside the headline shows from md up, and
- * only when there is an image or a placeholder to hold its place.
+ * only when there is an image or a placeholder to hold its place. The live
+ * site link above the frame and the case study link below it show with it.
  */
 export const Hero = ({
   location,
@@ -106,6 +154,8 @@ export const Hero = ({
   secondaryCta,
   image,
   imagePlaceholder,
+  imageWebsite,
+  imageCaseStudy,
   landing = false,
   overlapped = false,
 }: HeroProps) => {
@@ -148,17 +198,14 @@ export const Hero = ({
           )}
           <HeroCtas primaryCta={primaryCta} secondaryCta={secondaryCta} />
         </div>
-        {isUpload(image) || imagePlaceholder ? (
-          <div
-            className={cn(
-              'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:justify-center',
-              landing && 'md:-mb-20',
-              overlapped && 'lg:-mb-26'
-            )}
-          >
-            <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
-          </div>
-        ) : null}
+        <HeroPhone
+          image={image}
+          imagePlaceholder={imagePlaceholder}
+          imageWebsite={imageWebsite}
+          imageCaseStudy={imageCaseStudy}
+          landing={landing}
+          overlapped={overlapped}
+        />
       </Container>
     </section>
   );

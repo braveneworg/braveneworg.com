@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
+import { exampleCaseStudies } from './example-docs';
 import { Hero } from './hero';
 import { heroExample } from './hero.example';
 
@@ -202,6 +203,76 @@ describe('Hero', () => {
       true,
       true,
     ]);
+  });
+
+  const PLACEHOLDER = 'Phone screenshot: client site, above the fold';
+  const follows = (later: Element, earlier: Element): boolean =>
+    Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('names the pictured site above the frame, linked to it in a new tab', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' });
+
+    expect([link.getAttribute('href'), follows(screen.getByText(PLACEHOLDER), link)]).toEqual([
+      'https://ncpsweb.com',
+      true,
+    ]);
+  });
+
+  it('links the case study below the frame, by the client for a screen reader', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: 'Read the North Carolina Pro Services case study' });
+
+    expect([link.getAttribute('href'), follows(link, screen.getByText(PLACEHOLDER))]).toEqual([
+      '/work/north-carolina-pro-services',
+      true,
+    ]);
+  });
+
+  // The two links caption the frame, so they come and go with it: hidden on a phone.
+  it('keeps both links in the frame column, which shows from md up only', () => {
+    render(<Hero {...heroExample} />);
+
+    const column = screen.getByText(PLACEHOLDER).parentElement;
+
+    expect([
+      column?.classList.contains('hidden'),
+      column?.contains(screen.getByRole('link', { name: /^Visit ncpsweb\.com/ })),
+      column?.contains(screen.getByRole('link', { name: /case study$/ })),
+    ]).toEqual([true, true, true]);
+  });
+
+  it('shows no case study link while the case study is a draft', () => {
+    render(<Hero {...heroExample} imageCaseStudy={{ ...exampleCaseStudies[0], _status: 'draft' }} />);
+
+    expect(screen.queryByRole('link', { name: /case study$/ })).not.toBeInTheDocument();
+  });
+
+  it('shows no case study link when the case study was not populated', () => {
+    render(<Hero {...heroExample} imageCaseStudy="case-study-id" />);
+
+    expect(screen.queryByRole('link', { name: /case study$/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the frame alone when neither link is set', () => {
+    render(<Hero blockType="hero" heading="Services" imagePlaceholder={PLACEHOLDER} />);
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('shows neither link without a frame to caption', () => {
+    render(
+      <Hero
+        blockType="hero"
+        heading="Services"
+        imageWebsite="https://ncpsweb.com"
+        imageCaseStudy={exampleCaseStudies[0]}
+      />
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('shows no frame without an image or a placeholder', () => {
