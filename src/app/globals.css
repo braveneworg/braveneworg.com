@@ -117,7 +117,10 @@
 /*
  * The angled edge: a white wedge over the band's foot, so the band ends on a
  * diagonal that rises to the right. 40px tall on a phone and 72px from md up;
- * the landing hero deepens it to 110px and lets the phone overlap it.
+ * the landing hero deepens it to 110px and lets the phone overlap it. The
+ * wedge ends a pixel below the band: a band sized by its text is a fraction
+ * of a pixel tall, and a wedge that stopped on that edge would leave part of
+ * the last pixel row navy, a grey hairline across the white.
  */
 @utility band-wedge {
   position: relative;
@@ -126,7 +129,7 @@
     content: '';
     position: absolute;
     inset-inline: 0;
-    bottom: 0;
+    bottom: -1px;
     height: 40px;
     background: #ffffff;
     clip-path: polygon(0 100%, 100% 0, 100% 100%);
