@@ -20,6 +20,7 @@ const REQUEST: AuditRequest = {
   email: 'pat@example.com',
   phone: '(919) 555-0100',
   message: 'The site is slow on my phone.',
+  promoCode: undefined,
   turnstileToken: 'token-from-widget',
   utm_source: 'google',
   utm_medium: undefined,
@@ -57,7 +58,7 @@ describe('submitAuditRequest', () => {
 
       expect(vi.mocked(receiveSubmission).mock.calls[0]?.[1]).toMatchObject({
         unverified: 'keep',
-        fields: ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message'],
+        fields: ['businessName', 'websiteUrl', 'contactName', 'email', 'phone', 'message', 'promoCode'],
         messages: {
           tooMany: 'Too many requests from your connection. Please try again in a few minutes, or call us.',
           notAPerson: 'We could not confirm the request came from a person. Please try again.',

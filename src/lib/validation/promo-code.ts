@@ -1,0 +1,39 @@
+import { z } from 'zod';
+
+import { isPromoCode, normalisePromoCode } from '@/lib/promo-code';
+
+// Same reason as `form-fields.ts`: Zod 4 would probe `eval`, which the CSP refuses.
+z.config({ jitless: true });
+
+/** Room for a code typed with spaces or dashes between its groups, and no more. */
+const INPUT_MAX = 40;
+
+export const NOT_A_PROMO_CODE = 'That code is not valid.';
+
+/**
+ * The promo code field of the audit form: optional, read the way the form
+ * shows it, and refused when it is not shaped like a code, so a typo is
+ * caught in the browser before the server is asked whether the code exists.
+ */
+export const promoCodeField = z
+  .string()
+  .trim()
+  .max(INPUT_MAX, NOT_A_PROMO_CODE)
+  .optional()
+  .transform((value, context) => {
+    const code = normalisePromoCode(value ?? '');
+
+    if (code === '') {
+      return undefined;
+    }
+
+    if (!isPromoCode(code)) {
+      context.addIssue({ code: 'custom', message: NOT_A_PROMO_CODE });
+      return z.NEVER;
+    }
+
+    return code;
+  });
+
+/** What the Apply button sends: whatever was typed, bounded. The service reads it. */
+export const promoCodeInputSchema = z.string().max(INPUT_MAX);
