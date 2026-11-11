@@ -35,6 +35,13 @@ that is a sentence will not fit; one that names the thing will.
 - When the hook does refuse, the staged set is still staged; only the
   message is lost. Fix the header and run `git commit` again. Do not re-add.
 
+## The body too (2026-11-11)
+
+The same hook refused a body line of 74 characters
+(`body-max-line-length`, limit 72) after the whole pre-commit gate had
+run. Wrap the body at 72 and check it before committing:
+`awk 'length > 72' <message-file>` prints any line that will be refused.
+
 ## Generalisation
 
 A gate that runs last and cheap should be checked first and by hand. The

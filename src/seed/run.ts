@@ -1,11 +1,13 @@
 import type { Payload } from 'payload';
 
 import { buildCaseStudies } from './case-studies';
+import { categorySeeds } from './categories';
 import { footerSeed } from './footer';
 import { headerSeed } from './header';
 import { type MediaSeed, mediaSeeds } from './media';
 import { mediaFilePath } from './media-files';
 import { buildPages } from './pages';
+import { buildPosts } from './posts';
 import { pricingSeed } from './pricing';
 import type { SeedIds } from './refs';
 import { serviceSeeds } from './services';
@@ -16,7 +18,7 @@ import { buildTowns } from './towns';
 // and throws. Every hook in `src/lib/hooks/revalidate.ts` skips on this flag.
 const context = { disableRevalidate: true };
 
-type SluggedCollection = 'case-studies' | 'pages' | 'services' | 'towns';
+type SluggedCollection = 'case-studies' | 'categories' | 'pages' | 'posts' | 'services' | 'towns';
 
 export interface SeedSummary {
   media: number;
@@ -24,6 +26,9 @@ export interface SeedSummary {
   'case-studies': number;
   towns: number;
   pages: number;
+  categories: number;
+  /** Posts created by this run. A post that already exists is never touched. */
+  posts: number;
   globals: number;
 }
 
@@ -93,6 +98,29 @@ const upsertBySlug = async <TData extends { slug: string }>(
   return ids;
 };
 
+/**
+ * Creates each document whose slug is not yet in the database and leaves the
+ * others exactly as they are: launch copy, which the admin owns from the
+ * first run on. Returns how many were created.
+ */
+const createMissing = async <TData extends { slug: string }>(
+  payload: Payload,
+  collection: SluggedCollection,
+  seeds: TData[],
+  create: (data: TData) => Promise<{ id: string }>
+): Promise<number> => {
+  let created = 0;
+
+  for (const data of seeds) {
+    if ((await findId(payload, collection, data.slug)) === undefined) {
+      await create(data);
+      created += 1;
+    }
+  }
+
+  return created;
+};
+
 export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
   const media = await upsertMedia(payload, mediaSeeds);
   const services = await upsertBySlug(payload, 'services', serviceSeeds, (data, id) =>
@@ -116,6 +144,15 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
       : payload.create({ collection: 'pages', data, depth: 0, context })
   );
 
+  const categories = await upsertBySlug(payload, 'categories', categorySeeds, (data, id) =>
+    id
+      ? payload.update({ collection: 'categories', id, data, depth: 0, context })
+      : payload.create({ collection: 'categories', data, depth: 0, context })
+  );
+  const posts = await createMissing(payload, 'posts', buildPosts({ categories }), (data) =>
+    payload.create({ collection: 'posts', data, depth: 0, context })
+  );
+
   await payload.updateGlobal({ slug: 'site-settings', data: siteSettingsSeed, context });
   await payload.updateGlobal({ slug: 'header', data: headerSeed, context });
   await payload.updateGlobal({ slug: 'footer', data: footerSeed, context });
@@ -127,6 +164,8 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
     'case-studies': caseStudies.size,
     towns: towns.size,
     pages: pages.size,
+    categories: categories.size,
+    posts,
     globals: 4,
   };
 };

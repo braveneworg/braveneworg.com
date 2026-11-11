@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type { Payload } from 'payload';
 
+import { categorySeeds } from './categories';
 import { mediaSeeds } from './media';
 import { runSeed } from './run';
 import { serviceSeeds } from './services';
@@ -10,6 +11,7 @@ interface StoredDoc {
   id: string;
   slug?: string;
   filename?: string;
+  title?: string;
 }
 
 interface Call {
@@ -77,6 +79,8 @@ describe('runSeed', () => {
       'case-studies': 1,
       towns: 6,
       pages: 8,
+      categories: 1,
+      posts: 1,
       'global:site-settings': 1,
       'global:header': 1,
       'global:footer': 1,
@@ -181,7 +185,50 @@ describe('runSeed', () => {
       'case-studies': 1,
       towns: 6,
       pages: 8,
+      categories: categorySeeds.length,
+      posts: 1,
       globals: 4,
+    });
+  });
+
+  // Launch copy: the seed writes a post once and the admin owns it from then
+  // on, so a re-seed can never rewrite or unpublish what the owner edited.
+  describe('posts', () => {
+    it('creates the first post as a draft, so nothing goes live on a deploy', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+
+      expect(store.get('posts')?.map((post) => (post as { _status?: string })._status)).toEqual(['draft']);
+    });
+
+    it('files the post under the seeded category', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+
+      const forOwners = store.get('categories')?.find(({ slug }) => slug === 'for-owners')?.id;
+      const [post] = store.get('posts') as { categories?: string[] }[];
+
+      expect(post?.categories).toEqual([forOwners]);
+    });
+
+    it('never updates a post that already exists', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+      store.set('posts', [{ ...(store.get('posts')?.[0] as StoredDoc), title: 'Edited in the admin' }]);
+      await runSeed(payload);
+
+      expect(store.get('posts')?.map(({ title }) => title)).toEqual(['Edited in the admin']);
+    });
+
+    it('reports zero posts on a run that created none', async () => {
+      const { payload } = fakePayload();
+
+      await runSeed(payload);
+
+      expect((await runSeed(payload)).posts).toBe(0);
     });
   });
 });
