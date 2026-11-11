@@ -237,7 +237,11 @@ pnpm run format               # Prettier write (format:check = no write)
   write sets `context.disableRevalidate`. Copy and prices come only from
   `brave-new-org-business-plan.md`; anything the owner has not supplied stays a
   marked placeholder, and what they have entered or uploaded in the admin is
-  mirrored back into the seed so a re-seed never undoes it.
+  mirrored back into the seed so a re-seed never undoes it. Posts are the one
+  exception: launch copy (`src/seed/posts.ts`), created as drafts only when
+  their slug is missing and never updated, so the admin owns every article
+  from its first publish on and a production re-seed can never rewrite or
+  unpublish one.
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.

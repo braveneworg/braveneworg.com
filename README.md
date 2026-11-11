@@ -110,8 +110,10 @@ owner's login; further users are added from the Users collection.
 
 **Seeding again.** `pnpm seed` matches every document by slug and updates it in place, so running it twice leaves one
 copy of each. Media is matched by file name: the files in `src/seed/media/` are uploaded only when the database has no
-file of that name, and an existing upload keeps its file and URL and gets only its alt text refreshed. It does not
-expire the site's cache (it runs outside Next.js); restart the dev server after seeding.
+file of that name, and an existing upload keeps its file and URL and gets only its alt text refreshed. Blog posts are
+launch copy: `src/seed/posts.ts` is written once, as a draft, and a post whose slug already exists is left exactly as
+the admin has it, so publish and edit articles in the admin without fear of a re-seed. It does not expire the site's
+cache (it runs outside Next.js); restart the dev server after seeding.
 
 **Keeping the seed current.** The seed is the record of the content, so an edit made in the admin that should survive
 the next re-seed is copied back into `src/seed/` (and a new upload into `src/seed/media/`, with its alt text in

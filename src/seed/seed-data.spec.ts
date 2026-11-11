@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { formatDate } from '@/lib/format-date';
+
 import { buildCaseStudies } from './case-studies';
+import { categorySeeds } from './categories';
 import { footerSeed } from './footer';
 import { headerSeed } from './header';
+import type { LexicalContent } from './lexical';
 import { mediaSeeds } from './media';
 import { buildPages, type SeedRefs } from './pages';
+import { buildPosts } from './posts';
 import { pricingSeed } from './pricing';
 import { serviceSeeds } from './services';
 import { siteSettingsSeed } from './site-settings';
@@ -553,5 +558,123 @@ describe('global seeds', () => {
     expect(
       [headerSeed.navItems, footerSeed.externalLinks].map((links) => JSON.stringify(links).includes('mkelley33'))
     ).toEqual([false, true]);
+  });
+});
+
+describe('category seeds', () => {
+  it('seed one category for the owner-facing articles, so the list is not a taxonomy of one', () => {
+    expect(categorySeeds).toEqual([{ title: 'For owners', slug: 'for-owners' }]);
+  });
+});
+
+/**
+ * The first article was agreed line by line with the owner (2026-11-11):
+ * the follow-up asset for outreach videos and partner intros, written for any
+ * local service business, under 600 words, five numbered reasons each with a
+ * self-check, "we" meaning the business and never a staff, the $250 audit as
+ * the one call to action and the one link. The tests below pin those
+ * decisions, not the prose.
+ */
+describe('post seeds', () => {
+  interface LexicalNode {
+    type: string;
+    text?: string;
+    tag?: string;
+    fields?: { url?: string };
+    children?: LexicalNode[];
+  }
+
+  const nodesOf = (content: LexicalContent): LexicalNode[] => {
+    const walk = (node: LexicalNode): LexicalNode[] => [node, ...(node.children ?? []).flatMap(walk)];
+
+    return (content.root.children as LexicalNode[]).flatMap(walk);
+  };
+
+  const textOf = (content: LexicalContent): string =>
+    nodesOf(content)
+      .filter(({ type }) => type === 'text')
+      .map(({ text }) => text ?? '')
+      .join(' ');
+
+  const firstPost = (): NonNullable<ReturnType<typeof buildPosts>[number]> => {
+    const [seed] = buildPosts({ categories: new Map([['for-owners', 'for-owners-id']]) });
+
+    if (seed === undefined) {
+      throw new Error('The seed has no post');
+    }
+
+    return seed;
+  };
+
+  const post = firstPost();
+
+  it('seed the one launch article under its agreed slug and title', () => {
+    expect({ slug: post.slug, title: post.title }).toEqual({
+      slug: 'why-your-website-loses-customers-on-a-phone',
+      title: 'Why your website loses customers on a phone',
+    });
+  });
+
+  it('land as a draft dated the day it was written, for the owner to publish from the admin', () => {
+    expect({ status: post._status, day: formatDate(post.publishedAt) }).toEqual({
+      status: 'draft',
+      day: 'November 11, 2026',
+    });
+  });
+
+  it('file it under For owners with no hero image', () => {
+    expect({ categories: post.categories, heroImage: post.heroImage }).toEqual({
+      categories: ['for-owners-id'],
+      heroImage: undefined,
+    });
+  });
+
+  it('keep the excerpt short enough for a search result', () => {
+    expect(post.excerpt.length).toBeLessThanOrEqual(155);
+  });
+
+  it('stay under the 600-word cap, title included', () => {
+    const words = `${post.title} ${textOf(post.content)}`.split(/\s+/).filter(Boolean);
+
+    expect(words.length).toBeLessThanOrEqual(600);
+  });
+
+  it('make five numbered reasons, each a second-level heading', () => {
+    const numbered = nodesOf(post.content)
+      .filter(({ type, tag }) => type === 'heading' && tag === 'h2')
+      .map(({ children }) => children?.[0]?.text ?? '')
+      .filter((title) => /^[1-5]\. /.test(title));
+
+    expect(numbered.map((title) => title.slice(0, 2))).toEqual(['1.', '2.', '3.', '4.', '5.']);
+  });
+
+  it('give every reason a self-check', () => {
+    const checks = nodesOf(post.content).filter(({ type, text }) => type === 'text' && text === 'Check:');
+
+    expect(checks).toHaveLength(5);
+  });
+
+  it('link once, to the audit page, as the only call to action', () => {
+    const links = nodesOf(post.content).filter(({ type }) => type === 'link');
+
+    expect(links.map(({ fields }) => fields?.url)).toEqual([AUDIT_CTA.href]);
+  });
+
+  it('name the audit price the owner set', () => {
+    expect(textOf(post.content)).toContain(PLAN['website-audit'].price);
+  });
+
+  it('speak as the business, never as a staff', () => {
+    expect(textOf(post.content)).not.toMatch(/\bour (team|designers|developers|staff)\b|\bone of us\b/i);
+  });
+
+  it('keep the place out of the title and in the body', () => {
+    expect({
+      title: /Triangle|Raleigh|Wake Forest/.test(post.title),
+      body: textOf(post.content).includes('Triangle'),
+    }).toEqual({
+      title: false,
+      body: true,
+    });
   });
 });
