@@ -167,7 +167,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
         {checkout ? (
           <PromoCodeField
             amount={checkout.amount}
-            name="promoCode"
+            registration={register('promoCode')}
             error={fieldErrors.get('promoCode')}
             onRequestCode={() => setRequestingCode(true)}
           />

@@ -47,6 +47,12 @@ Consequences the decision accepts:
   a lock or a stored counter.
 - The webhook stays the only writer of `payment` and writes nothing about the
   code. The coupon it sees was chosen from the stored percent.
+- What is fixed is the percent. The charge applies it to the Website Audit
+  service's price at the moment of payment, as every request is charged
+  today; the stored `promo.amount` records the price quoted when the request
+  was stored. The two differ only if the owner changes the price between the
+  request and the payment, which the README already names as a decision to
+  make with the seed and the plan.
 
 ## Alternatives considered
 

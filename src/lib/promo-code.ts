@@ -99,3 +99,19 @@ export const discountedAmount = (amount: number, percent: number): number => {
 
   return (cents - discount) / CENTS;
 };
+
+/** The promo code a request was stored with, as the emails, the pay page and Checkout name it. */
+export interface StoredPromo {
+  code: string;
+  percent: number;
+}
+
+/** What an audit request's `promo` group holds, as Payload types it. */
+interface PromoGroup {
+  code?: string | null;
+  percent?: number | null;
+}
+
+/** The Redemption fixed on a request, or `undefined` for a request stored without a code. */
+export const storedPromo = ({ promo }: { promo?: PromoGroup | null }): StoredPromo | undefined =>
+  promo?.code && promo.percent ? { code: promo.code, percent: promo.percent } : undefined;

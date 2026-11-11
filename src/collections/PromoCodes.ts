@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionConfig, FieldHook, TextFieldValidation } from 'payload';
+import type { CollectionAfterChangeHook, CollectionConfig, FieldHook, TextFieldValidation, Where } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 import { isPromoCode, type Ladder, normalisePromoCode, percentAfter, stepOf } from '@/lib/promo-code';
@@ -10,6 +10,15 @@ const normaliseCode: FieldHook = ({ value }) => (typeof value === 'string' ? nor
 
 const validateCode: TextFieldValidation = (value) => (typeof value === 'string' && isPromoCode(value)) || WRONG_SHAPE;
 
+/** The one definition of a Redemption: an audit request stored with the code. The repository counts with it too. */
+export const redemptionsOf = (code: string): Where => ({ 'promo.code': { equals: code } });
+
+/** A read that sets this on its context skips the standing's count: the site's own reads, which count on their own. */
+export const SKIP_STANDING = 'skipStanding';
+
+/** The context flag, read by its literal name: the linter refuses a computed key. */
+const skipsStanding = (context: { skipStanding?: unknown }): boolean => Boolean(context.skipStanding);
+
 interface StandingData {
   code?: string;
   ladder?: Ladder;
@@ -18,18 +27,19 @@ interface StandingData {
 /**
  * "4 redemptions, step 2 of 3: 20% off next": where the code is on its
  * ladder, from a live count of the audit requests that hold it. Derived,
- * never stored, so deleting an unpaid request frees its slot.
+ * never stored, so deleting an unpaid request frees its slot. One count per
+ * code shown in the admin; the repository's reads skip it.
  */
-const readStanding: FieldHook = async ({ data, req }) => {
+const readStanding: FieldHook = async ({ data, req, context }) => {
   const { code, ladder } = (data ?? {}) as StandingData;
 
-  if (!code || !ladder || ladder.length === 0) {
+  if (skipsStanding(context) || !code || !ladder || ladder.length === 0) {
     return '';
   }
 
   const { totalDocs: redemptions } = await req.payload.count({
     collection: 'audit-requests',
-    where: { 'promo.code': { equals: code } },
+    where: redemptionsOf(code),
     overrideAccess: true,
   });
   const noun = redemptions === 1 ? 'redemption' : 'redemptions';
@@ -103,7 +113,9 @@ export const PromoCodes: CollectionConfig = {
       },
       fields: [
         { name: 'redemptions', type: 'number', required: true, min: 1 },
-        { name: 'percent', type: 'number', required: true, min: 1, max: 100 },
+        // 99 at most: a $0 audit would open a Checkout Session Stripe cannot
+        // complete, and the webhook records only a paid session.
+        { name: 'percent', type: 'number', required: true, min: 1, max: 99 },
       ],
     },
     {

@@ -2,7 +2,7 @@ import type { ArrayField, CheckboxField, CollectionAfterChangeHook, Field, Field
 
 import { authenticated } from '@/lib/access/authenticated';
 
-import { PromoCodes } from './PromoCodes';
+import { PromoCodes, redemptionsOf, SKIP_STANDING } from './PromoCodes';
 
 const fieldNamed = (name: string): Field | undefined =>
   PromoCodes.fields.find((field) => 'name' in field && field.name === name);
@@ -68,6 +68,15 @@ describe('PromoCodes collection', () => {
     });
   });
 
+  // A free audit cannot be paid for: Stripe refuses a $0 session, and the
+  // webhook records only a paid one, so the step stops short of 100.
+  it('caps a step at 99 percent', () => {
+    const ladder = fieldNamed('ladder') as ArrayField;
+    const percent = ladder.fields.find((field) => 'name' in field && field.name === 'percent');
+
+    expect(percent && 'max' in percent ? [percent.min, percent.max] : []).toEqual([1, 99]);
+  });
+
   it('has an owner note that visitors never see', () => {
     expect(fieldNamed('note')?.type).toBe('textarea');
   });
@@ -107,11 +116,13 @@ describe('PromoCodes standing', () => {
       throw new Error('standing has no afterRead hook');
     }
 
-    return hook({ data, req: { payload: { count } } } as unknown as Parameters<typeof hook>[0]);
+    return hook({ data, req: { payload: { count } }, context } as unknown as Parameters<typeof hook>[0]);
   };
+  const context: { skipStanding?: boolean } = {};
 
   beforeEach(() => {
     count.mockResolvedValue({ totalDocs: 4 });
+    context.skipStanding = false;
   });
 
   // The owner needs to see where a code is on its ladder without counting
@@ -158,6 +169,24 @@ describe('PromoCodes standing', () => {
 
   it('is empty when there is no data at all', async () => {
     expect(await read(undefined)).toBe('');
+  });
+
+  // The site's own reads count on their own; a second count per read would be waste.
+  it('skips the count for a read that asks it to', async () => {
+    context.skipStanding = true;
+
+    expect({ standing: await read({ code: 'EAKWTMC', ladder: TIERED }), counted: count.mock.calls.length }).toEqual({
+      standing: '',
+      counted: 0,
+    });
+  });
+
+  it('is skipped under the name the repository sets', () => {
+    expect(SKIP_STANDING).toBe('skipStanding');
+  });
+
+  it('defines a redemption as an audit request holding the code', () => {
+    expect(redemptionsOf('EAKWTMC')).toEqual({ 'promo.code': { equals: 'EAKWTMC' } });
   });
 });
 

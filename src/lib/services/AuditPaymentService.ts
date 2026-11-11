@@ -2,6 +2,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
+import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
@@ -52,10 +53,11 @@ const sessionStatus = (session: Stripe.Checkout.Session): PaymentStatus => {
 };
 
 /** The coupon for the percent fixed on the request at submission; nothing for a request stored without a code. */
-const sessionPromo = async ({ promo }: AuditRequest): Promise<SessionPromo | undefined> =>
-  promo?.code && promo.percent
-    ? { couponId: await StripeService.ensureCoupon(promo.percent), code: promo.code }
-    : undefined;
+const sessionPromo = async (request: AuditRequest): Promise<SessionPromo | undefined> => {
+  const promo = storedPromo(request);
+
+  return promo ? { couponId: await StripeService.ensureCoupon(promo.percent), code: promo.code } : undefined;
+};
 
 const openSession = async (request: AuditRequest, payToken: string): Promise<Stripe.Checkout.Session> => {
   const session = await StripeService.createCheckoutSession({

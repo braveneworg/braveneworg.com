@@ -10,19 +10,19 @@ vi.mock('./turnstile', () => ({ Turnstile: () => null }));
 vi.mock('./promo-code-field', () => ({
   PromoCodeField: ({
     amount,
-    name,
+    registration,
     error,
     onRequestCode,
   }: {
     amount: number;
-    name: string;
+    registration: { name: string };
     error?: string;
     onRequestCode: () => void;
   }) => (
     <>
       <label>
         Promo code
-        <input name={name} data-amount={amount} data-error={error} />
+        <input name={registration.name} data-amount={amount} data-error={error} />
       </label>
       <button type="button" onClick={onRequestCode}>
         Request one

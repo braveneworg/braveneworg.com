@@ -1,7 +1,7 @@
 import { Heading, Link, Text } from '@react-email/components';
 
 import { formatUsd } from '@/lib/format-usd';
-import type { NamedPromo } from '@/lib/services/EmailService';
+import type { StoredPromo } from '@/lib/promo-code';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 
 import { EmailShell } from './email-shell';
@@ -12,7 +12,7 @@ interface AuditConfirmationEmailProps extends AuditEmailRequest {
   payUrl: string;
   /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
-  promo?: NamedPromo;
+  promo?: StoredPromo;
 }
 
 /** To the requester: the request is in, and the two-day clock starts when it is paid. */

@@ -1,10 +1,14 @@
 import 'server-only';
 
+import { redemptionsOf, SKIP_STANDING } from '@/collections/PromoCodes';
 import type { PromoCode } from '@/payload-types';
 
 import { getPayloadClient } from './payload-client';
 
 const COLLECTION = 'promo-codes';
+
+/** The site's reads skip the standing's count: `countRedemptions` is asked once, on its own. */
+const context = { [SKIP_STANDING]: true };
 
 /**
  * Never cached: a code the owner switches off must stop at once, and every
@@ -22,6 +26,7 @@ export const PromoCodesRepository = {
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      context,
     });
 
     return docs[0] ?? null;
@@ -31,7 +36,7 @@ export const PromoCodesRepository = {
     const payload = await getPayloadClient();
     const { totalDocs } = await payload.count({
       collection: 'audit-requests',
-      where: { 'promo.code': { equals: code } },
+      where: redemptionsOf(code),
       overrideAccess: true,
     });
 
@@ -48,6 +53,7 @@ export const PromoCodesRepository = {
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      context,
     });
 
     return docs[0] ?? null;

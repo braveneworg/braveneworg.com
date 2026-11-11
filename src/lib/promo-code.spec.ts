@@ -7,6 +7,7 @@ import {
   PROMO_CODE_LETTERS,
   PROMO_CODE_PREFIXES,
   stepOf,
+  storedPromo,
   tieredLadder,
 } from './promo-code';
 
@@ -127,5 +128,23 @@ describe('discountedAmount', () => {
     [250, 0, 250],
   ])('$%i at %i%% off is $%s', (amount, percent, discounted) => {
     expect(discountedAmount(amount, percent)).toBe(discounted);
+  });
+});
+
+describe('storedPromo', () => {
+  it('names the code and the percent fixed on a request', () => {
+    expect(storedPromo({ promo: { code: 'EAKWTMC', percent: 33 } })).toEqual({
+      code: 'EAKWTMC',
+      percent: 33,
+    });
+  });
+
+  it.each([
+    ['no group', {}],
+    ['a null group', { promo: null }],
+    ['an empty group', { promo: {} }],
+    ['a code with no percent', { promo: { code: 'EAKWTMC', percent: 0 } }],
+  ])('is undefined for a request with %s', (_reason, request) => {
+    expect(storedPromo(request)).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 import { Heading, Section, Text } from '@react-email/components';
 
 import { formatUsd } from '@/lib/format-usd';
-import type { NamedPromo } from '@/lib/services/EmailService';
+import type { StoredPromo } from '@/lib/promo-code';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 
 import { EmailShell } from './email-shell';
@@ -12,7 +12,7 @@ interface AuditOwnerEmailProps extends AuditEmailRequest {
   captchaVerified: boolean;
   /** The price the request was stored with, in US dollars, which the requester has not paid yet. */
   amount: number;
-  promo?: NamedPromo;
+  promo?: StoredPromo;
 }
 
 const Row = ({ label, value }: { label: string; value: string | null | undefined }) => (

@@ -1,6 +1,8 @@
 'use client';
 
-import { type ChangeEvent, useState, useTransition } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useState, useTransition } from 'react';
+
+import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -12,12 +14,10 @@ import type { PromoQuote } from '@/lib/services/PromoCodeService';
 interface PromoCodeFieldProps {
   /** The audit's full price in US dollars. */
   amount: number;
-  /** The input's name in the form data; the server reads the code from it at submission. */
-  name: string;
+  /** The form's `register('promoCode')`, so the browser-side shape check runs before the server is asked. */
+  registration: UseFormRegisterReturn<'promoCode'>;
   /** A field error from the form: the browser-side check, or the server's at submission. */
   error?: string;
-  /** Told the quote once a code is applied, and `undefined` once the code changes again. */
-  onQuote?: (quote: PromoQuote | undefined) => void;
   /** Opens the request-a-code modal. */
   onRequestCode: () => void;
 }
@@ -28,18 +28,15 @@ const ENTER_A_CODE = 'Enter a code to apply.';
  * The promo code input, its Apply button and the price line. Apply asks the
  * server for a preview; the submission reads the code again and fixes the
  * discount then, so the field never has to be applied before submitting.
- * Once a code is applied the offer to request one goes: the visitor has one.
+ * Enter in the input applies rather than submitting, since the email that
+ * hands out a code says to press Apply and see the price first. Once a code
+ * is applied the offer to request one goes: the visitor has one.
  */
-export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: PromoCodeFieldProps) => {
+export const PromoCodeField = ({ amount, registration, error, onRequestCode }: PromoCodeFieldProps) => {
   const [typed, setTyped] = useState('');
   const [quote, setQuote] = useState<PromoQuote | undefined>(undefined);
   const [applyError, setApplyError] = useState<string | undefined>(undefined);
   const [pending, startTransition] = useTransition();
-
-  const show = (next: PromoQuote | undefined): void => {
-    setQuote(next);
-    onQuote?.(next);
-  };
 
   const apply = (): void => {
     if (typed.trim() === '') {
@@ -52,20 +49,25 @@ export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: 
 
       if (result.success) {
         setApplyError(undefined);
-        show(result.quote);
+        setQuote(result.quote);
       } else {
         setApplyError(result.error);
-        show(undefined);
+        setQuote(undefined);
       }
     });
   };
 
-  const changed = ({ target }: ChangeEvent<HTMLInputElement>): void => {
-    setTyped(target.value);
+  const changed = (event: ChangeEvent<HTMLInputElement>): void => {
+    setTyped(event.target.value);
     setApplyError(undefined);
+    setQuote(undefined);
+    void registration.onChange(event);
+  };
 
-    if (quote) {
-      show(undefined);
+  const keyed = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      apply();
     }
   };
 
@@ -76,9 +78,9 @@ export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: 
           <div className="flex gap-2">
             <Input
               {...control}
-              name={name}
-              value={typed}
+              {...registration}
               onChange={changed}
+              onKeyDown={keyed}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}

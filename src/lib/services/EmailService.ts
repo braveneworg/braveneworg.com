@@ -11,6 +11,7 @@ import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
+import type { StoredPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
@@ -41,18 +42,12 @@ const send = async (message: Message): Promise<void> => {
 
 const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
 
-/** The promo code a request was stored with, as the emails name it. */
-export interface NamedPromo {
-  code: string;
-  percent: number;
-}
-
 interface OwnerNotificationOptions {
   /** Whether Turnstile verified the request; the subject and body say so when not. */
   captchaVerified: boolean;
   /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
-  promo?: NamedPromo;
+  promo?: StoredPromo;
 }
 
 /** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
@@ -72,7 +67,7 @@ interface RequesterConfirmationOptions {
   payUrl: string;
   /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
-  promo?: NamedPromo;
+  promo?: StoredPromo;
 }
 
 /**

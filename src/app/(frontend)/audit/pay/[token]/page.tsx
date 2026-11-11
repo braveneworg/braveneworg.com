@@ -8,23 +8,9 @@ import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
-import { discountedAmount } from '@/lib/promo-code';
+import { discountedAmount, storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { payTokenSchema } from '@/lib/validation/audit-payment';
-import type { AuditRequest } from '@/payload-types';
-
-interface StoredPromo {
-  code: string;
-  percent: number;
-}
-
-/**
- * The promo code a request was stored with, when it holds one. The percent
- * was fixed then; the price is read now, as Checkout reads it, so the number
- * on this page and the charge can never disagree.
- */
-const promoOf = ({ promo }: AuditRequest): StoredPromo | undefined =>
-  promo?.code && promo.percent ? { code: promo.code, percent: promo.percent } : undefined;
 
 export const metadata: Metadata = {
   title: 'Pay for your website audit',
@@ -60,7 +46,9 @@ export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[to
     notFound();
   }
 
-  const promo = promoOf(request);
+  // The percent was fixed when the request was stored; the price is read now,
+  // as Checkout reads it, so this page and the charge can never disagree.
+  const promo = storedPromo(request);
 
   return (
     <Container className="flex max-w-3xl flex-col gap-6 pt-9 md:pt-18">

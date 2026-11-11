@@ -30,6 +30,7 @@ describe('PromoCodesRepository.findActiveByCode', () => {
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      context: { skipStanding: true },
     });
   });
 
@@ -82,6 +83,7 @@ describe('PromoCodesRepository.findOffered', () => {
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      context: { skipStanding: true },
     });
   });
 

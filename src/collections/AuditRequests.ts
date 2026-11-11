@@ -67,7 +67,15 @@ export const AuditRequests: CollectionConfig = {
       fields: [
         { name: 'code', type: 'text', index: true, admin: { readOnly: true } },
         { name: 'percent', type: 'number', admin: { readOnly: true, description: 'Percent off.' } },
-        { name: 'amount', type: 'number', admin: { readOnly: true, description: 'US dollars, after the discount.' } },
+        {
+          name: 'amount',
+          type: 'number',
+          admin: {
+            readOnly: true,
+            description:
+              'US dollars, after the discount, at the price when stored. The charge applies the percent to the current price.',
+          },
+        },
       ],
     },
     {
