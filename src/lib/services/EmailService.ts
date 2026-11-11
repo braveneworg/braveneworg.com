@@ -9,6 +9,9 @@ import { AuditOwnerEmail } from '@/emails/audit-owner';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
+import { PromoCodeEmail } from '@/emails/promo-code';
+import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
+import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
 
@@ -121,10 +124,29 @@ const sendOwnerPaidNotification = async (request: AuditEmailRequest, { amount, p
     react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt }),
   });
 
+/** To a visitor who asked for a code: the offered code, large and labelled. Only after the lead gate verified them. */
+const sendPromoCode = async (email: string, offered: OfferedCode): Promise<void> =>
+  send({
+    to: email,
+    subject: 'Your promo code for a website audit',
+    react: createElement(PromoCodeEmail, offered),
+  });
+
+/** To the owner's promo address: who asked and what they got, for follow-up if the code goes unused. The one record. */
+const sendPromoCodeRequested = async (email: string, offered: OfferedCode): Promise<void> =>
+  send({
+    to: required(process.env.PROMO_NOTIFY_EMAIL, 'PROMO_NOTIFY_EMAIL'),
+    replyTo: email,
+    subject: `Promo code requested by ${email}`,
+    react: createElement(PromoCodeRequestedEmail, { email, ...offered }),
+  });
+
 export const EmailService = {
   sendOwnerNotification,
   sendRequesterConfirmation,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,
+  sendPromoCode,
+  sendPromoCodeRequested,
 };

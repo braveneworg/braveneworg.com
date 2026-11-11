@@ -8,11 +8,31 @@ import { AuditForm } from './audit-form';
 vi.mock('@/lib/actions/submit-audit-request', () => ({ submitAuditRequest: vi.fn() }));
 vi.mock('./turnstile', () => ({ Turnstile: () => null }));
 vi.mock('./promo-code-field', () => ({
-  PromoCodeField: ({ amount, name, error }: { amount: number; name: string; error?: string }) => (
-    <label>
-      Promo code
-      <input name={name} data-amount={amount} data-error={error} />
-    </label>
+  PromoCodeField: ({
+    amount,
+    name,
+    error,
+    onRequestCode,
+  }: {
+    amount: number;
+    name: string;
+    error?: string;
+    onRequestCode: () => void;
+  }) => (
+    <>
+      <label>
+        Promo code
+        <input name={name} data-amount={amount} data-error={error} />
+      </label>
+      <button type="button" onClick={onRequestCode}>
+        Request one
+      </button>
+    </>
+  ),
+}));
+vi.mock('./promo-code-request-form', () => ({
+  PromoCodeRequestForm: ({ turnstileSiteKey }: { turnstileSiteKey: string }) => (
+    <form aria-label="Request a promo code" data-site-key={turnstileSiteKey} />
   ),
 }));
 vi.mock('./audit-checkout', () => ({
@@ -220,6 +240,20 @@ describe('AuditForm', () => {
       await waitFor(() =>
         expect(screen.getByLabelText('Promo code').getAttribute('data-error')).toBe('That code is not valid.')
       );
+    });
+
+    // Decision: "Request one" opens a modal with the code-request form,
+    // outside the audit form so the two forms never nest.
+    it('opens the request-a-code modal from the field, with the Turnstile key', async () => {
+      const user = renderForm();
+
+      await user.click(screen.getByRole('button', { name: 'Request one' }));
+
+      expect({
+        dialog: screen.getByRole('dialog', { name: 'Request a promo code' }).hasAttribute('open'),
+        form: screen.getByRole('form', { name: 'Request a promo code' }).getAttribute('data-site-key'),
+        nested: screen.getByRole('form', { name: 'Audit request' }).querySelector('form'),
+      }).toEqual({ dialog: true, form: '1x00000000000000000000AA', nested: null });
     });
 
     // Decision: the discount is fixed when the request is stored, so the

@@ -160,3 +160,43 @@ describe('EmailService.sendContactMessage', () => {
     await expect(EmailService.sendContactMessage(MESSAGE)).rejects.toThrow('CONTACT_NOTIFY_EMAIL is not set');
   });
 });
+
+const OFFERED = { code: 'EAKWTMC', percent: 33, tiered: true };
+
+describe('EmailService promo codes', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('PROMO_NOTIFY_EMAIL', 'admin@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-3' }, error: null });
+  });
+
+  it('sends the visitor their code', async () => {
+    await EmailService.sendPromoCode('pat@example.com', OFFERED);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'pat@example.com',
+      subject: 'Your promo code for a website audit',
+    });
+  });
+
+  // Its own address: the owner follows these up apart from leads and messages.
+  it('tells the promo address who asked, replying to them', async () => {
+    await EmailService.sendPromoCodeRequested('pat@example.com', OFFERED);
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'admin@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'Promo code requested by pat@example.com',
+    });
+  });
+
+  it('throws when the promo address is not configured', async () => {
+    vi.stubEnv('PROMO_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendPromoCodeRequested('pat@example.com', OFFERED)).rejects.toThrow(
+      'PROMO_NOTIFY_EMAIL is not set'
+    );
+  });
+});
