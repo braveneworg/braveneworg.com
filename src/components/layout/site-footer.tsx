@@ -19,7 +19,7 @@ interface SiteFooterProps {
   links: NavLink[];
   externalLinks: NavLink[];
   towns: FooterTown[];
-  /** The company line, e.g. "Brave New Org LLC · Licensed and insured". */
+  /** The company line, e.g. "Brave New Org, LLC · Licensed and insured". */
   legal: string;
   phone: string;
   email: string;

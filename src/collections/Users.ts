@@ -3,6 +3,9 @@ import type { CollectionConfig } from 'payload';
 import { authenticated } from '@/lib/access/authenticated';
 import { requireLoginChallenge } from '@/lib/hooks/require-login-challenge';
 
+/** As long as a reset link lasts, so a second email could only repeat a link that still works. */
+const ONE_HOUR_IN_MS = 60 * 60 * 1000;
+
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
@@ -15,6 +18,10 @@ export const Users: CollectionConfig = {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'Lax',
     },
+    // Anyone can ask for a reset, and each one is a Resend send out of the
+    // allowance the audit and contact emails share. Payload's default is one
+    // per user every 15 seconds.
+    forgotPassword: { minRequestInterval: ONE_HOUR_IN_MS },
   },
   access: {
     read: authenticated,

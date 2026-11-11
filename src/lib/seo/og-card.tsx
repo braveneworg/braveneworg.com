@@ -27,7 +27,7 @@ export const OgCard = ({ eyebrow, title }: OgCardProps) => (
     <div style={{ display: 'flex', fontSize: 72, lineHeight: 1.1, fontWeight: 800 }}>{title}</div>
     <div style={{ display: 'flex', alignItems: 'center', fontSize: 32 }}>
       <div style={{ width: 48, height: 8, marginRight: 24, background: '#1D5FD6' }} />
-      Brave New Org
+      Brave New Org, LLC
     </div>
   </div>
 );

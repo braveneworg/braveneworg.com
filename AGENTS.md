@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-07
+Last updated: 2026-11-11
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -245,6 +245,12 @@ pnpm run format               # Prettier write (format:check = no write)
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
+- Payload's own email (the password reset, `payload.sendEmail`) goes through
+  `@payloadcms/email-resend`, built by `payloadEmail` in
+  `src/lib/payload-email.ts`: `RESEND_API_KEY`, sender `admin@braveneworg.com`,
+  off without a key. Reset emails are one per user per hour
+  (`Users.auth.forgotPassword`). The lead emails stay in `EmailService` with
+  their own sender, `EMAIL_FROM`.
 - The $250 audit fee is Stripe Embedded Checkout (`stripe`,
   `@stripe/stripe-js`, `@stripe/react-stripe-js`, pinned exactly). The
   request is stored first; `startAuditCheckout` opens a session; the webhook
@@ -282,10 +288,15 @@ pnpm run format               # Prettier write (format:check = no write)
   stays below `lg`. Bands are spaced by their top padding alone; the footer's
   margin closes the page.
 - Copy the boards show but the business plan does not support stays an
-  owner-editable field left empty, never a hardcoded claim: the service
-  `highlight` tag ("Most chosen"), the footer `legal` line ("LLC · Licensed
-  and insured"). The hero `imagePlaceholder` holds the frame when a hero has
-  no image.
+  owner-editable field, never a hardcoded claim: the service `highlight` tag
+  ("Most chosen") is left empty, and the footer `legal` line holds the legal
+  name without the boards' "Licensed and insured". The hero
+  `imagePlaceholder` holds the frame when a hero has no image.
+- The business is written "Brave New Org, LLC" wherever it is named: titles,
+  cards, feeds, JSON-LD, emails, the footer, the seed, the docs. The header's
+  logo and brand alone stay "Brave New Org". `scripts/legal-name.spec.ts`
+  fails on a mention in `src/` without it; the sender name in `EMAIL_FROM` is
+  the one stated exception (README decisions log).
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means

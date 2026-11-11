@@ -33,7 +33,7 @@ export const AuditConfirmationEmail = ({
           Once paid, you will get a recorded video of {websiteUrl} within 2 business days: mobile experience, speed,
           accessibility, local SEO, and one clear fix list.
         </Text>
-        <Text>Brave New Org</Text>
+        <Text>Brave New Org, LLC</Text>
       </Container>
     </Body>
   </Html>

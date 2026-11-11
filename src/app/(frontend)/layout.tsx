@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   // Absolute OG and canonical URLs resolve against the configured server URL.
   ...(URL.canParse(siteUrl) ? { metadataBase: new URL(siteUrl) } : {}),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  description: 'Brave New Org builds fast, mobile-first websites for local service businesses in the Triangle.',
+  description: 'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.',
   // Keep the site out of search results until launch.
   robots: {
     index: false,

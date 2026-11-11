@@ -33,7 +33,7 @@ export const buildRss = (posts: Post[]): string =>
     '<rss version="2.0"><channel>',
     `<title>${SITE_NAME} blog</title>`,
     `<link>${escapeXml(absoluteUrl('/blog'))}</link>`,
-    '<description>Brave New Org builds fast, mobile-first websites for local service businesses in the Triangle.</description>',
+    '<description>Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.</description>',
     '<language>en-us</language>',
     ...posts.map(item),
     '</channel></rss>',

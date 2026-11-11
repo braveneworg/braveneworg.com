@@ -1,6 +1,6 @@
 # next-kitchen-sink
 
-The Brave New Org marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
+The Brave New Org, LLC marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
 with a full test and quality-gate toolchain.
 
 ## Initialising a generated project
@@ -31,7 +31,7 @@ meaningful from the first run without failing the moment an uncovered line appea
 
 ## What this is
 
-Brave New Org sells flexibly priced websites to service businesses in the Triangle. This repository is its own website and
+Brave New Org, LLC sells flexibly priced websites to service businesses in the Triangle. This repository is its own website and
 its first case study: the public site and the Payload admin run in one Next.js app. The owner edits every page, package,
 town and post in `/admin`; the site reads that content through cached repositories and shows a change on the next page
 load after it is published.
@@ -101,9 +101,9 @@ The site runs at [http://localhost:3000](http://localhost:3000) and the admin at
 `PREVIEW_SECRET` to long random strings (`openssl rand -hex 32`), keep `DATABASE_URL` pointing at the Docker MongoDB,
 and use Cloudflare's published Turnstile test keys (site key `1x00000000000000000000AA`, secret
 `1x0000000000000000000000000000000AA`), which always pass. Email sends fail without a Resend key; audit requests are
-still stored and the failure is logged. The $250 audit fee needs Stripe test keys and the Stripe CLI forwarding
-webhooks; without them the form still takes requests and offers no pay button. [`docs/stripe-setup.md`](docs/stripe-setup.md)
-has the steps. Never commit `.env`.
+still stored and the failure is logged, and the admin logs a password reset email instead of sending it. The $250
+audit fee needs Stripe test keys and the Stripe CLI forwarding webhooks; without them the form still takes requests
+and offers no pay button. [`docs/stripe-setup.md`](docs/stripe-setup.md) has the steps. Never commit `.env`.
 
 **The first admin user.** The first visit to `/admin` shows "Create first user". The account you create there is the
 owner's login; further users are added from the Users collection.
@@ -199,7 +199,10 @@ variable by hand: connecting each store to its environment under its prefix crea
   token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
   (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go) and
-  `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy).
+  `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy). The admin's own emails (the
+  password reset from `/admin/forgot`) go out with the same key, from `admin@braveneworg.com`
+  (`src/lib/payload-email.ts`), so that address has to be on the verified domain. After the first deploy, ask for a
+  reset once to see it arrive.
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
 - **Stripe.** Live keys in `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, and a live webhook endpoint at
@@ -287,6 +290,12 @@ results. To launch:
   Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
   hook verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
   required for anyone to log in to the admin.
+- **The admin sends its own email through Resend, from `admin@braveneworg.com`.** The owner asked for both
+  (2026-11-11). Payload had no email adapter, so "Forgot password?" in the admin sent nothing. It now uses
+  `@payloadcms/email-resend` with the key the site's emails use; the sender is a constant, not a variable, because it
+  is the same in every environment, while the lead emails keep `EMAIL_FROM`. A reset can be asked for by anyone who
+  knows an admin's address and each one counts against the Resend allowance the lead emails share, so Payload sends
+  one per user per hour (its default is one per 15 seconds), which is as long as the link lasts.
 - **The $250 is taken on the site, after the request, with Stripe Embedded Checkout in a modal.** The owner's
   decisions (2026-11-08): the form stores the request first and the thank-you offers "Pay $250 to confirm", so every
   lead is kept and the payment is what turns an Audit Request into a Paid Audit; the two-business-day promise runs from
@@ -326,13 +335,19 @@ results. To launch:
   works inside `(frontend)`.
 - **Flexible prices, with financing.** The owner's decision (2026-11-10), entered in the admin first and then written
   into the plan: each project is scoped from its published starting price, the payment schedule is agreed in the
-  proposal (50% to schedule and 50% at launch by default), and instalments are paid directly to Brave New Org, with no
+  proposal (50% to schedule and 50% at launch by default), and instalments are paid directly to Brave New Org, LLC, with no
   third-party lender. "Fixed prices" is no longer the offer; "no hourly work" still is.
+- **"Brave New Org, LLC" everywhere but the header.** The owner's decision (2026-11-11): the business is named with
+  ", LLC" wherever it is mentioned (titles, cards, the feed, the JSON-LD, emails, the footer, the seed, and the privacy
+  policy and terms once they are written), and the header's logo and brand stay "Brave New Org".
+  `scripts/legal-name.spec.ts` scans `src/` for a mention without it. The one exception is the sender name in
+  `EMAIL_FROM`: Resend documents `Name <address>` and nothing about a comma in the name, so it stays "Brave New Org"
+  until a test send proves the longer form is accepted.
 
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
-testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
+testimonial, the insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
 it's for" on each package, the financing terms (the longest instalment term and whether a fee applies, marked "Owner
 to set" in the plan), and every credential above. The design also tags one package "Most chosen"; the plan does
 not say which, so a service's `highlight` field stays empty until it is true.
