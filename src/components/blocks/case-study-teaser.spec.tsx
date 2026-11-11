@@ -26,6 +26,29 @@ describe('CaseStudyTeaser', () => {
     );
   });
 
+  // The phone is lifted over the band's edge, so the live site link stands with
+  // the text, after the case study button, not above the frame.
+  it('names the live site beside the case study link, opened in a new tab', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
+
+    const link = screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' });
+    const caseStudyLink = screen.getByRole('link', { name: /case study$/ });
+
+    expect([
+      link.getAttribute('href'),
+      link.parentElement === caseStudyLink.parentElement,
+      Boolean(caseStudyLink.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ]).toEqual(['https://ncpsweb.com', true, true]);
+  });
+
+  it('shows the case study link alone when the case study names no site', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} caseStudy={{ ...exampleCaseStudies[0], website: null }} />);
+
+    expect(screen.getAllByRole('link').map(({ textContent }) => textContent)).toEqual([
+      'Read the North Carolina Pro Services case study →',
+    ]);
+  });
+
   it('holds a phone-shaped screenshot slot until the client supplies one', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 
