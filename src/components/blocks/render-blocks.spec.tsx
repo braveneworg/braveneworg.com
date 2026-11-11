@@ -38,7 +38,7 @@ describe('RenderBlocks', () => {
     render(<RenderBlocks blocks={LAYOUT} />);
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Fixed prices. No surprises.',
+      'Flexible prices. No surprises. Financing available.',
       'Case study · Home services',
       'Reviews',
       'Towns we serve',

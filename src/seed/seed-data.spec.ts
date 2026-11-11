@@ -109,7 +109,7 @@ describe('service seeds', () => {
     );
   });
 
-  it('records the starting price of each fixed-price product in dollars', () => {
+  it('records the starting price of each product in dollars', () => {
     expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([250, 4500, 8500, 14000, 149]);
   });
 
