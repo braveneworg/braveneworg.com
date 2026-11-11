@@ -9,12 +9,15 @@ import { cn } from '@/lib/utils';
 
 /*
  * The nav's ring glow (`nav-glow`, globals.css) on a pseudo-element 24px
- * wider and 14px taller than the words on every side, so it is centred
- * behind them; it fades with the nav glow's easing. The box is positioned
- * and isolated so the pseudo-element paints under the words and nowhere else.
+ * beyond the mark on every side, so the rings are concentric with the round
+ * mark; it fades with the nav glow's easing. The box is positioned and
+ * isolated so the pseudo-element paints under the mark and nowhere else.
+ * The box is also what pulls the mark into the row: 48px on a phone and 60px
+ * from md, the negative margins keep the row, and so the header, at its board
+ * height, with the mark standing 4px and 10px proud of it.
  */
 const GLOW =
-  'relative isolate min-w-0 before:nav-glow before:absolute before:-inset-x-6 before:-inset-y-3.5 before:-z-10 before:transition-opacity before:duration-300 before:ease-[cubic-bezier(0.32,0.72,0,1)]';
+  'relative isolate -my-0.5 shrink-0 before:nav-glow before:absolute before:-inset-6 before:-z-10 before:transition-opacity before:duration-300 before:ease-[cubic-bezier(0.32,0.72,0,1)] md:-my-2.5';
 
 /* Lit at rest on the home page; lit under the pointer, or keyboard focus, on the link anywhere else. */
 const LIT = 'before:opacity-100';
@@ -23,9 +26,8 @@ const ON_HOVER = 'before:opacity-0 group-hover:before:opacity-100 group-focus-vi
 /**
  * The logo mark and the name, linked home. The home page is outside the nav,
  * so the nav shows no glow there; instead the ring glow rests behind the
- * words of the name. On every other page it appears behind the words while
- * the pointer or keyboard focus is on the link. The server HTML lights it
- * without any script.
+ * mark. On every other page it appears behind the mark while the pointer or
+ * keyboard focus is on the link. The server HTML lights it without any script.
  */
 export const BrandLink = () => {
   const home = isActivePath(usePathname(), '/');
@@ -37,12 +39,11 @@ export const BrandLink = () => {
       aria-current={home ? 'page' : undefined}
       className="group font-display md:text-22 flex min-w-0 items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
     >
-      {/* The mark carries its own round ink ground and border ring. Next serves an `.svg` src as-is, outside the optimiser. */}
-      <Image src="/imgs/bno.svg" alt="" width={44} height={44} priority className="size-9 md:size-11" />
-      {/* The clipping box is the words' own, inside the glow's, so truncating the name never cuts the glow off. */}
       <span className={cn(GLOW, home ? LIT : ON_HOVER)}>
-        <span className="block truncate">Brave New Org</span>
+        {/* The mark carries its own round ink ground and border ring. Next serves an `.svg` src as-is, outside the optimiser. */}
+        <Image src="/imgs/bno.svg" alt="" width={60} height={60} priority className="block size-12 md:size-15" />
       </span>
+      <span className="block truncate">Brave New Org</span>
     </Link>
   );
 };
