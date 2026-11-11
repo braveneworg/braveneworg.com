@@ -105,6 +105,17 @@ a package with no icon falls back to its number.
   it. The pairing follows from the layout order alone. From lg up the About
   phone hangs 24px past the band's bottom edge, so the band is shorter and
   the profile text starts lower to clear it (owner request, 2026-11-08).
+- **An inner-page phone hangs a third past the hero's edge.** Owner request
+  (2026-11-10), made of the Services page: a hero off the home page that
+  shows a phone no longer holds the whole 560px frame inside the band. The
+  band ends 128px above the frame's foot, 200px shorter than it was, and
+  with the angled edge about 58px deep under the frame, about a third of it
+  stands on the white (a little over a quarter between `md` and `lg`, where
+  the phone sits under the text at the shallow end of the edge). The band
+  leaves that white below itself, and 40px more, so the next block needs to
+  know nothing; the About hero, whose profile lifts its own photo, keeps its
+  24px hang. With the case study link under the frame the column hangs 56px
+  further, so the frame crosses the edge at the same place.
 - **Links around the phone screenshot.** Owner request (2026-11-10): the
   boards draw the phone alone. The live site link names the pictured site
   above the frame ("ncpsweb.com ↗", a new tab) in the hero and on the case

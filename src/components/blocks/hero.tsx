@@ -87,40 +87,73 @@ const CaseStudyLink = ({ caseStudy }: { caseStudy: CaseStudy }) => (
   </Button>
 );
 
-interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite' | 'imageCaseStudy'> {
+/** Where the hero stands, which decides how its phone meets the band's bottom edge. */
+interface Standing {
   landing: boolean;
   overlapped: boolean;
 }
 
-/**
- * The phone screenshot's column, from md up: the live site link, the frame, the case study link. Without an image or
- * a placeholder there is no frame, and so nothing to caption: the column and both links are left out.
- */
-const HeroPhone = ({ image, imagePlaceholder, imageWebsite, imageCaseStudy, landing, overlapped }: HeroPhoneProps) => {
-  const caseStudy = publishedCaseStudy(imageCaseStudy);
+interface Hang {
+  /** The phone column's negative bottom margin: what pulls the band's edge up under the frame. */
+  column: string;
+  /** The band's bottom margin: the white the phone hangs into, when no block below makes room for it. */
+  below?: string;
+}
 
-  return isUpload(image) || imagePlaceholder ? (
-    <div
-      className={cn(
-        'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3',
-        landing && 'md:-mb-20',
-        overlapped && 'lg:-mb-26'
-      )}
-    >
-      <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
-      <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
-      {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
-    </div>
-  ) : null;
+/**
+ * How the phone crosses the band's bottom edge. On the landing page it overlaps the deeper wedge; when the block
+ * below lifts its own image over the edge, the phone hangs 24px past it from lg up, and that block keeps clear.
+ *
+ * On any other page a third of the frame stands on the white. The frame is 560px tall and the angled edge is about
+ * 58px deep under it, so the band ends 128px above the frame's foot: the column's margin cancels the band's 72px
+ * bottom padding and those 128px, and the band leaves them as white below it, with 40px clear of the next block.
+ * The case study link adds 56px under the frame (a 12px gap and the 44px button), so with it both are 56px more.
+ * The column stands on the foot of its row, not its centre, so text taller than the band's share of the phone
+ * cannot lift the frame back into the band.
+ */
+const phoneHang = ({ landing, overlapped }: Standing, captioned: boolean): Hang => {
+  if (landing) {
+    return { column: 'md:-mb-20' };
+  }
+
+  if (overlapped) {
+    return { column: 'lg:-mb-26' };
+  }
+
+  return captioned
+    ? { column: 'md:-mb-64 md:self-end', below: 'md:mb-56' }
+    : { column: 'md:-mb-50 md:self-end', below: 'md:mb-42' };
 };
+
+interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite'> {
+  /** The case study to link below the frame, already narrowed to one a visitor can open. */
+  caseStudy: CaseStudy | null;
+  /** The column's negative bottom margin. */
+  hang: string;
+}
+
+/** The phone screenshot's column, from md up: the live site link, the frame, the case study link. */
+const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang }: HeroPhoneProps) => (
+  <div
+    className={cn(
+      'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3',
+      hang
+    )}
+  >
+    <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
+    <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
+    {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
+  </div>
+);
 
 /**
  * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
  * padding is what keeps the text above it. On the landing page the phone hangs over the deeper wedge; when the
  * block below lifts its image over the edge, the band keeps 24px between the lede and that image and starts sooner,
  * and from lg up the phone's negative margin cancels this bottom padding and hangs it 24px past the band's edge.
+ * On any other page the padding is the same with or without a phone: the phone's margin alone shortens the band.
  */
-const bandPadding = ({ landing, overlapped }: { landing: boolean; overlapped: boolean }): string => {
+const bandPadding = ({ landing, overlapped }: Standing): string => {
   if (landing) {
     return 'pb-14 md:pt-14 md:pb-8';
   }
@@ -144,6 +177,8 @@ interface HeroProps extends HeroBlock {
  * the angled edge; the phone frame beside the headline shows from md up, and
  * only when there is an image or a placeholder to hold its place. The live
  * site link above the frame and the case study link below it show with it.
+ * Off the landing page, and unless the block below lifts its own image, a
+ * third of the frame hangs past the edge onto white the band leaves below.
  */
 export const Hero = ({
   location,
@@ -169,6 +204,11 @@ export const Hero = ({
       {subheading}
     </Text>
   ) : null;
+  // Without an image or a placeholder there is no frame, and so nothing to caption or to hang: the column and both
+  // links are left out, and the band leaves no white below it.
+  const framed = isUpload(image) || Boolean(imagePlaceholder);
+  const caseStudy = publishedCaseStudy(imageCaseStudy);
+  const hang = phoneHang({ landing, overlapped }, caseStudy !== null);
 
   return (
     // The band's own `::before` draws the rings and its `::after` the white wedge; the phone, positioned above the
@@ -179,7 +219,8 @@ export const Hero = ({
     <section
       className={cn(
         'bg-ink band-glow band-rings band-wedge overflow-x-clip text-white',
-        landing && 'md:after:h-[110px]'
+        landing && 'md:after:h-[110px]',
+        framed && hang.below
       )}
     >
       <Container className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }))}>
@@ -198,14 +239,15 @@ export const Hero = ({
           )}
           <HeroCtas primaryCta={primaryCta} secondaryCta={secondaryCta} />
         </div>
-        <HeroPhone
-          image={image}
-          imagePlaceholder={imagePlaceholder}
-          imageWebsite={imageWebsite}
-          imageCaseStudy={imageCaseStudy}
-          landing={landing}
-          overlapped={overlapped}
-        />
+        {framed ? (
+          <HeroPhone
+            image={image}
+            imagePlaceholder={imagePlaceholder}
+            imageWebsite={imageWebsite}
+            caseStudy={caseStudy}
+            hang={hang.column}
+          />
+        ) : null}
       </Container>
     </section>
   );
