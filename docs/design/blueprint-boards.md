@@ -105,3 +105,13 @@ a package with no icon falls back to its number.
   it. The pairing follows from the layout order alone. From lg up the About
   phone hangs 24px past the band's bottom edge, so the band is shorter and
   the profile text starts lower to clear it (owner request, 2026-11-08).
+- **Links around the phone screenshot.** Owner request (2026-11-10): the
+  boards draw the phone alone. The live site link names the pictured site
+  above the frame ("ncpsweb.com ↗", a new tab) in the hero and on the case
+  study page; in the case-study band, where the phone is lifted over the
+  edge, it stands after the button instead. The hero also links the case
+  study below the frame, as the white button, because the phone can hang past
+  the band onto the white page. Both hero links are in the frame's column, so
+  they take room: the band is taller by their height, and they hide with the
+  frame below `md`. The hero's `imageWebsite` and `imageCaseStudy` fields
+  carry them; an empty field or an unpublished case study shows nothing.

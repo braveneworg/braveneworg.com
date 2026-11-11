@@ -3,6 +3,7 @@ import { Section } from '@/components/blocks/section';
 import { Testimonials } from '@/components/blocks/testimonials';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
+import { LiveSiteLink } from '@/components/ui/live-site-link';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
@@ -45,7 +46,7 @@ const Metrics = ({ metrics }: Pick<CaseStudy, 'metrics'>) =>
     </Section>
   ) : null;
 
-/** The navy band of the design's hero: the client as eyebrow, the title, the summary and the phone frame. */
+/** The navy band of the design's hero: the client as eyebrow, the title, the summary, and the phone frame under its live site link. */
 const Intro = ({ title, client, summary, website, heroImage }: CaseStudy) => (
   <section className="bg-ink text-white">
     <Container className="flex flex-wrap items-center gap-12 pt-9 pb-8 md:pt-14 md:pb-18">
@@ -59,16 +60,9 @@ const Intro = ({ title, client, summary, website, heroImage }: CaseStudy) => (
         <Text size="lead" className="text-ink-soft mt-4 md:mt-5 md:max-w-[48ch]">
           {summary}
         </Text>
-        {website ? (
-          <a
-            href={website}
-            className="hover:decoration-ink-eyebrow mt-6 font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:mt-7"
-          >
-            Visit {new URL(website).hostname}
-          </a>
-        ) : null}
       </div>
-      <div className="flex w-full justify-center md:w-auto md:shrink md:grow-0 md:basis-85">
+      <div className="flex w-full flex-col items-center gap-3 md:w-auto md:shrink md:grow-0 md:basis-85">
+        <LiveSiteLink website={website} className="text-white focus-visible:outline-white" />
         {/* TODO: the phone screenshot is pending from the client. */}
         <PhoneFrame image={heroImage} placeholder="Phone screenshot" />
       </div>

@@ -7,6 +7,7 @@ import { BlockIcon } from '@/components/ui/block-icon';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { ImagePlaceholder } from '@/components/ui/image-placeholder';
+import { LiveSiteLink } from '@/components/ui/live-site-link';
 import { Text } from '@/components/ui/text';
 import { caseStudyPath } from '@/lib/routes';
 import type { CaseStudyTeaserBlock } from '@/payload-types';
@@ -17,8 +18,8 @@ const SLOT = 'aspect-[1/2] w-full';
 /**
  * The chosen board's band: full-bleed paper between hairlines, with the
  * phone screenshot lifted over its top edge, then the block heading as the
- * eyebrow behind its glyph, the client, the summary and a link to the full
- * case study. The phone stands beside the text at every width.
+ * eyebrow behind its glyph, the client, the summary, a link to the full
+ * case study and the live site link. The phone stands beside the text at every width.
  */
 export const CaseStudyTeaser = ({ heading, icon, caseStudy }: CaseStudyTeaserBlock) => {
   const headingId = useId();
@@ -27,7 +28,7 @@ export const CaseStudyTeaser = ({ heading, icon, caseStudy }: CaseStudyTeaserBlo
     return null;
   }
 
-  const { client, slug, summary, heroImage } = caseStudy;
+  const { client, slug, summary, website, heroImage } = caseStudy;
 
   return (
     <section aria-labelledby={headingId} className="bg-paper border-line mt-22 border-y pb-6 md:mt-32 md:pb-14">
@@ -65,20 +66,27 @@ export const CaseStudyTeaser = ({ heading, icon, caseStudy }: CaseStudyTeaserBlo
           <Text size="small" tone="muted" className="md:text-17 mt-1.5 md:mt-3 md:max-w-[52ch]">
             {summary}
           </Text>
-          {/* A text link on a phone, the design's navy button from md up. */}
-          <Link
-            href={caseStudyPath(slug)}
-            className="text-accent hover:text-accent-deep focus-visible:outline-accent md:bg-ink md:text-15 md:hover:bg-accent mt-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:mt-5 md:inline-flex md:min-h-12 md:items-center md:rounded-md md:px-5.5 md:text-white md:hover:text-white"
-          >
-            {/* One inline box, so the flex layout from md up keeps the spaces between the words. */}
-            <span>
-              Read the <span className="sr-only">{client} </span>case study
-              <span aria-hidden="true" className="md:hidden">
-                {' '}
-                →
+          {/* The case study link, then the live site link: the phone is lifted over the band's edge, so its caption stands here. */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 md:mt-5">
+            {/* A text link on a phone, the design's navy button from md up. */}
+            <Link
+              href={caseStudyPath(slug)}
+              className="text-accent hover:text-accent-deep focus-visible:outline-accent md:bg-ink md:text-15 md:hover:bg-accent text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:inline-flex md:min-h-12 md:items-center md:rounded-md md:px-5.5 md:text-white md:hover:text-white"
+            >
+              {/* One inline box, so the flex layout from md up keeps the spaces between the words. */}
+              <span>
+                Read the <span className="sr-only">{client} </span>case study
+                <span aria-hidden="true" className="md:hidden">
+                  {' '}
+                  →
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
+            <LiveSiteLink
+              website={website}
+              className="text-accent hover:text-accent-deep focus-visible:outline-accent md:text-15 text-sm"
+            />
+          </div>
         </div>
       </Container>
     </section>

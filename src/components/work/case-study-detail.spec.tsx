@@ -27,10 +27,25 @@ describe('CaseStudyDetail', () => {
     expect(screen.getByText('Phone screenshot')).toHaveClass('aspect-[1/2]');
   });
 
-  it('links the live site by its domain', () => {
+  // The live site link captions the phone screenshot: it stands in the phone's
+  // column, above the frame, at every width.
+  it('names the live site above the phone screenshot, linked to it in a new tab', () => {
     render(<CaseStudyDetail caseStudy={NCPS} />);
 
-    expect(screen.getByRole('link', { name: 'Visit ncpsweb.com' })).toHaveAttribute('href', 'https://ncpsweb.com');
+    const link = screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' });
+    const slot = screen.getByText('Phone screenshot');
+
+    expect([
+      link.getAttribute('href'),
+      link.parentElement === slot.parentElement,
+      Boolean(link.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ]).toEqual(['https://ncpsweb.com', true, true]);
+  });
+
+  it('shows the phone alone when the case study names no site', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, website: null }} />);
+
+    expect(screen.queryByRole('link', { name: /opens in a new tab/ })).not.toBeInTheDocument();
   });
 
   it('says what the business needed and what was built', () => {

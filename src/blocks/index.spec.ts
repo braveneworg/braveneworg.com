@@ -1,3 +1,5 @@
+import { validateWebsite } from '@/lib/fields/link';
+
 import { layoutBlocks } from './index';
 
 describe('layoutBlocks', () => {
@@ -56,7 +58,22 @@ describe('layoutBlocks', () => {
       'secondaryCta',
       'image',
       'imagePlaceholder',
+      'imageWebsite',
+      'imageCaseStudy',
     ]);
+  });
+
+  const heroField = (name: string): object | undefined =>
+    layoutBlocks.find(({ slug }) => slug === 'hero')?.fields.find((field) => 'name' in field && field.name === name);
+
+  // The live site link: only a full secure address, as on a case study.
+  it('takes the address of the site the hero screenshot pictures, https only', () => {
+    expect(heroField('imageWebsite')).toMatchObject({ type: 'text', validate: validateWebsite });
+  });
+
+  // The case study link: picked, never typed, so it cannot point at a page that is not there.
+  it('lets the owner pick the case study behind the hero screenshot', () => {
+    expect(heroField('imageCaseStudy')).toMatchObject({ type: 'relationship', relationTo: 'case-studies' });
   });
 
   // The About page's headshot beside its text, the slot held until the owner

@@ -1,6 +1,8 @@
 import type { HeroBlock } from '@/payload-types';
 import { MAPS_URL } from '@/seed/site-settings';
 
+import { exampleCaseStudies } from './example-docs';
+
 // Shared by the styleguide and the spec: the home hero of the design.
 export const heroExample: HeroBlock = {
   blockType: 'hero',
@@ -11,4 +13,6 @@ export const heroExample: HeroBlock = {
   primaryCta: { label: 'Request a website audit', href: '/audit' },
   secondaryCta: { label: 'See our work', href: '/work' },
   imagePlaceholder: 'Phone screenshot: client site, above the fold',
+  imageWebsite: 'https://ncpsweb.com',
+  imageCaseStudy: exampleCaseStudies[0],
 };
