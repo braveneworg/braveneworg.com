@@ -60,7 +60,8 @@ const planRow = (title: string): string =>
 
 /** The media the owner uploaded, keyed by file name as the seed keys it. */
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
+const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
 const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
@@ -195,15 +196,17 @@ describe('case-study seeds', () => {
   });
 });
 
-// The three files the owner uploaded through the admin, mirrored into
-// `src/seed/media/` so a re-seed never asks for them again. The alt text is
-// theirs, word for word.
+// The four files the owner uploaded through the admin, mirrored into
+// `src/seed/media/` under the file names the database holds, so a re-seed
+// finds each one and never uploads it again. The alt text is theirs, word for
+// word.
 describe('media seeds', () => {
-  it('carry the NCPS screenshot, the Fake Four screenshot and the headshot', () => {
+  it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot', () => {
     expect(mediaSeeds).toEqual([
       { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
       { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
       { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org' },
+      { filename: MKELLEY33_SCREENSHOT, alt: 'My professional development website' },
     ]);
   });
 });
@@ -353,9 +356,10 @@ describe('page seeds', () => {
     });
   });
 
-  it('title the packages as fixed prices and close them with the Care Plan note behind a wrench', () => {
+  // The heading is the owner's, as edited in the admin (mirrored 2026-11-10).
+  it('title the packages as the owner did and close them with the Care Plan note behind a wrench', () => {
     expect(homeBlock('packagesGrid')).toMatchObject({
-      heading: 'Fixed prices. No surprises.',
+      heading: 'Flexible prices. No surprises. Financing available.',
       intro: 'Pick the package that fits where your business is today.',
       note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
       noteIcon: 'wrench',
@@ -443,6 +447,19 @@ describe('page seeds', () => {
       ?.layout.find(({ blockType }) => blockType === 'packagesGrid');
 
     expect(grid).toMatchObject({ services: ['launch-site-id', 'rebuild-id', 'growth-site-id'] });
+  });
+
+  // The owner's Services hero, as edited in the admin (mirrored 2026-11-10):
+  // an eyebrow, their own subheading and the mkelley33.com screenshot in the
+  // phone frame.
+  it('dress the services hero as the owner did', () => {
+    expect(pages.find(({ slug }) => slug === 'services')?.layout[0]).toEqual({
+      blockType: 'hero',
+      eyebrow: 'Services that grow and strengthen your business',
+      heading: 'Services',
+      subheading: 'Four flexibly-priced products and one recurring plan.',
+      image: `${MKELLEY33_SCREENSHOT}-id`,
+    });
   });
 
   it('show every service on the services page', () => {

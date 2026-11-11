@@ -17,7 +17,8 @@ export interface SeedRefs {
 const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile.webp';
+const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
+const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 /** The owner's eyebrow line, on the home, about and contact heroes. */
 const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
@@ -68,7 +69,8 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
   },
   {
     blockType: 'packagesGrid',
-    heading: 'Fixed prices. No surprises.',
+    // The owner's heading, as edited in the admin (mirrored 2026-11-10).
+    heading: 'Flexible prices. No surprises. Financing available.',
     intro: 'Pick the package that fits where your business is today.',
     services: idsFor(services, 'services', FEATURED_SERVICES),
     note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
@@ -100,8 +102,16 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
   auditBanner,
 ];
 
-const servicesLayout = ({ services }: SeedRefs): Layout => [
-  { blockType: 'hero', heading: 'Services', subheading: 'Four fixed-price products and one recurring plan.' },
+// The hero is the owner's, as edited in the admin (mirrored 2026-11-10): the
+// eyebrow, their subheading and the mkelley33.com screenshot in the phone frame.
+const servicesLayout = ({ services, media }: SeedRefs): Layout => [
+  {
+    blockType: 'hero',
+    eyebrow: 'Services that grow and strengthen your business',
+    heading: 'Services',
+    subheading: 'Four flexibly-priced products and one recurring plan.',
+    image: idsFor(media, 'media', [MKELLEY33_SCREENSHOT])[0],
+  },
   { blockType: 'packagesGrid', heading: 'Packages', services: idsFor(services, 'services', ALL_SERVICES) },
   {
     blockType: 'faq',
