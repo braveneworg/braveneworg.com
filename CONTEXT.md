@@ -23,6 +23,26 @@ The Vercel Blob bucket that holds the media files for one environment.
 Each environment has its own.
 _Avoid_: bucket, CDN, storage
 
+### Seed
+
+**Seeded content**:
+A document the seed owns: written on every run, matched by its slug, and
+mirrored back from the admin so a re-seed never undoes an owner's edit.
+Pages, services, towns, case studies, categories and the globals.
+_Avoid_: fixtures, defaults, sample data
+
+**Launch copy**:
+A document the seed writes once and never touches again. The admin owns it
+from its first publish on, so a re-seed can never rewrite or unpublish it.
+The repo's copy is a record of how it launched, not a mirror. Blog posts.
+_Avoid_: seeded post, initial content, placeholder post
+
+**Post**:
+One owner-facing article on the blog: a title, an excerpt for the list and
+for search results, a publish date, and its body. Launch copy, published by
+the Owner from the admin.
+_Avoid_: blog, article, entry, story
+
 ### Showing the work
 
 **Phone screenshot**:
