@@ -27,7 +27,7 @@ describe('pageMetadata', () => {
 
   it('titles the home page with the business name alone, at the site root', () => {
     expect(pageMetadata(page({ slug: 'home', title: 'Home' }))).toMatchObject({
-      title: { absolute: 'Brave New Org' },
+      title: { absolute: 'Brave New Org, LLC' },
       alternates: { canonical: 'https://braveneworg.test/' },
     });
   });

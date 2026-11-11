@@ -20,7 +20,7 @@ const renderFooter = ({
       links={[{ label: 'Services', href: '/services' }]}
       externalLinks={[{ label: 'mkelley33.com', href: 'https://mkelley33.com' }]}
       towns={towns}
-      legal="Brave New Org"
+      legal="Brave New Org, LLC"
       phone="(919) 555-0100"
       email="hello@example.com"
       locality="Wake Forest"
@@ -142,6 +142,6 @@ describe('SiteFooter', () => {
   it('shows the legal line', () => {
     renderFooter();
 
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Brave New Org');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Brave New Org, LLC');
   });
 });

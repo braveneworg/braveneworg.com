@@ -35,6 +35,17 @@ describe('FrontendLayout metadata', () => {
   it('tells crawlers not to follow links', () => {
     expect(metadata.robots).toMatchObject({ follow: false });
   });
+
+  // The legal name, not the header's brand, titles every page.
+  it('titles every page with the legal name', () => {
+    expect(metadata.title).toEqual({ default: 'Brave New Org, LLC', template: '%s | Brave New Org, LLC' });
+  });
+
+  it('describes the business under its legal name', () => {
+    expect(metadata.description).toBe(
+      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
+    );
+  });
 });
 
 describe('FrontendLayout', () => {
@@ -54,5 +65,11 @@ describe('FrontendLayout', () => {
     render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
 
     expect(document.documentElement).toHaveClass('scroll-pt-24');
+  });
+
+  it('opens the footer with the legal name', async () => {
+    const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(getByRole('contentinfo')).toHaveTextContent('Brave New Org, LLC');
   });
 });

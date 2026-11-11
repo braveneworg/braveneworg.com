@@ -1652,7 +1652,7 @@ export interface Footer {
       }[]
     | null;
   /**
-   * The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".
+   * The company line that opens the footer, e.g. "Brave New Org, LLC · Licensed and insured".
    */
   legal?: string | null;
   /**

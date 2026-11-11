@@ -2,7 +2,7 @@ import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { OG_SIZE } from '@/lib/seo/og-card';
 import { OG_CONTENT_TYPE, ogImageRoute } from '@/lib/seo/og-route';
 
-export const alt = 'A Brave New Org package';
+export const alt = 'A Brave New Org, LLC package';
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

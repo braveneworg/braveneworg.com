@@ -46,6 +46,6 @@ describe('Home page', () => {
   });
 
   it('is titled with the business name alone', async () => {
-    expect((await generateMetadata()).title).toEqual({ absolute: 'Brave New Org' });
+    expect((await generateMetadata()).title).toEqual({ absolute: 'Brave New Org, LLC' });
   });
 });

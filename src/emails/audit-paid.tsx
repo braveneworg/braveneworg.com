@@ -23,7 +23,7 @@ export const AuditPaidEmail = ({ businessName, websiteUrl, contactName, amount }
           clear fix list.
         </Text>
         <Text>Stripe sends your receipt separately.</Text>
-        <Text>Brave New Org</Text>
+        <Text>Brave New Org, LLC</Text>
       </Container>
     </Body>
   </Html>
