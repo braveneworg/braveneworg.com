@@ -146,3 +146,19 @@ describe('AuditPaidOwnerEmail', () => {
     expect(text).toContain('Phone: not given');
   });
 });
+
+// One shell for every email: the logo in the header is the sign it is worn.
+describe('the audit emails', () => {
+  it('all wear the branded shell', async () => {
+    const paidAt = '2026-11-08T17:05:00.000Z';
+    const emails = [
+      <AuditOwnerEmail key="owner" {...REQUEST} captchaVerified amount={250} />,
+      <AuditConfirmationEmail key="confirmation" {...REQUEST} payUrl={PAY_URL} amount={250} />,
+      <AuditPaidEmail key="paid" {...REQUEST} amount={250} />,
+      <AuditPaidOwnerEmail key="paid-owner" {...REQUEST} amount={250} paidAt={paidAt} />,
+    ];
+    const rendered = await Promise.all(emails.map((email) => render(email)));
+
+    expect(rendered.map((html) => html.includes('alt="Brave New Org"'))).toEqual([true, true, true, true]);
+  });
+});

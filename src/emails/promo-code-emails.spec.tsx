@@ -55,3 +55,14 @@ describe('PromoCodeRequestedEmail', () => {
     expect(text).toContain('This email is the only record: nothing is kept in the admin.');
   });
 });
+
+describe('the promo code emails', () => {
+  it('both wear the branded shell', async () => {
+    const rendered = await Promise.all([
+      render(<PromoCodeEmail {...OFFERED} />),
+      render(<PromoCodeRequestedEmail email="pat@example.com" {...OFFERED} />),
+    ]);
+
+    expect(rendered.map((html) => html.includes('alt="Brave New Org"'))).toEqual([true, true]);
+  });
+});
