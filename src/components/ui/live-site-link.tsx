@@ -26,7 +26,9 @@ const hostnameOf = (website: string | null | undefined): string | null => {
 /**
  * The live site link: from a phone screenshot to the site it pictures. It
  * shows the bare address, opens in a new tab so this page stays open behind
- * it, and says both to a screen reader.
+ * it, and says both to a screen reader. Search engines are asked not to
+ * follow it (`nofollow`): an owner request while a pictured site is a staging
+ * site, to be lifted when that changes.
  */
 export function LiveSiteLink({ website, className }: LiveSiteLinkProps) {
   const hostname = hostnameOf(website);
@@ -39,7 +41,7 @@ export function LiveSiteLink({ website, className }: LiveSiteLinkProps) {
     <a
       href={website}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="noopener noreferrer nofollow"
       className={cn(
         'text-15 inline-flex min-h-6 items-center gap-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4',
         className

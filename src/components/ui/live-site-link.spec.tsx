@@ -29,12 +29,25 @@ describe('LiveSiteLink', () => {
     expect(screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' })).toBeInTheDocument();
   });
 
+  const relOf = (link: HTMLElement): string[] => link.getAttribute('rel')?.split(' ') ?? [];
+
   it('opens in a new tab without handing the site a reference to this one', () => {
     render(<LiveSiteLink website="https://ncpsweb.com" />);
 
     const link = screen.getByRole('link');
 
-    expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
+    expect([link.getAttribute('target'), relOf(link)]).toEqual([
+      '_blank',
+      expect.arrayContaining(['noopener', 'noreferrer']),
+    ]);
+  });
+
+  // Owner request (2026-11-10), while one pictured site is a staging site:
+  // search engines are told not to follow the link or credit it.
+  it('asks search engines not to follow it', () => {
+    render(<LiveSiteLink website="https://ncpsweb.com" />);
+
+    expect(relOf(screen.getByRole('link'))).toContain('nofollow');
   });
 
   it('marks the new tab with an arrow that is decoration to a screen reader', () => {
