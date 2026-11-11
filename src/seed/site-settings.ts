@@ -4,8 +4,8 @@ import type { SiteSetting } from '@/payload-types';
 export const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
 
 export const siteSettingsSeed: Omit<SiteSetting, 'id'> = {
-  businessName: 'Brave New Org',
-  description: 'Brave New Org builds fast, mobile-first websites for local service businesses in the Triangle.',
+  businessName: 'Brave New Org, LLC',
+  description: 'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.',
   // The owner's business line, as entered in Site settings.
   phone: '(919) 434-7561',
   // The owner's public address, shown in the footer and on the contact page.

@@ -6,7 +6,7 @@ import { article, breadcrumbList, faqPage, faqPageFromLayout, professionalServic
 
 const SETTINGS: SiteSetting = {
   id: 'site-settings',
-  businessName: 'Brave New Org',
+  businessName: 'Brave New Org, LLC',
   description: 'Fast, mobile-first websites.',
   phone: '(919) 555-0100',
   email: 'hello@example.com',
@@ -27,7 +27,7 @@ describe('professionalService', () => {
       '@context': 'https://schema.org',
       '@type': 'ProfessionalService',
       '@id': 'https://braveneworg.test/#business',
-      name: 'Brave New Org',
+      name: 'Brave New Org, LLC',
       description: 'Fast, mobile-first websites.',
       url: 'https://braveneworg.test/',
       telephone: '+19195550100',

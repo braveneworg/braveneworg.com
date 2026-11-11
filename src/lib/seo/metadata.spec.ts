@@ -65,7 +65,7 @@ describe('buildMetadata', () => {
       title: 'Rebuild',
       description: 'Everything in Launch',
       url: 'https://braveneworg.test/services/rebuild',
-      siteName: 'Brave New Org',
+      siteName: 'Brave New Org, LLC',
       type: 'website',
       locale: 'en_US',
     });
@@ -106,8 +106,8 @@ describe('buildMetadata', () => {
   });
 
   it('can set a title that skips the site-name template', () => {
-    expect(buildMetadata({ title: { absolute: 'Brave New Org' }, path: '/' }).title).toEqual({
-      absolute: 'Brave New Org',
+    expect(buildMetadata({ title: { absolute: 'Brave New Org, LLC' }, path: '/' }).title).toEqual({
+      absolute: 'Brave New Org, LLC',
     });
   });
 });

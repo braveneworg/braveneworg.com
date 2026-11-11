@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 
 import type { Media } from '@/payload-types';
 
-export const SITE_NAME = 'Brave New Org';
+/**
+ * The business under its legal name, as titles, cards and feeds give it. The
+ * header brand alone is the name without ", LLC" (`brand-link.tsx`);
+ * `scripts/legal-name.spec.ts` pins both.
+ */
+export const SITE_NAME = 'Brave New Org, LLC';
 
 const TRAILING_SLASHES = /\/+$/;
 

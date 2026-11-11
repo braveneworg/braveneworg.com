@@ -46,9 +46,11 @@ a package with no icon falls back to its number.
 
 - **"Request a website audit", not "Get a free website audit".** There are no
   free audits; every audit is $250 (README decisions log).
-- **"Brave New Org", not "Brave New Org LLC · Licensed and insured".** The
-  plan lists the LLC and insurance line as pending; the footer global's
-  `legal` field carries it when it is true.
+- **"Brave New Org, LLC", not "Brave New Org LLC · Licensed and insured".**
+  The owner's wording (2026-11-11): the name carries ", LLC" everywhere but
+  the header's logo and brand, which stay "Brave New Org" as the boards draw
+  them. The plan still lists the insurance line as pending; the footer
+  global's `legal` field carries it when it is true.
 - **No "Most chosen" tag.** The plan does not say which package is most
   chosen; a service's `highlight` field shows the tag once the owner sets it.
 - **No "Call or text." after the footer's number.** Texting is not in the

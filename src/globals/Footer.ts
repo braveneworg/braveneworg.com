@@ -22,7 +22,7 @@ export const Footer: GlobalConfig = {
       name: 'legal',
       type: 'text',
       admin: {
-        description: 'The company line that opens the footer, e.g. "Brave New Org LLC · Licensed and insured".',
+        description: 'The company line that opens the footer, e.g. "Brave New Org, LLC · Licensed and insured".',
       },
     },
     {
