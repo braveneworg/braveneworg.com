@@ -150,6 +150,15 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in without the captcha
   (usually JavaScript off). That requester got no confirmation email, so reply yourself if it looks genuine; see the
   decisions log.
+- **Promo codes** take a percent off the website audit. Each code has a ladder (how many redemptions at what
+  percent; after the last step it stays there), an on/off switch, and an **Offered on the site** flag: the one flagged
+  code is what the "Request one" form on `/audit` emails to anyone who asks, and flagging another unflags it. The
+  **Standing** column reads the live count ("4 redemptions, step 2 of 3: 20% off next"). A code is redeemed when an
+  audit request is stored with it, paid or not, and the request's **Promo** group fixes the discount; deleting an
+  unpaid request frees its slot. The fifty launch codes are listed in
+  [`docs/promo-codes-tiered.md`](docs/promo-codes-tiered.md) and [`docs/promo-codes-flat.md`](docs/promo-codes-flat.md);
+  the seed creates them once and never changes them. Code requests are emailed to `PROMO_NOTIFY_EMAIL` and kept
+  nowhere else.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
@@ -198,8 +207,10 @@ variable by hand: connecting each store to its environment under its prefix crea
   `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
   token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
-  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go) and
-  `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy).
+  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go),
+  `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy) and `PROMO_NOTIFY_EMAIL` (where
+  promo code requests go; the email is their only copy). Every email fetches its logo from
+  `NEXT_PUBLIC_SERVER_URL/imgs/email-logo.png`, so the origin must be the one the site serves.
 - **Turnstile.** Add a site in the Cloudflare dashboard for the production hostname (managed mode) and set
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
 - **Stripe.** Live keys in `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, and a live webhook endpoint at
@@ -301,6 +312,15 @@ results. To launch:
   "Get a free website audit", and the audit page says "A website audit is $250." Change the price under **Services**
   and the labels under **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with
   no CMS page (`src/lib/audit-cta.ts`) are in code.
+- **Promo codes are redeemed when the request is stored, not when it is paid.** The owner's decisions (2026-11-11):
+  a code is seven letters, a prefix for the discount (`EA` tiered, `FF` 50, `TH` 33, `TW` 20, `FT` 15) and five of the
+  consonants that look like nothing else; each tiered code runs its own 3 x 33% → 3 x 20% → 3 x 15% ladder and then
+  stays at 15% until switched off, so the on/off switch is the only way a code ends; the redemption count is derived
+  from the audit requests holding the code, never stored; the Checkout Session keeps the full-price line and takes the
+  percent through one Stripe coupon per percent, made by the code on first use; the "Request one" modal emails the one
+  code flagged offered on the site, goes through the lead gate with the contact form's refuse policy, and is kept
+  nowhere; every email wears one branded shell. Why submission and not payment:
+  [`docs/adr/0002-count-redemptions-at-submission.md`](docs/adr/0002-count-redemptions-at-submission.md).
 - **Media on Vercel Blob with public URLs.** The owner chose Vercel Pro hosting and Vercel Blob for uploads, with
   `disablePayloadAccessControl` so images come straight from Blob's CDN with no function in the path (media is public
   anyway). `clientUploads` sends the original from the browser to Blob, past Vercel's 4.5 MB request body limit; Payload

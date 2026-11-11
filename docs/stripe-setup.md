@@ -163,11 +163,41 @@ preview URL works as well.
    failed deliveries for the first weeks. Stripe retries a `500` for three
    days; a `400` means the secret is wrong and is never retried.
 
+## Promo codes
+
+A request stored with a promo code pays the discounted price. Nothing is set
+up in the Stripe dashboard for it; the code does the work.
+
+1. **Coupons.** The site keeps one Stripe Coupon per percent, with a fixed id
+   (`audit-50-off`, `audit-33-off`, `audit-20-off`, `audit-15-off`), `once`,
+   named `33% off` and so on. `StripeService.ensureCoupon` reads the coupon
+   by id and creates it the first time a request with that percent reaches
+   Checkout, so the coupons appear in **Product catalog → Coupons** on their
+   own, in test mode and live mode separately. Do not delete them; a deleted
+   coupon is made again on the next payment, and nothing is lost.
+2. **The session.** The Checkout Session keeps the full-price line item and
+   adds `discounts: [{ coupon }]`, so Stripe does the arithmetic and the
+   receipt shows the list price, the discount and the total. The code rides
+   in the metadata of the session and its Payment Intent as `promoCode`, so
+   a payment can be traced to its code in the dashboard.
+3. **The number.** The percent is fixed on the request when it is stored, and
+   Stripe rounds the discount to the cent the way `discountedAmount` in
+   `src/lib/promo-code.ts` does, so the thank-you, the pay page and the
+   receipt all read the same amount ($167.50 for 33% off $250).
+4. **Checking.** After the first discounted payment in each mode, open the
+   payment in the dashboard: the line shows $250, the discount the coupon's
+   percent, and the metadata the code. **Product catalog → Coupons** lists the
+   coupon with one redemption.
+5. **Adding a percent.** A new ladder step with a percent no coupon exists for
+   needs nothing in Stripe either; the coupon is made on first use.
+
 ## What the owner sees
 
 - **Audit requests** in `/admin` carry a **Payment** column (Paid / Unpaid)
   and a read-only **Payment** group with the Stripe ids, the amount and when it
   was paid. Nothing in that group is edited by hand; the webhook writes it.
+  The read-only **Promo** group beside it holds the code, the percent and the
+  discounted amount fixed when the request was stored.
 - The status pipeline (New, Contacted, Audit sent, Won, Lost) is separate from
   payment on purpose: an unpaid request is a lead to call, a paid one is a
   video to record within two business days.

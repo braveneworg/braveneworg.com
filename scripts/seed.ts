@@ -1,7 +1,7 @@
 /**
  * Seeds the CMS with the business-plan copy, packages and towns. Safe to run
  * again: every document is matched by slug and updated in place, except blog
- * posts, which are created once as drafts and then left to the admin.
+ * posts and promo codes, which are created once and then left to the admin.
  *
  *   pnpm seed        # reads .env through `tsx --env-file`
  */
