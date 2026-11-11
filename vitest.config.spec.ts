@@ -286,6 +286,7 @@ describe('the measured source set', () => {
       'src/lib/load-document.ts',
       'src/lib/login-challenge.ts',
       'src/lib/nonce.ts',
+      'src/lib/payload-email.ts',
       'src/lib/phone.ts',
       'src/lib/populated.ts',
       'src/lib/preview-secret.ts',

@@ -245,6 +245,12 @@ pnpm run format               # Prettier write (format:check = no write)
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
+- Payload's own email (the password reset, `payload.sendEmail`) goes through
+  `@payloadcms/email-resend`, built by `payloadEmail` in
+  `src/lib/payload-email.ts`: `RESEND_API_KEY`, sender `admin@braveneworg.com`,
+  off without a key. Reset emails are one per user per hour
+  (`Users.auth.forgotPassword`). The lead emails stay in `EmailService` with
+  their own sender, `EMAIL_FROM`.
 - The $250 audit fee is Stripe Embedded Checkout (`stripe`,
   `@stripe/stripe-js`, `@stripe/react-stripe-js`, pinned exactly). The
   request is stored first; `startAuditCheckout` opens a session; the webhook
