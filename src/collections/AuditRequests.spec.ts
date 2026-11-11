@@ -130,3 +130,28 @@ describe('AuditRequests paymentState', () => {
     expect(AuditRequests.admin?.defaultColumns).toContain('paymentState');
   });
 });
+
+describe('AuditRequests promo', () => {
+  const promo = fieldNamed('promo') as GroupField;
+  const subfield = (name: string): Field | undefined =>
+    promo.fields.find((field) => 'name' in field && field.name === name);
+
+  // Decision: a code is redeemed when the request is stored, and the discount
+  // is fixed then, so the thank-you, the pay page and Checkout all charge the
+  // same number. The group is what the counts and the Checkout read.
+  it('fixes the code, the percent and the discounted amount on the request', () => {
+    expect(['code', 'percent', 'amount'].map((name) => subfield(name)?.type)).toEqual(['text', 'number', 'number']);
+  });
+
+  it('indexes the code, which every redemption count looks up', () => {
+    const code = subfield('code');
+
+    expect(code && 'index' in code && code.index).toBe(true);
+  });
+
+  it('is read-only in the admin, since the discount was fixed at submission', () => {
+    expect(
+      ['code', 'percent', 'amount'].map((name) => (subfield(name)?.admin as { readOnly?: boolean })?.readOnly)
+    ).toEqual([true, true, true]);
+  });
+});
