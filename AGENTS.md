@@ -253,13 +253,19 @@ pnpm run format               # Prettier write (format:check = no write)
   service's `startingPrice`. CSP and Permissions-Policy allow Stripe's hosts
   and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
   why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`.
-- The admin login is behind a Turnstile challenge enforced in `src/proxy.ts`
-  (`src/lib/login-challenge.ts`): `/admin/login` redirects to
-  `/login-challenge` and `POST /api/users/login` is refused without the signed
-  pass cookie or an `x-turnstile-token` header Cloudflare accepts. A failed
-  challenge lands on `/login-challenge/failed`. Keep the e2e login helper
-  sending the header, and never put the YouTube host in the CSP anywhere but
-  that one page.
+- The admin login is behind a Turnstile challenge
+  (`src/lib/login-challenge.ts`), enforced in two places. `src/proxy.ts`
+  redirects the page, `/admin/login`, to `/login-challenge`. The login itself
+  is refused by `requireLoginChallenge` (`src/lib/hooks/`), a
+  `beforeOperation` hook on Users: without the signed pass cookie or an
+  `x-turnstile-token` header Cloudflare accepts, every login is a 403, by
+  REST, by GraphQL or by any route Payload adds. Guard a Payload operation
+  with a hook on the operation, never by matching its URL, and verify a
+  Turnstile token in one place only: Cloudflare redeems each one once. A
+  failed challenge lands on `/login-challenge/failed`. Keep the e2e login
+  helper sending the header, and never put the YouTube host in the CSP
+  anywhere but that one page.
+  See `docs/lessons/payload/a-url-guard-missed-the-graphql-login.md`.
 
 ## Design system and styleguide
 

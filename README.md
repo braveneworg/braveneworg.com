@@ -276,13 +276,16 @@ results. To launch:
   no promise is one more branded email a script could aim at a stranger. The public address shown on the page (and in
   the footer) is Site settings' email; the delivery address is never shown.
 - **The admin login sits behind a Turnstile challenge.** `src/proxy.ts` sends `/admin/login` to `/login-challenge`
-  until the browser holds a pass, and refuses `POST /api/users/login` without one. The challenge page shows the
+  until the browser holds a pass. The login itself is refused without one inside Payload, by a hook on the Users
+  collection's login operation, so it holds for `POST /api/users/login`, for the `loginUser` mutation at
+  `/api/graphql` and for any other route to a login (until 2026-11-11 only the REST path was matched, in the proxy,
+  and GraphQL went around it). The challenge page shows the
   Turnstile widget; a token Cloudflare accepts earns a pass (an HMAC over an expiry, signed with `PAYLOAD_SECRET`,
   httpOnly, SameSite=Lax, ten minutes) and a redirect to the login; a token it rejects lands on
   `/login-challenge/failed`, which autoplays the official "Never Gonna Give You Up" from YouTube's cookie-free host
   with a "Try logging in again" link at the top. The video is never hosted here; the player and the browser cache it.
   Automation with no browser session sends a fresh token in `x-turnstile-token` instead (`e2e/admin.ts`), which the
-  proxy verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
+  hook verifies with Cloudflare; the published test secret accepts anything. Both Turnstile variables are therefore
   required for anyone to log in to the admin.
 - **The $250 is taken on the site, after the request, with Stripe Embedded Checkout in a modal.** The owner's
   decisions (2026-11-08): the form stores the request first and the thank-you offers "Pay $250 to confirm", so every

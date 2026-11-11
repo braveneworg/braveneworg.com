@@ -1,4 +1,5 @@
 import { authenticated } from '@/lib/access/authenticated';
+import { requireLoginChallenge } from '@/lib/hooks/require-login-challenge';
 
 import { Users } from './Users';
 
@@ -34,6 +35,11 @@ describe('Users collection', () => {
 
   it('is titled by email in the admin', () => {
     expect(Users.admin?.useAsTitle).toBe('email');
+  });
+
+  // On the operation, not a URL: REST, GraphQL and anything added later.
+  it('asks every login for the login challenge', () => {
+    expect(Users.hooks?.beforeOperation).toEqual([requireLoginChallenge]);
   });
 
   it('is visible and editable only by logged-in admin users', () => {

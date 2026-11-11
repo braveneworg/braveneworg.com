@@ -146,18 +146,19 @@ describe('proxy, the admin login challenge', () => {
     expect([headers.get('location'), headers.get('content-security-policy')]).toEqual([null, "frame-ancestors 'self'"]);
   });
 
-  it('refuses the login request without a pass', async () => {
-    const response = (await run('/api/users/login', { method: 'POST' })) as unknown as { status: number };
+  // Payload judges the login itself, by every route to it: REST and GraphQL
+  // alike (`requireLoginChallenge` on the Users collection).
+  it.each(['/api/users/login', '/api/graphql'])('hands a login through %s on to Payload', async (path) => {
+    const response = await run(path, { method: 'POST' });
 
-    expect(response.status).toBe(403);
+    expect([response.status, response.headers.get('content-security-policy')]).toEqual([200, "frame-ancestors 'self'"]);
   });
 
-  it('lets the login request through with a Turnstile token Cloudflare accepts', async () => {
-    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
+  // A token can be redeemed once, and it is Payload's to redeem.
+  it('never spends a Turnstile token itself', async () => {
+    await run('/api/users/login', { method: 'POST', headers: { 'x-turnstile-token': 'token' } });
 
-    const { headers } = await run('/api/users/login', { method: 'POST', headers: { 'x-turnstile-token': 'token' } });
-
-    expect(headers.get('content-security-policy')).toBe("frame-ancestors 'self'");
+    expect(TurnstileService.verifySubmission).not.toHaveBeenCalled();
   });
 });
 
