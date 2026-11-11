@@ -1,10 +1,10 @@
-import { paragraphs } from './lexical';
+import { bold, heading, link, paragraph, paragraphs, richText, text } from './lexical';
 
 describe('paragraphs', () => {
   it('builds one Lexical paragraph per string, under a root node', () => {
     const state = paragraphs('First.', 'Second.');
 
-    expect(state.root.children.map((paragraph) => paragraph.children)).toEqual([
+    expect(state.root.children.map((node) => node.children)).toEqual([
       [{ type: 'text', text: 'First.', detail: 0, format: 0, mode: 'normal', style: '', version: 1 }],
       [{ type: 'text', text: 'Second.', detail: 0, format: 0, mode: 'normal', style: '', version: 1 }],
     ]);
@@ -12,5 +12,69 @@ describe('paragraphs', () => {
 
   it('marks the root as a root node', () => {
     expect(paragraphs('Only.').root).toMatchObject({ type: 'root', version: 1 });
+  });
+});
+
+describe('richText', () => {
+  it('puts the given block nodes under a root node, in order', () => {
+    const state = richText(heading('h2', 'Title'), paragraph('Body.'));
+
+    expect({
+      root: { type: state.root.type, version: state.root.version },
+      blocks: state.root.children.map(({ type }) => type),
+    }).toEqual({ root: { type: 'root', version: 1 }, blocks: ['heading', 'paragraph'] });
+  });
+});
+
+describe('heading', () => {
+  it('is a heading node with the given tag and one plain text child', () => {
+    expect(heading('h2', '1. It takes too long')).toMatchObject({
+      type: 'heading',
+      tag: 'h2',
+      children: [{ type: 'text', text: '1. It takes too long', format: 0 }],
+    });
+  });
+});
+
+describe('paragraph', () => {
+  it('turns a bare string into a plain text node', () => {
+    expect(paragraph('Plain.')).toMatchObject({
+      type: 'paragraph',
+      children: [{ type: 'text', text: 'Plain.', format: 0 }],
+    });
+  });
+
+  it('keeps inline nodes in order between strings', () => {
+    const node = paragraph(bold('Check:'), ' tap the number. ', link('Request a website audit', '/audit'));
+
+    expect(node.children.map(({ type }) => type)).toEqual(['text', 'text', 'link']);
+  });
+});
+
+describe('text and bold', () => {
+  it('text is a plain text node', () => {
+    expect(text('Plain.')).toEqual({
+      type: 'text',
+      text: 'Plain.',
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    });
+  });
+
+  it('bold sets only the bold bit of the format', () => {
+    expect(bold('Check:')).toMatchObject({ type: 'text', text: 'Check:', format: 1 });
+  });
+});
+
+describe('link', () => {
+  it('is a custom link to the URL, opening in the same tab, around plain text', () => {
+    expect(link('Request a website audit', '/audit')).toMatchObject({
+      type: 'link',
+      fields: { linkType: 'custom', url: '/audit', newTab: false },
+      children: [{ type: 'text', text: 'Request a website audit', format: 0 }],
+    });
   });
 });
