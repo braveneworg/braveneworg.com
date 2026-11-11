@@ -23,6 +23,23 @@ The Vercel Blob bucket that holds the media files for one environment.
 Each environment has its own.
 _Avoid_: bucket, CDN, storage
 
+### Showing the work
+
+**Phone screenshot**:
+A picture of a client's site as it looks on a phone, shown in a phone-shaped
+frame. A page's hero can carry one, and every case study has one.
+_Avoid_: phone photo, mockup, hero image, device shot
+
+**Live site link**:
+The link from a phone screenshot to the site it pictures. It leaves this site,
+and shows the site's address as its text.
+_Avoid_: attribution link, website link, visit link, external link
+
+**Case study link**:
+The link from a phone screenshot to the case study about the site it pictures.
+It exists only when that case study is published.
+_Avoid_: work link, proof link, read-more link
+
 ### Backups
 
 **Database backup**:
