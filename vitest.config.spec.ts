@@ -290,6 +290,7 @@ describe('the measured source set', () => {
       'src/lib/populated.ts',
       'src/lib/preview-secret.ts',
       'src/lib/preview-url.ts',
+      'src/lib/promo-code.ts',
       'src/lib/repositories/AuditRequestsRepository.ts',
       'src/lib/repositories/CaseStudiesRepository.ts',
       'src/lib/repositories/GlobalsRepository.ts',
