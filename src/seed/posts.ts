@@ -40,10 +40,10 @@ export const buildPosts = ({ categories }: { categories: SeedIds }): PostSeed[] 
 
       heading('h2', '2. Your phone number isn’t a button'),
       paragraph(
-        'A parent booking a cleaning between school runs sees your number, but tapping it does nothing. They would have to memorise it, switch apps and dial.'
+        'A parent booking a cleaning between school runs sees your number, but tapping it does nothing. They would have to memorize it, switch apps and dial.'
       ),
       paragraph('Most won’t. A call that takes three taps is a call you don’t get.'),
-      paragraph(bold('Check:'), ' tap the number on your site. If the dialler doesn’t open, it’s just text.'),
+      paragraph(bold('Check:'), ' tap the number on your site. If the dialer doesn’t open, it’s just text.'),
 
       heading('h2', '3. There’s nothing to do above the fold'),
       paragraph(
