@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field';
 import { Heading } from '@/components/ui/heading';
 import { ImagePlaceholder } from '@/components/ui/image-placeholder';
 import { Input } from '@/components/ui/input';
+import { LiveSiteLink } from '@/components/ui/live-site-link';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { RichText } from '@/components/ui/rich-text';
@@ -86,6 +87,14 @@ export const PrimitiveGallery = () => (
     <Specimen name="PhoneFrame">
       <div className="bg-ink rounded-lg p-6">
         <PhoneFrame placeholder="Phone screenshot: client site, above the fold" />
+      </div>
+    </Specimen>
+    <Specimen name="LiveSiteLink">
+      <div className="flex flex-wrap items-center gap-6">
+        <LiveSiteLink website="https://ncpsweb.com" className="text-accent focus-visible:outline-accent" />
+        <div className="bg-ink rounded-lg px-6 py-4">
+          <LiveSiteLink website="https://ncpsweb.com" className="text-white focus-visible:outline-white" />
+        </div>
       </div>
     </Specimen>
     <Specimen name="RichText">

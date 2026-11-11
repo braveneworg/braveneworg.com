@@ -302,6 +302,15 @@ describe('page seeds', () => {
     });
   });
 
+  // The screenshot is of ncpsweb.com: the live site link names it and the
+  // case study link opens the NCPS case study.
+  it('caption the home hero screenshot with its live site and its case study', () => {
+    expect(homeBlock('hero')).toMatchObject({
+      imageWebsite: 'https://ncpsweb.com',
+      imageCaseStudy: 'north-carolina-pro-services-id',
+    });
+  });
+
   // The owner's About hero, as edited in the admin: the eyebrow and state
   // added, links to LinkedIn and mkelley33.com in place of the audit CTAs, and
   // the Fake Four work in progress in the phone frame.
@@ -317,6 +326,8 @@ describe('page seeds', () => {
       secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
       image: `${FAKE_FOUR_SCREENSHOT}-id`,
       imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
+      // The staging site of the redesign in the frame, with no case study yet.
+      imageWebsite: 'https://fakefourrecords.com',
     });
   });
 
