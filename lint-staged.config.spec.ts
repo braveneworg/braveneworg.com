@@ -75,4 +75,16 @@ describe('lint-staged config', () => {
 
     expect(result.status).toBe(0);
   });
+
+  // `src/payload-types.ts` is generated and ignored the same way; a commit that
+  // only regenerates it (a collection change, a build's typegen) must pass.
+  it('passes a commit that stages only the generated Payload types', () => {
+    const [oxlint = ''] = commandsFor('src/payload-types.ts').filter((command) => tool(command) === 'oxlint');
+    const result = spawnSync(OXLINT_BIN, [...oxlint.split(' ').slice(1), join(REPO_ROOT, 'src/payload-types.ts')], {
+      cwd: REPO_ROOT,
+      encoding: 'utf-8',
+    });
+
+    expect(result.status).toBe(0);
+  });
 });

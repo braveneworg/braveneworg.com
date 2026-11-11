@@ -23,7 +23,16 @@
  * @type {import('lint-staged').Configuration}
  */
 export default {
-  'src/**/*.{ts,tsx}': [() => 'pnpm run typecheck', 'oxlint --fix --max-warnings 0', 'prettier --write'],
+  // `src/payload-types.ts` is generated and in `.oxlintrc.json`'s ignorePatterns,
+  // and oxlint exits 1 when every file it is given is ignored, so a commit
+  // that regenerates only the types (after a collection change, or a build's
+  // typegen) was refused with "No files found to lint". Same remedy as the
+  // root entry below.
+  'src/**/*.{ts,tsx}': [
+    () => 'pnpm run typecheck',
+    'oxlint --fix --max-warnings 0 --no-error-on-unmatched-pattern',
+    'prettier --write',
+  ],
   // Repo tooling is TypeScript too, and matched neither entry: a commit
   // touching only `scripts/**` got no oxlint, no prettier and no type check,
   // while the hook still printed "Linting staged files passed" and "Type check
