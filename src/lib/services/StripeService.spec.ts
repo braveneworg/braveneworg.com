@@ -5,16 +5,22 @@ import { StripeService } from './StripeService';
 const create = vi.fn();
 const retrieve = vi.fn();
 const constructEvent = vi.fn();
+const retrieveCoupon = vi.fn();
+const createCoupon = vi.fn();
 
 // A class, because the service calls `new Stripe(key)`.
 vi.mock('stripe', () => ({
   default: vi.fn(
     class {
       checkout = { sessions: { create, retrieve } };
+      coupons = { retrieve: retrieveCoupon, create: createCoupon };
       webhooks = { constructEvent };
     }
   ),
 }));
+
+/** What stripe-node throws: an error carrying Stripe's `code`. */
+const stripeError = (code: string): Error => Object.assign(new Error(code), { code });
 
 const INPUT = {
   auditRequestId: 'a1',
@@ -32,6 +38,8 @@ describe('StripeService', () => {
     create.mockResolvedValue({ id: 'cs_test_1', client_secret: 'cs_test_1_secret' });
     retrieve.mockResolvedValue({ id: 'cs_test_1', status: 'open' });
     constructEvent.mockReturnValue({ id: 'evt_1', type: 'checkout.session.completed' });
+    retrieveCoupon.mockResolvedValue({ id: 'audit-33-off', percent_off: 33 });
+    createCoupon.mockResolvedValue({ id: 'audit-33-off', percent_off: 33 });
   });
 
   it('builds the client from the secret key', async () => {
@@ -105,6 +113,28 @@ describe('StripeService', () => {
       );
     });
 
+    // Decision: the line stays at full price and the coupon takes the percent,
+    // so the receipt shows the discount and Stripe does the arithmetic.
+    it('applies the promo code as a coupon on the full-price line and names it in the metadata', async () => {
+      await StripeService.createCheckoutSession({ ...INPUT, promo: { couponId: 'audit-33-off', code: 'EAKWTMC' } });
+
+      expect(create.mock.calls[0]?.[0]).toMatchObject({
+        discounts: [{ coupon: 'audit-33-off' }],
+        metadata: { auditRequestId: 'a1', promoCode: 'EAKWTMC' },
+        payment_intent_data: { metadata: { auditRequestId: 'a1', promoCode: 'EAKWTMC' } },
+        line_items: [{ price_data: { unit_amount: 25000 } }],
+      });
+    });
+
+    it('sends no discount and no code without a promo', async () => {
+      await StripeService.createCheckoutSession(INPUT);
+
+      expect({
+        discounts: create.mock.calls[0]?.[0].discounts,
+        metadata: create.mock.calls[0]?.[0].metadata,
+      }).toEqual({ discounts: undefined, metadata: { auditRequestId: 'a1' } });
+    });
+
     it('rounds a fractional price to whole cents', async () => {
       await StripeService.createCheckoutSession({ ...INPUT, amount: 149.5 });
 
@@ -113,6 +143,51 @@ describe('StripeService', () => {
 
     it('returns the session', async () => {
       expect(await StripeService.createCheckoutSession(INPUT)).toMatchObject({ id: 'cs_test_1' });
+    });
+  });
+
+  describe('ensureCoupon', () => {
+    // Decision: one coupon per percent, with a fixed id, made by the code on
+    // first use; the owner creates nothing in the dashboard.
+    it('reads the coupon for the percent by its fixed id', async () => {
+      const id = await StripeService.ensureCoupon(33);
+
+      expect({ id, read: retrieveCoupon.mock.calls[0]?.[0], created: createCoupon.mock.calls.length }).toEqual({
+        id: 'audit-33-off',
+        read: 'audit-33-off',
+        created: 0,
+      });
+    });
+
+    it('creates the coupon the first time, as a one-off percent off, named for the receipt', async () => {
+      retrieveCoupon.mockRejectedValue(stripeError('resource_missing'));
+
+      const id = await StripeService.ensureCoupon(33);
+
+      expect({ id, created: createCoupon.mock.calls[0]?.[0] }).toEqual({
+        id: 'audit-33-off',
+        created: { id: 'audit-33-off', percent_off: 33, duration: 'once', name: '33% off' },
+      });
+    });
+
+    it('settles for the coupon another request created a moment earlier', async () => {
+      retrieveCoupon.mockRejectedValue(stripeError('resource_missing'));
+      createCoupon.mockRejectedValue(stripeError('resource_already_exists'));
+
+      expect(await StripeService.ensureCoupon(33)).toBe('audit-33-off');
+    });
+
+    it('passes any other failure on', async () => {
+      retrieveCoupon.mockRejectedValue(stripeError('api_key_expired'));
+
+      await expect(StripeService.ensureCoupon(33)).rejects.toThrow('api_key_expired');
+    });
+
+    it('passes a failure to create on, other than the race', async () => {
+      retrieveCoupon.mockRejectedValue(stripeError('resource_missing'));
+      createCoupon.mockRejectedValue(new Error('network'));
+
+      await expect(StripeService.ensureCoupon(33)).rejects.toThrow('network');
     });
   });
 

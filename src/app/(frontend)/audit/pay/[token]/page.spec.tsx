@@ -58,6 +58,22 @@ describe('Audit pay page', () => {
     });
   });
 
+  // Decision: the discount was fixed when the request was stored, so the pay
+  // page shows the discounted price and names the code.
+  it('shows the discounted price and the code for a request stored with a promo code', async () => {
+    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+      ...REQUEST,
+      promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 },
+    });
+
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect({
+      amount: vi.mocked(AuditCheckout).mock.calls[0]?.[0].amount,
+      line: screen.getByText('Promo code EAKWTMC: 33% off').tagName,
+    }).toEqual({ amount: 167.5, line: 'P' });
+  });
+
   it('404s on anything that is not a pay token, before reading the database', async () => {
     await expect(AuditPayPage(propsFor('672f1a2b3c4d5e6f7a8b9c0d'))).rejects.toThrow('NEXT_NOT_FOUND');
 
