@@ -49,7 +49,7 @@ export const EmailShell = ({ preview, children }: EmailShellProps) => (
     <Body style={BODY}>
       <Container style={FRAME}>
         <Section style={HEADER}>
-          <Img src={absoluteUrl(LOGO.path)} alt="Brave New Org" width={LOGO.width} height={LOGO.height} />
+          <Img src={absoluteUrl(LOGO.path)} alt="Brave New Org, LLC" width={LOGO.width} height={LOGO.height} />
         </Section>
         <Section style={CARD}>{children}</Section>
         <Hr style={{ borderColor: LINE, margin: '24px 0 0' }} />

@@ -63,6 +63,6 @@ describe('the promo code emails', () => {
       render(<PromoCodeRequestedEmail email="pat@example.com" {...OFFERED} />),
     ]);
 
-    expect(rendered.map((html) => html.includes('alt="Brave New Org"'))).toEqual([true, true]);
+    expect(rendered.map((html) => html.includes('alt="Brave New Org, LLC"'))).toEqual([true, true]);
   });
 });

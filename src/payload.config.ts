@@ -25,6 +25,7 @@ import { Pricing } from '@/globals/Pricing';
 import { SiteSettings } from '@/globals/SiteSettings';
 import { blobToken } from '@/lib/blob-token';
 import { seoFields } from '@/lib/fields/seo';
+import { payloadEmail } from '@/lib/payload-email';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -54,6 +55,8 @@ export default buildConfig({
   globals: [SiteSettings, Header, Footer, Pricing],
   editor: lexicalEditor(),
   db: mongooseAdapter({ url: process.env.DATABASE_URL ?? '' }),
+  // Resend, from the admin address. Without a key Payload logs its emails.
+  email: payloadEmail(process.env),
   secret: process.env.PAYLOAD_SECRET ?? '',
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL,
   sharp,

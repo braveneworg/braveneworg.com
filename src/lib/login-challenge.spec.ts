@@ -3,9 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { TurnstileService } from '@/lib/services/TurnstileService';
 
 import {
-  ADMIN_LOGIN_API_PATH,
   ADMIN_LOGIN_PATH,
-  guardAdminLogin,
+  guardAdminLoginPage,
+  hasPassedLoginChallenge,
   issueLoginPass,
   isValidLoginPass,
   LOGIN_CHALLENGE_COOKIE,
@@ -82,97 +82,98 @@ describe('isValidLoginPass', () => {
   });
 });
 
-describe('guardAdminLogin', () => {
+describe('hasPassedLoginChallenge', () => {
   beforeEach(() => {
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
     vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 
-  it('sends the login page to the challenge without a pass', async () => {
-    const response = (await guardAdminLogin(request(ADMIN_LOGIN_PATH))) as unknown as Response;
-
-    expect(response.headers.get('location')).toBe(`http://localhost:5120${LOGIN_CHALLENGE_PATH}`);
-  });
-
-  it('lets the login page through with a pass', async () => {
+  it('is true for a request that holds the pass', async () => {
     const pass = issueLoginPass() ?? '';
 
-    expect(
-      await guardAdminLogin(request(ADMIN_LOGIN_PATH, { headers: { cookie: `${LOGIN_CHALLENGE_COOKIE}=${pass}` } }))
-    ).toBeNull();
+    expect(await hasPassedLoginChallenge(new Headers({ cookie: `${LOGIN_CHALLENGE_COOKIE}=${pass}` }))).toBe(true);
   });
 
   it('finds the pass among other cookies', async () => {
     const pass = issueLoginPass() ?? '';
     const cookie = `payload-token=abc; ${LOGIN_CHALLENGE_COOKIE}=${pass}; theme=dark`;
 
-    expect(await guardAdminLogin(request(ADMIN_LOGIN_PATH, { headers: { cookie } }))).toBeNull();
+    expect(await hasPassedLoginChallenge(new Headers({ cookie }))).toBe(true);
   });
 
-  it('refuses a login request without a pass, in the shape the admin form shows', async () => {
-    const response = (await guardAdminLogin(request(ADMIN_LOGIN_API_PATH, { method: 'POST' }))) as unknown as {
-      status: number;
-      json: () => Promise<unknown>;
-    };
-
-    expect([response.status, await response.json()]).toEqual([
-      403,
-      { errors: [{ message: 'Complete the login challenge at /login-challenge first.' }] },
-    ]);
-  });
-
-  it('lets a login request through with a pass', async () => {
+  // A Turnstile token can be redeemed once; the pass already stands for one.
+  it('never spends a Turnstile token on a request that holds the pass', async () => {
     const pass = issueLoginPass() ?? '';
 
-    expect(
-      await guardAdminLogin(
-        request(ADMIN_LOGIN_API_PATH, { method: 'POST', headers: { cookie: `${LOGIN_CHALLENGE_COOKIE}=${pass}` } })
-      )
-    ).toBeNull();
-  });
-
-  // Automation (the e2e run) has no browser session; it sends a token instead.
-  it('lets a login request through with a Turnstile token Cloudflare accepts', async () => {
-    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
-
-    const response = await guardAdminLogin(
-      request(ADMIN_LOGIN_API_PATH, {
-        method: 'POST',
-        headers: { [TURNSTILE_TOKEN_HEADER]: 'token', 'x-forwarded-for': '203.0.113.7' },
-      })
+    await hasPassedLoginChallenge(
+      new Headers({ cookie: `${LOGIN_CHALLENGE_COOKIE}=${pass}`, [TURNSTILE_TOKEN_HEADER]: 'token' })
     );
-
-    const [token, requestHeaders] = vi.mocked(TurnstileService.verifySubmission).mock.calls[0] ?? [];
-
-    expect([response, token, requestHeaders?.get('x-forwarded-for')]).toEqual([null, 'token', '203.0.113.7']);
-  });
-
-  it('refuses a login request whose token Cloudflare rejects', async () => {
-    const response = (await guardAdminLogin(
-      request(ADMIN_LOGIN_API_PATH, { method: 'POST', headers: { [TURNSTILE_TOKEN_HEADER]: 'stale' } })
-    )) as unknown as { status: number };
-
-    expect(response.status).toBe(403);
-  });
-
-  it.each([
-    ['GET', ADMIN_LOGIN_API_PATH],
-    ['POST', '/api/users/me'],
-    ['GET', '/admin'],
-    ['GET', '/admin/collections/pages'],
-    ['GET', '/'],
-  ])('leaves %s %s alone', async (method, path) => {
-    expect(await guardAdminLogin(request(path, { method }))).toBeNull();
-  });
-
-  it('never calls Cloudflare for a request that is not a login', async () => {
-    await guardAdminLogin(request('/api/users/me', { method: 'POST', headers: { [TURNSTILE_TOKEN_HEADER]: 'token' } }));
 
     expect(TurnstileService.verifySubmission).not.toHaveBeenCalled();
   });
 
-  it('redirects with a real redirect response', async () => {
-    await guardAdminLogin(request(ADMIN_LOGIN_PATH));
+  // Automation (the e2e run) has no browser session; it sends a token instead.
+  it('is true for a Turnstile token Cloudflare accepts, checked against the caller', async () => {
+    vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(true);
+
+    const passed = await hasPassedLoginChallenge(
+      new Headers({ [TURNSTILE_TOKEN_HEADER]: 'token', 'x-forwarded-for': '203.0.113.7' })
+    );
+
+    const [token, requestHeaders] = vi.mocked(TurnstileService.verifySubmission).mock.calls[0] ?? [];
+
+    expect([passed, token, requestHeaders?.get('x-forwarded-for')]).toEqual([true, 'token', '203.0.113.7']);
+  });
+
+  it('is false for a token Cloudflare rejects', async () => {
+    expect(await hasPassedLoginChallenge(new Headers({ [TURNSTILE_TOKEN_HEADER]: 'stale' }))).toBe(false);
+  });
+
+  it('is false for a pass that was not issued here', async () => {
+    expect(
+      await hasPassedLoginChallenge(new Headers({ cookie: `${LOGIN_CHALLENGE_COOKIE}=1.${'a'.repeat(64)}` }))
+    ).toBe(false);
+  });
+
+  it('is false with neither', async () => {
+    expect(await hasPassedLoginChallenge(new Headers())).toBe(false);
+  });
+});
+
+describe('guardAdminLoginPage', () => {
+  beforeEach(() => {
+    vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
+  });
+
+  it('sends the login page to the challenge without a pass', () => {
+    const response = guardAdminLoginPage(request(ADMIN_LOGIN_PATH)) as unknown as Response;
+
+    expect(response.headers.get('location')).toBe(`http://localhost:5120${LOGIN_CHALLENGE_PATH}`);
+  });
+
+  it('lets the login page through with a pass', () => {
+    const pass = issueLoginPass() ?? '';
+
+    expect(
+      guardAdminLoginPage(request(ADMIN_LOGIN_PATH, { headers: { cookie: `${LOGIN_CHALLENGE_COOKIE}=${pass}` } }))
+    ).toBeNull();
+  });
+
+  // The login itself is judged where every route to it ends: the Users
+  // collection's `requireLoginChallenge` hook.
+  it.each([
+    ['POST', '/api/users/login'],
+    ['POST', '/api/graphql'],
+    ['POST', '/api/users/me'],
+    ['GET', '/admin'],
+    ['GET', '/admin/collections/pages'],
+    ['GET', '/'],
+  ])('leaves %s %s alone', (method, path) => {
+    expect(guardAdminLoginPage(request(path, { method }))).toBeNull();
+  });
+
+  it('redirects with a real redirect response', () => {
+    guardAdminLoginPage(request(ADMIN_LOGIN_PATH));
 
     expect(NextResponse.redirect).toHaveBeenCalledOnce();
   });

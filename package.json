@@ -1,7 +1,7 @@
 {
   "name": "next-kitchen-sink",
   "version": "1.0.0",
-  "description": "Brave New Org marketing site: Next.js App Router with Payload CMS, React, TypeScript and Tailwind CSS.",
+  "description": "Brave New Org, LLC marketing site: Next.js App Router with Payload CMS, React, TypeScript and Tailwind CSS.",
   "type": "module",
   "engines": {
     "node": "^24.21.0"
@@ -47,6 +47,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.2",
     "@payloadcms/db-mongodb": "3.93.0",
+    "@payloadcms/email-resend": "3.93.0",
     "@payloadcms/live-preview-react": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/plugin-seo": "3.93.0",

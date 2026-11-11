@@ -20,7 +20,7 @@ describe('EmailShell', () => {
   // from the site by absolute URL.
   it('heads every email with the logo, fetched from the site', async () => {
     expect(await email()).toMatch(
-      /<img[^>]+alt="Brave New Org"[^>]+src="https:\/\/www\.braveneworg\.com\/imgs\/email-logo\.png"/
+      /<img[^>]+alt="Brave New Org, LLC"[^>]+src="https:\/\/www\.braveneworg\.com\/imgs\/email-logo\.png"/
     );
   });
 

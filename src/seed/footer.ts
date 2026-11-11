@@ -11,6 +11,6 @@ export const footerSeed: Omit<Footer, 'id'> = {
   ],
   // The business plan: the two sites link to each other only in the footer.
   externalLinks: [{ link: { label: 'mkelley33.com', href: 'https://mkelley33.com' } }],
-  // TODO: LLC and insurance line pending from the owner.
-  legal: 'Brave New Org',
+  // The legal name (the owner, 2026-11-11). TODO: the insurance line is pending from the owner.
+  legal: 'Brave New Org, LLC',
 };

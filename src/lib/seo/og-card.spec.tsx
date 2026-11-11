@@ -15,7 +15,7 @@ describe('OgCard', () => {
   it('signs every card with the business name', () => {
     render(<OgCard eyebrow="Work" title="North Carolina Pro Services" />);
 
-    expect(screen.getByText('Brave New Org')).toBeInTheDocument();
+    expect(screen.getByText('Brave New Org, LLC')).toBeInTheDocument();
   });
 
   it('is sized for Open Graph', () => {

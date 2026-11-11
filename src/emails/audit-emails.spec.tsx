@@ -102,6 +102,10 @@ describe('AuditConfirmationEmail', () => {
       'Once paid, you will get a recorded video of https://ncpsweb.com within 2 business days'
     );
   });
+
+  it('is signed with the legal name', async () => {
+    expect(await email()).toContain('Brave New Org, LLC · Wake Forest, North Carolina · www.braveneworg.com');
+  });
 });
 
 describe('AuditPaidEmail', () => {
@@ -116,6 +120,10 @@ describe('AuditPaidEmail', () => {
   // Decision: Stripe's receipt is the receipt; this email does not pretend to be one.
   it('points at the Stripe receipt instead of being one', async () => {
     expect(await email()).toContain('Stripe sends your receipt separately.');
+  });
+
+  it('is signed with the legal name', async () => {
+    expect(await email()).toContain('Brave New Org, LLC · Wake Forest, North Carolina · www.braveneworg.com');
   });
 });
 
@@ -159,6 +167,6 @@ describe('the audit emails', () => {
     ];
     const rendered = await Promise.all(emails.map((email) => render(email)));
 
-    expect(rendered.map((html) => html.includes('alt="Brave New Org"'))).toEqual([true, true, true, true]);
+    expect(rendered.map((html) => html.includes('alt="Brave New Org, LLC"'))).toEqual([true, true, true, true]);
   });
 });

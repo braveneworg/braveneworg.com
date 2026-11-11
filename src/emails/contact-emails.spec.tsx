@@ -32,6 +32,6 @@ describe('ContactOwnerEmail', () => {
   });
 
   it('wears the branded shell', async () => {
-    expect(await render(<ContactOwnerEmail {...MESSAGE} />)).toContain('alt="Brave New Org"');
+    expect(await render(<ContactOwnerEmail {...MESSAGE} />)).toContain('alt="Brave New Org, LLC"');
   });
 });

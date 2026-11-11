@@ -1,6 +1,6 @@
-# Brave New Org site
+# Brave New Org, LLC site
 
-The marketing site and CMS for Brave New Org: Payload content in MongoDB, media
+The marketing site and CMS for Brave New Org, LLC: Payload content in MongoDB, media
 files in Vercel Blob, served by one Next.js app. This glossary names the
 concepts the code and the docs share; it holds no implementation detail.
 

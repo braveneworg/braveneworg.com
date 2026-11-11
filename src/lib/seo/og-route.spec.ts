@@ -46,7 +46,7 @@ describe('ogImageRoute', () => {
 
     await route({ params: Promise.resolve({ slug: 'nope' }) });
 
-    expect(renderOgImage).toHaveBeenCalledWith('Work', 'Brave New Org');
+    expect(renderOgImage).toHaveBeenCalledWith('Work', 'Brave New Org, LLC');
   });
 
   it('returns the rendered image', async () => {

@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { blobOrigin } from '@/lib/blob-origin';
 import { blobToken } from '@/lib/blob-token';
-import { guardAdminLogin, LOGIN_CHALLENGE_FAILED_PATH } from '@/lib/login-challenge';
+import { guardAdminLoginPage, LOGIN_CHALLENGE_FAILED_PATH } from '@/lib/login-challenge';
 import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
@@ -11,14 +11,15 @@ const withBaseHeaders = (response: NextResponse): NextResponse => {
 };
 
 /**
- * The admin login stays behind its challenge, then a fresh nonce and a strict
+ * The admin's login page stays behind its challenge (the login itself is
+ * judged in Payload, by `requireLoginChallenge`), then a fresh nonce and a strict
  * CSP for every page request, following `02-guides/content-security-policy.md`.
  * Next.js reads the policy from the request headers and nonces its own
  * scripts; the layout and pages read `x-nonce` for the scripts they render.
  * `/admin` and `/api` get the baseline headers and a framing rule only.
  */
-export const proxy = async (request: NextRequest): Promise<NextResponse> => {
-  const guarded = await guardAdminLogin(request);
+export const proxy = (request: NextRequest): NextResponse => {
+  const guarded = guardAdminLoginPage(request);
 
   if (guarded) {
     return withBaseHeaders(guarded);
