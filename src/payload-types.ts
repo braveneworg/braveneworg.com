@@ -911,7 +911,7 @@ export interface AuditRequest {
      */
     percent?: number | null;
     /**
-     * US dollars, after the discount.
+     * US dollars, after the discount, at the price when stored. The charge applies the percent to the current price.
      */
     amount?: number | null;
   };
