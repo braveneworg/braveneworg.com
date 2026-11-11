@@ -14,8 +14,11 @@ export interface MediaSeed {
 // undefined. `media-files.ts` resolves the files for the seed.
 export const mediaSeeds: MediaSeed[] = [
   { filename: 'ncpsweb-phone-1.webp', alt: 'ncpsweb.com screenshot' },
-  // The owner's PNG screenshot (1.3 MB) re-encoded as WebP at quality 85,
-  // under 200 KB for the About hero's frame above the fold.
-  { filename: 'fakefourrecords-mobile.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
+  // The owner's own WebP upload, under the name the database gave it (the
+  // `-1` is Payload's, for a second file of that name). The file name is the
+  // key a re-seed matches on, so it is never tidied.
+  { filename: 'fakefourrecords-mobile-1.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
   { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org' },
+  // The Services hero's screenshot, the owner's PNG as uploaded (1.3 MB, a full-page capture).
+  { filename: 'mkelley33-phone.png', alt: 'My professional development website' },
 ];

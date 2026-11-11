@@ -115,3 +115,8 @@ a package with no icon falls back to its number.
   they take room: the band is taller by their height, and they hide with the
   frame below `md`. The hero's `imageWebsite` and `imageCaseStudy` fields
   carry them; an empty field or an unpublished case study shows nothing.
+- **"Flexible prices. No surprises. Financing available."** The boards'
+  packages heading is "Fixed prices. No surprises." The owner changed the
+  offer (2026-11-10): each project is scoped from its published starting
+  price, the payment schedule is agreed in the proposal, and instalments are
+  available. The business plan's "Services and pricing" section says so.

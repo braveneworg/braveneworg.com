@@ -72,7 +72,7 @@ describe('runSeed', () => {
     await runSeed(payload);
 
     expect(counts(store)).toEqual({
-      media: 3,
+      media: 4,
       services: 5,
       'case-studies': 1,
       towns: 6,

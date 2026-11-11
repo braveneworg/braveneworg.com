@@ -31,7 +31,7 @@ meaningful from the first run without failing the moment an uncovered line appea
 
 ## What this is
 
-Brave New Org sells fixed-price websites to service businesses in the Triangle. This repository is its own website and
+Brave New Org sells flexibly priced websites to service businesses in the Triangle. This repository is its own website and
 its first case study: the public site and the Payload admin run in one Next.js app. The owner edits every page, package,
 town and post in `/admin`; the site reads that content through cached repositories and shows a change on the next page
 load after it is published.
@@ -319,17 +319,23 @@ results. To launch:
   eval probe tripped the CSP on every page.
 - **`robots.ts` lives at the app root.** `robots.txt` must come from the root of `app/`, not a route group; the sitemap
   works inside `(frontend)`.
+- **Flexible prices, with financing.** The owner's decision (2026-11-10), entered in the admin first and then written
+  into the plan: each project is scoped from its published starting price, the payment schedule is agreed in the
+  proposal (50% to schedule and 50% at launch by default), and instalments are paid directly to Brave New Org, with no
+  third-party lender. "Fixed prices" is no longer the offer; "no hourly work" still is.
 
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
 testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
-it's for" on each package, and every credential above. The design also tags one package "Most chosen"; the plan does
+it's for" on each package, the financing terms (the longest instalment term and whether a fee applies, marked "Owner
+to set" in the plan), and every credential above. The design also tags one package "Most chosen"; the plan does
 not say which, so a service's `highlight` field stays empty until it is true.
 
 Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
 screenshot in the home hero and on the case study, the About hero (LinkedIn and mkelley33.com links, the Fake Four
-screenshot) and the headshot in `src/seed/media/`.
+screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
+and the headshot in `src/seed/media/`.
 
 ## Scripts
 
