@@ -281,6 +281,7 @@ describe('the measured source set', () => {
       'src/lib/fields/slug.ts',
       'src/lib/format-date.ts',
       'src/lib/format-usd.ts',
+      'src/lib/hooks/require-login-challenge.ts',
       'src/lib/hooks/revalidate.ts',
       'src/lib/lead-gate.ts',
       'src/lib/load-document.ts',

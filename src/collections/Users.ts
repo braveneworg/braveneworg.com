@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
+import { requireLoginChallenge } from '@/lib/hooks/require-login-challenge';
 
 /** As long as a reset link lasts, so a second email could only repeat a link that still works. */
 const ONE_HOUR_IN_MS = 60 * 60 * 1000;
@@ -27,6 +28,11 @@ export const Users: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  hooks: {
+    // The Turnstile challenge, asked of the login operation itself so that no
+    // route to it (REST, GraphQL) goes around.
+    beforeOperation: [requireLoginChallenge],
   },
   fields: [],
 };
