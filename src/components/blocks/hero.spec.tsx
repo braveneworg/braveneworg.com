@@ -101,16 +101,60 @@ describe('Hero', () => {
     );
   });
 
-  it('keeps the phone inside the band on the landing page and on inner pages nothing overlaps', () => {
-    const { rerender } = render(<Hero {...heroExample} />);
-    const inner = screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className;
+  // An inner page nothing overlaps: the band ends 128px above the frame's foot, and the angled edge is about 58px
+  // deep under the frame, so about a third of the 560px frame stands on the white page. The column's negative margin
+  // is the band's 72px bottom padding and those 128px.
+  it('hangs a third of the phone past the bottom edge on an inner page nothing overlaps', () => {
+    render(<Hero {...heroExample} imageCaseStudy={null} />);
 
-    rerender(<Hero {...heroExample} landing />);
+    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className).toEqual(
+      expect.stringMatching(/\brelative\b.*\bz-10\b.*\bmd:-mb-50\b/)
+    );
+  });
+
+  // The white the phone hangs into is the band's own bottom margin: the 128px and 40px clear of the next block.
+  it('leaves the white the phone hangs into below the band', () => {
+    render(<Hero {...heroExample} imageCaseStudy={null} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass('md:mb-42');
+  });
+
+  // The case study link stands 12px under the frame and is 44px tall, so the column hangs 56px further for the
+  // frame to cross the edge at the same place, and the band leaves 56px more white.
+  it('hangs the frame as far when the case study link stands below it', () => {
+    render(<Hero {...heroExample} />);
 
     expect([
-      inner?.includes('lg:-mb-26'),
-      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className.includes('lg:-mb-26'),
-    ]).toEqual([false, false]);
+      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className,
+      screen.getByRole('heading', { level: 1 }).closest('section')?.className,
+    ]).toEqual([expect.stringMatching(/\bmd:-mb-64\b/), expect.stringMatching(/\bmd:mb-56\b/)]);
+  });
+
+  // Beside text taller than the band's share of the phone, a centred column would ride up and hang less than its
+  // margin says. Standing on the row's foot, the frame crosses the edge at the same place whatever the text.
+  it('stands the hanging phone on the foot of its row', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass('md:self-end');
+  });
+
+  it('keeps the landing overlap and the lifted hang as they are, with no white of their own below', () => {
+    const { rerender } = render(<Hero {...heroExample} landing />);
+    const landing = screen.getByRole('heading', { level: 1 }).closest('section')?.outerHTML;
+
+    rerender(<Hero {...heroExample} overlapped />);
+
+    expect(
+      [landing, screen.getByRole('heading', { level: 1 }).closest('section')?.outerHTML].map((html) =>
+        /md:-mb-50|md:-mb-64|md:mb-42|md:mb-56|md:self-end/.test(html ?? '')
+      )
+    ).toEqual([false, false]);
+  });
+
+  it('leaves no white below a band with no phone to hang', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.className).not.toMatch(/md:mb-/);
   });
 
   it('keeps the full band on an inner page nothing overlaps', () => {
