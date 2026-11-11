@@ -16,6 +16,7 @@ const REQUEST = {
   message: 'The site is slow on my phone.',
 };
 const PAY_URL = 'https://www.braveneworg.com/audit/pay/abc123';
+const PROMO = { code: 'EAKWTMC', percent: 33 };
 
 describe('AuditOwnerEmail', () => {
   it('lists every field the requester sent', async () => {
@@ -49,6 +50,20 @@ describe('AuditOwnerEmail', () => {
     expect(text).not.toContain('Captcha not verified');
   });
 
+  it('names the promo code and the discounted price when the request holds one', async () => {
+    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={167.5} promo={PROMO} />, {
+      plainText: true,
+    });
+
+    expect(text).toContain('The requester has a link to pay $167.50 with promo code EAKWTMC (33% off)');
+  });
+
+  it('says nothing about a code when there is none', async () => {
+    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
+
+    expect(text).not.toContain('promo code');
+  });
+
   // Decision: an unpaid request is a lead to call; the video is owed only once paid.
   it('tells the owner the request is unpaid and what that means', async () => {
     const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
@@ -67,6 +82,14 @@ describe('AuditConfirmationEmail', () => {
     const text = await email();
 
     expect([text.includes('Hi Pat Owner'), text.includes('Pay $250 to confirm it')]).toEqual([true, true]);
+  });
+
+  it('names the promo code and the discounted price when the request holds one', async () => {
+    const text = await render(<AuditConfirmationEmail {...REQUEST} payUrl={PAY_URL} amount={167.5} promo={PROMO} />, {
+      plainText: true,
+    });
+
+    expect(text).toContain('Pay $167.50 with promo code EAKWTMC (33% off) to confirm it');
   });
 
   it('links the pay page, so a closed tab is not the end of it', async () => {

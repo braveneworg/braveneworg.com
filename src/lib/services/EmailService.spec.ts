@@ -62,6 +62,17 @@ describe('EmailService', () => {
     });
   });
 
+  it('passes the promo code on to the templates of both request emails', async () => {
+    const promo = { code: 'EAKWTMC', percent: 33 };
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 167.5, promo });
+    await EmailService.sendRequesterConfirmation(REQUEST, { ...PAY, amount: 167.5, promo });
+
+    expect(send.mock.calls.map(([message]) => message.react.props)).toMatchObject([
+      { amount: 167.5, promo },
+      { amount: 167.5, promo },
+    ]);
+  });
+
   it('renders each email from its React template', async () => {
     await EmailService.sendRequesterConfirmation(REQUEST, PAY);
 

@@ -1,13 +1,17 @@
 import { Body, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components';
 
 import { formatUsd } from '@/lib/format-usd';
+import type { NamedPromo } from '@/lib/services/EmailService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
+
+import { withPromo } from './with-promo';
 
 interface AuditOwnerEmailProps extends AuditEmailRequest {
   /** False for a request that came in without the Turnstile check. */
   captchaVerified: boolean;
-  /** The audit's price in US dollars, which the requester has not paid yet. */
+  /** The price the request was stored with, in US dollars, which the requester has not paid yet. */
   amount: number;
+  promo?: NamedPromo;
 }
 
 const Row = ({ label, value }: { label: string; value: string | null | undefined }) => (
@@ -26,6 +30,7 @@ export const AuditOwnerEmail = ({
   message,
   captchaVerified,
   amount,
+  promo,
 }: AuditOwnerEmailProps) => (
   <Html lang="en">
     <Head />
@@ -40,8 +45,8 @@ export const AuditOwnerEmail = ({
           </Text>
         )}
         <Text>
-          <strong>Not paid yet.</strong> The requester has a link to pay {formatUsd(amount)}; you will get another email
-          when the payment lands. Until then this is a lead to call, not a video to record.
+          <strong>Not paid yet.</strong> The requester has a link to pay {withPromo(formatUsd(amount), promo)}; you will
+          get another email when the payment lands. Until then this is a lead to call, not a video to record.
         </Text>
         <Section>
           <Row label="Business" value={businessName} />

@@ -258,6 +258,7 @@ describe('the measured source set', () => {
       'src/emails/audit-paid-owner.tsx',
       'src/emails/audit-paid.tsx',
       'src/emails/contact-owner.tsx',
+      'src/emails/with-promo.ts',
       'src/globals/Footer.ts',
       'src/globals/Header.ts',
       'src/globals/Pricing.ts',

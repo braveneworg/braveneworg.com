@@ -38,29 +38,38 @@ const send = async (message: Message): Promise<void> => {
 
 const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
 
+/** The promo code a request was stored with, as the emails name it. */
+export interface NamedPromo {
+  code: string;
+  percent: number;
+}
+
 interface OwnerNotificationOptions {
   /** Whether Turnstile verified the request; the subject and body say so when not. */
   captchaVerified: boolean;
-  /** The audit's price in US dollars. */
+  /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
+  promo?: NamedPromo;
 }
 
 /** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
 const sendOwnerNotification = async (
   request: AuditEmailRequest,
-  { captchaVerified, amount }: OwnerNotificationOptions
+  { captchaVerified, amount, promo }: OwnerNotificationOptions
 ): Promise<void> =>
   send({
     to: ownerAddress(),
     replyTo: request.email,
     subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount }),
+    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount, promo }),
   });
 
 interface RequesterConfirmationOptions {
   /** The request's pay page. */
   payUrl: string;
+  /** The price the request was stored with, in US dollars, discount included. */
   amount: number;
+  promo?: NamedPromo;
 }
 
 /**
@@ -69,12 +78,12 @@ interface RequesterConfirmationOptions {
  */
 const sendRequesterConfirmation = async (
   request: AuditEmailRequest,
-  { payUrl, amount }: RequesterConfirmationOptions
+  { payUrl, amount, promo }: RequesterConfirmationOptions
 ): Promise<void> =>
   send({
     to: request.email,
     subject: 'Your website audit request',
-    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount }),
+    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount, promo }),
   });
 
 /**
