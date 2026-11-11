@@ -97,6 +97,15 @@ describe('requestPromoCode', () => {
   });
 
   describe('failure', () => {
+    it('logs a failure before an address is known without one', async () => {
+      vi.mocked(receiveSubmission).mockRejectedValue(new Error('headers unavailable'));
+
+      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+        result: { success: false, error: 'Something went wrong and your code was not sent.' },
+        logged: [{ err: expect.any(Error) }, 'Promo code not sent'],
+      });
+    });
+
     it('reports that the code was not sent when the visitor’s email fails, and logs the address', async () => {
       vi.mocked(EmailService.sendPromoCode).mockRejectedValue(new Error('Resend: down'));
 

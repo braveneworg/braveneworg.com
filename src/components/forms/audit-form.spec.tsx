@@ -256,6 +256,15 @@ describe('AuditForm', () => {
       }).toEqual({ dialog: true, form: '1x00000000000000000000AA', nested: null });
     });
 
+    it('closes the request-a-code modal from its close button', async () => {
+      const user = renderForm();
+      await user.click(screen.getByRole('button', { name: 'Request one' }));
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open')).toBe(false);
+    });
+
     // Decision: the discount is fixed when the request is stored, so the
     // thank-you and the pay button show the price the server fixed.
     it('thanks with the price the server fixed, discount included', async () => {

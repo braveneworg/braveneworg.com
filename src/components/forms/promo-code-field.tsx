@@ -1,6 +1,6 @@
 'use client';
 
-import { type ChangeEvent, useRef, useState, useTransition } from 'react';
+import { type ChangeEvent, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -31,7 +31,7 @@ const ENTER_A_CODE = 'Enter a code to apply.';
  * Once a code is applied the offer to request one goes: the visitor has one.
  */
 export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: PromoCodeFieldProps) => {
-  const input = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState('');
   const [quote, setQuote] = useState<PromoQuote | undefined>(undefined);
   const [applyError, setApplyError] = useState<string | undefined>(undefined);
   const [pending, startTransition] = useTransition();
@@ -42,15 +42,13 @@ export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: 
   };
 
   const apply = (): void => {
-    const typed = input.current?.value.trim() ?? '';
-
-    if (typed === '') {
+    if (typed.trim() === '') {
       setApplyError(ENTER_A_CODE);
       return;
     }
 
     startTransition(async () => {
-      const result = await applyPromoCode(typed);
+      const result = await applyPromoCode(typed.trim());
 
       if (result.success) {
         setApplyError(undefined);
@@ -62,7 +60,8 @@ export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: 
     });
   };
 
-  const changed = (_event: ChangeEvent<HTMLInputElement>): void => {
+  const changed = ({ target }: ChangeEvent<HTMLInputElement>): void => {
+    setTyped(target.value);
     setApplyError(undefined);
 
     if (quote) {
@@ -77,8 +76,8 @@ export const PromoCodeField = ({ amount, name, error, onQuote, onRequestCode }: 
           <div className="flex gap-2">
             <Input
               {...control}
-              ref={input}
               name={name}
+              value={typed}
               onChange={changed}
               autoComplete="off"
               autoCapitalize="characters"

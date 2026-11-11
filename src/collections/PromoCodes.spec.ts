@@ -100,7 +100,7 @@ describe('PromoCodes code', () => {
 describe('PromoCodes standing', () => {
   const field = fieldNamed('standing');
   const count = vi.fn();
-  const read = async (data: object): Promise<unknown> => {
+  const read = async (data: object | undefined): Promise<unknown> => {
     const hook = field && 'hooks' in field ? field.hooks?.afterRead?.[0] : undefined;
 
     if (!hook) {
@@ -154,6 +154,10 @@ describe('PromoCodes standing', () => {
 
   it('is empty for a code still being written', async () => {
     expect(await read({ ladder: [] })).toBe('');
+  });
+
+  it('is empty when there is no data at all', async () => {
+    expect(await read(undefined)).toBe('');
   });
 });
 
