@@ -86,11 +86,17 @@ a package with no icon falls back to its number.
   keyboard focus and back to the current page when they leave
   (`main-nav.tsx`); on a page outside the nav it fades in and out instead.
   The boards' nav has no hover or current-page state.
-- **The same ring glow behind the name.** Owner addition (2026-11-08): the
-  home page is outside the nav, so there the glow rests centred behind the
-  words "Brave New Org" in the header, on every screen size; on every other
-  page it fades in behind the words while the pointer or keyboard focus is
-  on the logo link (`brand-link.tsx`). The logo mark itself stays clear of it.
+- **The same ring glow behind the logo mark.** Owner addition (2026-11-08,
+  moved from behind the words to the mark 2026-11-10): the home page is
+  outside the nav, so there the glow rests centred behind the round mark in
+  the header, on every screen size; on every other page it fades in behind
+  the mark while the pointer or keyboard focus is on the logo link
+  (`brand-link.tsx`). The words stay clear of it.
+- **A larger logo mark.** Owner request (2026-11-10): the boards draw the
+  mark at 36px on a phone and 44px from md, where the shield's letters are
+  about 5px. The vector mark (`public/imgs/bno.svg`) is 48px and 60px
+  instead, pulled into the row with negative margins so the header keeps the
+  boards' height and the mark stands a little proud of the row.
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the

@@ -11,9 +11,10 @@ const renderBrand = (pathname: string): HTMLElement => {
   return screen.getByRole('link', { name: 'Brave New Org home' });
 };
 
-// The glow sits on the box around the words, never on the link, so the logo
-// mark stays clear of it.
-const glowBox = (): HTMLElement | null => screen.getByText('Brave New Org').parentElement;
+// The glow sits on the box around the mark, never on the link or the words.
+const mark = (): HTMLImageElement | null =>
+  screen.getByRole('link', { name: 'Brave New Org home' }).querySelector('img');
+const glowBox = (): HTMLElement | null => mark()?.parentElement ?? null;
 
 describe('BrandLink', () => {
   it('links the logo home', () => {
@@ -31,25 +32,47 @@ describe('BrandLink', () => {
     expect(renderBrand('/services').querySelector('img')).not.toHaveClass('rounded-full', 'border', 'border-white');
   });
 
-  // The name gives way before anything else wraps on a phone. The clipping
-  // box is the words' own, inside the glow's box, so the glow is not cut off.
-  it('truncates the name without clipping the glow', () => {
+  // 48px on a phone and 60px from md, so the shield's letters read; the
+  // negative margins keep the row, and so the header, at its board height.
+  it('draws the mark at 48px on a phone and 60px from md', () => {
+    expect(renderBrand('/services').querySelector('img')).toHaveClass('size-12', 'md:size-15');
+  });
+
+  it('keeps the header at its height by pulling the mark into the row', () => {
     renderBrand('/services');
 
-    const name = screen.getByText('Brave New Org');
+    expect(glowBox()).toHaveClass('-my-0.5', 'md:-my-2.5');
+  });
 
-    expect([name.classList.contains('truncate'), glowBox()?.classList.contains('truncate')]).toEqual([true, false]);
+  // The name gives way before anything else wraps on a phone.
+  it('truncates the name', () => {
+    renderBrand('/services');
+
+    expect(screen.getByText('Brave New Org')).toHaveClass('truncate');
   });
 
   // The home page is outside the nav, so the nav shows no glow there; the
-  // name takes its place and the rings rest centred behind the words.
-  it('rests the ring glow behind the words on the home page', () => {
+  // mark takes its place and the rings rest centred behind it.
+  it('rests the ring glow behind the mark on the home page', () => {
     renderBrand('/');
 
     expect(glowBox()).toHaveClass('before:nav-glow', 'before:opacity-100');
   });
 
-  it('keeps the glow off the logo mark', () => {
+  // The same distance on every side of a round mark keeps the rings concentric with it.
+  it('centres the rings on the mark', () => {
+    renderBrand('/');
+
+    expect(glowBox()).toHaveClass('before:-inset-6');
+  });
+
+  it('keeps the glow off the words', () => {
+    renderBrand('/');
+
+    expect(screen.getByText('Brave New Org').parentElement).not.toHaveClass('before:nav-glow');
+  });
+
+  it('keeps the glow off the link itself', () => {
     expect(renderBrand('/')).not.toHaveClass('before:nav-glow');
   });
 
@@ -75,14 +98,14 @@ describe('BrandLink', () => {
   });
 
   // Everywhere else the glow waits for the pointer, or for keyboard focus,
-  // on any part of the link, and lights the words alone.
+  // on any part of the link, and lights the mark alone.
   it('hides the glow at rest on every other page', () => {
     renderBrand('/services');
 
     expect(glowBox()).toHaveClass('before:opacity-0');
   });
 
-  it('lights the words under the pointer and under focus on every other page', () => {
+  it('lights the mark under the pointer and under focus on every other page', () => {
     const link = renderBrand('/services');
 
     expect([link.classList.contains('group'), glowBox()?.className]).toEqual([
@@ -91,7 +114,7 @@ describe('BrandLink', () => {
     ]);
   });
 
-  it('lights the words for the keyboard as it does for the pointer', () => {
+  it('lights the mark for the keyboard as it does for the pointer', () => {
     renderBrand('/services');
 
     expect(glowBox()).toHaveClass('group-focus-visible:before:opacity-100');
@@ -104,8 +127,8 @@ describe('BrandLink', () => {
   });
 
   // The glow is a pseudo-element on a positioned box that paints under the
-  // words, drawn by the same utility as the nav's so the two match.
-  it('draws the rings with the nav glow utility, under the words', () => {
+  // mark, drawn by the same utility as the nav's so the two match.
+  it('draws the rings with the nav glow utility, under the mark', () => {
     renderBrand('/');
 
     expect(glowBox()).toHaveClass('relative', 'isolate', 'before:absolute', 'before:-z-10');
