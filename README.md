@@ -1,6 +1,6 @@
 # next-kitchen-sink
 
-The Brave New Org marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
+The Brave New Org, LLC marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
 with a full test and quality-gate toolchain.
 
 ## Initialising a generated project
@@ -31,7 +31,7 @@ meaningful from the first run without failing the moment an uncovered line appea
 
 ## What this is
 
-Brave New Org sells flexibly priced websites to service businesses in the Triangle. This repository is its own website and
+Brave New Org, LLC sells flexibly priced websites to service businesses in the Triangle. This repository is its own website and
 its first case study: the public site and the Payload admin run in one Next.js app. The owner edits every page, package,
 town and post in `/admin`; the site reads that content through cached repositories and shows a change on the next page
 load after it is published.
@@ -321,13 +321,19 @@ results. To launch:
   works inside `(frontend)`.
 - **Flexible prices, with financing.** The owner's decision (2026-11-10), entered in the admin first and then written
   into the plan: each project is scoped from its published starting price, the payment schedule is agreed in the
-  proposal (50% to schedule and 50% at launch by default), and instalments are paid directly to Brave New Org, with no
+  proposal (50% to schedule and 50% at launch by default), and instalments are paid directly to Brave New Org, LLC, with no
   third-party lender. "Fixed prices" is no longer the offer; "no hourly work" still is.
+- **"Brave New Org, LLC" everywhere but the header.** The owner's decision (2026-11-11): the business is named with
+  ", LLC" wherever it is mentioned (titles, cards, the feed, the JSON-LD, emails, the footer, the seed, and the privacy
+  policy and terms once they are written), and the header's logo and brand stay "Brave New Org".
+  `scripts/legal-name.spec.ts` scans `src/` for a mention without it. The one exception is the sender name in
+  `EMAIL_FROM`: Resend documents `Name <address>` and nothing about a comma in the name, so it stays "Brave New Org"
+  until a test send proves the longer form is accepted.
 
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
-testimonial, the LLC and insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
+testimonial, the insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
 it's for" on each package, the financing terms (the longest instalment term and whether a fee applies, marked "Owner
 to set" in the plan), and every credential above. The design also tags one package "Most chosen"; the plan does
 not say which, so a service's `highlight` field stays empty until it is true.

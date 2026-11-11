@@ -23,7 +23,7 @@ Stripe offers three ways to take a one-off card payment:
 - **Payment Element**: a fully custom form. Everything Embedded needs, plus
   every style and error state is ours.
 
-The buyer is an owner-operated service business that is new to Brave New Org
+The buyer is an owner-operated service business that is new to Brave New Org, LLC
 and, by the business plan's own description, wary of unfamiliar checkout forms.
 The repo's other constraints: a strict nonce CSP with no third parties beyond
 Turnstile, an axe gate on every route, and a Permissions-Policy that disabled
