@@ -6,6 +6,80 @@ Website Audit service's **starting price** in `/admin`, so the charge and the
 card on `/services` can never disagree. The design decisions are in
 [`docs/adr/0001-embedded-checkout-over-hosted.md`](adr/0001-embedded-checkout-over-hosted.md).
 
+## What you do in Stripe
+
+The owner's checklist. Everything here happens in the Stripe dashboard or in
+Vercel; the sections below hold the detail.
+
+### To take the $250 payment
+
+1. **Open and activate the account.** Register at
+   <https://dashboard.stripe.com/register> for Brave New Org, LLC and finish
+   **Activate your account**: business details, the bank account payouts go
+   to, and identity. Until it is activated the account takes test payments
+   only. Detail: [1. The Stripe account](#1-the-stripe-account).
+2. **Set what a client sees.** In **Settings → Business → Public details**,
+   the business name, support email, phone and a **statement descriptor**
+   the client will recognise on a card statement. In **Settings → Emails**,
+   turn on **Successful payments** so Stripe sends the receipt.
+3. **Copy the live keys.** Switch the dashboard to **live mode**, open
+   **Developers → API keys**, and copy the **publishable key** (`pk_live_…`)
+   and the standard **secret key** (`sk_live_…`).
+4. **Add the live webhook endpoint.** **Developers → Webhooks → Add
+   endpoint**, URL `https://www.braveneworg.com/api/stripe/webhook` (with
+   `www`), events `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded`. Copy the endpoint's **signing
+   secret** (`whsec_…`). Without this step a client can pay and the site
+   never learns of it: the request stays **Unpaid** and no "paid" email is
+   sent.
+5. **Put the three values in Vercel.** Project **Settings → Environment
+   Variables**, **Production** environment: `STRIPE_SECRET_KEY`,
+   `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET`.
+6. **Deploy again.** A variable changed in Vercel reaches the site only on
+   the next deployment. Merge the next pull request to `main`, or open the
+   latest **CI** run on `main` in GitHub Actions and choose **Re-run all
+   jobs**.
+7. **Pay for one real audit and refund it.** Request an audit on the live
+   site, pay with a real card, then refund the payment from the dashboard.
+   The request in `/admin` should read **Paid**, both "paid" emails should
+   arrive, and **Developers → Webhooks** should show the delivery as
+   succeeded. Detail: [4. Production](#4-production).
+
+### To take a discounted payment
+
+Once the steps above are done, there is nothing more to set up in Stripe. A
+client types the promo code into the form at `/audit`, the site works out the
+percent, and Checkout charges the discounted price. What to know and check:
+
+1. **Do not create coupons or promotion codes in the dashboard.** The codes
+   live in `/admin` under **Promo codes**, not in Stripe, and Checkout shows
+   no promo code box. A promotion code made in the dashboard is never asked
+   for and takes nothing off.
+2. **The coupons appear on their own.** The first discounted payment at each
+   percent creates its coupon (`audit-50-off`, `audit-33-off`, `audit-20-off`,
+   `audit-15-off`) in **Product catalog → Coupons**. Leave them as they are.
+3. **Use the standard secret key.** It can create coupons. If you swap it for
+   a restricted key, give that key write access to **Coupons** and
+   **Checkout Sessions**; without the first, a full-price audit still pays
+   and a discounted one answers "Payment is unavailable right now".
+4. **Pay for one discounted audit and refund it.** Request an audit with one
+   of the codes from [`promo-codes-flat.md`](promo-codes-flat.md) or
+   [`promo-codes-tiered.md`](promo-codes-tiered.md), pay, and open the payment
+   in the dashboard: the line reads $250, the discount is the code's percent,
+   the total is what the pay button said, and the metadata holds `promoCode`.
+   Then refund it. A refund does not give the code its redemption back: the
+   redemption is the stored request, paid or refunded, and only deleting the
+   request in `/admin` frees the slot.
+5. **Turn a code off in `/admin`, not in Stripe.** Switch **Active** off on
+   the code. Deleting a coupon in Stripe ends nothing: the next discounted
+   payment makes it again.
+
+The codes themselves are the site's side of this: production has them once it
+has been seeded, one is flagged **Offered on the site** for the "Request one"
+form, and those requests are emailed to `PROMO_NOTIFY_EMAIL`. README "Editing
+the site" has the detail; [Promo codes](#promo-codes) below says what the code
+does with Stripe.
+
 ## How a payment flows
 
 1. The visitor submits the form at `/audit`. The request is stored as an
