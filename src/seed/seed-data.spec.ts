@@ -171,7 +171,8 @@ describe('town seeds', () => {
 describe('case-study seeds', () => {
   const [ncps, mkelley33, fakeFour] = caseStudySeeds;
 
-  // NCPS first: it is the flagship, the one the home page and the towns show.
+  // The owner's order for the Work page (2026-11-14), which lists them as they were written: NCPS, the flagship,
+  // then mkelley33.com, then Fake Four.
   it('seed NCPS, mkelley33.com and Fake Four, in that order', () => {
     expect(caseStudySeeds.map(({ slug, title, client, website }) => ({ slug, title, client, website }))).toEqual([
       {

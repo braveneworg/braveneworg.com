@@ -12,8 +12,9 @@ const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 // the before/after numbers and the owner quotes do not exist yet. Each hero
 // image is the phone screenshot of the site the owner uploaded.
 //
-// NCPS comes first: it is the flagship, the one the home page and the towns
-// show. The other two were added at the owner's request (2026-11-14) so the
+// The order here is the order of the Work page, which lists case studies as
+// they were written (owner, 2026-11-14): NCPS, the flagship the home page and
+// the towns show, then mkelley33.com, then Fake Four. The other two were added at the owner's request (2026-11-14) so the
 // Services and About heroes, which picture those sites, have a case study to
 // link. Their copy is the plan's sentences plus what each site itself shows;
 // the owner edits it in the admin and it is mirrored back here.

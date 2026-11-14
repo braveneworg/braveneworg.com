@@ -44,7 +44,7 @@ describe('content repositories', () => {
     {
       collection: 'case-studies',
       repository: CaseStudiesRepository,
-      sort: '-createdAt',
+      sort: 'createdAt',
       depth: 1,
       tags: ['case-studies', 'media'],
     },

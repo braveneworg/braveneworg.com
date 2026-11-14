@@ -139,7 +139,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   for search engines, the timeline, what's included, who it's for, and tiers for the Care Plan. Tick **Show on the home
   page** for the packages the home page lists. A change appears everywhere the package is shown.
 - **Case studies** take before-and-after numbers and testimonials as they come in. Add only real numbers; an empty
-  list simply hides that section.
+  list simply hides that section. The Work page lists them in the order they were created, so the first one written
+  stays first and a new one joins the end.
 - **Towns** are the service-area pages at `/web-design/<town>`. Link a case study to a town to show it as local proof.
 - **Posts** are the blog. Each needs an excerpt for the list and a publish date.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
