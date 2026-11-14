@@ -6,6 +6,84 @@ Website Audit service's **starting price** in `/admin`, so the charge and the
 card on `/services` can never disagree. The design decisions are in
 [`docs/adr/0001-embedded-checkout-over-hosted.md`](adr/0001-embedded-checkout-over-hosted.md).
 
+## What you do in Stripe
+
+The owner's checklist. Everything here happens in the Stripe dashboard or in
+Vercel; the sections below hold the detail.
+
+### To take the $250 payment
+
+1. **Open and activate the account.** Register at
+   <https://dashboard.stripe.com/register> for Brave New Org, LLC and finish
+   **Activate your account**: business details, the bank account payouts go
+   to, and identity. Until it is activated the account takes test payments
+   only. Detail: [1. The Stripe account](#1-the-stripe-account).
+2. **Set what a client sees.** In **Settings → Business → Public details**,
+   the business name, support email, phone and a **statement descriptor**
+   the client will recognise on a card statement. In **Settings → Emails**,
+   turn on **Successful payments** so Stripe sends the receipt.
+3. **Copy the live keys.** Open the API keys page
+   (<https://dashboard.stripe.com/apikeys>) and toggle from **sandbox mode**
+   to **live mode**. Copy the **publishable key** (`pk_live_…`), then under
+   **Standard keys** choose **Reveal live key** and copy the secret key
+   (`sk_live_…`).
+4. **Add the live webhook.** Still in live mode, follow
+   [The webhook, step by step](#the-webhook-step-by-step) with the URL
+   `https://www.braveneworg.com/api/stripe/webhook` (with `www`), and copy
+   the **signing secret** (`whsec_…`) it ends with. The payload format must
+   be **Snapshot**. Without this step, or with the wrong format, a client
+   can pay and the site never learns of it: the request stays **Unpaid** and
+   no "paid" email is sent.
+5. **Put the three values in Vercel.** Project **Settings → Environment
+   Variables**, **Production** environment: `STRIPE_SECRET_KEY`,
+   `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET`.
+6. **Deploy again.** A variable changed in Vercel reaches the site only on
+   the next deployment. Merge the next pull request to `main`, or open the
+   latest **CI** run on `main` in GitHub Actions and choose **Re-run all
+   jobs**.
+7. **Pay for one real audit and refund it.** Request an audit on the live
+   site, pay with a real card, then refund the payment from the dashboard.
+   The request in `/admin` should read **Paid**, both "paid" emails should
+   arrive, and the webhook's page in Stripe should show the delivery as
+   succeeded. Detail: [4. Production](#4-production).
+
+### To take a discounted payment
+
+Once the steps above are done, there is nothing more to set up in Stripe. A
+client types the promo code into the form at `/audit`, the site works out the
+percent, and Checkout charges the discounted price. What to know and check:
+
+1. **Do not create coupons or promotion codes in the dashboard.** The codes
+   live in `/admin` under **Promo codes**, not in Stripe, and Checkout shows
+   no promo code box. A promotion code made in the dashboard is never asked
+   for and takes nothing off.
+2. **The coupons appear on their own.** The first discounted payment at each
+   percent creates its coupon (`audit-50-off`, `audit-33-off`, `audit-20-off`,
+   `audit-15-off`) in **Product catalog → Coupons**. Leave them as they are.
+3. **Use the standard secret key.** It can create coupons. A restricted key
+   has a permission per resource (**None**, **Read** or **Write**), and the
+   site needs **Write** on the two it calls: Checkout Sessions and coupons.
+   Without the second, a full-price audit still pays and a discounted one
+   answers "Payment is unavailable right now"; Stripe's error in the logs
+   names the permission to add.
+4. **Pay for one discounted audit and refund it.** Request an audit with one
+   of the codes from [`promo-codes-flat.md`](promo-codes-flat.md) or
+   [`promo-codes-tiered.md`](promo-codes-tiered.md), pay, and open the payment
+   in the dashboard: the line reads $250, the discount is the code's percent,
+   the total is what the pay button said, and the metadata holds `promoCode`.
+   Then refund it. A refund does not give the code its redemption back: the
+   redemption is the stored request, paid or refunded, and only deleting the
+   request in `/admin` frees the slot.
+5. **Turn a code off in `/admin`, not in Stripe.** Switch **Active** off on
+   the code. Deleting a coupon in Stripe ends nothing: the next discounted
+   payment makes it again.
+
+The codes themselves are the site's side of this: production has them once it
+has been seeded, one is flagged **Offered on the site** for the "Request one"
+form, and those requests are emailed to `PROMO_NOTIFY_EMAIL`. README "Editing
+the site" has the detail; [Promo codes](#promo-codes) below says what the code
+does with Stripe.
+
 ## How a payment flows
 
 1. The visitor submits the form at `/audit`. The request is stored as an
@@ -90,14 +168,15 @@ Stripe shows the endpoint as failing.
 
 ## 2. Local development
 
-Local work uses **test mode** and the Stripe CLI to forward webhooks.
+Local work uses **sandbox mode** (Stripe's test environment, with `sk_test_…`
+keys) and the Stripe CLI to forward webhooks.
 
 ```bash
 # 1. Install the CLI (macOS) and sign in to the account
 brew install stripe/stripe-cli/stripe
 stripe login
 
-# 2. Put the test keys in .env (Developers → API keys, with "Test mode" on)
+# 2. Put the test keys in .env (dashboard.stripe.com/apikeys, in sandbox mode)
 #    STRIPE_SECRET_KEY=sk_test_…
 #    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…
 
@@ -129,14 +208,43 @@ A triggered session carries no `auditRequestId` metadata, so the webhook
 answers 200 with `outcome: "ignored"`. That proves the signature path; use a
 real test payment to prove the write.
 
+## The webhook, step by step
+
+A deployed site (Preview or Production) is told about a payment through a
+webhook made in the Stripe dashboard. Local work needs none: `stripe listen`
+above stands in for it. Make one webhook per mode: in sandbox mode for
+Preview, in live mode for Production.
+
+1. Open the **Webhooks** tab in **Workbench**
+   (<https://dashboard.stripe.com/webhooks>) and click **Create an event
+   destination**.
+2. Events from: **Your account**.
+3. Payload format: **Snapshot**, not the recommended **Thin**. Leave the API
+   version at the account default. The handler reads the Checkout Session
+   out of the event (`event.data.object` in
+   `src/app/(frontend)/api/stripe/webhook/route.ts`), and a thin event does
+   not carry it, so the payment would never be recorded.
+4. Select two events, `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded`, then **Continue**.
+5. Destination type: **Webhook endpoint**, then **Continue**.
+6. **Endpoint URL**: the site's host followed by `/api/stripe/webhook`. It
+   must be HTTPS in live mode. Save.
+7. On the destination's page, reveal the **signing secret** (`whsec_…`) and
+   copy it into `STRIPE_WEBHOOK_SECRET` for that environment in Vercel, then
+   deploy again.
+
+The same page lists every delivery with the status the site answered: 200 is
+handled, 400 means the secret is wrong, 500 means the site failed to record
+the payment and Stripe will retry.
+
 ## 3. Preview (Vercel)
 
 1. In the Vercel project, **Settings → Environment Variables**, add the three
    variables to the **Preview** environment with **test** keys.
-2. **Developers → Webhooks → Add endpoint** in the Stripe dashboard (test mode)
-   with the preview URL `https://<preview-host>/api/stripe/webhook`, events
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-   Copy its signing secret into `STRIPE_WEBHOOK_SECRET` for Preview.
+2. Make a webhook in **sandbox mode**
+   ([The webhook, step by step](#the-webhook-step-by-step)) with the preview
+   URL `https://<preview-host>/api/stripe/webhook`. Copy its signing secret
+   into `STRIPE_WEBHOOK_SECRET` for Preview.
 
 Preview deployments are made by hand with `vercel deploy` (see README
 "Production setup"), and each gets its own host, so the endpoint URL is only
@@ -145,23 +253,24 @@ preview URL works as well.
 
 ## 4. Production
 
-1. Switch the Stripe dashboard to **live mode** and copy the live keys from
-   **Developers → API keys**.
+1. On the API keys page (<https://dashboard.stripe.com/apikeys>), toggle from
+   **sandbox mode** to **live mode** and copy the live keys.
 2. Add the three variables to the **Production** environment in Vercel:
    `STRIPE_SECRET_KEY=sk_live_…`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_…`
    and, after the next step, `STRIPE_WEBHOOK_SECRET`.
-3. **Developers → Webhooks → Add endpoint** (live mode):
-   `https://www.braveneworg.com/api/stripe/webhook`, the same two events, API
-   version left at the account default. Copy the signing secret into
-   `STRIPE_WEBHOOK_SECRET` for Production. The host is the one Vercel serves
-   (`www`), not the bare domain it redirects: a 308 would drop the POST body.
+3. Make a webhook in **live mode**
+   ([The webhook, step by step](#the-webhook-step-by-step)) with the URL
+   `https://www.braveneworg.com/api/stripe/webhook`. Copy the signing secret
+   into `STRIPE_WEBHOOK_SECRET` for Production. The host is the one Vercel
+   serves (`www`), not the bare domain it redirects: a 308 would drop the
+   POST body.
 4. Deploy (a merge to `main` runs the `deploy` job once the gates pass), then
    pay for a real audit with a real card and refund it from the dashboard. Check
    that the request in `/admin` reads **Paid**, that both emails arrived and
-   that **Developers → Webhooks** shows the delivery as succeeded.
-5. In the dashboard, **Developers → Webhooks → the endpoint**, keep an eye on
-   failed deliveries for the first weeks. Stripe retries a `500` for three
-   days; a `400` means the secret is wrong and is never retried.
+   that the webhook's page in Stripe shows the delivery as succeeded.
+5. On that page, keep an eye on failed deliveries for the first weeks. Stripe
+   retries a `500` for three days; a `400` means the secret is wrong and is
+   never retried.
 
 ## Promo codes
 
@@ -173,7 +282,7 @@ up in the Stripe dashboard for it; the code does the work.
    named `33% off` and so on. `StripeService.ensureCoupon` reads the coupon
    by id and creates it the first time a request with that percent reaches
    Checkout, so the coupons appear in **Product catalog → Coupons** on their
-   own, in test mode and live mode separately. Do not delete them; a deleted
+   own, in sandbox mode and live mode separately. Do not delete them; a deleted
    coupon is made again on the next payment, and nothing is lost.
 2. **The session.** The Checkout Session keeps the full-price line item and
    adds `discounts: [{ coupon }]`, so Stripe does the arithmetic and the
