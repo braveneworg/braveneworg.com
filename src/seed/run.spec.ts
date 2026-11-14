@@ -84,7 +84,7 @@ describe('runSeed', () => {
     expect(counts(store)).toEqual({
       media: 4,
       services: 5,
-      'case-studies': 1,
+      'case-studies': 3,
       towns: 6,
       pages: 8,
       categories: 1,
@@ -191,7 +191,7 @@ describe('runSeed', () => {
     expect(await runSeed(payload)).toEqual({
       media: mediaSeeds.length,
       services: serviceSeeds.length,
-      'case-studies': 1,
+      'case-studies': 3,
       towns: 6,
       pages: 8,
       categories: categorySeeds.length,

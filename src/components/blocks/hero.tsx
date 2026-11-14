@@ -103,6 +103,8 @@ interface Hang {
 /**
  * How the phone crosses the band's bottom edge. On the landing page it overlaps the deeper wedge; when the block
  * below lifts its own image over the edge, the phone hangs 24px past it from lg up, and that block keeps clear.
+ * With the case study link under the frame it is the link that hangs those 24px: the frame ends 56px above it and
+ * still crosses the angled edge, and the block below is as clear of the link as it was of the frame.
  *
  * On any other page a third of the frame stands on the white. The frame is 560px tall and the angled edge is about
  * 58px deep under it, so the band ends 128px above the frame's foot: the column's margin cancels the band's 72px
