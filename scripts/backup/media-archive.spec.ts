@@ -265,19 +265,16 @@ describe('planRestore', () => {
 });
 
 describe('restoreGuard', () => {
-  it('lets a skip-only restore into any store proceed', () => {
-    expect(restoreGuard({ environment: 'production', overwrite: false, allowProduction: false })).toBe('proceed');
+  it('lets a restore that only adds missing files proceed', () => {
+    expect(restoreGuard({ overwrite: false, allowProduction: false })).toBe('proceed');
   });
 
-  it('requires --allow-production to overwrite the production store', () => {
-    expect(restoreGuard({ environment: 'production', overwrite: true, allowProduction: false })).toBe(
-      'needs-allow-production'
-    );
-    expect(restoreGuard({ environment: 'production', overwrite: true, allowProduction: true })).toBe('proceed');
+  it('requires --allow-production to overwrite', () => {
+    expect(restoreGuard({ overwrite: true, allowProduction: false })).toBe('needs-allow-production');
   });
 
-  it('does not guard the other stores', () => {
-    expect(restoreGuard({ environment: 'preview', overwrite: true, allowProduction: false })).toBe('proceed');
+  it('lets an overwrite proceed with --allow-production', () => {
+    expect(restoreGuard({ overwrite: true, allowProduction: true })).toBe('proceed');
   });
 });
 

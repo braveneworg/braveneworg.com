@@ -1,20 +1,23 @@
 /**
- * Media backup: every file in the Blob store `VERCEL_ENV` selects, downloaded
- * by its public URL into `BACKUP_DIR/media/media-<environment>-<instant>.tar.gz`
- * with a manifest. A run with any failed download keeps what it got, named
- * `-incomplete`, and exits non-zero.
+ * Media backup: every file in the production Blob store, downloaded by its
+ * public URL into `BACKUP_DIR/media/media-production-<instant>.tar.gz` with a
+ * manifest. The env file supplies `BLOB_PROD_READ_WRITE_TOKEN` and
+ * `BLOB_PROD_STORE_ID`; no other store is ever backed up. A run with any
+ * failed download keeps what it got, named `-incomplete`, and exits non-zero.
  *
- *   pnpm backup:media                               # the development store, from .env
- *   pnpm backup:media --env .env.production.local   # the production store
+ *   pnpm backup:media                               # the two variables from .env
+ *   pnpm backup:media --env .env.production.local   # or from another env file
  */
 import { homedir } from 'node:os';
 
-import { blobToken } from '@/lib/blob-token';
+import { blobStoreId } from '@/lib/blob-origin';
 
 import { vercelBlobClient } from './blob-client';
-import { blobEnvironment, parseBackupArgs, resolveBackupDir } from './cli';
+import { parseBackupArgs, productionBlobStore, resolveBackupDir } from './cli';
 import { backupMedia } from './media-archive';
 import { fail, info, loadScriptEnv } from './shell';
+
+const ENVIRONMENT = 'production';
 
 const main = async (): Promise<number> => {
   const parsed = parseBackupArgs(process.argv.slice(2), { positional: 'none', flags: [] });
@@ -27,21 +30,18 @@ const main = async (): Promise<number> => {
     return fail(loaded.error);
   }
 
-  const environment = blobEnvironment(loaded.env);
-  const token = blobToken(loaded.env);
-  if (!token) {
-    return fail(
-      `${parsed.args.envFile} holds no Blob token for the ${environment} store, so there is no store to back up.`
-    );
+  const store = productionBlobStore(loaded.env, blobStoreId);
+  if (!store.ok) {
+    return fail(`${parsed.args.envFile}: ${store.error}`);
   }
 
-  info(`Backing up the ${environment} media store (from ${parsed.args.envFile})`);
+  info(`Backing up the ${ENVIRONMENT} media store (from ${parsed.args.envFile})`);
 
   const { archivePath, manifest } = await backupMedia({
     client: vercelBlobClient,
-    token,
+    token: store.token,
     fetch,
-    environment,
+    environment: ENVIRONMENT,
     backupDir: resolveBackupDir(loaded.env, homedir()),
     now: new Date(),
   });

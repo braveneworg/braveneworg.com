@@ -1,17 +1,18 @@
 /**
- * Media restore: upload the files of one media archive into the Blob store
- * `VERCEL_ENV` selects. Files the store already has are skipped unless
- * `--overwrite` is passed, and overwriting the production store also needs
- * `--allow-production`.
+ * Media restore: upload the files of one media archive into the production
+ * Blob store. The env file supplies `BLOB_PROD_READ_WRITE_TOKEN` and
+ * `BLOB_PROD_STORE_ID`; no other store is ever written to. Files the store
+ * already has are skipped unless `--overwrite` is passed, and overwriting also
+ * needs `--allow-production`.
  *
- *   pnpm restore:media <archive>                                  # the development store, from .env
- *   pnpm restore:media --env .env.production.local <archive>      # add what production lacks
- *   pnpm restore:media --env .env.production.local --overwrite --allow-production <archive>
+ *   pnpm restore:media <archive>                                  # add what production lacks, from .env
+ *   pnpm restore:media --env .env.production.local <archive>      # the same, from another env file
+ *   pnpm restore:media --overwrite --allow-production <archive>   # replace what the live site serves
  */
-import { blobToken } from '@/lib/blob-token';
+import { blobStoreId } from '@/lib/blob-origin';
 
 import { vercelBlobClient } from './blob-client';
-import { blobEnvironment, parseBackupArgs } from './cli';
+import { parseBackupArgs, productionBlobStore } from './cli';
 import { restoreGuard, restoreMedia } from './media-archive';
 import { fail, info, loadScriptEnv } from './shell';
 
@@ -31,16 +32,12 @@ const main = async (): Promise<number> => {
     return fail(loaded.error);
   }
 
-  const environment = blobEnvironment(loaded.env);
-  const token = blobToken(loaded.env);
-  if (!token) {
-    return fail(
-      `${parsed.args.envFile} holds no Blob token for the ${environment} store, so there is nowhere to restore to.`
-    );
+  const store = productionBlobStore(loaded.env, blobStoreId);
+  if (!store.ok) {
+    return fail(`${parsed.args.envFile}: ${store.error}`);
   }
 
   const guard = restoreGuard({
-    environment,
     overwrite,
     allowProduction: parsed.args.flags['allow-production'] === true,
   });
@@ -51,10 +48,10 @@ const main = async (): Promise<number> => {
   }
 
   info(
-    `Restoring ${archivePath} into the ${environment} media store (from ${parsed.args.envFile})${overwrite ? ', overwriting' : ', skipping files it already has'}`
+    `Restoring ${archivePath} into the production media store (from ${parsed.args.envFile})${overwrite ? ', overwriting' : ', skipping files it already has'}`
   );
 
-  const result = await restoreMedia({ client: vercelBlobClient, token, archivePath, overwrite });
+  const result = await restoreMedia({ client: vercelBlobClient, token: store.token, archivePath, overwrite });
   if (!result.ok) {
     return fail(result.error);
   }
