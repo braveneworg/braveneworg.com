@@ -17,7 +17,9 @@ Vercel; the sections below hold the detail.
    <https://dashboard.stripe.com/register> for Brave New Org, LLC and finish
    **Activate your account**: business details, the bank account payouts go
    to, and identity. Until it is activated the account takes test payments
-   only. Detail: [1. The Stripe account](#1-the-stripe-account).
+   only. If activation did not ask for the bank account, add it yourself:
+   [The bank account for payouts](#the-bank-account-for-payouts). Detail:
+   [1. The Stripe account](#1-the-stripe-account).
 2. **Set what a client sees.** In **Settings → Business → Public details**,
    the business name, support email, phone and a **statement descriptor**
    the client will recognise on a card statement. In **Settings → Emails**,
@@ -165,6 +167,38 @@ Stripe shows the endpoint as failing.
 7. **Settings → Customer portal** is not needed: there are no subscriptions
    yet. The Customer that every payment creates is where Care Plan
    subscriptions attach later.
+
+### The bank account for payouts
+
+Stripe pays what clients have paid into one bank account. It is added in the
+dashboard's settings, by an account **Owner** or **Admin**, with the
+dashboard in live mode.
+
+1. Click the **Settings** gear in the upper-right corner, then **Business**
+   under **Account Settings**, and select the **Bank accounts and
+   currencies** tab. Stripe's docs call the same place **Payout settings**
+   and link it as <https://dashboard.stripe.com/settings/money-management>;
+   if the menu has moved, the link is the way in.
+2. Under **Settlement currencies and bank accounts**, click **Add a bank
+   account** next to USD.
+3. Stripe may ask for the password, or send a verification email, before it
+   shows the form.
+4. Enter the **routing number** (9 digits) and the **account number**. The
+   account must be a **checking** account, and the numbers and the account
+   holder's name must match the bank statement.
+5. Click **Add bank account** to save.
+
+To change the account later, click **Edit** next to it on the same page.
+
+**Linked external accounts** (<https://dashboard.stripe.com/settings/linked-accounts>)
+is a different setting: it lets Stripe read an account's details and does
+not make it the one payouts go to.
+
+The first payout is slow: after the first live payment, Stripe typically
+schedules it to complete within 7–14 days. Later payouts follow the payout
+schedule, which is set in the same payout settings. Sources:
+[Receive payouts](https://docs.stripe.com/payouts) and
+[Add a bank account for payouts](https://support.stripe.com/questions/add-a-bank-account-for-payouts).
 
 ## 2. Local development
 
