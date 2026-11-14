@@ -16,6 +16,7 @@ packages:
 # See docs/lessons/tooling/pnpm-12-env-lockfile-blinds-dependabot.md.
 pmOnFail: ignore
 allowBuilds:
+  '@stripe/cli': true
   # esbuild ships a platform-specific native binary that its postinstall links;
   # tsx (used by test:coverage:check) fails to start without it.
   esbuild: true
