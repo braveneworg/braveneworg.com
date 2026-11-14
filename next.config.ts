@@ -1,9 +1,17 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 
-import { blobOrigin } from './src/lib/blob-origin';
+import { blobOrigin, extraBlobOrigins } from './src/lib/blob-origin';
 import { blobToken } from './src/lib/blob-token';
 
 const mediaOrigin = blobOrigin(blobToken(process.env));
+
+/**
+ * Every Blob store `next/image` may optimise from: the one behind this
+ * environment's token, then any listed in `EXTRA_MEDIA_BLOB_STORES`.
+ */
+const mediaOrigins = [
+  ...new Set([...(mediaOrigin ? [mediaOrigin] : []), ...extraBlobOrigins(process.env.EXTRA_MEDIA_BLOB_STORES)]),
+];
 
 /**
  * Keep the site out of search engines until launch. `src/app/(frontend)/layout.tsx`
@@ -60,11 +68,15 @@ export default withPayload({
     // turns Payload's absolute upload URLs into paths, so the optimiser reads
     // them from the app, not its own origin.
     localPatterns: [{ pathname: '/api/media/file/**', search: '' }],
-    // With a Blob token, uploads live on that one store's CDN. Only its host is
-    // allowed, never `*.public.blob.vercel-storage.com`, which would let
-    // `/_next/image` optimise any Vercel user's store.
-    remotePatterns: mediaOrigin
-      ? [{ protocol: 'https', hostname: new URL(mediaOrigin).hostname, pathname: '/media/**', search: '' }]
-      : [],
+    // With a Blob token, uploads live on that one store's CDN. Only its host
+    // and those of the stores named in `EXTRA_MEDIA_BLOB_STORES` are allowed,
+    // never `*.public.blob.vercel-storage.com`, which would let `/_next/image`
+    // optimise any Vercel user's store.
+    remotePatterns: mediaOrigins.map((origin) => ({
+      protocol: 'https' as const,
+      hostname: new URL(origin).hostname,
+      pathname: '/media/**',
+      search: '',
+    })),
   },
 });

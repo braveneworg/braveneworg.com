@@ -1,4 +1,4 @@
-import { blobOrigin } from './blob-origin';
+import { blobOrigin, extraBlobOrigins } from './blob-origin';
 
 // Low-entropy stand-ins in the token's shape: `vercel_blob_rw_<store>_<secret>`.
 const TOKEN = 'vercel_blob_rw_store1_placeholder';
@@ -24,5 +24,40 @@ describe('blobOrigin', () => {
     ['a store id that is not alphanumeric', 'vercel_blob_rw_store-1_placeholder'],
   ])('is undefined for %s', (_label, token) => {
     expect(blobOrigin(token)).toBeUndefined();
+  });
+});
+
+describe('extraBlobOrigins', () => {
+  it('is the public origin of each listed store', () => {
+    expect(extraBlobOrigins('store2,store3')).toEqual([
+      'https://store2.public.blob.vercel-storage.com',
+      'https://store3.public.blob.vercel-storage.com',
+    ]);
+  });
+
+  it('trims spaces and lowercases the ids', () => {
+    expect(extraBlobOrigins(' STORE2 , store3 ')).toEqual([
+      'https://store2.public.blob.vercel-storage.com',
+      'https://store3.public.blob.vercel-storage.com',
+    ]);
+  });
+
+  it.each([
+    ['no value', undefined],
+    ['an empty value', ''],
+    ['only separators', ' , ,'],
+  ])('is empty for %s', (_label, value) => {
+    expect(extraBlobOrigins(value)).toEqual([]);
+  });
+
+  // An id is one DNS label. Anything else could name another host.
+  it.each([
+    ['a wildcard', '*'],
+    ['a dotted host', 'evil.example'],
+    ['a URL', 'https://store2.public.blob.vercel-storage.com'],
+    ['a hyphenated id', 'store-2'],
+    ['a token', 'vercel_blob_rw_store2_placeholder'],
+  ])('drops %s and keeps the valid ids beside it', (_label, value) => {
+    expect(extraBlobOrigins(`${value},store3`)).toEqual(['https://store3.public.blob.vercel-storage.com']);
   });
 });

@@ -3,10 +3,14 @@ import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
 
 import type { NextConfig } from 'next';
 
-/** The config as `next.config.ts` builds it in production with the production store's token set to `token`. */
-const loadConfig = async (token: string): Promise<NextConfig> => {
+/**
+ * The config as `next.config.ts` builds it in production with the production
+ * store's token set to `token` and `EXTRA_MEDIA_BLOB_STORES` to `extraStores`.
+ */
+const loadConfig = async (token: string, extraStores = ''): Promise<NextConfig> => {
   vi.stubEnv('VERCEL_ENV', 'production');
   vi.stubEnv('BLOB_PROD_READ_WRITE_TOKEN', token);
+  vi.stubEnv('EXTRA_MEDIA_BLOB_STORES', extraStores);
   vi.resetModules();
 
   const { default: config } = await import('./next.config');
@@ -63,6 +67,37 @@ describe('next.config images', () => {
       ['plain http', 'http://store1.public.blob.vercel-storage.com/media/abc/hero.png'],
     ])('refuses %s', async (_label, src) => {
       expect(optimises(await loadConfig(TOKEN), src)).toBe(false);
+    });
+  });
+
+  // Local work against a database whose uploads live in another environment's
+  // store: the documents carry that store's URLs, and no token here names it.
+  describe('with an extra store listed', () => {
+    it('optimises an upload from the listed store without a token', async () => {
+      expect(
+        optimises(await loadConfig('', 'store2'), 'https://store2.public.blob.vercel-storage.com/media/abc/hero.png')
+      ).toBe(true);
+    });
+
+    it('optimises uploads from the token’s store and the listed one alike', async () => {
+      const config = await loadConfig('vercel_blob_rw_store1_placeholder', 'store2');
+
+      expect(optimises(config, 'https://store1.public.blob.vercel-storage.com/media/abc/hero.png')).toBe(true);
+      expect(optimises(config, 'https://store2.public.blob.vercel-storage.com/media/abc/hero.png')).toBe(true);
+    });
+
+    it.each([
+      ['a store that is not listed', 'https://store3.public.blob.vercel-storage.com/media/abc/hero.png'],
+      ['another path in the listed store', 'https://store2.public.blob.vercel-storage.com/private/hero.png'],
+      ['a query string', 'https://store2.public.blob.vercel-storage.com/media/abc/hero.png?w=1'],
+    ])('refuses %s', async (_label, src) => {
+      expect(optimises(await loadConfig('', 'store2'), src)).toBe(false);
+    });
+
+    it('never turns a wildcard into a pattern', async () => {
+      expect(
+        optimises(await loadConfig('', '*'), 'https://store2.public.blob.vercel-storage.com/media/abc/hero.png')
+      ).toBe(false);
     });
   });
 });
