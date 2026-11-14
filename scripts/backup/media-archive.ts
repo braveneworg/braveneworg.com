@@ -257,18 +257,19 @@ export const planRestore = ({ files, existing, overwrite }: PlanRestoreOptions):
 };
 
 interface RestoreGuardOptions {
-  environment: string;
   overwrite: boolean;
   allowProduction: boolean;
 }
 
-/** Overwriting the production store is the one action that needs an extra flag. */
+/**
+ * Every restore goes into the production store. Overwriting what the live
+ * site serves is the one action that needs an extra flag.
+ */
 export const restoreGuard = ({
-  environment,
   overwrite,
   allowProduction,
 }: RestoreGuardOptions): 'proceed' | 'needs-allow-production' =>
-  overwrite && environment === 'production' && !allowProduction ? 'needs-allow-production' : 'proceed';
+  overwrite && !allowProduction ? 'needs-allow-production' : 'proceed';
 
 interface BackupMediaOptions {
   client: BlobClient;

@@ -1,4 +1,20 @@
-import { blobEnvironment, mergeEnv, parseBackupArgs, resolveBackupDir, timestampSlug } from './cli';
+import { blobStoreId } from '@/lib/blob-origin';
+
+import {
+  mergeEnv,
+  parseBackupArgs,
+  productionBlobStore as productionBlobStoreWith,
+  type ProductionBlobStoreResult,
+  resolveBackupDir,
+  type ScriptEnv,
+  timestampSlug,
+} from './cli';
+
+/** The check as the entry scripts wire it, with the real token parser. */
+const productionBlobStore = (env: ScriptEnv): ProductionBlobStoreResult => productionBlobStoreWith(env, blobStoreId);
+
+// Low-entropy stand-ins in the token's shape: `vercel_blob_rw_<store>_<secret>`.
+const PROD_TOKEN = 'vercel_blob_rw_store1_placeholder';
 
 describe('parseBackupArgs', () => {
   it('defaults the env file to .env and takes no positional', () => {
@@ -83,11 +99,83 @@ describe('timestampSlug', () => {
   });
 });
 
-describe('blobEnvironment', () => {
-  it('mirrors the selector in src/lib/blob-token.ts', () => {
-    expect(blobEnvironment({})).toBe('development');
-    expect(blobEnvironment({ VERCEL_ENV: '' })).toBe('development');
-    expect(blobEnvironment({ VERCEL_ENV: 'preview' })).toBe('preview');
-    expect(blobEnvironment({ VERCEL_ENV: 'production' })).toBe('production');
+describe('productionBlobStore', () => {
+  it('hands back the production token when it belongs to the named store', () => {
+    expect(productionBlobStore({ BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, BLOB_PROD_STORE_ID: 'store1' })).toEqual({
+      ok: true,
+      token: PROD_TOKEN,
+    });
+  });
+
+  it.each([
+    ['in another case', 'STORE1'],
+    ['with the dashboard’s store_ prefix', 'store_store1'],
+    ['with spaces around it', ' store1 '],
+  ])('accepts the store id %s', (_label, storeId) => {
+    expect(productionBlobStore({ BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, BLOB_PROD_STORE_ID: storeId })).toEqual({
+      ok: true,
+      token: PROD_TOKEN,
+    });
+  });
+
+  it('ignores VERCEL_ENV and the other environments’ tokens', () => {
+    expect(
+      productionBlobStore({
+        VERCEL_ENV: 'development',
+        DEV_BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store2_placeholder',
+        PREVIEW_BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store3_placeholder',
+        BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN,
+        BLOB_PROD_STORE_ID: 'store1',
+      })
+    ).toEqual({ ok: true, token: PROD_TOKEN });
+  });
+
+  it.each([
+    ['unset', {}],
+    ['empty', { BLOB_PROD_READ_WRITE_TOKEN: '' }],
+  ])('refuses when the token is %s, whatever other token is there', (_label, token) => {
+    expect(
+      productionBlobStore({
+        ...token,
+        BLOB_PROD_STORE_ID: 'store1',
+        DEV_BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store2_placeholder',
+        BLOB_READ_WRITE_TOKEN: PROD_TOKEN,
+      })
+    ).toEqual({ ok: false, error: expect.stringContaining('BLOB_PROD_READ_WRITE_TOKEN is not set') });
+  });
+
+  it.each([
+    ['unset', {}],
+    ['empty', { BLOB_PROD_STORE_ID: '' }],
+    ['only spaces', { BLOB_PROD_STORE_ID: '  ' }],
+  ])('refuses when the store id is %s', (_label, storeId) => {
+    expect(productionBlobStore({ BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, ...storeId })).toEqual({
+      ok: false,
+      error: expect.stringContaining('BLOB_PROD_STORE_ID is not set'),
+    });
+  });
+
+  it('refuses a value that is not a read-write token', () => {
+    expect(
+      productionBlobStore({
+        BLOB_PROD_READ_WRITE_TOKEN: 'vercel_blob_ro_store1_placeholder',
+        BLOB_PROD_STORE_ID: 'store1',
+      })
+    ).toEqual({ ok: false, error: expect.stringContaining('not a Vercel Blob read-write token') });
+  });
+
+  it('refuses a token that belongs to another store', () => {
+    expect(productionBlobStore({ BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, BLOB_PROD_STORE_ID: 'store2' })).toEqual({
+      ok: false,
+      error: expect.stringContaining('different store'),
+    });
+  });
+
+  it.each([
+    ['a malformed token', { BLOB_PROD_READ_WRITE_TOKEN: 'not-a-token-shape', BLOB_PROD_STORE_ID: 'store1' }, 'shape'],
+    ['a mismatch', { BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, BLOB_PROD_STORE_ID: 'store2' }, 'placeholder'],
+    ['a mismatch', { BLOB_PROD_READ_WRITE_TOKEN: PROD_TOKEN, BLOB_PROD_STORE_ID: 'store2' }, 'store2'],
+  ])('never quotes a value in the error for %s', (_label, env, secret) => {
+    expect(productionBlobStore(env)).toEqual({ ok: false, error: expect.not.stringContaining(secret) });
   });
 });

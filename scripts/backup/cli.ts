@@ -1,7 +1,9 @@
 /**
  * Argument and environment handling shared by the backup and restore scripts.
  * Pure: the shells read files and `process.argv`; this module only interprets
- * what they pass in.
+ * what they pass in. It imports nothing through the `@/` alias, which tsx
+ * resolves from the working directory: the entry scripts hand in what lives
+ * under `src/`.
  */
 import path from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
@@ -97,8 +99,58 @@ export const timestampSlug = (date: Date): string =>
     .replace(/\.\d{3}Z$/, 'Z')
     .replaceAll(':', '-');
 
+const PRODUCTION_TOKEN_VARIABLE = 'BLOB_PROD_READ_WRITE_TOKEN';
+const PRODUCTION_STORE_ID_VARIABLE = 'BLOB_PROD_STORE_ID';
+
+/** The prefix Vercel's dashboard shows on a store id and the token leaves out. */
+const STORE_ID_PREFIX = 'store_';
+
+/** A store id as the token carries it: trimmed, lowercased, without the dashboard's prefix. */
+const bareStoreId = (storeId: string): string => {
+  const normalised = storeId.trim().toLowerCase();
+
+  return normalised.startsWith(STORE_ID_PREFIX) ? normalised.slice(STORE_ID_PREFIX.length) : normalised;
+};
+
+export type ProductionBlobStoreResult = { ok: true; token: string } | { ok: false; error: string };
+
+/** Reads the store id out of a read-write token: `blobStoreId` in `src/lib/blob-origin.ts`. */
+export type StoreIdOfToken = (token: string) => string | undefined;
+
 /**
- * The environment whose Blob store `blobToken` in `src/lib/blob-token.ts`
- * selects: `VERCEL_ENV`, with unset and empty both meaning development.
+ * The read-write token of the production Blob store, the one store the media
+ * scripts act on. They do not follow `VERCEL_ENV` as the site does
+ * (`src/lib/blob-token.ts`): a backup names what it protects. The token has to
+ * belong to the store `BLOB_PROD_STORE_ID` names, so a token pasted from
+ * another store is refused before anything is listed or uploaded. An empty
+ * value counts as unset, and no error quotes a value.
  */
-export const blobEnvironment = (env: ScriptEnv): string => env.VERCEL_ENV || 'development';
+export const productionBlobStore = (env: ScriptEnv, storeIdOf: StoreIdOfToken): ProductionBlobStoreResult => {
+  const token = env.BLOB_PROD_READ_WRITE_TOKEN;
+  // Falsy, not `undefined`: an empty variable is as good as none.
+  if (!token) {
+    return { ok: false, error: `${PRODUCTION_TOKEN_VARIABLE} is not set, so there is no production store to reach.` };
+  }
+
+  const expectedStoreId = bareStoreId(env.BLOB_PROD_STORE_ID ?? '');
+  if (expectedStoreId.length === 0) {
+    return {
+      ok: false,
+      error: `${PRODUCTION_STORE_ID_VARIABLE} is not set, so the token cannot be checked against the production store.`,
+    };
+  }
+
+  const tokenStoreId = storeIdOf(token);
+  if (tokenStoreId === undefined) {
+    return { ok: false, error: `${PRODUCTION_TOKEN_VARIABLE} is not a Vercel Blob read-write token.` };
+  }
+
+  if (tokenStoreId !== expectedStoreId) {
+    return {
+      ok: false,
+      error: `${PRODUCTION_TOKEN_VARIABLE} belongs to a different store than ${PRODUCTION_STORE_ID_VARIABLE} names.`,
+    };
+  }
+
+  return { ok: true, token };
+};
