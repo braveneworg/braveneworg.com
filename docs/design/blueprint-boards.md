@@ -128,6 +128,11 @@ a package with no icon falls back to its number.
   they take room: the band is taller by their height, and they hide with the
   frame below `md`. The hero's `imageWebsite` and `imageCaseStudy` fields
   carry them; an empty field or an unpublished case study shows nothing.
+  Since 2026-11-14 every seeded hero that shows a phone carries both (owner
+  rule): Home, Services and About. On About, where the profile lifts its
+  photo, it is the case study link that hangs 24px past the band's edge from
+  lg up; the frame ends 56px above it and still crosses the angled edge. A
+  case study's own page shows the live site link alone.
 - **"Flexible prices. No surprises. Financing available."** The boards'
   packages heading is "Fixed prices. No surprises." The owner changed the
   offer (2026-11-10): each project is scoped from its published starting

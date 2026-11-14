@@ -16,6 +16,8 @@ export interface SeedRefs {
 
 const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
+const MKELLEY33 = 'mkelley33';
+const FAKE_FOUR = 'fake-four-inc';
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
@@ -103,14 +105,17 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
 ];
 
 // The hero is the owner's, as edited in the admin (mirrored 2026-11-10): the
-// eyebrow, their subheading and the mkelley33.com screenshot in the phone frame.
-const servicesLayout = ({ services, media }: SeedRefs): Layout => [
+// eyebrow, their subheading and the mkelley33.com screenshot in the phone frame. The live site link above the
+// frame and the case study link below it are the owner's rule for every phone screenshot (2026-11-14).
+const servicesLayout = ({ services, caseStudies, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
     eyebrow: 'Services that grow and strengthen your business',
     heading: 'Services',
     subheading: 'Four flexibly-priced products and one recurring plan.',
     image: idsFor(media, 'media', [MKELLEY33_SCREENSHOT])[0],
+    imageWebsite: 'https://mkelley33.com',
+    imageCaseStudy: idsFor(caseStudies, 'case-studies', [MKELLEY33])[0],
   },
   { blockType: 'packagesGrid', heading: 'Packages', services: idsFor(services, 'services', ALL_SERVICES) },
   {
@@ -145,7 +150,7 @@ const simplePage = (heading: string, subheading: string, ...body: string[]): Lay
 // mkelley33.com in place of the audit CTAs, the Fake Four work in progress in
 // the phone frame, and the headshot beside the bio. The placeholder only holds
 // the slot should the photo ever be removed in the admin.
-const aboutLayout = ({ media }: SeedRefs): Layout => [
+const aboutLayout = ({ caseStudies, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
     eyebrow: EYEBROW,
@@ -156,8 +161,9 @@ const aboutLayout = ({ media }: SeedRefs): Layout => [
     image: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],
     imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
     // The staging site of the redesign in the frame (owner, 2026-11-10); the public site is still
-    // fakefourinc.com. Point this there once the redesign launches. There is no case study yet.
+    // fakefourinc.com. Point this, and the case study's `website`, there once the redesign launches.
     imageWebsite: 'https://fakefourrecords.com',
+    imageCaseStudy: idsFor(caseStudies, 'case-studies', [FAKE_FOUR])[0],
   },
   {
     blockType: 'profile',

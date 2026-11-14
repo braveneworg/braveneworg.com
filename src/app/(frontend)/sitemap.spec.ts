@@ -44,6 +44,8 @@ describe('sitemap', () => {
       'https://braveneworg.test/privacy',
       'https://braveneworg.test/services/website-audit',
       'https://braveneworg.test/work/north-carolina-pro-services',
+      'https://braveneworg.test/work/mkelley33',
+      'https://braveneworg.test/work/fake-four-inc',
       'https://braveneworg.test/web-design/wake-forest',
       'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
     ]);

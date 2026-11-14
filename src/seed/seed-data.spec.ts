@@ -169,14 +169,25 @@ describe('town seeds', () => {
 });
 
 describe('case-study seeds', () => {
-  const [ncps] = caseStudySeeds;
+  const [ncps, mkelley33, fakeFour] = caseStudySeeds;
 
-  it('seed NCPS as the flagship', () => {
-    expect({ slug: ncps?.slug, client: ncps?.client, website: ncps?.website }).toEqual({
-      slug: 'north-carolina-pro-services',
-      client: 'North Carolina Pro Services',
-      website: 'https://ncpsweb.com',
-    });
+  // NCPS first: it is the flagship, the one the home page and the towns show.
+  it('seed NCPS, mkelley33.com and Fake Four, in that order', () => {
+    expect(caseStudySeeds.map(({ slug, title, client, website }) => ({ slug, title, client, website }))).toEqual([
+      {
+        slug: 'north-carolina-pro-services',
+        title: 'North Carolina Pro Services',
+        client: 'North Carolina Pro Services',
+        website: 'https://ncpsweb.com',
+      },
+      { slug: 'mkelley33', title: 'mkelley33.com', client: 'Michaux Kelley', website: 'https://mkelley33.com' },
+      {
+        slug: 'fake-four-inc',
+        title: 'Fake Four Inc.',
+        client: 'Fake Four Inc.',
+        website: 'https://fakefourrecords.com',
+      },
+    ]);
   });
 
   // The design's teaser sentence, made of the plan's own facts about the site.
@@ -186,14 +197,49 @@ describe('case-study seeds', () => {
     );
   });
 
-  // Metrics and the owner quote are pending from the client. Nothing is
-  // invented to fill them.
-  it('leave metrics and testimonials empty until the client supplies them', () => {
-    expect({ metrics: ncps?.metrics, testimonials: ncps?.testimonials }).toEqual({ metrics: [], testimonials: [] });
+  // The plan's row for mkelley33.com (blog, CV, open source), in plain words.
+  it("summarise mkelley33.com as the founder's own site", () => {
+    expect(mkelley33?.summary).toBe(
+      "The founder's own site for engineering work: a technical blog, services, a CV and a contact page. Every part of it is open source."
+    );
   });
 
-  it('open with the phone screenshot of ncpsweb.com the owner uploaded', () => {
-    expect(ncps?.heroImage).toBe(`${NCPS_SCREENSHOT}-id`);
+  // The label in its own words, the owner's "work in progress", and the plan's sentence about the marketplace.
+  it('summarise Fake Four as a redesign in progress', () => {
+    expect(fakeFour?.summary).toBe(
+      'An independent record label based in New Haven, CT. A redesign in progress: a music marketplace with payments, media delivery and accounts.'
+    );
+  });
+
+  // The plan is the source of the copy, so it links every site a case study is about.
+  it('are each about a site the business plan links', () => {
+    expect(caseStudySeeds.map(({ website }) => businessPlan.includes(`(${website})`))).toEqual([true, true, true]);
+  });
+
+  it('say what was built for each', () => {
+    expect(caseStudySeeds.map(({ built }) => (built ?? []).length > 0)).toEqual([true, true, true]);
+  });
+
+  // Metrics and the owner quotes are pending. Nothing is invented to fill them.
+  it('leave metrics and testimonials empty until they are supplied', () => {
+    expect(caseStudySeeds.map(({ metrics, testimonials }) => ({ metrics, testimonials }))).toEqual([
+      { metrics: [], testimonials: [] },
+      { metrics: [], testimonials: [] },
+      { metrics: [], testimonials: [] },
+    ]);
+  });
+
+  it('open each with the phone screenshot of its site the owner uploaded', () => {
+    expect(caseStudySeeds.map(({ heroImage }) => heroImage)).toEqual([
+      `${NCPS_SCREENSHOT}-id`,
+      `${MKELLEY33_SCREENSHOT}-id`,
+      `${FAKE_FOUR_SCREENSHOT}-id`,
+    ]);
+  });
+
+  // A hero's case study link shows only for a published case study.
+  it('publish every one, so a case study link has a page to open', () => {
+    expect(caseStudySeeds.map(({ _status }) => _status)).toEqual(['published', 'published', 'published']);
   });
 
   it('refuse to build without the screenshot', () => {
@@ -334,8 +380,9 @@ describe('page seeds', () => {
       secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
       image: `${FAKE_FOUR_SCREENSHOT}-id`,
       imagePlaceholder: 'Re-design and development of Fake Four Inc. (Work in Progress)',
-      // The staging site of the redesign in the frame, with no case study yet.
+      // The staging site of the redesign in the frame, and the case study about it.
       imageWebsite: 'https://fakefourrecords.com',
+      imageCaseStudy: 'fake-four-inc-id',
     });
   });
 
@@ -456,7 +503,7 @@ describe('page seeds', () => {
 
   // The owner's Services hero, as edited in the admin (mirrored 2026-11-10):
   // an eyebrow, their own subheading and the mkelley33.com screenshot in the
-  // phone frame.
+  // phone frame, captioned with its live site and its case study (2026-11-14).
   it('dress the services hero as the owner did', () => {
     expect(pages.find(({ slug }) => slug === 'services')?.layout[0]).toEqual({
       blockType: 'hero',
@@ -464,7 +511,27 @@ describe('page seeds', () => {
       heading: 'Services',
       subheading: 'Four flexibly-priced products and one recurring plan.',
       image: `${MKELLEY33_SCREENSHOT}-id`,
+      imageWebsite: 'https://mkelley33.com',
+      imageCaseStudy: 'mkelley33-id',
     });
+  });
+
+  // Owner rule (2026-11-14): a phone screenshot never stands alone. Every hero that shows one names the pictured
+  // site above the frame and links the case study below it, and both agree with the case study itself.
+  it('caption every hero screenshot with the site and the case study of that screenshot', () => {
+    const captions = pages
+      .flatMap(({ layout }) => layout)
+      .filter((block) => block.blockType === 'hero')
+      .filter(({ image }) => image !== undefined)
+      .map(({ image, imageWebsite, imageCaseStudy }) => ({
+        heroImage: image,
+        website: imageWebsite,
+        caseStudy: imageCaseStudy,
+      }));
+
+    expect(captions).toEqual(
+      caseStudySeeds.map(({ slug, heroImage, website }) => ({ heroImage, website, caseStudy: `${slug}-id` }))
+    );
   });
 
   it('show every service on the services page', () => {

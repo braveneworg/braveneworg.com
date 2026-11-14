@@ -87,7 +87,7 @@ docker compose up -d
 # 4. Create your local environment file, then fill it in (see below)
 cp .env.example .env
 
-# 5. Load the business-plan content: pages, packages, towns, the NCPS case study, globals
+# 5. Load the business-plan content: pages, packages, towns, the three case studies, globals
 pnpm seed
 
 # 6. Start the dev server
@@ -367,15 +367,18 @@ results. To launch:
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
-testimonial, the insurance line in the footer (the footer global's `legal`), the privacy policy and terms, "who
-it's for" on each package, the financing terms (the longest instalment term and whether a fee applies, marked "Owner
-to set" in the plan), and every credential above. The design also tags one package "Most chosen"; the plan does
-not say which, so a service's `highlight` field stays empty until it is true.
+testimonial, what mkelley33.com and Fake Four needed and their numbers (those two case studies hold only the plan's
+sentences and what each site itself shows), the insurance line in the footer (the footer global's `legal`), the
+privacy policy and terms, "who it's for" on each package, the financing terms (the longest instalment term and
+whether a fee applies, marked "Owner to set" in the plan), and every credential above. The design also tags one
+package "Most chosen"; the plan does not say which, so a service's `highlight` field stays empty until it is true.
 
 Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
 screenshot in the home hero and on the case study, the About hero (LinkedIn and mkelley33.com links, the Fake Four
 screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
-and the headshot in `src/seed/media/`.
+and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
+above the frame and its case study below it, so the Services and About screenshots each have a case study
+(`mkelley33`, `fake-four-inc`) beside the NCPS one.
 
 ## Scripts
 
