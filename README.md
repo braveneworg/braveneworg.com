@@ -206,6 +206,10 @@ variable by hand: connecting each store to its environment under its prefix crea
   store, redeploy. Without a token (local work, CI) uploads are written to `media/` on disk and served through
   `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
   token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
+  The other way round is supported for reading: a local checkout pointed at a database whose media documents carry
+  another environment's Blob URLs lists that store's id in `EXTRA_MEDIA_BLOB_STORES` (comma-separated; the id is the
+  first label of the image host), and `next/image` shows those uploads without that store's token. Restart
+  `pnpm run dev` after changing it. Leave it empty in Vercel.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
   (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go),
   `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy) and `PROMO_NOTIFY_EMAIL` (where
