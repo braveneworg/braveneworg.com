@@ -298,6 +298,13 @@ pnpm run format               # Prettier write (format:check = no write)
   logo and brand alone stay "Brave New Org". `scripts/legal-name.spec.ts`
   fails on a mention in `src/` without it; the sender name in `EMAIL_FROM` is
   the one stated exception (README decisions log).
+- A heading that is a link is drawn by `HeadingLink`
+  (`src/components/ui/heading-link.tsx`), never by a bare `Link`: the accent
+  blue, underlined only under the pointer, closed by an arrow that stays
+  beside the last word. `RichText` does the same for a heading an editor
+  links. `e2e/heading-links.spec.ts` holds every sitemap route to it, on a
+  phone.
+  See `docs/lessons/react-nextjs/an-icon-after-a-heading-wrapped-onto-a-line-of-its-own.md`.
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means
