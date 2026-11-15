@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-type Aspect = 'video' | 'square' | 'portrait' | 'photo' | 'phone';
+type Aspect = 'video' | 'square' | 'portrait' | 'photo' | 'phone' | 'desktop';
 
 const ASPECTS = new Map<Aspect, string>([
   ['video', 'aspect-video'],
@@ -9,6 +9,8 @@ const ASPECTS = new Map<Aspect, string>([
   ['photo', 'aspect-[4/3]'],
   // A phone screenshot: the design's 200 × 360 slot.
   ['phone', 'aspect-[5/9]'],
+  // A desktop screenshot: the slot of the browser frame.
+  ['desktop', 'aspect-[16/10]'],
 ]);
 
 interface ImagePlaceholderProps {

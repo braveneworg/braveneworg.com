@@ -383,7 +383,9 @@ screenshot in the home hero and on the case study, the About hero (LinkedIn and 
 screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
-(`mkelley33`, `fake-four-inc`) beside the NCPS one.
+(`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page
+(`*-desktop.webp`) are captures of the live sites, not owner uploads: replace one by uploading another to the case
+study's "Desktop Image" field in the admin.
 
 ## Scripts
 

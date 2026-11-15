@@ -1,10 +1,12 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Globe } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
 interface LiveSiteLinkProps {
   /** The pictured site's full address, starting with `https://`. Anything else renders nothing. */
   website?: string | null;
+  /** Leads with a globe: for an address on a line of its own, away from the screenshot it would caption. */
+  globe?: boolean;
   /** The colours for the band the link stands on. */
   className?: string;
 }
@@ -24,13 +26,13 @@ const hostnameOf = (website: string | null | undefined): string | null => {
 };
 
 /**
- * The live site link: from a phone screenshot to the site it pictures. It
+ * The live site link: from a phone or desktop screenshot to the site it pictures. It
  * shows the bare address, opens in a new tab so this page stays open behind
  * it, and says both to a screen reader. Search engines are asked not to
  * follow it (`nofollow`): an owner request while a pictured site is a staging
  * site, to be lifted when that changes.
  */
-export function LiveSiteLink({ website, className }: LiveSiteLinkProps) {
+export function LiveSiteLink({ website, globe = false, className }: LiveSiteLinkProps) {
   const hostname = hostnameOf(website);
 
   if (!website || !hostname) {
@@ -47,6 +49,7 @@ export function LiveSiteLink({ website, className }: LiveSiteLinkProps) {
         className
       )}
     >
+      {globe ? <Globe aria-hidden="true" size={16} className="shrink-0" /> : null}
       {/* One inline box, so the flex layout keeps the spaces around the screen-reader text. */}
       <span>
         <span className="sr-only">Visit </span>
