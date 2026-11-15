@@ -223,7 +223,10 @@ pnpm run format               # Prettier write (format:check = no write)
   with the form's own unverified-policy and messages. The action keeps only
   its side effect. Turnstile facts (host, script, token field, site key) live
   in `src/lib/turnstile.ts`; `TurnstileService.verifySubmission` is the one
-  way to ask about a token.
+  way to ask about a token. A form that can be sent again hands the widget
+  its action's state (`resetOn={state}`): Cloudflare redeems a token once,
+  so every answer needs a fresh one or the retry is refused.
+  See `docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`.
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
