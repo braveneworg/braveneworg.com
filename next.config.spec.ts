@@ -150,3 +150,39 @@ describe('next.config output file tracing', () => {
     expect(outputFileTracingIncludes?.['/*']).toContain('assets/fonts/**/*');
   });
 });
+
+describe('next.config webpack build cache', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** The webpack config `next.config.ts` returns for a build of deployment `deploymentId`. */
+  const buildWebpackConfig = async (deploymentId: string | undefined): Promise<{ cache: { version: string } }> => {
+    const { webpack } = await loadConfig('');
+    if (typeof webpack !== 'function') {
+      throw new Error('next.config.ts must define webpack()');
+    }
+
+    // `IgnorePlugin` is all `withPayload` takes from the bundler it is handed.
+    return webpack({ cache: { type: 'filesystem', version: 'next' } }, {
+      config: { deploymentId },
+      webpack: { IgnorePlugin: class IgnorePlugin {} },
+    } as unknown as Parameters<typeof webpack>[1]);
+  };
+
+  // next/font writes `?dpl=<deployment id>` into the font URLs of the
+  // stylesheet, and webpack's cache on disk would hand the next deployment
+  // this one's stylesheet: the page then preloads each font under one URL and
+  // the stylesheet asks for it under another.
+  it('is keyed on the deployment id', async () => {
+    const { cache } = await buildWebpackConfig('dpl_one');
+
+    expect(cache.version).toBe('next|dpl_one');
+  });
+
+  it('is left as Next.js set it without a deployment id', async () => {
+    const { cache } = await buildWebpackConfig(undefined);
+
+    expect(cache.version).toBe('next');
+  });
+});

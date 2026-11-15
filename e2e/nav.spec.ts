@@ -32,12 +32,17 @@ test.describe('header on a wide screen', () => {
     await expect(page.getByRole('link', { name: 'Brave New Org home' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('the skip link moves to the main content', async ({ page }) => {
+  test("the skip link moves to the page's h1, and the next Tab goes on from there", async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
 
-    await expect(page).toHaveURL(/#main-content$/);
+    await expect(page).toHaveURL(/#main$/);
+    await expect(page.locator(':target')).toHaveJSProperty('tagName', 'H1');
+
+    // Past the header: the next stop is in the content, not back on the brand link.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('main :focus')).toHaveCount(1);
   });
 
   test('the current section is named for assistive technology and lit', async ({ page }) => {
