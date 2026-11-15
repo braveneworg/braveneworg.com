@@ -93,6 +93,14 @@ interface Standing {
   overlapped: boolean;
 }
 
+/** What the phone's column carries, which decides how far it hangs. */
+interface Phone {
+  /** The case study link stands under the frame. */
+  captioned: boolean;
+  /** The column shows below md too. */
+  everyWidth: boolean;
+}
+
 interface Hang {
   /** The phone column's negative bottom margin: what pulls the band's edge up under the frame. */
   column: string;
@@ -112,8 +120,11 @@ interface Hang {
  * The case study link adds 56px under the frame (a 12px gap and the 44px button), so with it both are 56px more.
  * The column stands on the foot of its row, not its centre, so text taller than the band's share of the phone
  * cannot lift the frame back into the band.
+ *
+ * Where the column shows below md too (a case study's page), it hangs as far there: the band's bottom padding is
+ * 56px below md, so the column's margin is 16px less, and the white below the band is the same at every width.
  */
-const phoneHang = ({ landing, overlapped }: Standing, captioned: boolean): Hang => {
+const phoneHang = ({ landing, overlapped }: Standing, { captioned, everyWidth }: Phone): Hang => {
   if (landing) {
     return { column: 'md:-mb-20' };
   }
@@ -122,26 +133,35 @@ const phoneHang = ({ landing, overlapped }: Standing, captioned: boolean): Hang 
     return { column: 'lg:-mb-26' };
   }
 
+  if (everyWidth) {
+    return captioned
+      ? { column: '-mb-60 md:-mb-64 md:self-end', below: 'mb-56' }
+      : { column: '-mb-46 md:-mb-50 md:self-end', below: 'mb-42' };
+  }
+
   return captioned
     ? { column: 'md:-mb-64 md:self-end', below: 'md:mb-56' }
     : { column: 'md:-mb-50 md:self-end', below: 'md:mb-42' };
 };
+
+// The phone's column: beside the text from md up, hidden below it.
+const COLUMN_FROM_MD = 'hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3';
+
+// The same column, shown below md too: full width under the text, the frame centred.
+const COLUMN_EVERY_WIDTH = 'flex w-full flex-col items-center gap-3 md:w-auto md:shrink md:grow-0 md:basis-85';
 
 interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite'> {
   /** The case study to link below the frame, already narrowed to one a visitor can open. */
   caseStudy: CaseStudy | null;
   /** The column's negative bottom margin. */
   hang: string;
+  /** Show the column below md too. */
+  everyWidth: boolean;
 }
 
-/** The phone screenshot's column, from md up: the live site link, the frame, the case study link. */
-const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang }: HeroPhoneProps) => (
-  <div
-    className={cn(
-      'relative z-10 hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3',
-      hang
-    )}
-  >
+/** The phone screenshot's column: the live site link, the frame, the case study link. From md up unless told otherwise. */
+const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang, everyWidth }: HeroPhoneProps) => (
+  <div className={cn('relative z-10', everyWidth ? COLUMN_EVERY_WIDTH : COLUMN_FROM_MD, hang)}>
     <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
     <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
     {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
@@ -171,6 +191,11 @@ interface HeroProps extends HeroBlock {
    * where the phone stands beside the text, the phone hangs 24px past the edge and the band is shorter still.
    */
   overlapped?: boolean;
+  /**
+   * Show the phone below md too, under the text, hanging past the edge there as it does from md up. For a case
+   * study's page, where the screenshot is the subject. It changes nothing on the landing page or above a lifted block.
+   */
+  phoneAtEveryWidth?: boolean;
 }
 
 /**
@@ -181,6 +206,7 @@ interface HeroProps extends HeroBlock {
  * site link above the frame and the case study link below it show with it.
  * Off the landing page, and unless the block below lifts its own image, a
  * third of the frame hangs past the edge onto white the band leaves below.
+ * A case study's page shows the phone below md as well.
  */
 export const Hero = ({
   location,
@@ -195,6 +221,7 @@ export const Hero = ({
   imageCaseStudy,
   landing = false,
   overlapped = false,
+  phoneAtEveryWidth = false,
 }: HeroProps) => {
   const headline = (
     <Heading level={1} size="display" className="text-white md:max-w-[15ch]">
@@ -210,7 +237,7 @@ export const Hero = ({
   // links are left out, and the band leaves no white below it.
   const framed = isUpload(image) || Boolean(imagePlaceholder);
   const caseStudy = publishedCaseStudy(imageCaseStudy);
-  const hang = phoneHang({ landing, overlapped }, caseStudy !== null);
+  const hang = phoneHang({ landing, overlapped }, { captioned: caseStudy !== null, everyWidth: phoneAtEveryWidth });
 
   return (
     // The band's own `::before` draws the rings and its `::after` the white wedge; the phone, positioned above the
@@ -248,6 +275,7 @@ export const Hero = ({
             imageWebsite={imageWebsite}
             caseStudy={caseStudy}
             hang={hang.column}
+            everyWidth={phoneAtEveryWidth}
           />
         ) : null}
       </Container>

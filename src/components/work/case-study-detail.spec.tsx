@@ -42,6 +42,42 @@ describe('CaseStudyDetail', () => {
     ]).toEqual(['https://ncpsweb.com', true, true]);
   });
 
+  // The same band as every other inner page: the accent glow, the signal rings, and the white wedge that ends it
+  // on a diagonal, clipped at the sides so the headline's spotlight never widens the page.
+  it('ends the band on the angled edge, with the glow and the rings of the other heroes', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
+      'band-glow',
+      'band-rings',
+      'band-wedge',
+      'overflow-x-clip'
+    );
+  });
+
+  // The screenshot is what a case study is about, so the phone shows on a phone too, where other heroes hide it.
+  it('shows the phone at every width', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    const column = screen.getByText('Phone screenshot').parentElement;
+
+    expect([column?.classList.contains('flex'), column?.classList.contains('hidden')]).toEqual([true, false]);
+  });
+
+  // The frame crosses the angled edge as it does on Services: the band ends 128px above the frame's foot at every
+  // width, and leaves that white, and 40px more, below itself.
+  it('hangs the phone past the angled edge onto white the band leaves below', () => {
+    render(<CaseStudyDetail caseStudy={NCPS} />);
+
+    const column = screen.getByText('Phone screenshot').parentElement;
+    const band = screen.getByRole('heading', { level: 1 }).closest('section');
+
+    expect([
+      ...['relative', 'z-10', '-mb-46', 'md:-mb-50', 'md:self-end'].map((name) => column?.classList.contains(name)),
+      band?.classList.contains('mb-42'),
+    ]).toEqual([true, true, true, true, true, true]);
+  });
+
   it('shows the phone alone when the case study names no site', () => {
     render(<CaseStudyDetail caseStudy={{ ...NCPS, website: null }} />);
 

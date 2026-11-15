@@ -1,10 +1,8 @@
 import { CtaBanner } from '@/components/blocks/cta-banner';
+import { Hero } from '@/components/blocks/hero';
 import { Section } from '@/components/blocks/section';
 import { Testimonials } from '@/components/blocks/testimonials';
 import { Container } from '@/components/ui/container';
-import { Heading } from '@/components/ui/heading';
-import { LiveSiteLink } from '@/components/ui/live-site-link';
-import { PhoneFrame } from '@/components/ui/phone-frame';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { AUDIT_BANNER } from '@/lib/audit-cta';
@@ -46,28 +44,23 @@ const Metrics = ({ metrics }: Pick<CaseStudy, 'metrics'>) =>
     </Section>
   ) : null;
 
-/** The navy band of the design's hero: the client as eyebrow, the title, the summary, and the phone frame under its live site link. */
+/**
+ * The hero of an inner page, made of the case study: the client as eyebrow, the title, the summary, and the phone
+ * frame under its live site link. The band ends on the angled edge and the frame hangs past it, as on Services;
+ * the screenshot is the subject here, so the phone shows on a phone too.
+ */
 const Intro = ({ title, client, summary, website, heroImage }: CaseStudy) => (
-  <section className="bg-ink text-white">
-    <Container className="flex flex-wrap items-center gap-12 pt-9 pb-8 md:pt-14 md:pb-18">
-      <div className="flex min-w-0 flex-1 basis-115 flex-col items-start">
-        <p className="text-ink-eyebrow text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm">
-          Case study · {client}
-        </p>
-        <Heading level={1} size="display" className="text-white md:max-w-[15ch]">
-          {title}
-        </Heading>
-        <Text size="lead" className="text-ink-soft mt-4 md:mt-5 md:max-w-[48ch]">
-          {summary}
-        </Text>
-      </div>
-      <div className="flex w-full flex-col items-center gap-3 md:w-auto md:shrink md:grow-0 md:basis-85">
-        <LiveSiteLink website={website} className="text-white focus-visible:outline-white" />
-        {/* TODO: the phone screenshot is pending from the client. */}
-        <PhoneFrame image={heroImage} placeholder="Phone screenshot" />
-      </div>
-    </Container>
-  </section>
+  <Hero
+    blockType="hero"
+    eyebrow={`Case study · ${client}`}
+    heading={title}
+    subheading={summary}
+    image={heroImage}
+    // TODO: the phone screenshot is pending from the client.
+    imagePlaceholder="Phone screenshot"
+    imageWebsite={website}
+    phoneAtEveryWidth
+  />
 );
 
 /** The business, what they needed, what was built, numbers, and the owner's words. */
