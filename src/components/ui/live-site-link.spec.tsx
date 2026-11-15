@@ -84,4 +84,23 @@ describe('LiveSiteLink', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  // Under a screenshot the address is a caption and needs no mark. On a line of its own a globe says what it is.
+  it('leads with a globe only where the caller asks for one', () => {
+    const { container, rerender } = render(<LiveSiteLink website="https://ncpsweb.com" />);
+    const without = container.querySelectorAll('svg').length;
+
+    rerender(<LiveSiteLink website="https://ncpsweb.com" globe />);
+
+    expect([without, container.querySelectorAll('svg').length]).toEqual([1, 2]);
+  });
+
+  it('hides the globe from a screen reader, as it does the arrow', () => {
+    const { container } = render(<LiveSiteLink website="https://ncpsweb.com" globe />);
+
+    expect([...container.querySelectorAll('svg')].map((icon) => icon.getAttribute('aria-hidden'))).toEqual([
+      'true',
+      'true',
+    ]);
+  });
 });
