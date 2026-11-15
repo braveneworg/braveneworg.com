@@ -158,6 +158,22 @@ a package with no icon falls back to its number.
   Since 2026-11-14 every seeded hero that shows a phone carries both (owner
   rule): Home, Services and About. A case study's own page shows the live
   site link alone.
+- **The Work page lists case studies in browser windows.** Owner request
+  (2026-11-15); the boards draw the home page only. Each case study is a row
+  between hairlines: the site on a desktop in a browser window
+  (`browser-frame.tsx`: a paper window bar with three dots, hairlined, with
+  the lifted phone's shadow), beside the heading, the summary, the case study
+  link and the live site link behind a globe. The window stands over the text
+  on a phone, takes five parts in eleven of the row from `md` and six from
+  `lg`. The screenshot is the case study's `desktopImage`; without one the
+  window holds a "Desktop screenshot" slot. The window opens the case study
+  under the pointer and is skipped by the keyboard and by a screen reader,
+  which meet the heading's link instead.
+- **Links on the Work page's list are blue and underlined.** Owner rule
+  (2026-11-15): every link there, the case study headings included, is the
+  accent with an underline at rest and loses the underline under the pointer
+  (`LINK` in `case-study-list.tsx`). Elsewhere a text link is still the ink
+  on a pale underline, as the boards' footer draws it.
 - **"Flexible prices. No surprises. Financing available."** The boards'
   packages heading is "Fixed prices. No surprises." The owner changed the
   offer (2026-11-10): each project is scoped from its published starting

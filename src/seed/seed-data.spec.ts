@@ -69,6 +69,11 @@ const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
+/** The desktop captures of the same three sites, taken for the Work page. */
+const NCPS_DESKTOP = 'ncpsweb-desktop.webp';
+const MKELLEY33_DESKTOP = 'mkelley33-desktop.webp';
+const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop.webp';
+
 const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
 
 const mediaIds = (): Map<string, string> => ids(mediaSeeds.map(({ filename }) => filename));
@@ -238,6 +243,15 @@ describe('case-study seeds', () => {
     ]);
   });
 
+  // The Work page shows each site in a browser window beside its summary.
+  it('picture each site on a desktop for the Work page', () => {
+    expect(caseStudySeeds.map(({ desktopImage }) => desktopImage)).toEqual([
+      `${NCPS_DESKTOP}-id`,
+      `${MKELLEY33_DESKTOP}-id`,
+      `${FAKE_FOUR_DESKTOP}-id`,
+    ]);
+  });
+
   // A hero's case study link shows only for a published case study.
   it('publish every one, so a case study link has a page to open', () => {
     expect(caseStudySeeds.map(({ _status }) => _status)).toEqual(['published', 'published', 'published']);
@@ -251,14 +265,18 @@ describe('case-study seeds', () => {
 // The four files the owner uploaded through the admin, mirrored into
 // `src/seed/media/` under the file names the database holds, so a re-seed
 // finds each one and never uploads it again. The alt text is theirs, word for
-// word.
+// word. The three desktop captures follow: taken of the live sites for the
+// Work page, with alt text that says only what they are.
 describe('media seeds', () => {
-  it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot', () => {
+  it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot, then the desktop captures', () => {
     expect(mediaSeeds).toEqual([
       { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
       { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
       { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
       { filename: MKELLEY33_SCREENSHOT, alt: 'My professional development website' },
+      { filename: NCPS_DESKTOP, alt: 'The ncpsweb.com home page on a desktop' },
+      { filename: MKELLEY33_DESKTOP, alt: 'The mkelley33.com home page on a desktop' },
+      { filename: FAKE_FOUR_DESKTOP, alt: 'The fakefourrecords.com home page on a desktop' },
     ]);
   });
 });

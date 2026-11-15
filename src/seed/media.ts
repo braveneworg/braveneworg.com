@@ -21,4 +21,11 @@ export const mediaSeeds: MediaSeed[] = [
   { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
   // The Services hero's screenshot, the owner's PNG as uploaded (1.3 MB, a full-page capture).
   { filename: 'mkelley33-phone.png', alt: 'My professional development website' },
+  // The same three sites on a desktop, for the Work page: captured from the
+  // live sites at 1440 × 900 (2026-11-15), not uploaded by the owner, so the
+  // alt text says only what each one is. A capture the owner replaces in the
+  // admin is mirrored back here under its new file name.
+  { filename: 'ncpsweb-desktop.webp', alt: 'The ncpsweb.com home page on a desktop' },
+  { filename: 'mkelley33-desktop.webp', alt: 'The mkelley33.com home page on a desktop' },
+  { filename: 'fakefourrecords-desktop.webp', alt: 'The fakefourrecords.com home page on a desktop' },
 ];

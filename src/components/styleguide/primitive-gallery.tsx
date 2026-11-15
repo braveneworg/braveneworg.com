@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { BrowserFrame } from '@/components/ui/browser-frame';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
@@ -88,6 +89,9 @@ export const PrimitiveGallery = () => (
       <div className="bg-ink rounded-lg p-6">
         <PhoneFrame placeholder="Phone screenshot: client site, above the fold" />
       </div>
+    </Specimen>
+    <Specimen name="BrowserFrame">
+      <BrowserFrame placeholder="Desktop screenshot" sizes="384px" className="max-w-sm" />
     </Specimen>
     <Specimen name="LiveSiteLink">
       <div className="flex flex-wrap items-center gap-6">

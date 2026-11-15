@@ -331,7 +331,14 @@ export interface CaseStudy {
       }[]
     | null;
   testimonials?: (string | Testimonial)[] | null;
+  /**
+   * The site on a phone: the screenshot in the hero of the case study.
+   */
   heroImage?: (string | null) | Media;
+  /**
+   * The site on a desktop: the screenshot beside the summary on the Work page.
+   */
+  desktopImage?: (string | null) | Media;
   content?: {
     root: {
       type: string;
@@ -1385,6 +1392,7 @@ export interface CaseStudiesSelect<T extends boolean = true> {
       };
   testimonials?: T;
   heroImage?: T;
+  desktopImage?: T;
   content?: T;
   meta?:
     | T

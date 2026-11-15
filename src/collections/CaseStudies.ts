@@ -52,7 +52,18 @@ export const CaseStudies: CollectionConfig = {
       ],
     },
     { name: 'testimonials', type: 'relationship', relationTo: 'testimonials', hasMany: true },
-    { name: 'heroImage', type: 'upload', relationTo: 'media' },
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'The site on a phone: the screenshot in the hero of the case study.' },
+    },
+    {
+      name: 'desktopImage',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'The site on a desktop: the screenshot beside the summary on the Work page.' },
+    },
     { name: 'content', type: 'richText' },
   ],
 };
