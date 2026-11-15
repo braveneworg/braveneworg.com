@@ -543,6 +543,21 @@ describe('page seeds', () => {
     expect(grid).toMatchObject({ services: serviceSeeds.map(({ slug }) => `${slug}-id`) });
   });
 
+  // The hero's phone hangs over the top right corner of the packages, and their heading holds the list below the
+  // phone's foot. The intro stands in that height (owner request, 2026-11-15) and says what the plan says of every
+  // package: a published starting price, a scope set for the client, a payment schedule agreed in the proposal,
+  // and financing.
+  it('introduce the packages on the services page with how they are listed and priced', () => {
+    const grid = pages
+      .find(({ slug }) => slug === 'services')
+      ?.layout.find(({ blockType }) => blockType === 'packagesGrid');
+
+    expect(grid).toMatchObject({
+      intro:
+        'Every package is listed below with what it includes, its starting price and how long it takes. Each project is scoped for you from that price, and the payment schedule is agreed in your proposal. Financing is available.',
+    });
+  });
+
   it('refuse to build a page that names a document the seed did not create', () => {
     expect(() => buildPages({ ...fakeRefs(), services: new Map() })).toThrow('Seed has no services doc "launch-site"');
   });
