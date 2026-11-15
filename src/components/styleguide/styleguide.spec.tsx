@@ -50,6 +50,7 @@ describe('Styleguide', () => {
     expect(regionHeadings('Primitives')).toEqual([
       'Button',
       'Heading',
+      'HeadingLink',
       'Text',
       'Badge',
       'Card',
