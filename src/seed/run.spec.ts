@@ -15,6 +15,7 @@ interface StoredDoc {
   title?: string;
   active?: boolean;
   offered?: boolean;
+  _status?: string;
 }
 
 interface Call {
@@ -204,12 +205,24 @@ describe('runSeed', () => {
   // Launch copy: the seed writes a post once and the admin owns it from then
   // on, so a re-seed can never rewrite or unpublish what the owner edited.
   describe('posts', () => {
-    it('creates the first post as a draft, so nothing goes live on a deploy', async () => {
+    // The owner published the first post on the live site, so a new database starts with it published too.
+    it('creates the first post published, as the owner published it', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
 
-      expect(store.get('posts')?.map((post) => (post as { _status?: string })._status)).toEqual(['draft']);
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['published']);
+    });
+
+    // A post the owner unpublished or edited stays as the admin has it: the seed only ever creates.
+    it('never republishes a post the owner took back to a draft', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload);
+      store.set('posts', [{ ...(store.get('posts')?.[0] as StoredDoc), _status: 'draft' }]);
+      await runSeed(payload);
+
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['draft']);
     });
 
     it('files the post under the seeded category', async () => {

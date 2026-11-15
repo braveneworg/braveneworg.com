@@ -716,9 +716,10 @@ describe('post seeds', () => {
     });
   });
 
-  it('land as a draft dated the day it was written, for the owner to publish from the admin', () => {
+  // The owner published it on the live site on 2026-11-15, unchanged, under the date it was written.
+  it('is published, dated the day it was written, as it is on the live site', () => {
     expect({ status: post._status, day: formatDate(post.publishedAt) }).toEqual({
-      status: 'draft',
+      status: 'published',
       day: 'November 11, 2026',
     });
   });
