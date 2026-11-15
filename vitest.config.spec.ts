@@ -340,6 +340,7 @@ describe('the measured source set', () => {
       'src/lib/validation/preview.ts',
       'src/lib/validation/promo-code-request.ts',
       'src/lib/validation/promo-code.ts',
+      'src/lib/webpack-deployment-cache.ts',
       'src/proxy.ts',
       'src/seed/case-studies.ts',
       'src/seed/categories.ts',
