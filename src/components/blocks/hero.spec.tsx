@@ -151,6 +151,48 @@ describe('Hero', () => {
     ).toEqual([false, false]);
   });
 
+  // A case study's page: the screenshot is the subject, so the phone's column shows below md too, full width under
+  // the text, where every other hero hides it.
+  it('shows the phone below md when asked to', () => {
+    render(<Hero {...heroExample} imageCaseStudy={null} phoneAtEveryWidth />);
+
+    const column = screen.getByText(heroExample.imagePlaceholder ?? '').parentElement;
+
+    expect([
+      column?.classList.contains('flex'),
+      column?.classList.contains('w-full'),
+      column?.classList.contains('hidden'),
+    ]).toEqual([true, true, false]);
+  });
+
+  // Below md the band's bottom padding is 56px, not 72px, so the column's margin is 184px for the band to end the
+  // same 128px above the frame's foot, and the band leaves the same 168px of white at every width.
+  it('hangs the phone as far past the edge below md when it shows there', () => {
+    render(<Hero {...heroExample} imageCaseStudy={null} phoneAtEveryWidth />);
+
+    const column = screen.getByText(heroExample.imagePlaceholder ?? '').parentElement;
+    const band = screen.getByRole('heading', { level: 1 }).closest('section');
+
+    expect([
+      column?.classList.contains('-mb-46'),
+      column?.classList.contains('md:-mb-50'),
+      band?.classList.contains('mb-42'),
+    ]).toEqual([true, true, true]);
+  });
+
+  it('hangs the frame as far below md when the case study link stands below it', () => {
+    render(<Hero {...heroExample} phoneAtEveryWidth />);
+
+    const column = screen.getByText(heroExample.imagePlaceholder ?? '').parentElement;
+    const band = screen.getByRole('heading', { level: 1 }).closest('section');
+
+    expect([
+      column?.classList.contains('-mb-60'),
+      column?.classList.contains('md:-mb-64'),
+      band?.classList.contains('mb-56'),
+    ]).toEqual([true, true, true]);
+  });
+
   it('leaves no white below a band with no phone to hang', () => {
     render(<Hero blockType="hero" heading="Services" />);
 
