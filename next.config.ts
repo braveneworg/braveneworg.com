@@ -2,6 +2,7 @@ import { withPayload } from '@payloadcms/next/withPayload';
 
 import { blobOrigin, extraBlobOrigins } from './src/lib/blob-origin';
 import { blobToken } from './src/lib/blob-token';
+import { keyCacheOnDeployment, type WebpackConfigWithCache } from './src/lib/webpack-deployment-cache';
 
 const mediaOrigin = blobOrigin(blobToken(process.env));
 
@@ -61,6 +62,12 @@ export default withPayload({
   outputFileTracingIncludes: {
     '/*': ['assets/fonts/**/*'],
   },
+  // The stylesheet holds the deployment id in its font URLs, and webpack's
+  // cache on disk does not know it: a deployment shipped an earlier one's
+  // stylesheet, and every font was preloaded under one URL and loaded under
+  // another. A build with a deployment id starts from a cache of its own.
+  // `withPayload` runs this before its own webpack changes.
+  webpack: (config: WebpackConfigWithCache, { config: { deploymentId } }) => keyCacheOnDeployment(config, deploymentId),
   images: {
     formats: ['image/avif', 'image/webp'],
     // Only Payload uploads go through the optimiser; the logo is an SVG, which

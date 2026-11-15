@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
 import { Field } from '@/components/ui/field';
 import { Heading } from '@/components/ui/heading';
+import { HeadingLink } from '@/components/ui/heading-link';
 import { ImagePlaceholder } from '@/components/ui/image-placeholder';
 import { Input } from '@/components/ui/input';
 import { LiveSiteLink } from '@/components/ui/live-site-link';
@@ -47,6 +48,16 @@ export const PrimitiveGallery = () => (
       <Heading level={4} size="md">
         Level 4, size md
       </Heading>
+    </Specimen>
+    <Specimen name="HeadingLink">
+      <Heading level={4} size="feature">
+        <HeadingLink href="/services">A heading that goes somewhere</HeadingLink>
+      </Heading>
+      <div className="bg-paper rounded-lg p-4">
+        <Heading level={4} size="sm">
+          <HeadingLink href="/services">On the paper band</HeadingLink>
+        </Heading>
+      </div>
     </Specimen>
     <Specimen name="Text">
       <Text size="lead">Lead text for introductions.</Text>

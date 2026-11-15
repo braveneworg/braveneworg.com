@@ -1,8 +1,7 @@
-import Link from 'next/link';
-
 import { BlockIcon } from '@/components/ui/block-icon';
 import { Button } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
+import { HeadingLink } from '@/components/ui/heading-link';
 import { Text } from '@/components/ui/text';
 import { populated } from '@/lib/populated';
 import { servicePath } from '@/lib/routes';
@@ -80,12 +79,9 @@ const PackageRow = ({
         {/* A long price (the audit's) wraps under the title instead of pushing past the column. */}
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:flex-col md:items-start md:gap-1">
           <Heading level={3} size="sm">
-            <Link
-              href={servicePath(slug)}
-              className="hover:text-accent focus-visible:outline-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
+            <HeadingLink href={servicePath(slug)} className="transition-colors">
               {title}
-            </Link>
+            </HeadingLink>
             {highlight ? <span className="text-accent text-13 align-middle font-semibold"> · {highlight}</span> : null}
           </Heading>
           {hasTiers ? null : (
