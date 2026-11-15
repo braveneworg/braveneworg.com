@@ -101,7 +101,7 @@ export const ContactForm = ({ turnstileSiteKey, nonce, email, phone }: ContactFo
         {(control) => <Textarea {...control} {...register('message')} required />}
       </Field>
       <HoneypotField {...register(HONEYPOT_FIELD)} />
-      <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
+      <Turnstile siteKey={turnstileSiteKey} nonce={nonce} resetOn={state} />
       <div>
         <Button type="submit" size="lg" disabled={pending}>
           Send message
