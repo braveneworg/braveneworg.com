@@ -11,7 +11,7 @@ const subField = (group: NamedGroupField, name: string): Field | undefined =>
   group.fields.find((field) => 'name' in field && field.name === name);
 
 describe('validateHref', () => {
-  it.each(['/services', 'https://ncpsweb.com', 'tel:+19195550100', 'mailto:hello@example.com', '#main-content'])(
+  it.each(['/services', 'https://ncpsweb.com', 'tel:+19195550100', 'mailto:hello@example.com', '#main'])(
     'accepts %s',
     (href) => {
       expect(check(href, true)).toBe(true);

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { Heading } from './heading';
+import { Heading, MAIN_HEADING_ID } from './heading';
 
 describe('Heading', () => {
   it('renders an h2 by default', () => {
@@ -43,6 +43,33 @@ describe('Heading', () => {
     render(<Heading>Section</Heading>);
 
     expect(screen.getByRole('heading')).toHaveClass('text-28');
+  });
+
+  it('names the id the skip link points at', () => {
+    expect(MAIN_HEADING_ID).toBe('main');
+  });
+
+  it('gives an h1 the id the skip link points at', () => {
+    render(<Heading level={1}>Web design in Wake Forest</Heading>);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', MAIN_HEADING_ID);
+  });
+
+  // Every h1 is a skip target, so a caller cannot rename one out of the link's reach.
+  it('keeps that id on an h1 that is handed another', () => {
+    render(
+      <Heading level={1} id="page-title">
+        Services
+      </Heading>
+    );
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', MAIN_HEADING_ID);
+  });
+
+  it('gives no id to a heading below the h1', () => {
+    render(<Heading>Packages</Heading>);
+
+    expect(screen.getByRole('heading', { level: 2 })).not.toHaveAttribute('id');
   });
 
   it('passes an id through for aria-labelledby', () => {

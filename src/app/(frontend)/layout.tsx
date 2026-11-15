@@ -91,9 +91,7 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           </>
         ) : null}
         <SiteHeader navItems={links(header.navItems)} cta={header.cta} phone={settings.phone} />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
         <SiteFooter
           links={links(footer.links)}
           externalLinks={links(footer.externalLinks)}

@@ -24,13 +24,20 @@ export const headingVariants = cva('font-display text-ink', {
   defaultVariants: { size: 'xl' },
 });
 
+/** The id every h1 carries, and the fragment the skip link jumps to: the first h1 on the page. */
+export const MAIN_HEADING_ID = 'main';
+
 interface HeadingProps extends HTMLAttributes<HTMLHeadingElement>, VariantProps<typeof headingVariants> {
   level?: 1 | 2 | 3 | 4;
 }
 
-/** The outline level (`level`) and the visual size (`size`) are set apart. */
-export function Heading({ level = 2, size, className, ...rest }: HeadingProps) {
+/**
+ * The outline level (`level`) and the visual size (`size`) are set apart. An
+ * h1 always takes `MAIN_HEADING_ID`, whatever `id` it is handed, so the skip
+ * link has a target on every page; the other levels keep the id they are given.
+ */
+export function Heading({ level = 2, size, className, id, ...rest }: HeadingProps) {
   const Tag = `h${level}` as const;
 
-  return <Tag className={cn(headingVariants({ size }), className)} {...rest} />;
+  return <Tag id={level === 1 ? MAIN_HEADING_ID : id} className={cn(headingVariants({ size }), className)} {...rest} />;
 }
