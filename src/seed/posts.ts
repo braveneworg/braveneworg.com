@@ -11,7 +11,9 @@ const FOR_OWNERS = 'for-owners';
  * Launch copy, not seeded content: the seed writes a post once and never
  * updates it, so the admin owns every article from its first publish on
  * (`CONTEXT.md`, "Launch copy"). The copy below is what the owner approved on
- * 2026-11-11; it lands as a draft for them to date and publish.
+ * 2026-11-11 and published on the live site, unchanged, on 2026-11-15, so a
+ * new database starts with it published too. A post the owner has not
+ * published yet is written here as a draft, for them to date and publish.
  */
 export const buildPosts = ({ categories }: { categories: SeedIds }): PostSeed[] => [
   {
@@ -22,7 +24,7 @@ export const buildPosts = ({ categories }: { categories: SeedIds }): PostSeed[] 
     // Noon UTC so the date reads as the 11th in Wake Forest's time zone.
     publishedAt: '2026-11-11T12:00:00.000Z',
     categories: idsFor(categories, 'categories', [FOR_OWNERS]),
-    _status: 'draft',
+    _status: 'published',
     content: richText(
       paragraph(
         'Most of your customers see your website on a phone, in the few seconds between finding you on Google and deciding whether to call. We test every site we build the way a customer meets it: on a real phone, with wifi off and the phone’s accessibility settings on. Most Triangle business sites were only ever checked on a laptop, and they lose customers in those seconds without anyone noticing.'

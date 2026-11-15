@@ -34,7 +34,8 @@ _Avoid_: fixtures, defaults, sample data
 **Launch copy**:
 A document the seed writes once and never touches again. The admin owns it
 from its first publish on, so a re-seed can never rewrite or unpublish it.
-The repo's copy is a record of how it launched, not a mirror. Blog posts.
+The repo's copy is a record of how it launched, not a mirror: a draft until
+the Owner publishes it on the live site, published from then on. Blog posts.
 _Avoid_: seeded post, initial content, placeholder post
 
 **Post**:
