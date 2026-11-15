@@ -46,17 +46,45 @@ describe('CaseStudyList', () => {
     ).toEqual(['/work/north-carolina-pro-services', '/work/mkelley33', '/work/fake-four-inc']);
   });
 
-  // Owner rule (2026-11-15): a link here is blue and underlined at rest, and loses the underline under the pointer.
-  it('draws every link, the headings included, blue and underlined until the pointer is on it', () => {
+  // Owner rule (2026-11-15), every page: a heading that is a link is blue and underlined only under the pointer.
+  it('draws each heading link blue, underlined only under the pointer', () => {
+    render(<CaseStudyList caseStudies={CASE_STUDIES} />);
+
+    expect(
+      list()
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => within(heading).getByRole('link').classList)
+        .map((classList) => [
+          classList.contains('text-accent'),
+          classList.contains('underline'),
+          classList.contains('hover:underline'),
+        ])
+    ).toEqual(Array.from({ length: 3 }, () => [true, false, true]));
+  });
+
+  it('closes each heading link with an arrow', () => {
+    render(<CaseStudyList caseStudies={CASE_STUDIES} />);
+
+    expect(
+      list()
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.querySelector('a svg.lucide-arrow-right') !== null)
+    ).toEqual([true, true, true]);
+  });
+
+  // Owner rule (2026-11-15), this page: a link under a heading is blue and underlined at rest, and loses the
+  // underline under the pointer.
+  it('draws the links under each heading blue and underlined until the pointer is on them', () => {
     render(<CaseStudyList caseStudies={CASE_STUDIES} />);
 
     expect(
       list()
         .getAllByRole('link')
+        .filter((link) => link.closest('h3') === null)
         .map(({ classList }) =>
           ['text-accent', 'underline', 'hover:no-underline'].every((name) => classList.contains(name))
         )
-    ).toEqual(Array.from({ length: 9 }, () => true));
+    ).toEqual(Array.from({ length: 6 }, () => true));
   });
 
   it('shows the summary of each case study', () => {
@@ -134,11 +162,13 @@ describe('CaseStudyList', () => {
     );
   });
 
-  // A globe for the address, an arrow out for the new tab, an arrow on for the case study: drawn, never read.
+  // An arrow on the heading, a globe for the address, an arrow out for the new tab, an arrow on for the case study:
+  // drawn, never read.
   it('hides every icon from a screen reader', () => {
     const { container } = render(<CaseStudyList caseStudies={[NCPS]} />);
 
     expect([...container.querySelectorAll('svg')].map((icon) => icon.getAttribute('aria-hidden'))).toEqual([
+      'true',
       'true',
       'true',
       'true',

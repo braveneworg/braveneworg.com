@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { Section } from '@/components/blocks/section';
 import { BrowserFrame } from '@/components/ui/browser-frame';
 import { Heading } from '@/components/ui/heading';
+import { HeadingLink } from '@/components/ui/heading-link';
 import { LiveSiteLink } from '@/components/ui/live-site-link';
 import { Text } from '@/components/ui/text';
 import { caseStudyPath } from '@/lib/routes';
@@ -16,9 +17,10 @@ interface CaseStudyListProps {
 }
 
 /**
- * Owner rule for this page (2026-11-15): a link is blue and underlined at
- * rest, the case study headings included, and loses the underline under the
- * pointer.
+ * Owner rule for this page (2026-11-15): a link under a heading is blue and
+ * underlined at rest, and loses the underline under the pointer. The heading
+ * links follow the later rule for every page (`HeadingLink`): blue, underlined
+ * only under the pointer, closed by an arrow.
  */
 const LINK =
   'text-accent hover:text-accent-deep focus-visible:outline-accent underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -58,9 +60,7 @@ export const CaseStudyList = ({ caseStudies }: CaseStudyListProps) => (
               </Link>
               <div className="flex min-w-0 flex-col items-start gap-2.5 md:gap-4">
                 <Heading level={3} size="feature">
-                  <Link href={href} className={LINK}>
-                    {title}
-                  </Link>
+                  <HeadingLink href={href}>{title}</HeadingLink>
                 </Heading>
                 <Text tone="muted" className="max-w-[52ch]">
                   {summary}

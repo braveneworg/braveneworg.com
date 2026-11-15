@@ -27,6 +27,32 @@ describe('PackagesGrid', () => {
     ).toEqual(['/services/launch-site', '/services/rebuild', '/services/growth-site']);
   });
 
+  // Owner rule (2026-11-15): a heading that is a link is blue, underlined only under the pointer, and ends in an arrow.
+  it('draws each title as a heading link: blue, underlined only under the pointer', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(
+      screen
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => within(heading).getByRole('link').classList)
+        .map((classList) => [
+          classList.contains('text-accent'),
+          classList.contains('underline'),
+          classList.contains('hover:underline'),
+        ])
+    ).toEqual(Array.from({ length: 3 }, () => [true, false, true]));
+  });
+
+  it('closes each title link with an arrow', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(
+      screen
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.querySelector('a svg.lucide-arrow-right') !== null)
+    ).toEqual([true, true, true]);
+  });
+
   // The chosen board draws each package with its glyph in place of a number, on the paper band.
   it('draws each package glyph in place of its number', () => {
     render(<PackagesGrid {...packagesGridExample} />);
