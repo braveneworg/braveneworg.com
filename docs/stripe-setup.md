@@ -2,8 +2,9 @@
 
 How payments work in this site and what to set up, in order, for local work,
 Preview and Production. Every audit costs $250; the amount is read from the
-Website Audit service's **starting price** in `/admin`, so the charge and the
-card on `/services` can never disagree. The design decisions are in
+**Website audit** price under **Pricing** in `/admin`, the same setting every
+page writes where its copy names the audit's price, so the charge and the site
+can never disagree. The design decisions are in
 [`docs/adr/0001-embedded-checkout-over-hosted.md`](adr/0001-embedded-checkout-over-hosted.md).
 
 ## What you do in Stripe
@@ -346,9 +347,11 @@ up in the Stripe dashboard for it; the code does the work.
   video to record within two business days.
 - Refunds are made in the Stripe dashboard. The site does not model them; the
   internal note on the request is the place to record one.
-- Changing the price: edit the Website Audit service's **starting price** in
-  `/admin` (and its price text to match). The next Checkout Session charges the
-  new amount; the seed and the business plan should be updated to match.
+- Changing the price: edit the **Website audit** price under **Pricing** in
+  `/admin`. The next Checkout Session charges the new amount, and every page
+  that names the audit's price by its token, `{{auditPrice}}`, shows it. A
+  re-seed leaves the setting alone; the business plan should be updated to
+  match.
 
 ## Security notes
 

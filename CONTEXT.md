@@ -44,6 +44,20 @@ for search results, a publish date, and its body. Launch copy, published by
 the Owner from the admin.
 _Avoid_: blog, article, entry, story
 
+### Prices
+
+**Price setting**:
+One of the six prices the Owner sets in the admin's Pricing screen: the
+website audit, the three packages, and the two Care Plan tiers. A whole
+number of dollars, starting at the business plan's price.
+_Avoid_: starting price, price field, default price
+
+**Price token**:
+A price setting's name in double braces, written in copy where the price
+belongs. The site shows the current price in its place, so copy never states
+one of the six prices as a number.
+_Avoid_: placeholder, variable, merge tag, shortcode
+
 ### Showing the work
 
 **Phone screenshot**:
