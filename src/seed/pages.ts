@@ -1,5 +1,7 @@
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { priceToken } from '@/lib/price-tokens';
+
 import { paragraphs } from './lexical';
 import { idsFor, type SeedIds } from './refs';
 import { MAPS_URL, siteSettingsSeed } from './site-settings';
@@ -75,7 +77,7 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     heading: 'Flexible prices. No surprises. Financing available.',
     intro: 'Pick the package that fits where your business is today.',
     services: idsFor(services, 'services', FEATURED_SERVICES),
-    note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+    note: `Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from ${priceToken('carePlanEssentialPrice')}/mo.`,
     noteIcon: 'wrench',
   },
   {
@@ -213,7 +215,7 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         'Request a website audit',
         'A recorded video within 2 business days of payment.',
         '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list.',
-        'A website audit is $250.'
+        `A website audit is ${priceToken('auditPrice')}.`
       )
     ),
     // The route adds the form and, from Site settings, the public email and

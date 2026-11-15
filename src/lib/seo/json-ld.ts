@@ -1,3 +1,4 @@
+import { lowestUsd } from '@/lib/lowest-usd';
 import { toTelHref } from '@/lib/phone';
 import { postPath, servicePath } from '@/lib/routes';
 import type { FaqBlock, Page, Post, Service, SiteSetting, Town } from '@/payload-types';
@@ -36,17 +37,25 @@ export const professionalService = (settings: SiteSetting, towns: Pick<Town, 'na
   ...(settings.mapsUrl ? { hasMap: settings.mapsUrl } : {}),
 });
 
-export const service = ({ title, summary, slug, startingPrice, price }: Service): JsonLdNode => ({
-  '@context': CONTEXT,
-  '@type': 'Service',
-  name: title,
-  description: summary,
-  url: absoluteUrl(servicePath(slug)),
-  provider: businessRef(),
-  ...(typeof startingPrice === 'number'
-    ? { offers: { '@type': 'Offer', price: startingPrice, priceCurrency: 'USD', description: price } }
-    : {}),
-});
+/**
+ * The offer is the lowest dollar amount in the price a visitor reads, so the
+ * two can never disagree; a price that names none has no offer.
+ */
+export const service = ({ title, summary, slug, price }: Service): JsonLdNode => {
+  const lowest = lowestUsd(price);
+
+  return {
+    '@context': CONTEXT,
+    '@type': 'Service',
+    name: title,
+    description: summary,
+    url: absoluteUrl(servicePath(slug)),
+    provider: businessRef(),
+    ...(lowest === null
+      ? {}
+      : { offers: { '@type': 'Offer', price: lowest, priceCurrency: 'USD', description: price } }),
+  };
+};
 
 export const article = ({ title, excerpt, publishedAt, updatedAt, slug }: Post): JsonLdNode => ({
   '@context': CONTEXT,

@@ -14,13 +14,15 @@ vi.mock('./payload-client', () => ({ getPayloadClient: vi.fn() }));
 
 const fakeFind = (): ReturnType<typeof vi.fn> => {
   const find = vi.fn(async () => ({ docs: [] }));
-  vi.mocked(getPayloadClient).mockResolvedValue({ find } as unknown as Payload);
+  const findGlobal = vi.fn(async () => ({ id: 'pricing' }));
+  vi.mocked(getPayloadClient).mockResolvedValue({ find, findGlobal } as unknown as Payload);
   return find;
 };
 
 // Each repository is one descriptor handed to the document reader. What is
 // pinned here is the descriptor: the collection, how deep a read goes, the
 // order of the list, and which other collections' changes expire the cache.
+// Every read also carries the pricing tag: its copy names prices by token.
 describe('content repositories', () => {
   it.each([
     ['pages', PagesRepository, 2, ['pages', 'services', 'case-studies', 'towns', 'testimonials', 'media']],
@@ -35,7 +37,7 @@ describe('content repositories', () => {
 
     expect({ args: find.mock.calls[0]?.[0], tags: vi.mocked(cacheTag).mock.calls[0] }).toMatchObject({
       args: { collection, depth, overrideAccess: false },
-      tags,
+      tags: [...tags, 'pricing'],
     });
   });
 
@@ -60,7 +62,7 @@ describe('content repositories', () => {
 
       expect({ args: find.mock.calls[0]?.[0], tags: vi.mocked(cacheTag).mock.calls[0] }).toMatchObject({
         args: { collection, sort, depth, pagination: false, overrideAccess: false },
-        tags,
+        tags: [...tags, 'pricing'],
       });
     }
   );

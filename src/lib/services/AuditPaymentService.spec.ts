@@ -1,8 +1,9 @@
 import type Stripe from 'stripe';
 
+import { PLAN_PRICES } from '@/lib/price-tokens';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
-import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { EmailService } from '@/lib/services/EmailService';
 import { StripeService } from '@/lib/services/StripeService';
 
@@ -17,7 +18,7 @@ vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({
   },
 }));
 vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
-vi.mock('@/lib/repositories/ServicesRepository', () => ({ ServicesRepository: { findBySlug: vi.fn() } }));
+vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendRequesterPaidConfirmation: vi.fn(), sendOwnerPaidNotification: vi.fn() },
 }));
@@ -60,6 +61,7 @@ const COMPLETE_SESSION = {
   metadata: { auditRequestId: 'a1' },
 } as unknown as Stripe.Checkout.Session;
 const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+const PRICING = { id: 'pricing', ...PLAN_PRICES };
 
 describe('AuditPaymentService', () => {
   beforeEach(() => {
@@ -67,12 +69,7 @@ describe('AuditPaymentService', () => {
     vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
       ReturnType<typeof getPayloadClient>
     >);
-    vi.mocked(ServicesRepository.findBySlug).mockResolvedValue({
-      id: 's0',
-      slug: 'website-audit',
-      title: 'Website Audit',
-      startingPrice: 250,
-    } as Awaited<ReturnType<typeof ServicesRepository.findBySlug>>);
+    vi.mocked(GlobalsRepository.pricing).mockResolvedValue(PRICING);
     vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
     vi.mocked(AuditRequestsRepository.findById).mockResolvedValue(REQUEST);
     vi.mocked(AuditRequestsRepository.saveCheckoutSession).mockResolvedValue(REQUEST);
@@ -85,31 +82,26 @@ describe('AuditPaymentService', () => {
   });
 
   describe('price', () => {
-    // Decision: the charge reads the same field the owner edits for the card on /services.
-    it('is the Website Audit service’s starting price', async () => {
-      expect(await AuditPaymentService.price()).toBe(250);
+    // Decision: the charge reads the price setting every page writes, so the two can never disagree.
+    it('is the audit price the owner set in Pricing', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice: 300 });
+
+      expect(await AuditPaymentService.price()).toBe(300);
     });
 
-    it('refuses to charge when the service has no price, rather than charging nothing', async () => {
-      vi.mocked(ServicesRepository.findBySlug).mockResolvedValue(null);
+    it.each([
+      ['zero', 0],
+      ['a negative amount', -250],
+      ['cents', 249.5],
+    ])('refuses to charge %s, rather than charging the wrong amount', async (_, auditPrice) => {
+      vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice });
 
-      await expect(AuditPaymentService.price()).rejects.toThrow('The Website Audit service has no starting price');
-    });
-
-    it('refuses a price that is not a positive whole number of dollars', async () => {
-      vi.mocked(ServicesRepository.findBySlug).mockResolvedValue({
-        id: 's0',
-        slug: 'website-audit',
-        title: 'Website Audit',
-        startingPrice: 0,
-      } as Awaited<ReturnType<typeof ServicesRepository.findBySlug>>);
-
-      await expect(AuditPaymentService.price()).rejects.toThrow('The Website Audit service has no starting price');
+      await expect(AuditPaymentService.price()).rejects.toThrow('The audit price in Pricing is not a whole number');
     });
   });
 
   describe('startCheckout', () => {
-    it('creates a session for the request, priced from the service, returning to its pay page', async () => {
+    it('creates a session for the request, priced from the setting, returning to its pay page', async () => {
       await AuditPaymentService.startCheckout(TOKEN);
 
       expect(StripeService.createCheckoutSession).toHaveBeenCalledWith({

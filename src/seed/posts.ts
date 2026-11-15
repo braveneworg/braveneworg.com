@@ -1,5 +1,7 @@
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { priceToken } from '@/lib/price-tokens';
+
 import { bold, heading, link, paragraph, richText } from './lexical';
 import { idsFor, type SeedIds } from './refs';
 
@@ -83,7 +85,7 @@ export const buildPosts = ({ categories }: { categories: SeedIds }): PostSeed[] 
 
       heading('h2', 'Or let us look'),
       paragraph(
-        'If you’d rather have someone else do the checking, we record a $250 website audit: a five-minute recorded review of your site covering speed, mobile experience, accessibility and local search, with one clear fix list, within two business days.'
+        `If you’d rather have someone else do the checking, we record a ${priceToken('auditPrice')} website audit: a five-minute recorded review of your site covering speed, mobile experience, accessibility and local search, with one clear fix list, within two business days.`
       ),
       paragraph(link('Request a website audit', '/audit'))
     ),

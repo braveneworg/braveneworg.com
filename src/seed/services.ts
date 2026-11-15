@@ -1,12 +1,16 @@
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { priceToken } from '@/lib/price-tokens';
+
 export type ServiceSeed = RequiredDataFromCollectionSlug<'services'>;
 
 const items = (...list: string[]): { item: string }[] => list.map((item) => ({ item }));
 
 // Verbatim from the "Services and pricing" table in
-// `brave-new-org-business-plan.md`. `seed-data.spec.ts` checks the prices and
-// timelines against it.
+// `brave-new-org-business-plan.md`, except that each price is named by its
+// token: the number is the Pricing global's, which starts at the plan's
+// price (`PLAN_PRICES`) and is the owner's to change. `seed-data.spec.ts`
+// checks the prices, read at the plan's, and the timelines against the plan.
 // TODO: `whoFor` on each package pending from the owner; the plan does not
 // say who each one is for.
 export const serviceSeeds: ServiceSeed[] = [
@@ -15,10 +19,9 @@ export const serviceSeeds: ServiceSeed[] = [
     slug: 'website-audit',
     summary: '5-minute recorded video: mobile experience, speed, accessibility, local SEO, one clear fix list',
     included: items('Mobile experience', 'Speed', 'Accessibility', 'Local SEO', 'One clear fix list'),
-    // The owner decided there are no free audits: every audit is $250, and
-    // the JSON-LD offer is that price.
-    price: '$250',
-    startingPrice: 250,
+    // The owner decided there are no free audits: every audit is charged
+    // the audit price, and the JSON-LD offer is that price.
+    price: priceToken('auditPrice'),
     timeline: '2 business days',
     icon: 'video',
     featured: false,
@@ -38,8 +41,7 @@ export const serviceSeeds: ServiceSeed[] = [
       'Analytics',
       '1 round of revisions'
     ),
-    price: 'from $4,500',
-    startingPrice: 4500,
+    price: `from ${priceToken('launchSitePrice')}`,
     timeline: '3 weeks',
     icon: 'flag',
     featured: true,
@@ -58,8 +60,7 @@ export const serviceSeeds: ServiceSeed[] = [
       'Redirects',
       '2 rounds of revisions'
     ),
-    price: 'from $8,500',
-    startingPrice: 8500,
+    price: `from ${priceToken('rebuildPrice')}`,
     timeline: '4–6 weeks',
     icon: 'hammer',
     featured: true,
@@ -78,8 +79,7 @@ export const serviceSeeds: ServiceSeed[] = [
       'Review integration',
       'Conversion tracking'
     ),
-    price: 'from $14,000',
-    startingPrice: 14000,
+    price: `from ${priceToken('growthSitePrice')}`,
     timeline: '6–8 weeks',
     icon: 'trending-up',
     featured: true,
@@ -99,11 +99,10 @@ export const serviceSeeds: ServiceSeed[] = [
       '2 hrs/month of changes',
       'Quarterly performance + SEO report'
     ),
-    price: '$149/mo (Essential) · $299/mo (Plus: 5 hrs, priority response)',
-    startingPrice: 149,
+    price: `${priceToken('carePlanEssentialPrice')}/mo (Essential) · ${priceToken('carePlanPlusPrice')}/mo (Plus: 5 hrs, priority response)`,
     tiers: [
-      { name: 'Essential', price: '$149/mo', details: null },
-      { name: 'Plus', price: '$299/mo', details: '5 hrs, priority response' },
+      { name: 'Essential', price: `${priceToken('carePlanEssentialPrice')}/mo`, details: null },
+      { name: 'Plus', price: `${priceToken('carePlanPlusPrice')}/mo`, details: '5 hrs, priority response' },
     ],
     timeline: 'ongoing',
     icon: 'wrench',

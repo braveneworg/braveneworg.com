@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { formatDate } from '@/lib/format-date';
+import { formatUsd } from '@/lib/format-usd';
+import { PLAN_PRICES, resolvePriceTokens } from '@/lib/price-tokens';
 
 import { buildCaseStudies } from './case-studies';
 import { categorySeeds } from './categories';
@@ -37,6 +39,13 @@ const PLAN = {
     timeline: 'ongoing',
   },
 } as const;
+
+/**
+ * Seeded copy never states one of the six prices: it names the price setting
+ * by its token, so a price the owner changes in the Pricing global changes in
+ * the copy. Read with the plan's prices, the seed says what the plan says.
+ */
+const atPlanPrices = <TContent>(content: TContent): TContent => resolvePriceTokens(content, PLAN_PRICES);
 
 const PLAN_ADD_ONS = [
   { name: 'Online booking', price: '$750' },
@@ -113,14 +122,20 @@ describe('service seeds', () => {
     expect(serviceSeeds.every(({ price, timeline }) => price.length > 0 && timeline.length > 0)).toBe(true);
   });
 
-  it('prices every service exactly as the plan does', () => {
-    expect(serviceSeeds.map(({ slug, title, price, timeline }) => ({ slug, title, price, timeline }))).toEqual(
-      Object.entries(PLAN).map(([slug, row]) => ({ slug, ...row }))
-    );
+  it('prices every service exactly as the plan does, at the plan’s prices', () => {
+    expect(
+      atPlanPrices(serviceSeeds).map(({ slug, title, price, timeline }) => ({ slug, title, price, timeline }))
+    ).toEqual(Object.entries(PLAN).map(([slug, row]) => ({ slug, ...row })));
   });
 
-  it('records the starting price of each product in dollars', () => {
-    expect(serviceSeeds.map(({ startingPrice }) => startingPrice)).toEqual([250, 4500, 8500, 14000, 149]);
+  it('names every price by its token, so the Pricing global sets it', () => {
+    expect(serviceSeeds.map(({ price }) => price)).toEqual([
+      '{{auditPrice}}',
+      'from {{launchSitePrice}}',
+      'from {{rebuildPrice}}',
+      'from {{growthSitePrice}}',
+      '{{carePlanEssentialPrice}}/mo (Essential) · {{carePlanPlusPrice}}/mo (Plus: 5 hrs, priority response)',
+    ]);
   });
 
   it('leaves who each package is for to the owner, as the plan does not say', () => {
@@ -128,7 +143,7 @@ describe('service seeds', () => {
   });
 
   it('splits the Care Plan into its Essential and Plus tiers', () => {
-    expect(serviceSeeds.find(({ slug }) => slug === 'care-plan')?.tiers).toEqual([
+    expect(atPlanPrices(serviceSeeds).find(({ slug }) => slug === 'care-plan')?.tiers).toEqual([
       { name: 'Essential', price: '$149/mo', details: null },
       { name: 'Plus', price: '$299/mo', details: '5 hrs, priority response' },
     ]);
@@ -146,6 +161,46 @@ describe('service seeds', () => {
 describe('add-on seeds', () => {
   it('match the plan', () => {
     expect(pricingSeed.addOns).toEqual(PLAN_ADD_ONS);
+  });
+});
+
+describe('price settings', () => {
+  // A re-seed updates the Pricing global in place. The six prices are the
+  // owner's to change in the admin, so the seed never writes them: a new
+  // database starts at the plan's prices, and a changed price survives.
+  it('are left out of the seed, so a re-seed never undoes a price the owner changed', () => {
+    expect(Object.keys(pricingSeed)).toEqual(['addOns']);
+  });
+
+  const seededCopy = (): string =>
+    JSON.stringify([
+      serviceSeeds,
+      buildPages(fakeRefs()),
+      buildPosts({ categories: ids(categorySeeds.map(({ slug }) => slug)) }),
+      siteSettingsSeed,
+      headerSeed,
+      footerSeed,
+    ]);
+
+  /** `$250` is stated by "is $250." but not by an add-on's "$2,500" or by "$250,000". */
+  const states = (copy: string, amount: string): boolean =>
+    copy
+      .split(amount)
+      .slice(1)
+      .some((rest) => !/^[\d,]/.test(rest));
+
+  it('are never stated as a number in seeded copy', () => {
+    const copy = seededCopy();
+
+    expect(
+      Object.values(PLAN_PRICES)
+        .map(formatUsd)
+        .filter((amount) => states(copy, amount))
+    ).toEqual([]);
+  });
+
+  it('are named only by tokens the Pricing global has', () => {
+    expect(atPlanPrices(seededCopy())).not.toContain('{{');
   });
 });
 
@@ -432,7 +487,7 @@ describe('page seeds', () => {
     expect(homeBlock('packagesGrid')).toMatchObject({
       heading: 'Flexible prices. No surprises. Financing available.',
       intro: 'Pick the package that fits where your business is today.',
-      note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from $149/mo.',
+      note: 'Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from {{carePlanEssentialPrice}}/mo.',
       noteIcon: 'wrench',
     });
   });
@@ -505,10 +560,10 @@ describe('page seeds', () => {
 
     expect({
       title: audit?.title,
-      states250: JSON.stringify(audit?.layout).includes('A website audit is $250.'),
+      statesPrice: JSON.stringify(audit?.layout).includes('A website audit is {{auditPrice}}.'),
     }).toEqual({
       title: AUDIT_CTA.label,
-      states250: true,
+      statesPrice: true,
     });
   });
 
@@ -763,7 +818,7 @@ describe('post seeds', () => {
   });
 
   it('name the audit price the owner set', () => {
-    expect(textOf(post.content)).toContain(PLAN['website-audit'].price);
+    expect(textOf(post.content)).toContain('we record a {{auditPrice}} website audit');
   });
 
   it('speak as the business, never as a staff', () => {

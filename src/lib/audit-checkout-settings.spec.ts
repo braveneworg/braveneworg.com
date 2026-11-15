@@ -27,7 +27,7 @@ describe('auditCheckoutSettings', () => {
 
   it('is undefined when the audit has no price, so the page still renders', async () => {
     vi.mocked(AuditPaymentService.price).mockRejectedValue(
-      new Error('The Website Audit service has no starting price')
+      new Error('The audit price in Pricing is not a whole number of dollars')
     );
 
     expect(await auditCheckoutSettings()).toBeUndefined();

@@ -228,12 +228,12 @@ describe('submitAuditRequest', () => {
   });
 
   describe('no price', () => {
-    // A Website Audit service without a starting price is a misconfiguration
+    // An audit price that cannot be charged is a misconfiguration
     // the owner must fix; storing a lead whose emails cannot name the fee
     // would be worse than the generic error, which still offers the phone.
     it('fails the request before storing it, and logs why', async () => {
       vi.mocked(AuditPaymentService.price).mockRejectedValue(
-        new Error('The Website Audit service has no starting price')
+        new Error('The audit price in Pricing is not a whole number of dollars')
       );
 
       expect({

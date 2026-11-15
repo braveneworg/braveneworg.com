@@ -3,6 +3,8 @@ import type { Field, GlobalConfig } from 'payload';
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
 import { validateWebsite } from '@/lib/fields/link';
+import { validatePrice } from '@/lib/fields/price';
+import { PLAN_PRICES, PRICE_FIELDS } from '@/lib/price-tokens';
 
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -58,7 +60,18 @@ describe('global fields', () => {
     expect(namesOf(Footer.fields)).toEqual(['links', 'externalLinks', 'legal', 'contactNote']);
   });
 
-  it('pricing holds the add-ons', () => {
-    expect(namesOf(Pricing.fields)).toEqual(['addOns']);
+  it('pricing holds the audit, package and Care Plan prices, then the add-ons', () => {
+    expect(namesOf(Pricing.fields)).toEqual([...PRICE_FIELDS, 'addOns']);
+  });
+
+  it('every price setting is a whole number of dollars that starts at the business plan’s price', () => {
+    expect(Pricing.fields.filter((field) => field.type === 'number')).toMatchObject(
+      Object.entries(PLAN_PRICES).map(([name, defaultValue]) => ({
+        name,
+        required: true,
+        defaultValue,
+        validate: validatePrice,
+      }))
+    );
   });
 });

@@ -1,7 +1,10 @@
 import type { Pricing } from '@/payload-types';
 
 // The add-ons sentence in the business plan's "Services and pricing" section.
-export const pricingSeed: Omit<Pricing, 'id'> = {
+// The six price settings are left out on purpose: they are the owner's to
+// change in the admin, they start at the plan's prices (`PLAN_PRICES`), and a
+// re-seed that wrote them would undo a price change and the charge with it.
+export const pricingSeed: Pick<Pricing, 'addOns'> = {
   addOns: [
     { name: 'Online booking', price: '$750' },
     { name: 'Stripe payments or deposits', price: '$1,200' },
