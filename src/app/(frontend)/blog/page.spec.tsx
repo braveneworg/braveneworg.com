@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import { examplePosts } from '@/components/blog/example-posts';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
@@ -25,6 +25,36 @@ describe('Blog page', () => {
       'Why your site loses customers on a phone',
       'What a $5,000 website should include',
     ]);
+  });
+
+  // Owner rule (2026-11-15): a heading that is a link is blue, underlined only under the pointer, and ends in an arrow.
+  it('draws each title as a heading link: blue, underlined only under the pointer', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => within(heading).getByRole('link').classList)
+        .map((classList) => [
+          classList.contains('text-accent'),
+          classList.contains('underline'),
+          classList.contains('hover:underline'),
+        ])
+    ).toEqual(Array.from({ length: 2 }, () => [true, false, true]));
+  });
+
+  it('closes each title link with an arrow', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.querySelector('a svg.lucide-arrow-right') !== null)
+    ).toEqual([true, true]);
   });
 
   it('dates each post', async () => {

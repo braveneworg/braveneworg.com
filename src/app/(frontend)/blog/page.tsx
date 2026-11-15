@@ -1,9 +1,8 @@
-import Link from 'next/link';
-
 import type { Metadata } from 'next';
 
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
+import { HeadingLink } from '@/components/ui/heading-link';
 import { Text } from '@/components/ui/text';
 import { formatDate } from '@/lib/format-date';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
@@ -39,12 +38,7 @@ export default async function BlogPage() {
                   {formatDate(publishedAt)}
                 </time>
                 <Heading size="sm">
-                  <Link
-                    href={postPath(slug)}
-                    className="hover:text-accent focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
-                  >
-                    {title}
-                  </Link>
+                  <HeadingLink href={postPath(slug)}>{title}</HeadingLink>
                 </Heading>
                 <Text tone="muted">{excerpt}</Text>
               </li>

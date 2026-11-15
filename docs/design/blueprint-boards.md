@@ -99,6 +99,14 @@ a package with no icon falls back to its number.
   about 5px. The vector mark (`public/imgs/bno.svg`) is 48px and 60px
   instead, pulled into the row with negative margins so the header keeps the
   boards' height and the mark stands a little proud of the row.
+- **A heading that is a link is blue and ends in an arrow.** Owner rule
+  (2026-11-15), for every page: the package titles, the case study titles on
+  Work, the article titles on Blog and a heading an editor links in rich
+  text. The boards draw the package titles in ink, with no sign that they
+  go anywhere. The link is the accent (5.7:1 on white, 5.3:1 on the paper
+  band; the deeper accent under the pointer), underlined only under the
+  pointer, and closed by an arrow that stays beside the heading's last word
+  (`heading-link.tsx`).
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the
