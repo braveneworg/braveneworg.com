@@ -32,6 +32,14 @@ describe('CaseStudies collection', () => {
     expect(fieldNamed('website')).toMatchObject({ validate: validateWebsite });
   });
 
+  // The Work page pictures each site on a desktop, beside its summary; the phone screenshot stays the hero's.
+  it('takes a desktop screenshot of the site as well as the phone one', () => {
+    expect([fieldNamed('heroImage'), fieldNamed('desktopImage')]).toMatchObject([
+      { type: 'upload', relationTo: 'media' },
+      { type: 'upload', relationTo: 'media' },
+    ]);
+  });
+
   it('wires live preview and the Preview button', () => {
     expect([typeof CaseStudies.admin?.livePreview?.url, typeof CaseStudies.admin?.preview]).toEqual([
       'function',
