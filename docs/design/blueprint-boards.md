@@ -118,6 +118,13 @@ a package with no icon falls back to its number.
   know nothing; the About hero, whose profile lifts its own photo, keeps its
   24px hang. With the case study link under the frame the column hangs 56px
   further, so the frame crosses the edge at the same place.
+- **A case study's page has the same hero.** Owner request (2026-11-15): the
+  page renders the `Hero` block from the case study's own fields, so its
+  band carries the glow, the rings, the headline spotlight and the angled
+  edge, and the frame hangs past the edge as it does on Services. The
+  screenshot is the subject there, so the phone shows below `md` too
+  (`phoneAtEveryWidth`), under the text, and hangs as far: the band ends
+  128px above the frame's foot at every width.
 - **Links around the phone screenshot.** Owner request (2026-11-10): the
   boards draw the phone alone. The live site link names the pictured site
   above the frame ("ncpsweb.com ↗", a new tab) in the hero and on the case
