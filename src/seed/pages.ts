@@ -117,7 +117,15 @@ const servicesLayout = ({ services, caseStudies, media }: SeedRefs): Layout => [
     imageWebsite: 'https://mkelley33.com',
     imageCaseStudy: idsFor(caseStudies, 'case-studies', [MKELLEY33])[0],
   },
-  { blockType: 'packagesGrid', heading: 'Packages', services: idsFor(services, 'services', ALL_SERVICES) },
+  {
+    blockType: 'packagesGrid',
+    heading: 'Packages',
+    // The owner asked for a line under the heading (2026-11-15): the hero's phone hangs beside it, and the heading
+    // holds the list below the phone's foot. What it says of prices and payment is the plan's "Services and pricing".
+    intro:
+      'Every package is listed below with what it includes, its starting price and how long it takes. Each project is scoped for you from that price, and the payment schedule is agreed in your proposal. Financing is available.',
+    services: idsFor(services, 'services', ALL_SERVICES),
+  },
   {
     blockType: 'faq',
     heading: 'Questions',

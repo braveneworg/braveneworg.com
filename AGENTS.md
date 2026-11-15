@@ -94,7 +94,12 @@ Versions track `package.json` — update this block when they change.
   (`tsx`, `oxlint`, `vitest`, …). `packageManager` and `engines.node` in
   `package.json` must match `mise.toml`; `scripts/toolchain-pins.spec.ts`
   fails when they drift. There is no `.nvmrc`.
-- Next.js 16 (App Router, Turbopack dev, webpack build), React 19.
+- Next.js 16 (App Router, Turbopack dev, webpack build), React 19. The
+  `webpack` hook in `next.config.ts` keys webpack's cache on disk on the
+  deployment id (`src/lib/webpack-deployment-cache.ts`); without it a
+  deployment ships the previous one's stylesheet and every font is fetched
+  twice. Keep it.
+  See `docs/lessons/react-nextjs/a-cached-stylesheet-kept-the-last-deployments-font-urls.md`.
 - Payload CMS 3.93 (`payload` + `@payloadcms/*`, all pinned to the same
   exact version) installed into this Next app — admin at `/admin`, REST and
   GraphQL under `/api`, config in `src/payload.config.ts` (imported as
