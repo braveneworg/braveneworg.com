@@ -37,9 +37,9 @@ describe('the hang', () => {
     expect(utility('beside-hang')).toMatch(/\[data-hang='captioned'\] \+ & \{[^}]*--hang-depth: 11\.5rem;/);
   });
 
-  // Below lg the phone sits under the text, or is hidden, and nothing stands beside it.
-  it('is read from lg up only, where the phone stands beside the text', () => {
-    expect(utility('beside-hang')).toMatch(/^\s*@media \(width >= 64rem\) \{/);
+  // Below md the phone is hidden, or sits under the text, and nothing stands beside it.
+  it('is read from md up only, where the phone stands beside the text', () => {
+    expect(utility('beside-hang')).toMatch(/^\s*@media \(width >= 48rem\) \{/);
   });
 
   it('gives the block after a hang its own variant', () => {

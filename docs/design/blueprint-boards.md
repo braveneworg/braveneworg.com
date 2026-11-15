@@ -104,36 +104,40 @@ a package with no icon falls back to its number.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the
   profile block straight after the hero lifts its photo over the band's edge,
   as the phone is on the home page, and the band starts and ends sooner for
-  it. The pairing follows from the layout order alone. From lg up a third of
-  the About phone hangs past the band's edge, as on any other inner page
-  (since 2026-11-15; it was 24px before), and the profile text keeps clear of
-  it: under the hang from lg, and from xl, where there is room, between the
+  it. The pairing follows from the layout order alone. A third of the About
+  phone hangs past the band's edge, as on any other inner page (since
+  2026-11-15; it was 24px before), and the profile text keeps clear of it:
+  under the hang from md, and from xl, where there is room, between the
   photo and the phone.
 - **An inner-page phone hangs a third past the hero's edge.** Owner request
   (2026-11-10), made of the Services page: a hero off the home page that
   shows a phone no longer holds the whole 560px frame inside the band. The
   band ends 128px above the frame's foot, and with the angled edge about 58px
-  deep under the frame, about a third of it stands on the white (a little
-  over a quarter between `md` and `lg`, where the phone sits under the text
-  at the shallow end of the edge). With the case study link under the frame
-  the column hangs 56px further, so the frame crosses the edge at the same
-  place.
+  deep under the frame, about a third of it stands on the white. With the
+  case study link under the frame the column hangs 56px further, so the
+  frame crosses the edge at the same place.
 - **The page's content starts above the fold.** Owner request (2026-11-15),
   made of the Services page, whose "Packages" heading stood at 893px on a
   1280 × 720 laptop: the phone keeps its hang, and the white the band used to
   leave under itself for it (224px with the case study link) is closed. From
-  `lg` up the block after the band starts straight under it, its heading to
+  `md` up the block after the band starts straight under it, its heading to
   the left of the hanging phone and its content below the phone's foot; the
   paper band closes up to 24px of white and 40px of padding there. A band
   with a phone also starts 40px under the header, not 56px. The hero marks
   its band `data-hang` and a section takes `beside-hang` (`globals.css`), so
   the pairing follows from the layout order alone, as the About one does. A
-  block that is not a section (a stat row, a banner) still gets the white,
-  as every block does below `lg`, where the phone sits under the text: on a
-  tablet held upright the content of Services and of a case study is still
-  below the fold. On a phone a case study's screenshot is its first screen.
-  The home page is the exception and keeps the boards' landing hero.
-  `e2e/fold.spec.ts` holds every other route to it at 1280 × 720.
+  block that is not a section (a stat row, a banner) still gets the white.
+  On a phone a case study's screenshot is its first screen. The home page is
+  the exception and keeps the boards' landing hero. `e2e/fold.spec.ts` holds
+  every other route to it on a laptop and on a tablet held upright.
+- **Off the home page the phone stands beside the text on a tablet.** Owner
+  decision (2026-11-15): the boards' tablet is the home page, where the phone
+  wraps under the 460px text column below `lg`. On any other page the text
+  column starts from 300px, so the phone stands beside it from `md` up and
+  the block below can stand beside the hang there too; with the phone under
+  the text, an upright tablet showed nothing but the hero. Between `md` and
+  `lg` the headline beside the phone is 44px, not 56px, so a one-word
+  headline ("mkelley33.com") fits the narrower column.
 - **A headline with no phone beside it runs wider.** The boards set the
   headline to 15ch beside the phone. On a band with no phone it runs to 24ch
   (2026-11-15), so a town page's sentence takes two lines, not four, and its
