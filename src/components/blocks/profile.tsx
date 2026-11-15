@@ -38,7 +38,7 @@ const Portrait = ({ image, imagePlaceholder, lifted }: PortraitProps) => {
 
 interface ProfileProps extends ProfileBlock {
   /**
-   * Straight after the hero: the photo is lifted over the band's edge, as the phone is on the home page. From lg up
+   * Straight after the hero: the photo is lifted over the band's edge, as the phone is on the home page. From md up
    * a third of the hero's phone hangs past that edge, over the block's top right corner, and the text keeps clear.
    */
   lifted?: boolean;
@@ -46,10 +46,12 @@ interface ProfileProps extends ProfileBlock {
 
 /*
  * The text of a lifted profile. The block reads the hang from the band it follows (`beside-hang` in `globals.css`).
- * From lg up the text starts 32px below the hang, or 48px down when nothing hangs there. From xl up there is room
- * for it between the photo and the phone, so it starts beside the hang and leaves the phone's column clear instead.
+ * From md up the text starts 32px below the hang; when nothing hangs there it starts 36px down, and 48px from lg.
+ * From xl up there is room for it between the photo and the phone, so it starts beside the hang and leaves the
+ * phone's column clear instead.
  */
-const LIFTED_TEXT = 'md:pt-9 lg:pt-[calc(var(--hang-depth,1rem)_+_2rem)] xl:mr-[var(--hang-column,0px)] xl:pt-12';
+const LIFTED_TEXT =
+  'md:pt-[calc(var(--hang-depth,0.25rem)_+_2rem)] lg:pt-[calc(var(--hang-depth,1rem)_+_2rem)] xl:mr-[var(--hang-column,0px)] xl:pt-12';
 
 /**
  * A portrait beside a passage of text: on a phone the photo sits above the

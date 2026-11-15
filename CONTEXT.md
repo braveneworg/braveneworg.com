@@ -50,14 +50,20 @@ A picture of a client's site as it looks on a phone, shown in a phone-shaped
 frame. A page's hero can carry one, and every case study has one.
 _Avoid_: phone photo, mockup, hero image, device shot
 
+**Desktop screenshot**:
+A picture of a client's site as it looks on a desktop, shown in a browser
+window. A case study can carry one; the Work page shows it beside the case
+study's summary.
+_Avoid_: thumbnail, preview, desktop mockup, browser shot
+
 **Live site link**:
-The link from a phone screenshot to the site it pictures. It leaves this site,
-and shows the site's address as its text.
+The link from a phone or desktop screenshot to the site it pictures. It leaves
+this site, and shows the site's address as its text.
 _Avoid_: attribution link, website link, visit link, external link
 
 **Case study link**:
-The link from a phone screenshot to the case study about the site it pictures.
-It exists only when that case study is published.
+The link from a phone or desktop screenshot to the case study about the site
+it pictures. It exists only when that case study is published.
 _Avoid_: work link, proof link, read-more link
 
 ### Backups

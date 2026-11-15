@@ -57,6 +57,7 @@ describe('Styleguide', () => {
       'PhoneLink',
       'ImagePlaceholder',
       'PhoneFrame',
+      'BrowserFrame',
       'LiveSiteLink',
       'RichText',
       'Container',

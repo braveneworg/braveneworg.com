@@ -21,6 +21,12 @@ describe('ImagePlaceholder', () => {
     expect(container.firstElementChild).toHaveClass('aspect-[5/9]');
   });
 
+  it('holds a desktop screenshot at a desktop shape', () => {
+    const { container } = render(<ImagePlaceholder label="Desktop screenshot" aspect="desktop" />);
+
+    expect(container.firstElementChild).toHaveClass('aspect-[16/10]');
+  });
+
   it('is drawn as the dashed slot of the design', () => {
     const { container } = render(<ImagePlaceholder label="Screenshot" />);
 

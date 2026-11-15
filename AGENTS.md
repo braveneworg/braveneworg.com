@@ -318,13 +318,14 @@ pnpm run format               # Prettier write (format:check = no write)
   deployment. Never make a Vercel check a required status. Both are pinned by
   `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts`.
 - `pnpm e2e` also holds every sitemap route but the home page to the fold
-  (`e2e/fold.spec.ts`): on a 1280 × 720 laptop the first content after the
-  band that holds the h1 starts above it. A hero's phone hangs over the block
-  below instead of pushing it down: the hero marks its band `data-hang`, and
-  a block that can stand beside the hang takes `beside-hang`
-  (`src/app/globals.css`). A new block that follows a hero either takes it
-  or gets the white the band leaves below itself. The home page keeps the
-  boards' landing hero and is the one exception.
+  (`e2e/fold.spec.ts`): on a 1280 × 720 laptop and on a 768 × 1024 tablet,
+  above its sticky bar, the first content after the band that holds the h1
+  starts above it. A hero's phone hangs over the block below instead of
+  pushing it down: the hero marks its band `data-hang`, and a block that can
+  stand beside the hang takes `beside-hang` (`src/app/globals.css`). A new
+  block that follows a hero either takes it or gets the white the band
+  leaves below itself. The home page keeps the boards' landing hero and is
+  the one exception.
 - Performance is **not enforced automatically**. Lighthouse was removed from
   CI, so the budgets (mobile preset, on `/`, `/services`,
   `/work/north-carolina-pro-services` and `/web-design/wake-forest`:

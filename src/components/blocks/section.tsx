@@ -21,7 +21,7 @@ interface SectionProps {
  * footer's margin closes the page.
  *
  * Straight after a hero whose phone hangs past the band's edge, the block
- * stands beside the hang from lg up (`beside-hang` in `globals.css`): it
+ * stands beside the hang from md up (`beside-hang` in `globals.css`): it
  * starts under the band, the heading and intro keep to the left of the
  * phone's column, and they hold the content 32px or more below the phone's
  * foot. The paper band closes up to 24px of white and 40px of padding there,
@@ -36,13 +36,13 @@ export const Section = ({ heading, intro, surface = 'white', children }: Section
       className={cn(
         'beside-hang',
         surface === 'paper'
-          ? 'bg-paper border-line lg:after-hang:mt-6 lg:after-hang:pt-10 mt-9 border-y pt-8 pb-7 md:mt-16 md:pt-16 md:pb-14'
+          ? 'bg-paper border-line md:after-hang:mt-6 md:after-hang:pt-10 mt-9 border-y pt-8 pb-7 md:mt-16 md:pt-16 md:pb-14'
           : 'pt-9 md:pt-18'
       )}
     >
       <Container className="flex flex-col gap-4.5 md:gap-7">
         {/* Both sizes are unset unless the block follows a hang, and then the width is the design's 768px at most. */}
-        <div className="flex max-w-3xl flex-col gap-1.5 md:gap-2 lg:min-h-[calc(var(--hang-depth)_-_3.75rem)] lg:max-w-[min(48rem,calc(100%_-_var(--hang-column,0px)))]">
+        <div className="flex max-w-3xl flex-col gap-1.5 md:min-h-[calc(var(--hang-depth)_-_3.75rem)] md:max-w-[min(48rem,calc(100%_-_var(--hang-column,0px)))] md:gap-2">
           <Heading id={headingId} size="xl">
             {heading}
           </Heading>

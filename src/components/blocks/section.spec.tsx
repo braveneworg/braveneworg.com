@@ -96,13 +96,13 @@ describe('Section', () => {
 
     expect(screen.getByRole('heading', { level: 2 }).parentElement).toHaveClass(
       'max-w-3xl',
-      'lg:max-w-[min(48rem,calc(100%_-_var(--hang-column,0px)))]',
-      'lg:min-h-[calc(var(--hang-depth)_-_3.75rem)]'
+      'md:max-w-[min(48rem,calc(100%_-_var(--hang-column,0px)))]',
+      'md:min-h-[calc(var(--hang-depth)_-_3.75rem)]'
     );
   });
 
   // The paper band's own 64px margin and 64px padding would put its heading below the fold of a laptop. Under a
-  // hang it closes up to 24px of white and 40px of padding, from lg up.
+  // hang it closes up to 24px of white and 40px of padding, from md up.
   it('closes the paper band up to the band whose phone hangs over it', () => {
     render(
       <Section heading="Packages" surface="paper">
@@ -110,6 +110,6 @@ describe('Section', () => {
       </Section>
     );
 
-    expect(screen.getByRole('region')).toHaveClass('lg:after-hang:mt-6', 'lg:after-hang:pt-10');
+    expect(screen.getByRole('region')).toHaveClass('md:after-hang:mt-6', 'md:after-hang:pt-10');
   });
 });

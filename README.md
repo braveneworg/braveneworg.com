@@ -383,7 +383,9 @@ screenshot in the home hero and on the case study, the About hero (LinkedIn and 
 screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
-(`mkelley33`, `fake-four-inc`) beside the NCPS one.
+(`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page
+(`*-desktop.webp`) are captures of the live sites, not owner uploads: replace one by uploading another to the case
+study's "Desktop Image" field in the admin.
 
 ## Scripts
 
@@ -433,8 +435,9 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
 no Stripe key has to be real.
 
-The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page at 1280 × 720 and fails when the first
-content after the band that holds the h1 starts below the fold. To run one e2e file, name it with `-g "<test title>"`:
+The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page on a laptop (1280 × 720) and on a tablet
+held upright (768 × 1024, above its sticky bar) and fails when the first content after the band that holds the h1 starts
+below the fold. To run one e2e file, name it with `-g "<test title>"`:
 a bare file filter is matched against the whole path, the worktree's directory name included.
 
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e

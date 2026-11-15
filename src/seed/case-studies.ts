@@ -8,9 +8,15 @@ const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 
+const NCPS_DESKTOP = 'ncpsweb-desktop.webp';
+const MKELLEY33_DESKTOP = 'mkelley33-desktop.webp';
+const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop.webp';
+
 // From the business plan's "Case studies" section. Nothing here is invented:
 // the before/after numbers and the owner quotes do not exist yet. Each hero
-// image is the phone screenshot of the site the owner uploaded.
+// image is the phone screenshot of the site the owner uploaded; each desktop
+// image is a capture of the same site, shown beside the summary on the Work
+// page.
 //
 // The order here is the order of the Work page, which lists case studies as
 // they were written (owner, 2026-11-14): NCPS, the flagship the home page and
@@ -38,6 +44,7 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
     metrics: [],
     testimonials: [],
     heroImage: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
+    desktopImage: idsFor(media, 'media', [NCPS_DESKTOP])[0],
     _status: 'published',
   },
   {
@@ -58,6 +65,7 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
     metrics: [],
     testimonials: [],
     heroImage: idsFor(media, 'media', [MKELLEY33_SCREENSHOT])[0],
+    desktopImage: idsFor(media, 'media', [MKELLEY33_DESKTOP])[0],
     _status: 'published',
   },
   {
@@ -82,6 +90,7 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
     metrics: [],
     testimonials: [],
     heroImage: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],
+    desktopImage: idsFor(media, 'media', [FAKE_FOUR_DESKTOP])[0],
     _status: 'published',
   },
 ];
