@@ -39,10 +39,17 @@ const Portrait = ({ image, imagePlaceholder, lifted }: PortraitProps) => {
 interface ProfileProps extends ProfileBlock {
   /**
    * Straight after the hero: the photo is lifted over the band's edge, as the phone is on the home page. From lg up
-   * the hero's phone hangs past that edge above the text, so the text starts lower to keep clear of it.
+   * a third of the hero's phone hangs past that edge, over the block's top right corner, and the text keeps clear.
    */
   lifted?: boolean;
 }
+
+/*
+ * The text of a lifted profile. The block reads the hang from the band it follows (`beside-hang` in `globals.css`).
+ * From lg up the text starts 32px below the hang, or 48px down when nothing hangs there. From xl up there is room
+ * for it between the photo and the phone, so it starts beside the hang and leaves the phone's column clear instead.
+ */
+const LIFTED_TEXT = 'md:pt-9 lg:pt-[calc(var(--hang-depth,1rem)_+_2rem)] xl:mr-[var(--hang-column,0px)] xl:pt-12';
 
 /**
  * A portrait beside a passage of text: on a phone the photo sits above the
@@ -51,10 +58,10 @@ interface ProfileProps extends ProfileBlock {
  * when there is neither.
  */
 export const Profile = ({ image, imagePlaceholder, content, lifted = false }: ProfileProps) => (
-  <section className={cn(lifted ? 'pt-0' : 'pt-9 md:pt-18')}>
+  <section className={cn(lifted ? 'beside-hang pt-0' : 'pt-9 md:pt-18')}>
     <Container className="flex flex-col items-start gap-6 md:flex-row md:gap-12">
       <Portrait image={image} imagePlaceholder={imagePlaceholder} lifted={lifted} />
-      <RichText data={content} className={cn('min-w-0 flex-1', lifted && 'md:pt-9 lg:pt-12')} />
+      <RichText data={content} className={cn('min-w-0 flex-1', lifted && LIFTED_TEXT)} />
     </Container>
   </section>
 );

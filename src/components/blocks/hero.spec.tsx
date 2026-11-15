@@ -91,13 +91,26 @@ describe('Hero', () => {
     );
   });
 
-  // From lg up, where the phone stands beside the text, it hangs 24px past the
-  // band's bottom edge, so the band is shorter by its 80px padding and 24px more.
-  it('hangs the phone just past the bottom edge from lg up when the block below is lifted', () => {
+  // From lg up, where the phone stands beside the text, a third of it hangs past the band's edge here too: the band
+  // ends 128px above the frame's foot, so the column's margin is the band's 80px bottom padding, those 128px and the
+  // 56px of the case study link. It stands on the foot of its row, as on any other inner page.
+  it('hangs a third of the phone past the edge from lg up when the block below is lifted', () => {
     render(<Hero {...heroExample} overlapped />);
 
-    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className).toEqual(
-      expect.stringMatching(/\brelative\b.*\bz-10\b.*\blg:-mb-26\b/)
+    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
+      'relative',
+      'z-10',
+      'lg:-mb-66',
+      'lg:self-end'
+    );
+  });
+
+  it('hangs the frame as far above a lifted block when no case study link stands below it', () => {
+    render(<Hero {...heroExample} imageCaseStudy={null} overlapped />);
+
+    expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
+      'lg:-mb-52',
+      'lg:self-end'
     );
   });
 
@@ -138,7 +151,9 @@ describe('Hero', () => {
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass('md:self-end');
   });
 
-  it('keeps the landing overlap and the lifted hang as they are, with no white of their own below', () => {
+  // The landing phone overlaps the deeper wedge and a lifted block keeps clear of the hang itself, so neither band
+  // leaves white below it, and neither phone hangs below lg.
+  it('keeps the landing overlap, and the hang above a lifted block, with no white of their own below', () => {
     const { rerender } = render(<Hero {...heroExample} landing />);
     const landing = screen.getByRole('heading', { level: 1 }).closest('section')?.outerHTML;
 
@@ -199,13 +214,81 @@ describe('Hero', () => {
     expect(screen.getByRole('heading', { level: 1 }).closest('section')?.className).not.toMatch(/md:mb-/);
   });
 
-  it('keeps the full band on an inner page nothing overlaps', () => {
-    render(<Hero {...heroExample} />);
+  it('keeps the full band on an inner page with no phone', () => {
+    render(<Hero blockType="hero" heading="Services" />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
       'md:pt-14',
       'md:pb-18'
     );
+  });
+
+  // The phone's column sets the band's height, so every pixel above the frame pushes the page's content down by
+  // one. With a phone the band starts 40px under the header from md up, as it does above a lifted block.
+  it('starts the band sooner on an inner page whose phone hangs', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
+      'md:pt-10',
+      'md:pb-18'
+    );
+  });
+
+  // The block below reads the hang from the band: that a phone hangs over its top right corner from lg up, and
+  // whether the case study link under the frame makes the hang 56px deeper.
+  it('tells the block below what hangs past its edge', () => {
+    const { rerender } = render(<Hero {...heroExample} />);
+    const captioned = screen.getByRole('heading', { level: 1 }).closest('section')?.getAttribute('data-hang');
+
+    rerender(<Hero {...heroExample} imageCaseStudy={null} />);
+
+    expect([
+      captioned,
+      screen.getByRole('heading', { level: 1 }).closest('section')?.getAttribute('data-hang'),
+    ]).toEqual(['captioned', 'frame']);
+  });
+
+  it('tells a lifted block below what hangs past its edge too', () => {
+    render(<Hero {...heroExample} overlapped />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveAttribute('data-hang', 'captioned');
+  });
+
+  it('names no hang on the landing page, where the phone overlaps the wedge', () => {
+    render(<Hero {...heroExample} landing />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveAttribute('data-hang');
+  });
+
+  it('names no hang without a phone', () => {
+    render(<Hero blockType="hero" heading="Services" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveAttribute('data-hang');
+  });
+
+  // From lg up a block that stands beside the hang starts straight under the band, its heading to the left of the
+  // phone, so the band keeps no white for it there. Any other block still gets the white.
+  it('keeps no white below the band from lg up for a block that stands beside the hang', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
+      'md:mb-56',
+      'lg:has-[+.beside-hang]:mb-0'
+    );
+  });
+
+  it('keeps the headline to the boards’ measure beside the phone', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('md:max-w-[15ch]');
+  });
+
+  // With no phone beside it the headline has the band's width to itself: a town page's sentence takes two lines
+  // where the boards' measure breaks it over four, and the band is that much shorter.
+  it('lets the headline run wider on a band with no phone', () => {
+    render(<Hero blockType="hero" heading="Websites that bring Wake Forest service businesses more calls." />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('md:max-w-[24ch]');
   });
 
   it('opens with the location, linked to its map, and the eyebrow', () => {

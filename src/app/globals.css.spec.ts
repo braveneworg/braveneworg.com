@@ -19,3 +19,30 @@ describe('the angled edge', () => {
     expect(utility('band-wedge')).toMatch(/&::after \{[^}]*\bbottom: -1px;/);
   });
 });
+
+/**
+ * A hero's phone hangs past its band's edge, over the top right corner of
+ * the block below. That block reads the hang from the band it follows, and
+ * the sizes are the hero's: a 340px column and a 48px gap, the frame 128px
+ * past the edge, and 56px more with the case study link under it.
+ */
+describe('the hang', () => {
+  it('tells the block after a hanging phone how wide the phone’s column is and how far it hangs', () => {
+    expect(utility('beside-hang')).toMatch(
+      /\[data-hang\] \+ & \{[^}]*--hang-column: 24\.25rem;[^}]*--hang-depth: 8rem;/
+    );
+  });
+
+  it('hangs 56px further with the case study link under the frame', () => {
+    expect(utility('beside-hang')).toMatch(/\[data-hang='captioned'\] \+ & \{[^}]*--hang-depth: 11\.5rem;/);
+  });
+
+  // Below lg the phone sits under the text, or is hidden, and nothing stands beside it.
+  it('is read from lg up only, where the phone stands beside the text', () => {
+    expect(utility('beside-hang')).toMatch(/^\s*@media \(width >= 64rem\) \{/);
+  });
+
+  it('gives the block after a hang its own variant', () => {
+    expect(stylesheet()).toContain('@custom-variant after-hang ([data-hang] + &);');
+  });
+});
