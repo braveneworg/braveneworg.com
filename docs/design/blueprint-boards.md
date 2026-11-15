@@ -104,20 +104,40 @@ a package with no icon falls back to its number.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the
   profile block straight after the hero lifts its photo over the band's edge,
   as the phone is on the home page, and the band starts and ends sooner for
-  it. The pairing follows from the layout order alone. From lg up the About
-  phone hangs 24px past the band's bottom edge, so the band is shorter and
-  the profile text starts lower to clear it (owner request, 2026-11-08).
+  it. The pairing follows from the layout order alone. From lg up a third of
+  the About phone hangs past the band's edge, as on any other inner page
+  (since 2026-11-15; it was 24px before), and the profile text keeps clear of
+  it: under the hang from lg, and from xl, where there is room, between the
+  photo and the phone.
 - **An inner-page phone hangs a third past the hero's edge.** Owner request
   (2026-11-10), made of the Services page: a hero off the home page that
   shows a phone no longer holds the whole 560px frame inside the band. The
-  band ends 128px above the frame's foot, 200px shorter than it was, and
-  with the angled edge about 58px deep under the frame, about a third of it
-  stands on the white (a little over a quarter between `md` and `lg`, where
-  the phone sits under the text at the shallow end of the edge). The band
-  leaves that white below itself, and 40px more, so the next block needs to
-  know nothing; the About hero, whose profile lifts its own photo, keeps its
-  24px hang. With the case study link under the frame the column hangs 56px
-  further, so the frame crosses the edge at the same place.
+  band ends 128px above the frame's foot, and with the angled edge about 58px
+  deep under the frame, about a third of it stands on the white (a little
+  over a quarter between `md` and `lg`, where the phone sits under the text
+  at the shallow end of the edge). With the case study link under the frame
+  the column hangs 56px further, so the frame crosses the edge at the same
+  place.
+- **The page's content starts above the fold.** Owner request (2026-11-15),
+  made of the Services page, whose "Packages" heading stood at 893px on a
+  1280 × 720 laptop: the phone keeps its hang, and the white the band used to
+  leave under itself for it (224px with the case study link) is closed. From
+  `lg` up the block after the band starts straight under it, its heading to
+  the left of the hanging phone and its content below the phone's foot; the
+  paper band closes up to 24px of white and 40px of padding there. A band
+  with a phone also starts 40px under the header, not 56px. The hero marks
+  its band `data-hang` and a section takes `beside-hang` (`globals.css`), so
+  the pairing follows from the layout order alone, as the About one does. A
+  block that is not a section (a stat row, a banner) still gets the white,
+  as every block does below `lg`, where the phone sits under the text: on a
+  tablet held upright the content of Services and of a case study is still
+  below the fold. On a phone a case study's screenshot is its first screen.
+  The home page is the exception and keeps the boards' landing hero.
+  `e2e/fold.spec.ts` holds every other route to it at 1280 × 720.
+- **A headline with no phone beside it runs wider.** The boards set the
+  headline to 15ch beside the phone. On a band with no phone it runs to 24ch
+  (2026-11-15), so a town page's sentence takes two lines, not four, and its
+  packages start above the fold.
 - **A case study's page has the same hero.** Owner request (2026-11-15): the
   page renders the `Hero` block from the case study's own fields, so its
   band carries the glow, the rings, the headline spotlight and the angled
@@ -136,10 +156,8 @@ a package with no icon falls back to its number.
   frame below `md`. The hero's `imageWebsite` and `imageCaseStudy` fields
   carry them; an empty field or an unpublished case study shows nothing.
   Since 2026-11-14 every seeded hero that shows a phone carries both (owner
-  rule): Home, Services and About. On About, where the profile lifts its
-  photo, it is the case study link that hangs 24px past the band's edge from
-  lg up; the frame ends 56px above it and still crosses the angled edge. A
-  case study's own page shows the live site link alone.
+  rule): Home, Services and About. A case study's own page shows the live
+  site link alone.
 - **"Flexible prices. No surprises. Financing available."** The boards'
   packages heading is "Fixed prices. No surprises." The owner changed the
   offer (2026-11-10): each project is scoped from its published starting

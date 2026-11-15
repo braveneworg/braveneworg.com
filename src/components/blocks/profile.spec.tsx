@@ -43,12 +43,32 @@ describe('Profile', () => {
     expect(screen.getByText('Headshot').parentElement).toHaveClass('relative', 'z-10', '-mt-6', 'md:-mt-14');
   });
 
-  // From lg up the hero's phone hangs past the band's edge above the text, so
-  // the text starts lower there to keep clear of it.
+  // From lg up a third of the hero's phone hangs past the band's edge, over the block's top right corner. The text
+  // starts 32px below the hang, which it reads from the band (48px down when nothing hangs there).
   it('starts the text clear of the hanging phone from lg up when it follows the hero', () => {
     render(<Profile {...profileExample} lifted />);
 
-    expect(screen.getByText('Headshot').parentElement?.nextElementSibling).toHaveClass('md:pt-9', 'lg:pt-12');
+    expect(screen.getByText('Headshot').parentElement?.nextElementSibling).toHaveClass(
+      'md:pt-9',
+      'lg:pt-[calc(var(--hang-depth,1rem)_+_2rem)]'
+    );
+  });
+
+  // From xl up there is room for the text between the photo and the phone, so it starts beside the hang instead
+  // of under it and keeps the phone's column clear on its right.
+  it('stands the text beside the hanging phone from xl up', () => {
+    render(<Profile {...profileExample} lifted />);
+
+    expect(screen.getByText('Headshot').parentElement?.nextElementSibling).toHaveClass(
+      'xl:pt-12',
+      'xl:mr-[var(--hang-column,0px)]'
+    );
+  });
+
+  it('reads the hang from the band it follows', () => {
+    render(<Profile {...profileExample} lifted />);
+
+    expect(screen.getByText('Headshot').closest('section')).toHaveClass('beside-hang');
   });
 
   it('spaces itself from the band above like any other block when nothing is lifted', () => {
@@ -64,6 +84,16 @@ describe('Profile', () => {
     render(<Profile {...profileExample} image={HEADSHOT} />);
 
     expect(screen.getByRole('img', { name: 'The engineer at a desk' })).toBeInTheDocument();
+  });
+
+  it('lifts the uploaded headshot over the band above too', () => {
+    render(<Profile {...profileExample} image={HEADSHOT} lifted />);
+
+    expect(screen.getByRole('img', { name: 'The engineer at a desk' }).parentElement).toHaveClass(
+      'relative',
+      'z-10',
+      'md:-mt-14'
+    );
   });
 
   it('drops the slot once the photo is uploaded', () => {

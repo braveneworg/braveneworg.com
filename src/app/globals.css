@@ -140,6 +140,33 @@
   }
 }
 
+/*
+ * The hang: off the landing page a third of the hero's phone hangs past the
+ * band's edge, over the top right corner of the block below. The hero marks
+ * its band `data-hang`: `frame`, or `captioned` with the case study link
+ * under the frame. A block that can stand beside the hang takes
+ * `beside-hang`, and from lg up, where the phone stands beside the text, it
+ * reads the hang's size from the band it follows: the phone's 340px column
+ * with its 48px gap, and how far below the band's edge the column ends (the
+ * frame 128px, the link 56px more). Both are unset anywhere else, so a block
+ * that follows no hang is laid out as if the utility were not there.
+ * `after-hang:` styles the same block directly.
+ */
+@custom-variant after-hang ([data-hang] + &);
+
+@utility beside-hang {
+  @media (width >= 64rem) {
+    [data-hang] + & {
+      --hang-column: 24.25rem;
+      --hang-depth: 8rem;
+    }
+
+    [data-hang='captioned'] + & {
+      --hang-depth: 11.5rem;
+    }
+  }
+}
+
 @layer base {
   html {
     background-color: #ffffff;
