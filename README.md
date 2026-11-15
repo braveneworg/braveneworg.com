@@ -423,15 +423,19 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 
 ### Testing
 
-| Script                         | What it does                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| `pnpm run test`                | Watch mode, dot reporter, quiet                                                  |
-| `pnpm run test:run`            | Single run                                                                       |
-| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`      |
-| `pnpm e2e`                     | Playwright against `pnpm start`: axe on every sitemap route, keyboard nav, audit |
+| Script                         | What it does                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm run test`                | Watch mode, dot reporter, quiet                                                               |
+| `pnpm run test:run`            | Single run                                                                                    |
+| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`                   |
+| `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit |
 
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
 no Stripe key has to be real.
+
+The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page at 1280 × 720 and fails when the first
+content after the band that holds the h1 starts below the fold. To run one e2e file, name it with `-g "<test title>"`:
+a bare file filter is matched against the whole path, the worktree's directory name included.
 
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
