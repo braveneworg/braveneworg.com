@@ -114,8 +114,8 @@ interface Hang {
 // links are left out, and the band leaves no white below it.
 const NO_HANG: Hang = { column: '' };
 
-// From lg up a block that stands beside the hang starts straight under the band, so no white is kept for it there.
-const NO_WHITE_BESIDE_THE_HANG = 'lg:has-[+.beside-hang]:mb-0';
+// From md up a block that stands beside the hang starts straight under the band, so no white is kept for it there.
+const NO_WHITE_BESIDE_THE_HANG = 'md:has-[+.beside-hang]:mb-0';
 
 /**
  * How the phone crosses the band's bottom edge. On the landing page it overlaps the deeper wedge. On any other
@@ -126,11 +126,11 @@ const NO_WHITE_BESIDE_THE_HANG = 'lg:has-[+.beside-hang]:mb-0';
  * share of the phone cannot lift the frame back into the band.
  *
  * What the phone hangs into is the block below. A block that takes `beside-hang` (a section, whose heading stands
- * to the left of the phone) starts straight under the band from lg up, where the phone stands beside the text.
- * For any other block, and below lg, the band leaves the white below itself: the hang and 40px clear of the block.
+ * to the left of the phone) starts straight under the band from md up, where the phone stands beside the text.
+ * For any other block, and below md, the band leaves the white below itself: the hang and 40px clear of the block.
  *
- * When the block below lifts its own image over the edge, the phone hangs from lg up only, and that block keeps
- * clear of it: the band's bottom padding is 80px there, and it leaves no white of its own.
+ * When the block below lifts its own image over the edge, that block keeps clear of the hang: the band's bottom
+ * padding is 80px there, and it leaves no white of its own.
  *
  * Where the column shows below md too (a case study's page), it hangs as far there: the band's bottom padding is
  * 56px below md, so the column's margin is 16px less, and the white below the band is the same at every width.
@@ -143,7 +143,7 @@ const phoneHang = ({ landing, overlapped }: Standing, { captioned, everyWidth }:
   const mark = captioned ? 'captioned' : 'frame';
 
   if (overlapped) {
-    return { mark, column: captioned ? 'lg:-mb-66 lg:self-end' : 'lg:-mb-52 lg:self-end' };
+    return { mark, column: captioned ? 'md:-mb-66 md:self-end' : 'md:-mb-52 md:self-end' };
   }
 
   if (everyWidth) {
@@ -156,6 +156,12 @@ const phoneHang = ({ landing, overlapped }: Standing, { captioned, everyWidth }:
     ? { mark, column: 'md:-mb-64 md:self-end', below: cn('md:mb-56', NO_WHITE_BESIDE_THE_HANG) }
     : { mark, column: 'md:-mb-50 md:self-end', below: cn('md:mb-42', NO_WHITE_BESIDE_THE_HANG) };
 };
+
+// The text column, and its starting width. The boards give it 460px, so on a tablet the 340px phone column wraps under it:
+// that is the boards' tablet, and the landing page keeps it. Anywhere else the text starts from 300px, which leaves
+// the phone room beside it from md up (300 + 48 + 340 is the 688px a 768px screen has), so the block below can
+// stand beside the hang on a tablet too. From lg up both grow to the same width.
+const textColumn = (landing: boolean): string => cn('flex min-w-0 flex-1 flex-col', landing ? 'basis-115' : 'basis-75');
 
 // The phone's column: beside the text from md up, hidden below it.
 const COLUMN_FROM_MD = 'hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-col md:items-center md:gap-3';
@@ -205,14 +211,26 @@ interface HeadlineProps {
   heading: string;
   /** A phone stands beside the text. */
   framed: boolean;
+  landing: boolean;
 }
 
 /**
- * The page's h1. Beside the phone it keeps the boards' measure. With no phone it has the band to itself and runs
- * wider, so a long one takes fewer lines and the band is shorter for it.
+ * The headline's measure and size. Beside the phone it keeps the boards' 15ch. Off the landing page the phone
+ * stands beside it on a tablet too, where the text column starts from 300px: a one-word headline at the display
+ * size ran under the frame there, so between md and lg it is 44px. With no phone the headline has the band to
+ * itself and runs wider, so a long one takes fewer lines and the band is shorter for it.
  */
-const Headline = ({ heading, framed }: HeadlineProps) => (
-  <Heading level={1} size="display" className={cn('text-white', framed ? 'md:max-w-[15ch]' : 'md:max-w-[24ch]')}>
+const headlineFit = ({ framed, landing }: Pick<HeadlineProps, 'framed' | 'landing'>): string => {
+  if (!framed) {
+    return 'md:max-w-[24ch]';
+  }
+
+  return landing ? 'md:max-w-[15ch]' : 'md:max-w-[15ch] md:max-lg:text-44';
+};
+
+/** The page's h1. */
+const Headline = ({ heading, framed, landing }: HeadlineProps) => (
+  <Heading level={1} size="display" className={cn('text-white', headlineFit({ framed, landing }))}>
     {heading}
   </Heading>
 );
@@ -221,8 +239,8 @@ interface HeroProps extends HeroBlock {
   /** The home page: the spotlight covers the headline and lede, and the phone overlaps the deeper wedge. */
   landing?: boolean;
   /**
-   * The block below lifts its image over the band's angled edge, so the band starts and ends sooner; from lg up,
-   * where the phone stands beside the text, a third of the phone hangs past the edge and that block keeps clear.
+   * The block below lifts its image over the band's angled edge, so the band starts and ends sooner. A third of
+   * the phone hangs past the edge here too, and that block keeps clear of it.
    */
   overlapped?: boolean;
   /**
@@ -238,10 +256,12 @@ interface HeroProps extends HeroBlock {
  * the angled edge; the phone frame beside the headline shows from md up, and
  * only when there is an image or a placeholder to hold its place. The live
  * site link above the frame and the case study link below it show with it.
- * Off the landing page a third of the frame hangs past the edge, over the
- * block below: a section starts straight under the band from lg up, its
- * heading to the left of the phone, and for any other block the band leaves
- * the white below itself. `data-hang` tells the block below what hangs.
+ * Off the landing page the phone stands beside the text from md up, not
+ * from lg as on the boards' landing page, and a third of the frame hangs
+ * past the edge, over the block below: a section starts straight under the
+ * band, its heading to the left of the phone, and for any other block the
+ * band leaves the white below itself. `data-hang` tells the block below
+ * what hangs.
  * A case study's page shows the phone below md as well.
  */
 export const Hero = ({
@@ -260,7 +280,7 @@ export const Hero = ({
   phoneAtEveryWidth = false,
 }: HeroProps) => {
   const framed = isUpload(image) || Boolean(imagePlaceholder);
-  const headline = <Headline heading={heading} framed={framed} />;
+  const headline = <Headline heading={heading} framed={framed} landing={landing} />;
   const lede = subheading ? (
     <Text size="lead" className="text-ink-soft mt-4 md:mt-5 md:max-w-[48ch]">
       {subheading}
@@ -288,7 +308,7 @@ export const Hero = ({
       <Container
         className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }, framed))}
       >
-        <div className="flex min-w-0 flex-1 basis-115 flex-col">
+        <div className={textColumn(landing)}>
           <Opener location={location} eyebrow={eyebrow} />
           {landing ? (
             <div className={cn(SPOTLIGHT, LANDING_SPOTLIGHT)}>

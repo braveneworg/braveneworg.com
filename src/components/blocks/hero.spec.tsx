@@ -91,17 +91,17 @@ describe('Hero', () => {
     );
   });
 
-  // From lg up, where the phone stands beside the text, a third of it hangs past the band's edge here too: the band
+  // From md up, where the phone shows, a third of it hangs past the band's edge here too: the band
   // ends 128px above the frame's foot, so the column's margin is the band's 80px bottom padding, those 128px and the
   // 56px of the case study link. It stands on the foot of its row, as on any other inner page.
-  it('hangs a third of the phone past the edge from lg up when the block below is lifted', () => {
+  it('hangs a third of the phone past the edge when the block below is lifted', () => {
     render(<Hero {...heroExample} overlapped />);
 
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
       'relative',
       'z-10',
-      'lg:-mb-66',
-      'lg:self-end'
+      'md:-mb-66',
+      'md:self-end'
     );
   });
 
@@ -109,8 +109,8 @@ describe('Hero', () => {
     render(<Hero {...heroExample} imageCaseStudy={null} overlapped />);
 
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
-      'lg:-mb-52',
-      'lg:self-end'
+      'md:-mb-52',
+      'md:self-end'
     );
   });
 
@@ -152,18 +152,33 @@ describe('Hero', () => {
   });
 
   // The landing phone overlaps the deeper wedge and a lifted block keeps clear of the hang itself, so neither band
-  // leaves white below it, and neither phone hangs below lg.
-  it('keeps the landing overlap, and the hang above a lifted block, with no white of their own below', () => {
+  // leaves white below it.
+  it('leaves no white of its own below the landing band or a band above a lifted block', () => {
     const { rerender } = render(<Hero {...heroExample} landing />);
-    const landing = screen.getByRole('heading', { level: 1 }).closest('section')?.outerHTML;
+    const landing = screen.getByRole('heading', { level: 1 }).closest('section')?.className;
 
     rerender(<Hero {...heroExample} overlapped />);
 
     expect(
-      [landing, screen.getByRole('heading', { level: 1 }).closest('section')?.outerHTML].map((html) =>
-        /md:-mb-50|md:-mb-64|md:mb-42|md:mb-56|md:self-end/.test(html ?? '')
+      [landing, screen.getByRole('heading', { level: 1 }).closest('section')?.className].map((classes) =>
+        /(^|\s)(md:)?mb-(42|56)(\s|$)/.test(classes ?? '')
       )
     ).toEqual([false, false]);
+  });
+
+  // The boards' tablet is the landing page: its text keeps the 460px the boards give it, so the phone wraps under
+  // it below lg. Anywhere else the text gives way to 300px, and the phone stands beside it from md up, where a
+  // block can stand beside the hang.
+  it('stands the phone beside the text from md up off the landing page', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.parentElement).toHaveClass('basis-75');
+  });
+
+  it('keeps the boards’ text column on the landing page', () => {
+    render(<Hero {...heroExample} landing />);
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.parentElement).toHaveClass('basis-115');
   });
 
   // A case study's page: the screenshot is the subject, so the phone's column shows below md too, full width under
@@ -234,7 +249,7 @@ describe('Hero', () => {
     );
   });
 
-  // The block below reads the hang from the band: that a phone hangs over its top right corner from lg up, and
+  // The block below reads the hang from the band: that a phone hangs over its top right corner from md up, and
   // whether the case study link under the frame makes the hang 56px deeper.
   it('tells the block below what hangs past its edge', () => {
     const { rerender } = render(<Hero {...heroExample} />);
@@ -266,14 +281,14 @@ describe('Hero', () => {
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveAttribute('data-hang');
   });
 
-  // From lg up a block that stands beside the hang starts straight under the band, its heading to the left of the
+  // From md up a block that stands beside the hang starts straight under the band, its heading to the left of the
   // phone, so the band keeps no white for it there. Any other block still gets the white.
-  it('keeps no white below the band from lg up for a block that stands beside the hang', () => {
+  it('keeps no white below the band from md up for a block that stands beside the hang', () => {
     render(<Hero {...heroExample} />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
       'md:mb-56',
-      'lg:has-[+.beside-hang]:mb-0'
+      'md:has-[+.beside-hang]:mb-0'
     );
   });
 
@@ -281,6 +296,20 @@ describe('Hero', () => {
     render(<Hero {...heroExample} />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveClass('md:max-w-[15ch]');
+  });
+
+  // Beside the phone on a tablet the text column starts from 300px, and a one-word headline at the display size
+  // ("mkelley33.com", about 395px) ran under the frame. Between md and lg the headline is 44px there.
+  it('sets the headline smaller beside the phone on a tablet', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('md:max-lg:text-44');
+  });
+
+  it('keeps the display size on the landing page, where the phone sits under the text on a tablet', () => {
+    render(<Hero {...heroExample} landing />);
+
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('md:max-lg:text-44');
   });
 
   // With no phone beside it the headline has the band's width to itself: a town page's sentence takes two lines
