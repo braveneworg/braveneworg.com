@@ -28,6 +28,7 @@ const SCRIPTS = [
   'backup/mongo-tools.ts',
   'backup/media-archive.ts',
   'backup/shell.ts',
+  'promo-codes/listing.ts',
 ];
 
 describe('script import safety', () => {

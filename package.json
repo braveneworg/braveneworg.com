@@ -25,6 +25,7 @@
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",
     "seed": "tsx --env-file=.env scripts/seed.ts",
+    "list:promo-codes": "tsx --env-file=.env scripts/list-promo-codes.ts",
     "backup:db": "tsx scripts/backup/backup-db.ts",
     "backup:media": "tsx scripts/backup/backup-media.ts",
     "restore:db": "tsx scripts/backup/restore-db.ts",
