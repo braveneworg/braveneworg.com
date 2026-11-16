@@ -8,6 +8,9 @@ export type LexicalContent = RichTextBlock['content'];
 /** The Lexical text-format bit for bold (`NodeFormat.IS_BOLD`). */
 const BOLD = 1;
 
+/** The Lexical text-format bit for inline code (`NodeFormat.IS_CODE`). */
+const CODE = 16;
+
 type TextNode = {
   type: 'text';
   text: string;
@@ -25,7 +28,7 @@ type LinkNode = {
   format: '';
   indent: 0;
   version: 3;
-  fields: { linkType: 'custom'; url: string; newTab: false };
+  fields: { linkType: 'custom'; url: string; newTab: boolean };
   children: TextNode[];
 };
 
@@ -52,7 +55,29 @@ type HeadingNode = {
   children: TextNode[];
 };
 
-type BlockNode = HeadingNode | ParagraphNode;
+type ListItemNode = {
+  type: 'listitem';
+  value: number;
+  direction: 'ltr';
+  format: '';
+  indent: 0;
+  version: 1;
+  children: InlineNode[];
+};
+
+type ListNode = {
+  type: 'list';
+  listType: 'bullet';
+  tag: 'ul';
+  start: 1;
+  direction: 'ltr';
+  format: '';
+  indent: 0;
+  version: 1;
+  children: ListItemNode[];
+};
+
+type BlockNode = HeadingNode | ListNode | ParagraphNode;
 
 /** A plain run of text. */
 export const text = (value: string): TextNode => ({
@@ -68,12 +93,16 @@ export const text = (value: string): TextNode => ({
 /** A bold run of text. */
 export const bold = (value: string): TextNode => ({ ...text(value), format: BOLD });
 
+/** A run of inline code: an element, an attribute, a CSS feature. */
+export const code = (value: string): TextNode => ({ ...text(value), format: CODE });
+
 /**
  * A link to a URL (a path on this site or an absolute address), opening in
- * the same tab. Payload's link node carries an id; this one is derived from
- * the link so a re-run of the seed builds the same document.
+ * the same tab unless `newTab` asks for a new one. Payload's link node
+ * carries an id; this one is derived from the link so a re-run of the seed
+ * builds the same document.
  */
-export const link = (label: string, url: string): LinkNode => ({
+export const link = (label: string, url: string, { newTab = false }: { newTab?: boolean } = {}): LinkNode => ({
   type: 'link',
   id: `${url} ${label}`
     .toLowerCase()
@@ -83,9 +112,13 @@ export const link = (label: string, url: string): LinkNode => ({
   format: '',
   indent: 0,
   version: 3,
-  fields: { linkType: 'custom', url, newTab: false },
+  fields: { linkType: 'custom', url, newTab },
   children: [text(label)],
 });
+
+/** Inline children, a bare string read as a plain run. */
+const inline = (children: (InlineNode | string)[]): InlineNode[] =>
+  children.map((child) => (typeof child === 'string' ? text(child) : child));
 
 /** A paragraph of text runs and links; a bare string is a plain run. */
 export const paragraph = (...children: (InlineNode | string)[]): ParagraphNode => ({
@@ -96,7 +129,7 @@ export const paragraph = (...children: (InlineNode | string)[]): ParagraphNode =
   version: 1,
   textFormat: 0,
   textStyle: '',
-  children: children.map((child) => (typeof child === 'string' ? text(child) : child)),
+  children: inline(children),
 });
 
 /** A heading with plain text. */
@@ -108,6 +141,27 @@ export const heading = (tag: HeadingNode['tag'], value: string): HeadingNode => 
   indent: 0,
   version: 1,
   children: [text(value)],
+});
+
+/** An unordered list; each item is text runs and links, a bare string a plain run. */
+export const bulletList = (...items: (InlineNode | string)[][]): ListNode => ({
+  type: 'list',
+  listType: 'bullet',
+  tag: 'ul',
+  start: 1,
+  direction: 'ltr',
+  format: '',
+  indent: 0,
+  version: 1,
+  children: items.map((children, index) => ({
+    type: 'listitem',
+    value: index + 1,
+    direction: 'ltr',
+    format: '',
+    indent: 0,
+    version: 1,
+    children: inline(children),
+  })),
 });
 
 /** Block nodes as Lexical editor state, for seeded rich-text fields. */

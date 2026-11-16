@@ -1,4 +1,4 @@
-import { bold, heading, link, paragraph, paragraphs, richText, text } from './lexical';
+import { bold, bulletList, code, heading, link, paragraph, paragraphs, richText, text } from './lexical';
 
 describe('paragraphs', () => {
   it('builds one Lexical paragraph per string, under a root node', () => {
@@ -67,6 +67,10 @@ describe('text and bold', () => {
   it('bold sets only the bold bit of the format', () => {
     expect(bold('Check:')).toMatchObject({ type: 'text', text: 'Check:', format: 1 });
   });
+
+  it('code sets only the code bit of the format', () => {
+    expect(code('<button>')).toMatchObject({ type: 'text', text: '<button>', format: 16 });
+  });
 });
 
 describe('link', () => {
@@ -76,5 +80,38 @@ describe('link', () => {
       fields: { linkType: 'custom', url: '/audit', newTab: false },
       children: [{ type: 'text', text: 'Request a website audit', format: 0 }],
     });
+  });
+
+  it('opens in a new tab when asked to', () => {
+    expect(link('WebAIM Million', 'https://webaim.org/projects/million/', { newTab: true }).fields).toEqual({
+      linkType: 'custom',
+      url: 'https://webaim.org/projects/million/',
+      newTab: true,
+    });
+  });
+});
+
+describe('bulletList', () => {
+  const list = bulletList(['One.'], [bold('Two.'), ' And more.']);
+
+  it('is an unordered list node', () => {
+    expect(list).toMatchObject({ type: 'list', listType: 'bullet', tag: 'ul', start: 1 });
+  });
+
+  it('numbers its items from one, as the editor does', () => {
+    expect(list.children.map(({ type, value }) => ({ type, value }))).toEqual([
+      { type: 'listitem', value: 1 },
+      { type: 'listitem', value: 2 },
+    ]);
+  });
+
+  it('turns a bare string in an item into a plain text node, beside its inline nodes', () => {
+    expect(list.children.map(({ children }) => children)).toMatchObject([
+      [{ type: 'text', text: 'One.', format: 0 }],
+      [
+        { type: 'text', text: 'Two.', format: 1 },
+        { type: 'text', text: ' And more.', format: 0 },
+      ],
+    ]);
   });
 });
