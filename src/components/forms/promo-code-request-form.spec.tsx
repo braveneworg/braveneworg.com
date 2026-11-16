@@ -6,7 +6,14 @@ import { requestPromoCode } from '@/lib/actions/request-promo-code';
 import { PromoCodeRequestForm } from './promo-code-request-form';
 
 vi.mock('@/lib/actions/request-promo-code', () => ({ requestPromoCode: vi.fn() }));
-vi.mock('./turnstile', () => ({ Turnstile: () => null }));
+const turnstileProps: { resetOn?: unknown }[] = [];
+
+vi.mock('./turnstile', () => ({
+  Turnstile: (props: { resetOn?: unknown }) => {
+    turnstileProps.push(props);
+    return null;
+  },
+}));
 
 const renderForm = (): ReturnType<typeof userEvent.setup> => {
   render(<PromoCodeRequestForm turnstileSiteKey="1x00000000000000000000AA" />);
@@ -95,5 +102,17 @@ describe('PromoCodeRequestForm', () => {
         'Enter an email address, like you@example.com.'
       )
     );
+  });
+
+  // Cloudflare redeems a token once, so the one this answer was checked with is spent.
+  it('hands the widget each answer, so a retry carries a fresh token', async () => {
+    const answer = { success: false, error: 'No promo code is on offer right now.' };
+    vi.mocked(requestPromoCode).mockResolvedValue(answer);
+    const user = renderForm();
+
+    await submitWith(user, 'pat@example.com');
+    await screen.findByRole('alert');
+
+    expect(turnstileProps.at(-1)?.resetOn).toBe(answer);
   });
 });

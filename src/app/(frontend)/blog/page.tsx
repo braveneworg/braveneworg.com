@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { Hero } from '@/components/blocks/hero';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { HeadingLink } from '@/components/ui/heading-link';
@@ -22,13 +23,8 @@ export default async function BlogPage() {
 
   return (
     <>
-      <section className="bg-ink text-white">
-        <Container className="pt-9 pb-8 md:pt-14 md:pb-18">
-          <Heading level={1} size="display" className="text-white">
-            Blog
-          </Heading>
-        </Container>
-      </section>
+      {/* The band of every other inner page: the glow, the rings and the angled edge. No phone, so nothing hangs. */}
+      <Hero blockType="hero" heading="Blog" />
       <Container className="pt-9 md:pt-18">
         {posts.length > 0 ? (
           <ol className="divide-line border-line flex max-w-3xl flex-col divide-y border-y">

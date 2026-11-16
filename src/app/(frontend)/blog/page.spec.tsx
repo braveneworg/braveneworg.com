@@ -16,6 +16,39 @@ describe('Blog page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Blog');
   });
 
+  // The same band as every other inner page: the accent glow, the signal rings, and the white wedge that ends it
+  // on a diagonal, clipped at the sides so the headline's spotlight never widens the page.
+  it('ends the band on the angled edge, with the glow and the rings of the other heroes', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
+      'band-glow',
+      'band-rings',
+      'band-wedge',
+      'overflow-x-clip'
+    );
+  });
+
+  // The soft white oval the other inner pages put behind their headline.
+  it('puts the spot behind the headline', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.className).toContain('before:bg-[radial-gradient(');
+  });
+
+  // The list is the page's content: nothing hangs from the band, so it leaves no white for a phone below itself.
+  it('hangs nothing from the band', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveAttribute('data-hang');
+  });
+
   it('links every published post, newest first', async () => {
     vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
 
