@@ -89,7 +89,7 @@ describe('runSeed', () => {
       towns: 6,
       pages: 8,
       categories: 1,
-      posts: 1,
+      posts: 2,
       'promo-codes': 50,
       'global:site-settings': 1,
       'global:header': 1,
@@ -196,7 +196,7 @@ describe('runSeed', () => {
       towns: 6,
       pages: 8,
       categories: categorySeeds.length,
-      posts: 1,
+      posts: 2,
       'promo-codes': 50,
       globals: 4,
     });
@@ -205,13 +205,20 @@ describe('runSeed', () => {
   // Launch copy: the seed writes a post once and the admin owns it from then
   // on, so a re-seed can never rewrite or unpublish what the owner edited.
   describe('posts', () => {
-    // The owner published the first post on the live site, so a new database starts with it published too.
-    it('creates the first post published, as the owner published it', async () => {
+    /** Changes the first post as an edit in the admin would, leaving the others as they are. */
+    const editFirstPost = (store: Map<string, StoredDoc[]>, change: Partial<StoredDoc>): void => {
+      const [first, ...rest] = store.get('posts') ?? [];
+
+      store.set('posts', [{ ...(first as StoredDoc), ...change }, ...rest]);
+    };
+
+    // The owner published both posts on the live site, so a new database starts with them published too.
+    it('creates both posts published, as the owner published them', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
 
-      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['published']);
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['published', 'published']);
     });
 
     // A post the owner unpublished or edited stays as the admin has it: the seed only ever creates.
@@ -219,13 +226,13 @@ describe('runSeed', () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
-      store.set('posts', [{ ...(store.get('posts')?.[0] as StoredDoc), _status: 'draft' }]);
+      editFirstPost(store, { _status: 'draft' });
       await runSeed(payload);
 
-      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['draft']);
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['draft', 'published']);
     });
 
-    it('files the post under the seeded category', async () => {
+    it('files the first post under the seeded category', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
@@ -240,10 +247,10 @@ describe('runSeed', () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
-      store.set('posts', [{ ...(store.get('posts')?.[0] as StoredDoc), title: 'Edited in the admin' }]);
+      editFirstPost(store, { title: 'Edited in the admin' });
       await runSeed(payload);
 
-      expect(store.get('posts')?.map(({ title }) => title)).toEqual(['Edited in the admin']);
+      expect(store.get('posts')?.[0]?.title).toBe('Edited in the admin');
     });
 
     it('reports zero posts on a run that created none', async () => {
