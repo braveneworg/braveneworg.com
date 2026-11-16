@@ -1,3 +1,4 @@
+import { PLAN_PRICES, resolvePriceTokens } from '@/lib/price-tokens';
 import type { CaseStudy, Service, Testimonial, Town } from '@/payload-types';
 import { buildCaseStudies } from '@/seed/case-studies';
 import { mediaSeeds } from '@/seed/media';
@@ -9,7 +10,8 @@ import { buildTowns } from '@/seed/towns';
 // which is plainly marked as a sample: no client has supplied one yet.
 const STAMP = { createdAt: '2026-11-05T00:00:00.000Z', updatedAt: '2026-11-05T00:00:00.000Z' };
 
-export const exampleServices: Service[] = serviceSeeds.map((seed) => ({
+// The seed names each price by its token; the examples show the plan's prices.
+export const exampleServices: Service[] = resolvePriceTokens(serviceSeeds, PLAN_PRICES).map((seed) => ({
   ...seed,
   ...STAMP,
   id: `example-${seed.slug}`,

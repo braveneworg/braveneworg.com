@@ -218,12 +218,28 @@ pnpm run format               # Prettier write (format:check = no write)
   entry in `ROUTED_COLLECTIONS` (`src/lib/routed-collections.ts`), which
   gives it its path, its preview and its revalidate hooks, plus a tag, a
   repository and a page.
+- The audit, package and Care Plan prices are six number fields on the
+  Pricing global (`PRICE_FIELDS` in `src/lib/price-tokens.ts`, built by
+  `priceField`). Copy never states one as a number: it holds the field name
+  in double braces, a price token (`{{auditPrice}}`), and `priced`
+  (`src/lib/repositories/priced.ts`) writes the current price over every
+  token in whatever `createDocumentReader` and `createGlobalReader` return,
+  drafts included. Both tag their cached reads with `pricing` as well, so a
+  saved price expires them. The JSON-LD offer is `lowestUsd` of the
+  displayed price, never a second number. Seeds write tokens with
+  `priceToken`, and the seed leaves the six settings out: they start at
+  `PLAN_PRICES` and are the owner's to change. A read of content that
+  bypasses the repositories shows raw tokens. `e2e/pricing.spec.ts` holds
+  every sitemap route to it.
 - Every lead form posts to a Server Action that hands the form data to the
   lead gate (`src/lib/lead-gate.ts`): parse, honeypot, rate limit, Turnstile,
   with the form's own unverified-policy and messages. The action keeps only
   its side effect. Turnstile facts (host, script, token field, site key) live
   in `src/lib/turnstile.ts`; `TurnstileService.verifySubmission` is the one
-  way to ask about a token.
+  way to ask about a token. A form that can be sent again hands the widget
+  its action's state (`resetOn={state}`): Cloudflare redeems a token once,
+  so every answer needs a fresh one or the retry is refused.
+  See `docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`.
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
@@ -241,7 +257,7 @@ pnpm run format               # Prettier write (format:check = no write)
   matched by slug and updated in place, media by file name (files in
   `src/seed/media/`, uploaded only when missing, never re-uploaded), and every
   write sets `context.disableRevalidate`. Copy and prices come only from
-  `brave-new-org-business-plan.md`; anything the owner has not supplied stays a
+  `brave-new-org-business-plan.md` (the six price settings as tokens); anything the owner has not supplied stays a
   marked placeholder, and what they have entered or uploaded in the admin is
   mirrored back into the seed so a re-seed never undoes it. Posts are the one
   exception: launch copy (`src/seed/posts.ts`), created only when their slug
@@ -262,8 +278,8 @@ pnpm run format               # Prettier write (format:check = no write)
   `@stripe/stripe-js`, `@stripe/react-stripe-js`, pinned exactly). The
   request is stored first; `startAuditCheckout` opens a session; the webhook
   at `/api/stripe/webhook` is the only writer of the request's `payment`
-  group, and `auditPaymentStatus` only reads. The price is the Website Audit
-  service's `startingPrice`. CSP and Permissions-Policy allow Stripe's hosts
+  group, and `auditPaymentStatus` only reads. The price is the `auditPrice`
+  setting in the Pricing global. CSP and Permissions-Policy allow Stripe's hosts
   and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
   why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`.
 - The admin login is behind a Turnstile challenge

@@ -137,9 +137,19 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 - **Live preview.** On a page, case study, town or post, press **Live Preview** to see the draft beside the editor; it
   refreshes as you type. Changes save as a draft automatically and are not public until you press **Publish changes**.
   The **Preview** button opens the draft in its own tab, with a bar at the top to leave preview.
-- **Services** hold each package: the price exactly as it should read ("from $4,500"), the starting price as a number
-  for search engines, the timeline, what's included, who it's for, and tiers for the Care Plan. Tick **Show on the home
-  page** for the packages the home page lists. A change appears everywhere the package is shown.
+- **Services** hold each package: the price as it should read, the timeline, what's included, who it's for, and tiers
+  for the Care Plan. The price is written around a price token ("from {{launchSitePrice}}"), so the number comes from
+  **Pricing**; search engines are told the lowest dollar amount the price shows. Tick **Show on the home page** for the
+  packages the home page lists. A change appears everywhere the package is shown.
+- **Prices** are set in one place, **Pricing** (under Globals): the website audit, the three packages, and the two
+  Care Plan tiers, each a whole number of dollars. Change one, press **Save**, and it changes on every page that names
+  it, in what search engines are told, and, for the audit, in what Stripe charges from the next payment on. Copy never
+  states one of these prices as a number. It names the setting by its token, which the description under each field
+  shows: write "A website audit is {{auditPrice}}." and the page reads "A website audit is $250." The tokens are
+  `{{auditPrice}}`, `{{launchSitePrice}}`, `{{rebuildPrice}}`, `{{growthSitePrice}}`, `{{carePlanEssentialPrice}}` and
+  `{{carePlanPlusPrice}}`; they work in any text or rich text field of a page, post, service, case study, town or
+  global. A price typed as a number ("$250") stays as typed and does not follow the setting, and a misspelt token shows
+  on the page as written.
 - **Case studies** take before-and-after numbers and testimonials as they come in. Add only real numbers; an empty
   list simply hides that section. The Work page lists them in the order they were created, so the first one written
   stays first and a new one joins the end.
@@ -167,7 +177,7 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
 - **Globals**: **Site settings** (business name, phone, the public email, town), **Header** (nav and the call to action),
-  **Footer** (links, outside links, the legal line) and **Pricing** (add-ons).
+  **Footer** (links, outside links, the legal line) and **Pricing** (the six price settings, then the add-ons).
 
 ## Production setup
 
@@ -255,6 +265,16 @@ results. To launch:
 
 ## Decisions log
 
+- **Prices are set once, in Pricing, and copy names them by token.** The owner asked (2026-11-15) for one place to
+  change the audit, package and Care Plan prices and have the content follow. The six numbers are fields on the
+  **Pricing** global; copy holds a price token such as `{{auditPrice}}`, and the repositories write the current price
+  over it as they read, so pages, feeds, metadata and JSON-LD cannot show a stale price. The alternatives were worse:
+  prices on each service left every other mention (the audit page, the home page note, a post) to be found and retyped,
+  and prices computed in code would have fixed the wording around each number. Consequences: the Services
+  `startingPrice` field is gone, and the JSON-LD offer is the lowest dollar amount in the displayed price; the audit's
+  charge is the `auditPrice` setting; every cached read carries the `pricing` tag, so a saved price shows on the next
+  load; and the seed never writes the six settings, which start at the business plan's prices (`PLAN_PRICES`), so a
+  re-seed cannot undo a price change. `e2e/pricing.spec.ts` changes a price in the admin API and reads it off the page.
 - **Payload 3, not 4.** Payload 4 is in beta. Payload 3.93 installs into this repository's toolchain; there is no
   `create-payload-app` scaffold.
 - **CSP and caching instead of static pages with ISR.** `src/proxy.ts` sends a strict, nonce-based
@@ -321,15 +341,15 @@ results. To launch:
   payment; Embedded Checkout rather than Stripe's hosted page (recommended and declined, see
   [`docs/adr/0001-embedded-checkout-over-hosted.md`](docs/adr/0001-embedded-checkout-over-hosted.md)); the
   `checkout.session.completed` webhook is the only writer of payment state and the browser only reads; payment is a
-  group on the request, not a status, so the pipeline still works for an unpaid lead; the charge reads the Website
-  Audit service's starting price; three Resend emails plus Stripe's receipt; every payment creates a Stripe Customer
+  group on the request, not a status, so the pipeline still works for an unpaid lead; the charge reads the audit
+  price in **Pricing** (the Website Audit service's starting price until 2026-11-15); three Resend emails plus Stripe's receipt; every payment creates a Stripe Customer
   for the Care Plan subscriptions to come. Stripe Tax is off pending the owner's accountant. Setup is in
   [`docs/stripe-setup.md`](docs/stripe-setup.md).
 - **Every audit costs $250; there are no free audits.** The owner's decision (2026-11-08), replacing an earlier
-  "free for outreach" answer. The plan's pricing row says "$250", so the Website Audit package reads it word for word
-  with a starting price of 250; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to
+  "free for outreach" answer. The plan's pricing row says "$250", so the audit price in **Pricing** starts at 250
+  and the Website Audit package reads it; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to
   action is "Request a website audit" (header, footer, heroes, banners, the audit page and its form button), never
-  "Get a free website audit", and the audit page says "A website audit is $250." Change the price under **Services**
+  "Get a free website audit", and the audit page says "A website audit is $250." Change the price under **Pricing**
   and the labels under **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with
   no CMS page (`src/lib/audit-cta.ts`) are in code.
 - **Promo codes are redeemed when the request is stored, not when it is paid.** The owner's decisions (2026-11-11):

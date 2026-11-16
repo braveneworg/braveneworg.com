@@ -176,7 +176,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <HoneypotField {...register(HONEYPOT_FIELD)} />
-        <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
+        <Turnstile siteKey={turnstileSiteKey} nonce={nonce} resetOn={state} />
         <div>
           <Button type="submit" size="lg" disabled={pending}>
             Request a website audit

@@ -15,6 +15,8 @@ interface TurnstileRenderOptions {
 
 interface TurnstileApi {
   render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  /** Clears the token and runs the challenge again. */
+  reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
 }
 
@@ -26,16 +28,24 @@ interface TurnstileProps {
   nonce?: string;
   /** Submit the enclosing form as soon as the widget passes, for a form with nothing else to fill in. */
   submitOnSuccess?: boolean;
+  /**
+   * What the form's action last answered. Cloudflare redeems a token once, so
+   * the token an answered submission carried is spent: each new answer makes
+   * the widget fetch a fresh one, and a retry is judged on its own token.
+   */
+  resetOn?: unknown;
 }
 
 /**
  * Cloudflare Turnstile's managed widget, with no npm dependency. Explicit
  * rendering, so the widget also appears after a client-side navigation. It
- * writes its token into a hidden input inside the form, named `TURNSTILE_TOKEN_FIELD`.
+ * writes its token into a hidden input inside the form, named `TURNSTILE_TOKEN_FIELD`,
+ * and replaces that token whenever `resetOn` changes.
  */
-export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false }: TurnstileProps) => {
+export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false, resetOn }: TurnstileProps) => {
   const slot = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
+  const answered = useRef(resetOn);
 
   const renderWidget = (): void => {
     const api = turnstileApi();
@@ -51,6 +61,20 @@ export const Turnstile = ({ siteKey, nonce, submitOnSuccess = false }: Turnstile
       });
     }
   };
+
+  // Compared with the last answer seen, not run on every effect: the first
+  // render has no answer yet, and development runs each effect twice.
+  useEffect(() => {
+    if (answered.current === resetOn) {
+      return;
+    }
+
+    answered.current = resetOn;
+
+    if (widgetId.current !== null) {
+      turnstileApi()?.reset(widgetId.current);
+    }
+  }, [resetOn]);
 
   useEffect(
     () => () => {

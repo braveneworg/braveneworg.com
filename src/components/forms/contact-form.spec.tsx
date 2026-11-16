@@ -6,7 +6,14 @@ import { sendContactMessage } from '@/lib/actions/send-contact-message';
 import { ContactForm } from './contact-form';
 
 vi.mock('@/lib/actions/send-contact-message', () => ({ sendContactMessage: vi.fn() }));
-vi.mock('./turnstile', () => ({ Turnstile: () => null }));
+const turnstileProps: { resetOn?: unknown }[] = [];
+
+vi.mock('./turnstile', () => ({
+  Turnstile: (props: { resetOn?: unknown }) => {
+    turnstileProps.push(props);
+    return null;
+  },
+}));
 
 const renderForm = (): ReturnType<typeof userEvent.setup> => {
   render(<ContactForm turnstileSiteKey="1x00000000000000000000AA" email="web@example.com" phone="(919) 555-0100" />);
@@ -125,5 +132,18 @@ describe('ContactForm', () => {
       email: 'mailto:web@example.com',
       phone: 'tel:+19195550100',
     });
+  });
+
+  // Cloudflare redeems a token once, so the one this answer was checked with is spent.
+  it('hands the widget each answer, so a retry carries a fresh token', async () => {
+    const answer = { success: false, error: 'Something went wrong and your message was not sent.' };
+    vi.mocked(sendContactMessage).mockResolvedValue(answer);
+    const user = renderForm();
+    await fillRequired(user);
+
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByRole('alert');
+
+    expect(turnstileProps.at(-1)?.resetOn).toBe(answer);
   });
 });

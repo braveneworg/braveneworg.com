@@ -81,8 +81,8 @@ const quoteFor = (request: AuditRequest, price: number): Promise<PromoQuote | nu
  * rate limit and Turnstile; what is left is price, promo code, store, email
  * (the requester only when Verified). A stored request is a success even if
  * an email fails: the owner sees it in the admin, and the visitor is never
- * asked to send it twice. The price is read before storing, so a Website
- * Audit service with no price fails the whole request rather than storing a
+ * asked to send it twice. The price is read before storing, so an audit
+ * price that cannot be charged fails the whole request rather than storing a
  * lead whose emails cannot name the fee. A code the service will not quote
  * (switched off since Apply) is a field error, never a silent full price.
  */

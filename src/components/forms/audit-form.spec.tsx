@@ -6,7 +6,14 @@ import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
 import { AuditForm } from './audit-form';
 
 vi.mock('@/lib/actions/submit-audit-request', () => ({ submitAuditRequest: vi.fn() }));
-vi.mock('./turnstile', () => ({ Turnstile: () => null }));
+const turnstileProps: { resetOn?: unknown }[] = [];
+
+vi.mock('./turnstile', () => ({
+  Turnstile: (props: { resetOn?: unknown }) => {
+    turnstileProps.push(props);
+    return null;
+  },
+}));
 vi.mock('./promo-code-field', () => ({
   PromoCodeField: ({
     amount,
@@ -309,5 +316,18 @@ describe('AuditForm', () => {
     await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+  });
+
+  // Cloudflare redeems a token once, so the one this answer was checked with is spent.
+  it('hands the widget each answer, so a retry carries a fresh token', async () => {
+    const answer = { success: false, error: 'Something went wrong.' };
+    vi.mocked(submitAuditRequest).mockResolvedValue(answer);
+    const user = renderForm();
+    await fillRequired(user);
+
+    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+    await screen.findByRole('alert');
+
+    expect(turnstileProps.at(-1)?.resetOn).toBe(answer);
   });
 });

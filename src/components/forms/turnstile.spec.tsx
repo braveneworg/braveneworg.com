@@ -98,6 +98,40 @@ describe('Turnstile', () => {
     expect(renderWidget.mock.calls[0]?.[1]).not.toHaveProperty('callback');
   });
 
+  // Cloudflare redeems a token once: the one an answered submission carried is spent.
+  it('fetches a fresh token when the answer it is handed changes', () => {
+    const reset = vi.fn();
+    Reflect.set(globalThis, 'turnstile', { render: vi.fn(() => 'widget-1'), remove: vi.fn(), reset });
+    const { rerender } = render(<Turnstile siteKey="1x00000000000000000000AA" resetOn={{ success: false }} />);
+    scriptProps[0]?.onReady?.();
+
+    rerender(<Turnstile siteKey="1x00000000000000000000AA" resetOn={{ success: false, error: 'Not sent.' }} />);
+
+    expect(reset).toHaveBeenCalledExactlyOnceWith('widget-1');
+  });
+
+  it('keeps its token while the answer stays the same', () => {
+    const idle = { success: false };
+    const reset = vi.fn();
+    Reflect.set(globalThis, 'turnstile', { render: vi.fn(() => 'widget-1'), remove: vi.fn(), reset });
+    const { rerender } = render(<Turnstile siteKey="1x00000000000000000000AA" resetOn={idle} />);
+    scriptProps[0]?.onReady?.();
+
+    rerender(<Turnstile siteKey="1x00000000000000000000AA" resetOn={idle} />);
+
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it('has no token to replace before the widget is drawn', () => {
+    const reset = vi.fn();
+    Reflect.set(globalThis, 'turnstile', { render: vi.fn(() => 'widget-1'), remove: vi.fn(), reset });
+    const { rerender } = render(<Turnstile siteKey="1x00000000000000000000AA" resetOn={{ success: false }} />);
+
+    rerender(<Turnstile siteKey="1x00000000000000000000AA" resetOn={{ success: false, error: 'Not sent.' }} />);
+
+    expect(reset).not.toHaveBeenCalled();
+  });
+
   it('does nothing if the script has not defined its API', () => {
     const { container } = render(<Turnstile siteKey="1x00000000000000000000AA" />);
 
