@@ -170,8 +170,9 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   audit request is stored with it, paid or not, and the request's **Promo** group fixes the discount; deleting an
   unpaid request frees its slot. The fifty launch codes are listed in
   [`docs/promo-codes-tiered.md`](docs/promo-codes-tiered.md) and [`docs/promo-codes-flat.md`](docs/promo-codes-flat.md);
-  the seed creates them once and never changes them. Code requests are emailed to `PROMO_NOTIFY_EMAIL` and kept
-  nowhere else.
+  the seed creates them once and never changes them. `pnpm list:promo-codes` prints every code that is switched on,
+  with its standing, whether it is the offered one, and its note. Code requests are emailed to `PROMO_NOTIFY_EMAIL`
+  and kept nowhere else.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
@@ -419,6 +420,7 @@ study's "Desktop Image" field in the admin.
 | `pnpm run build`               | Production build (webpack); needs the database                |
 | `pnpm run start`               | Serve the production build                                    |
 | `pnpm seed`                    | Load the business-plan content into the database (idempotent) |
+| `pnpm list:promo-codes`        | List the promo codes that are switched on, with standing      |
 | `pnpm run generate:types`      | Regenerate `src/payload-types.ts` after a collection change   |
 | `pnpm run generate:importmap`  | Regenerate the admin import map after adding admin components |
 | `pnpm run payload`             | The Payload CLI                                               |
