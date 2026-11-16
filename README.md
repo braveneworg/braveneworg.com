@@ -114,7 +114,7 @@ file of that name, and an existing upload keeps its file and URL and gets only i
 launch copy: `src/seed/posts.ts` is written once, and a post whose slug already exists is left exactly as the admin
 has it, so publish and edit articles in the admin without fear of a re-seed. A new post is seeded as a draft; once it
 is published on the live site the seed marks it published too, so a new database starts with the same articles live
-(the first post, since 2026-11-15). It does not expire the site's
+(both posts, since 2026-11-15). It does not expire the site's
 cache (it runs outside Next.js); restart the dev server after seeding.
 
 **Keeping the seed current.** The seed is the record of the content, so an edit made in the admin that should survive
@@ -407,8 +407,8 @@ screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screen
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
 (`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page
-(`*-desktop.webp`) are captures of the live sites, not owner uploads: replace one by uploading another to the case
-study's "Desktop Image" field in the admin.
+(`*-desktop-2.webp`) are the owner's uploads too, mirrored on 2026-11-15: replace one by uploading another to the
+case study's "Desktop Image" field in the admin.
 
 ## Scripts
 

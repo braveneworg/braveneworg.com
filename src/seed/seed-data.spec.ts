@@ -78,10 +78,10 @@ const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
-/** The desktop captures of the same three sites, taken for the Work page. */
-const NCPS_DESKTOP = 'ncpsweb-desktop.webp';
-const MKELLEY33_DESKTOP = 'mkelley33-desktop.webp';
-const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop.webp';
+/** The desktop screenshots of the same three sites the owner uploaded for the Work page, as the database names them. */
+const NCPS_DESKTOP = 'ncpsweb-desktop-2.webp';
+const MKELLEY33_DESKTOP = 'mkelley33-desktop-2.webp';
+const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
 const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
 
@@ -317,21 +317,21 @@ describe('case-study seeds', () => {
   });
 });
 
-// The four files the owner uploaded through the admin, mirrored into
+// The seven files the owner uploaded through the admin, mirrored into
 // `src/seed/media/` under the file names the database holds, so a re-seed
 // finds each one and never uploads it again. The alt text is theirs, word for
-// word. The three desktop captures follow: taken of the live sites for the
-// Work page, with alt text that says only what they are.
+// word. The three desktop screenshots follow the phone ones: the owner's
+// uploads for the Work page (mirrored 2026-11-15).
 describe('media seeds', () => {
-  it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot, then the desktop captures', () => {
+  it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot, then the desktop screenshots', () => {
     expect(mediaSeeds).toEqual([
       { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
       { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
       { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
       { filename: MKELLEY33_SCREENSHOT, alt: 'My professional development website' },
-      { filename: NCPS_DESKTOP, alt: 'The ncpsweb.com home page on a desktop' },
-      { filename: MKELLEY33_DESKTOP, alt: 'The mkelley33.com home page on a desktop' },
-      { filename: FAKE_FOUR_DESKTOP, alt: 'The fakefourrecords.com home page on a desktop' },
+      { filename: NCPS_DESKTOP, alt: 'NCPS desktop site image' },
+      { filename: MKELLEY33_DESKTOP, alt: 'mkelley33.com my professional development site' },
+      { filename: FAKE_FOUR_DESKTOP, alt: 'Fake Four Inc. (WIP) record label site' },
     ]);
   });
 });
@@ -735,8 +735,9 @@ describe('post seeds', () => {
   interface LexicalNode {
     type: string;
     text?: string;
+    format?: number | string;
     tag?: string;
-    fields?: { url?: string };
+    fields?: { url?: string; newTab?: boolean };
     children?: LexicalNode[];
   }
 
@@ -752,19 +753,28 @@ describe('post seeds', () => {
       .map(({ text }) => text ?? '')
       .join(' ');
 
-  const firstPost = (): NonNullable<ReturnType<typeof buildPosts>[number]> => {
-    const [seed] = buildPosts({ categories: new Map([['for-owners', 'for-owners-id']]) });
+  const posts = buildPosts({ categories: new Map([['for-owners', 'for-owners-id']]) });
+
+  const postAt = (index: number): NonNullable<(typeof posts)[number]> => {
+    const seed = posts.at(index);
 
     if (seed === undefined) {
-      throw new Error('The seed has no post');
+      throw new Error(`The seed has no post at ${index}`);
     }
 
     return seed;
   };
 
-  const post = firstPost();
+  const post = postAt(0);
 
-  it('seed the one launch article under its agreed slug and title', () => {
+  it('seed the articles in the order they were published', () => {
+    expect(posts.map(({ slug }) => slug)).toEqual([
+      'why-your-website-loses-customers-on-a-phone',
+      'an-accessible-website-is-one-more-customers-can-use',
+    ]);
+  });
+
+  it('seed the first launch article under its agreed slug and title', () => {
     expect({ slug: post.slug, title: post.title }).toEqual({
       slug: 'why-your-website-loses-customers-on-a-phone',
       title: 'Why your website loses customers on a phone',
@@ -832,6 +842,89 @@ describe('post seeds', () => {
     }).toEqual({
       title: false,
       body: true,
+    });
+  });
+
+  /**
+   * The second article is the owner's own: written and published in the
+   * admin on 2026-11-15 and mirrored here as launch copy, so a new database
+   * starts with it. The tests pin what the live article is, not its prose,
+   * and none of the first article's agreed limits apply to it.
+   */
+  describe('the accessibility article', () => {
+    const accessibility = postAt(1);
+
+    it('carries the title the owner gave it', () => {
+      expect(accessibility.title).toBe('An Accessible Website Is One More Customers Can Use');
+    });
+
+    it('is published, dated the day the owner published it', () => {
+      expect({ status: accessibility._status, day: formatDate(accessibility.publishedAt) }).toEqual({
+        status: 'published',
+        day: 'November 15, 2026',
+      });
+    });
+
+    it('has no category and no hero image, as on the live site', () => {
+      expect({ categories: accessibility.categories, heroImage: accessibility.heroImage }).toEqual({
+        categories: [],
+        heroImage: undefined,
+      });
+    });
+
+    it('opens with the excerpt’s first line', () => {
+      expect(textOf(accessibility.content).startsWith(accessibility.excerpt.split('\n')[0] ?? '')).toBe(true);
+    });
+
+    it('carries the search title and description the owner wrote', () => {
+      expect(accessibility.meta).toEqual({
+        title: 'Why an accessible website matters to your customers',
+        description:
+          'Many businesses hear "accessibility" and think of a legal checkbox.\nAn accessible website helps people see the screen, use a mouse, or hear a video.',
+      });
+    });
+
+    it('cites its three sources, then links the audit page, each in a new tab', () => {
+      const links = nodesOf(accessibility.content).filter(({ type }) => type === 'link');
+
+      expect(links.map(({ fields }) => fields)).toMatchObject([
+        {
+          url: 'https://www.cdc.gov/ncbddd/disabilityandhealth/features/kf-adult-prevalence-disabilities.html',
+          newTab: true,
+        },
+        { url: 'https://webaim.org/projects/million/', newTab: true },
+        {
+          url: 'https://www.adatitleiii.com/2026/03/federal-court-website-accessibility-lawsuit-filings-bounce-back-in-2025/',
+          newTab: true,
+        },
+        { url: 'https://braveneworg.com/audit', newTab: true },
+      ]);
+    });
+
+    it('lists the six things braveneworg.com does', () => {
+      const items = nodesOf(accessibility.content).filter(({ type }) => type === 'listitem');
+
+      expect(items.map(({ children }) => children?.[0]?.text)).toEqual([
+        'A "Skip to content" link.',
+        'One clear heading outline per page.',
+        'Everything works from the keyboard.',
+        'Contrast we measured.',
+        'Motion that respects your settings.',
+        'Real phone and email links.',
+      ]);
+    });
+
+    it('sets the elements and CSS features it names as code', () => {
+      const coded = nodesOf(accessibility.content).filter(({ format }) => format === 16);
+
+      expect(coded.map(({ text }) => text)).toEqual([
+        '<button>',
+        '<a>',
+        '<h1>',
+        'lang',
+        ':focus-visible',
+        'prefers-reduced-motion',
+      ]);
     });
   });
 });
