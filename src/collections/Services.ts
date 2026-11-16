@@ -4,6 +4,7 @@ import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
 import { iconField } from '@/lib/fields/icon';
 import { slugField } from '@/lib/fields/slug';
+import { priceToken } from '@/lib/price-tokens';
 import { routedCollectionHooks } from '@/lib/routed-collections';
 
 export const Services: CollectionConfig = {
@@ -30,18 +31,16 @@ export const Services: CollectionConfig = {
       name: 'price',
       type: 'text',
       required: true,
-      admin: { description: 'Shown exactly as written, e.g. "from $4,500".' },
-    },
-    {
-      name: 'startingPrice',
-      type: 'number',
-      min: 0,
-      admin: { description: 'The lowest price in US dollars, for search engines. No symbol or commas.' },
+      admin: {
+        description: `Shown as written. Name a price from Pricing by its token so it follows the setting, e.g. "from ${priceToken('launchSitePrice')}".`,
+      },
     },
     {
       name: 'tiers',
       type: 'array',
-      admin: { description: 'Only for plans with more than one price, like the Care Plan.' },
+      admin: {
+        description: `Only for plans with more than one price, like the Care Plan. A tier's price takes a token too, e.g. "${priceToken('carePlanEssentialPrice')}/mo".`,
+      },
       fields: [
         { name: 'name', type: 'text', required: true },
         { name: 'price', type: 'text', required: true },

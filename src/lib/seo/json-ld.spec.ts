@@ -47,7 +47,7 @@ describe('professionalService', () => {
 });
 
 describe('service', () => {
-  it('describes a package with its starting price as an offer', () => {
+  it('describes a package with the lowest price it shows as an offer', () => {
     expect(service(byslug('launch-site'))).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Service',
@@ -59,8 +59,12 @@ describe('service', () => {
     });
   });
 
-  it('leaves out the offer when there is no starting price', () => {
-    expect(service({ ...byslug('rebuild'), startingPrice: null })).not.toHaveProperty('offers');
+  it('offers a plan with tiers at its lowest tier', () => {
+    expect(service(byslug('care-plan'))).toHaveProperty('offers.price', 149);
+  });
+
+  it('leaves out the offer when the price names no dollar amount', () => {
+    expect(service({ ...byslug('rebuild'), price: 'by proposal' })).not.toHaveProperty('offers');
   });
 });
 
