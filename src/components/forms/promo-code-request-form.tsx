@@ -85,7 +85,7 @@ export const PromoCodeRequestForm = ({ turnstileSiteKey, nonce }: PromoCodeReque
         {(control) => <Input {...control} {...register('email')} type="email" autoComplete="email" required />}
       </Field>
       <HoneypotField {...register(HONEYPOT_FIELD)} />
-      <Turnstile siteKey={turnstileSiteKey} nonce={nonce} />
+      <Turnstile siteKey={turnstileSiteKey} nonce={nonce} resetOn={state} />
       <div>
         <Button type="submit" disabled={pending}>
           Email me a code
