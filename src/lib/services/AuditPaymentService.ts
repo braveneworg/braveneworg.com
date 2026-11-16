@@ -4,8 +4,8 @@ import type Stripe from 'stripe';
 
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
-import { ServicesRepository } from '@/lib/repositories/ServicesRepository';
 import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { EmailService } from '@/lib/services/EmailService';
@@ -13,7 +13,6 @@ import { type SessionPromo, StripeService } from '@/lib/services/StripeService';
 import { checkoutSessionMetadataSchema } from '@/lib/validation/audit-payment';
 import type { AuditRequest } from '@/payload-types';
 
-const AUDIT_SERVICE_SLUG = 'website-audit';
 const CENTS = 100;
 
 /** What the pay page or the modal gets when it asks to pay. */
@@ -26,19 +25,19 @@ export type PaymentStatus = 'paid' | 'processing' | 'unpaid' | 'unknown';
 export type RecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-request';
 
 /**
- * The audit's price is the Website Audit service's `startingPrice`, the same
- * field that prices the card on `/services`, so the charge can never disagree
- * with the site. Anything but a positive whole number of dollars refuses.
+ * The audit's price is the `auditPrice` setting in the Pricing global, the
+ * same number every page writes where its copy names the audit's price, so
+ * the charge can never disagree with the site. Anything but a positive whole
+ * number of dollars refuses.
  */
 const price = async (): Promise<number> => {
-  const service = await ServicesRepository.findBySlug(AUDIT_SERVICE_SLUG);
-  const amount = service?.startingPrice;
+  const { auditPrice } = await GlobalsRepository.pricing();
 
-  if (typeof amount !== 'number' || !Number.isInteger(amount) || amount <= 0) {
-    throw new Error('The Website Audit service has no starting price');
+  if (!Number.isInteger(auditPrice) || auditPrice <= 0) {
+    throw new Error('The audit price in Pricing is not a whole number of dollars');
   }
 
-  return amount;
+  return auditPrice;
 };
 
 const isPaid = ({ payment }: AuditRequest): boolean => Boolean(payment?.paidAt);

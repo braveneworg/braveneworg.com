@@ -25,6 +25,21 @@ describe('Services collection', () => {
     ]);
   });
 
+  // The number search engines are told is read from the displayed price, so
+  // there is no second price to keep in step with it.
+  it('holds no starting price of its own', () => {
+    expect(fieldNamed('startingPrice')).toBeUndefined();
+  });
+
+  it('tells the owner to name a price setting by its token', () => {
+    expect(fieldNamed('price')).toMatchObject({
+      admin: {
+        description:
+          'Shown as written. Name a price from Pricing by its token so it follows the setting, e.g. "from {{launchSitePrice}}".',
+      },
+    });
+  });
+
   it('lists what is included and any priced tiers', () => {
     expect([fieldNamed('included')?.type, fieldNamed('tiers')?.type]).toEqual(['array', 'array']);
   });

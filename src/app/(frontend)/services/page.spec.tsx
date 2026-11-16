@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { exampleServices } from '@/components/blocks/example-docs';
+import { PLAN_PRICES } from '@/lib/price-tokens';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pricingSeed } from '@/seed/pricing';
@@ -23,7 +24,7 @@ describe('Services page', () => {
       updatedAt: '',
       createdAt: '',
     });
-    vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ id: 'pricing', ...pricingSeed });
+    vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ id: 'pricing', ...PLAN_PRICES, ...pricingSeed });
   });
 
   it('renders the services page from the CMS', async () => {

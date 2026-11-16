@@ -451,15 +451,11 @@ export interface Service {
    */
   whoFor?: string | null;
   /**
-   * Shown exactly as written, e.g. "from $4,500".
+   * Shown as written. Name a price from Pricing by its token so it follows the setting, e.g. "from {{launchSitePrice}}".
    */
   price: string;
   /**
-   * The lowest price in US dollars, for search engines. No symbol or commas.
-   */
-  startingPrice?: number | null;
-  /**
-   * Only for plans with more than one price, like the Care Plan.
+   * Only for plans with more than one price, like the Care Plan. A tier's price takes a token too, e.g. "{{carePlanEssentialPrice}}/mo".
    */
   tiers?:
     | {
@@ -1341,7 +1337,6 @@ export interface ServicesSelect<T extends boolean = true> {
       };
   whoFor?: T;
   price?: T;
-  startingPrice?: T;
   tiers?:
     | T
     | {
@@ -1754,11 +1749,37 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
+ * Change a price here and it changes everywhere the site names it. Copy names a price by its token, e.g. {{auditPrice}}, never by the number.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pricing".
  */
 export interface Pricing {
   id: string;
+  /**
+   * What Stripe charges for an audit, and the price shown for it. US dollars, no symbol or commas. Write {{auditPrice}} in any copy to show it.
+   */
+  auditPrice: number;
+  /**
+   * The Launch Site package. US dollars, no symbol or commas. Write {{launchSitePrice}} in any copy to show it.
+   */
+  launchSitePrice: number;
+  /**
+   * The Rebuild package. US dollars, no symbol or commas. Write {{rebuildPrice}} in any copy to show it.
+   */
+  rebuildPrice: number;
+  /**
+   * The Growth Site package. US dollars, no symbol or commas. Write {{growthSitePrice}} in any copy to show it.
+   */
+  growthSitePrice: number;
+  /**
+   * The Essential tier of the Care Plan. US dollars, no symbol or commas. Write {{carePlanEssentialPrice}} in any copy to show it.
+   */
+  carePlanEssentialPrice: number;
+  /**
+   * The Plus tier of the Care Plan. US dollars, no symbol or commas. Write {{carePlanPlusPrice}} in any copy to show it.
+   */
+  carePlanPlusPrice: number;
   addOns?:
     | {
         name: string;
@@ -1852,6 +1873,12 @@ export interface FooterSelect<T extends boolean = true> {
  * via the `definition` "pricing_select".
  */
 export interface PricingSelect<T extends boolean = true> {
+  auditPrice?: T;
+  launchSitePrice?: T;
+  rebuildPrice?: T;
+  growthSitePrice?: T;
+  carePlanEssentialPrice?: T;
+  carePlanPlusPrice?: T;
   addOns?:
     | T
     | {

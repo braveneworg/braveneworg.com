@@ -7,6 +7,7 @@ import type { CollectionSlug, DataFromCollectionSlug, Sort } from 'payload';
 import type { CacheTag } from '@/lib/cache-tags';
 
 import { getPayloadClient, type ReadOptions } from './payload-client';
+import { priced, PRICED_TAG } from './priced';
 
 /** The collections whose documents are addressed by slug. */
 export type SluggedCollection = {
@@ -93,7 +94,9 @@ const readAll = async <TSlug extends SluggedCollection>({
  * The one way the site reads a content collection. A visitor's read is
  * cached for days under the given tags; the revalidate hooks expire them.
  * Draft mode reads the latest draft, past the access rules, and never touches
- * the cache.
+ * the cache. Either way the price tokens in what was read are written as the
+ * prices the owner set, and the cached read carries the pricing tag, so a
+ * price change expires it.
  *
  * The cached functions are closures over the descriptor's values, which join
  * their cache keys, so two readers never share an entry. They capture values
@@ -113,27 +116,27 @@ export const createDocumentReader = <TSlug extends SluggedCollection>({
 
   const readPublished = async (slug: string): Promise<Doc | null> => {
     'use cache';
-    cacheTag(...tags);
+    cacheTag(...tags, PRICED_TAG);
     cacheLife('days');
 
-    return readOne(slug, { collection, depth, drafts, draft: false });
+    return priced(await readOne(slug, { collection, depth, drafts, draft: false }));
   };
 
   const readAllPublished = async (): Promise<Doc[]> => {
     'use cache';
-    cacheTag(...listTags);
+    cacheTag(...listTags, PRICED_TAG);
     cacheLife('days');
 
-    return readAll({ collection, depth: listDepth, sort, drafts, draft: false });
+    return priced(await readAll({ collection, depth: listDepth, sort, drafts, draft: false }));
   };
 
-  const list = ({ draft = false }: ReadOptions = {}): Promise<Doc[]> =>
-    draft ? readAll({ collection, depth: listDepth, sort, drafts, draft: true }) : readAllPublished();
+  const list = async ({ draft = false }: ReadOptions = {}): Promise<Doc[]> =>
+    draft ? priced(await readAll({ collection, depth: listDepth, sort, drafts, draft: true })) : readAllPublished();
 
   return {
     list,
-    findBySlug: (slug, { draft = false } = {}) =>
-      draft ? readOne(slug, { collection, depth, drafts, draft: true }) : readPublished(slug),
+    findBySlug: async (slug, { draft = false } = {}) =>
+      draft ? priced(await readOne(slug, { collection, depth, drafts, draft: true })) : readPublished(slug),
     listSlugs: async () => (await list()).map(({ slug }) => slug),
   };
 };

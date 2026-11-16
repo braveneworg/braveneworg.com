@@ -27,7 +27,7 @@ export interface CheckoutSessionInput {
   email: string;
   businessName: string;
   websiteUrl: string;
-  /** US dollars, from the Website Audit service's `startingPrice`. */
+  /** US dollars, from the `auditPrice` setting in the Pricing global. */
   amount: number;
   /** The request's pay page, for the payment methods that leave the modal. */
   returnUrl: string;

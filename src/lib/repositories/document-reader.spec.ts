@@ -11,9 +11,13 @@ vi.mock('./payload-client', () => ({ getPayloadClient: vi.fn() }));
 const NCPS = { id: 'c1', slug: 'north-carolina-pro-services', title: 'North Carolina Pro Services' };
 const SECOND = { id: 'c2', slug: 'second', title: 'Second' };
 
+const PRICES = { id: 'pricing', auditPrice: 300, launchSitePrice: 5000 };
+const LAUNCH = { id: 's1', slug: 'launch-site', title: 'Launch Site', price: 'from {{launchSitePrice}}' };
+
 const fakeFind = (docs: object[]): ReturnType<typeof vi.fn> => {
   const find = vi.fn(async () => ({ docs }));
-  vi.mocked(getPayloadClient).mockResolvedValue({ find } as unknown as Payload);
+  const findGlobal = vi.fn(async () => PRICES);
+  vi.mocked(getPayloadClient).mockResolvedValue({ find, findGlobal } as unknown as Payload);
   return find;
 };
 
@@ -59,25 +63,38 @@ describe('findBySlug', () => {
     });
   });
 
-  it('caches for days under the tags of everything one document shows', async () => {
+  it('caches for days under the tags of everything one document shows, the prices among them', async () => {
     fakeFind([NCPS]);
 
     await caseStudies.findBySlug('north-carolina-pro-services');
 
     expect({ tags: vi.mocked(cacheTag).mock.calls[0], life: vi.mocked(cacheLife).mock.calls[0] }).toEqual({
-      tags: ['case-studies', 'testimonials', 'media'],
+      tags: ['case-studies', 'testimonials', 'media', 'pricing'],
       life: ['days'],
     });
   });
 
+  it('writes each price token as the price the owner set', async () => {
+    fakeFind([LAUNCH]);
+
+    expect(await services.findBySlug('launch-site')).toEqual({ ...LAUNCH, price: 'from $5,000' });
+  });
+
+  it('writes the prices into a draft too', async () => {
+    fakeFind([LAUNCH]);
+
+    expect(await services.findBySlug('launch-site', { draft: true })).toEqual({ ...LAUNCH, price: 'from $5,000' });
+  });
+
+  // Only the prices written into the draft come from a cache; the draft itself never does.
   it('reads the latest draft, uncached and past the access rules, in draft mode', async () => {
     const find = fakeFind([NCPS]);
 
     await caseStudies.findBySlug('north-carolina-pro-services', { draft: true });
 
-    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls.length }).toMatchObject({
+    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls }).toMatchObject({
       args: { draft: true, overrideAccess: true },
-      cached: 0,
+      cached: [['pricing']],
     });
   });
 
@@ -92,7 +109,7 @@ describe('findBySlug', () => {
 
     await services.findBySlug('launch-site', { draft: true });
 
-    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls.length }).toEqual({
+    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls }).toEqual({
       args: {
         collection: 'services',
         where: { slug: { equals: 'launch-site' } },
@@ -100,7 +117,7 @@ describe('findBySlug', () => {
         depth: 1,
         overrideAccess: true,
       },
-      cached: 0,
+      cached: [['pricing']],
     });
   });
 });
@@ -122,23 +139,35 @@ describe('list', () => {
     });
   });
 
-  it('caches for days under the list tags', async () => {
+  it('caches for days under the list tags and the prices', async () => {
     fakeFind([]);
 
     await caseStudies.list();
 
     expect({ tags: vi.mocked(cacheTag).mock.calls[0], life: vi.mocked(cacheLife).mock.calls[0] }).toEqual({
-      tags: ['case-studies', 'media'],
+      tags: ['case-studies', 'media', 'pricing'],
       life: ['days'],
     });
   });
 
-  it('tags the list with the collection alone when no list tags are given', async () => {
+  it('tags the list with the collection and the prices when no list tags are given', async () => {
     fakeFind([]);
 
     await services.list();
 
-    expect(cacheTag).toHaveBeenCalledWith('services');
+    expect(cacheTag).toHaveBeenCalledWith('services', 'pricing');
+  });
+
+  it('writes each price token in the list as the price the owner set', async () => {
+    fakeFind([LAUNCH]);
+
+    expect(await services.list()).toEqual([{ ...LAUNCH, price: 'from $5,000' }]);
+  });
+
+  it('writes the prices into the drafts too', async () => {
+    fakeFind([LAUNCH]);
+
+    expect(await services.list({ draft: true })).toEqual([{ ...LAUNCH, price: 'from $5,000' }]);
   });
 
   it('reads the latest drafts, uncached, in draft mode', async () => {
@@ -146,9 +175,9 @@ describe('list', () => {
 
     await caseStudies.list({ draft: true });
 
-    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls.length }).toMatchObject({
+    expect({ args: find.mock.calls[0]?.[0], cached: vi.mocked(cacheTag).mock.calls }).toMatchObject({
       args: { draft: true, overrideAccess: true },
-      cached: 0,
+      cached: [['pricing']],
     });
   });
 });
