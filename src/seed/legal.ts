@@ -18,7 +18,13 @@ import { siteSettingsSeed } from './site-settings';
 // - Stripe takes the card; the webhook writes ids, the amount and the date;
 // - the site sets no cookie for a visitor: the only two are the admin's
 //   (the login challenge pass and draft mode);
-// - Vercel Analytics loads only when the owner turns it on, hence "may".
+// - Vercel Analytics loads only when the owner turns it on, hence "may";
+// - Google Analytics loads only when the owner has set a measurement ID
+//   (hence "may ask") and the visitor has pressed "Allow" in the banner
+//   (`GoogleAnalytics`). Its cookies are `_ga` and `_ga_<id>`, two years by
+//   Google's default. The answer is kept in the browser's local storage
+//   (`analytics-consent.ts`), and the footer's "Cookie settings" asks again;
+//   a no switches the tag off and deletes its cookies.
 //
 // The terms state no price: an audit costs what the checkout shows, and a
 // project costs what its proposal says.
@@ -89,6 +95,10 @@ export const privacyPolicy: LexicalContent = richText(
     [
       bold('Usage statistics. '),
       'We may use privacy-focused analytics from our hosting provider to see aggregate statistics, such as which pages are visited and how visitors arrive. These analytics do not use cookies and do not identify individual visitors.',
+    ],
+    [
+      bold('Google Analytics, if you allow it. '),
+      'We may ask whether we may use Google Analytics to count visits to the Site. If you choose "Allow", Google Analytics sets cookies in your browser that tell one visitor from another and one visit from the next, and it records the pages you view, how you arrived, and general information about your device, your browser and the area you are browsing from. If you choose "No thanks", or do not answer, Google Analytics is not loaded and none of this is collected.',
     ]
   ),
 
@@ -133,6 +143,12 @@ export const privacyPolicy: LexicalContent = richText(
       '.',
     ],
     [
+      bold('Google'),
+      ' provides Google Analytics, which runs only if you allow it. ',
+      external('Google privacy policy', 'https://policies.google.com/privacy'),
+      '.',
+    ],
+    [
       bold('MongoDB'),
       ' hosts the database where audit requests are stored. ',
       external('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
@@ -153,10 +169,13 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'Cookies and similar technologies'),
   paragraph(
-    'The Site does not set advertising or tracking cookies. Stripe and Cloudflare may set cookies or use similar technologies that are necessary for payment security, fraud prevention and telling people from bots when you pay for an audit or submit a form. You can block or delete cookies in your browser settings, but payment and some forms may not work without them.'
+    'We do not use cookies for advertising. Google Analytics sets cookies only if you allow it, as described above: "_ga" and one whose name begins with "_ga_", which last up to two years. Your answer is remembered in your browser\'s local storage, not in a cookie, so that we do not ask again on every page. If we have asked, you can change your answer at any time with the "Cookie settings" link at the bottom of any page. If you withdraw your permission, we switch Google Analytics off and delete its cookies.'
   ),
   paragraph(
-    'Because we do not track visitors across websites or over time, the Site does not respond to "Do Not Track" browser signals.'
+    'Stripe and Cloudflare may set cookies or use similar technologies that are necessary for payment security, fraud prevention and telling people from bots when you pay for an audit or submit a form. You can block or delete cookies in your browser settings, but payment and some forms may not work without them.'
+  ),
+  paragraph(
+    'The Site does not respond to "Do Not Track" browser signals. It does not need one to leave you uncounted: Google Analytics runs only if you allow it, and we do not track you across other websites.'
   ),
 
   heading('h2', 'How long we keep your information'),
