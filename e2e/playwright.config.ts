@@ -1,11 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { ANALYTICS_CONSENT_KEY } from '../src/lib/analytics-consent';
+
 /**
  * End-to-end checks against the production build: `pnpm run build` first,
  * with the Docker Mongo up and seeded. The server reads the same environment
  * as the build (DATABASE_URL, PAYLOAD_SECRET, the Turnstile test keys, …).
  */
 const PORT = Number(process.env.PORT ?? 3000);
+const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: '.',
@@ -19,13 +22,22 @@ export default defineConfig({
   failOnFlakyTests: true,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: BASE_URL,
     trace: 'retain-on-failure',
+    // The build under test has a Google Analytics measurement ID, so a first
+    // visit meets the consent banner, fixed over the foot of the screen.
+    // Every test starts as a visitor who already answered "No thanks":
+    // nothing loads from Google and nothing sits over the page under test.
+    // `analytics-consent.spec.ts` clears this to meet the banner itself.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: ANALYTICS_CONSENT_KEY, value: 'denied' }] }],
+    },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `pnpm start -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
