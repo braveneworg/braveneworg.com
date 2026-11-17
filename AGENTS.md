@@ -281,7 +281,11 @@ pnpm run format               # Prettier write (format:check = no write)
   group, and `auditPaymentStatus` only reads. The price is the `auditPrice`
   setting in the Pricing global. CSP and Permissions-Policy allow Stripe's hosts
   and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
-  why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`.
+  why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`. Import
+  `loadStripe` from `@stripe/stripe-js/pure`, never from the bare package:
+  that import put Stripe.js, and its two cookies, on every page of the
+  site. `e2e/stripe.spec.ts` holds every sitemap route to it.
+  See `docs/lessons/react-nextjs/an-import-loaded-stripe-js-on-every-page.md`.
 - The admin login is behind a Turnstile challenge
   (`src/lib/login-challenge.ts`), enforced in two places. `src/proxy.ts`
   redirects the page, `/admin/login`, to `/login-challenge`. The login itself

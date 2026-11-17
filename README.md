@@ -494,7 +494,8 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 | `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit |
 
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
-no Stripe key has to be real.
+no Stripe key has to be real. `e2e/stripe.spec.ts` visits every sitemap route and fails if one asks a Stripe host for
+anything or sets a cookie: Stripe.js belongs to the payment form alone.
 
 It also sets a placeholder `NEXT_PUBLIC_GA_MEASUREMENT_ID` (CI uses `G-E2E0000000`), for the build and for the run, so
 the consent banner is in the build. Every spec starts as a visitor who answered "No thanks" (`storageState` in
