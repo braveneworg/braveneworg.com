@@ -1,3 +1,4 @@
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { act, render, screen } from '@testing-library/react';
 
 import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-checkout';
@@ -5,7 +6,11 @@ import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-chec
 import { AuditCheckout } from './audit-checkout';
 
 vi.mock('@/lib/actions/audit-checkout', () => ({ startAuditCheckout: vi.fn(), auditPaymentStatus: vi.fn() }));
-vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn(async () => ({})) }));
+// Only the entry point without the import side effect is replaced. The bare
+// `@stripe/stripe-js` is left real on purpose: imported anywhere under this
+// component, it would add Stripe's script to the document, and the first spec
+// below would see it.
+vi.mock('@stripe/stripe-js/pure', () => ({ loadStripe: vi.fn(async () => ({})) }));
 
 interface ProviderOptions {
   fetchClientSecret: () => Promise<string>;
@@ -42,6 +47,36 @@ describe('AuditCheckout', () => {
       data: { kind: 'checkout', clientSecret: 'cs_s' },
     });
     vi.mocked(auditPaymentStatus).mockResolvedValue({ success: true, data: 'paid' });
+  });
+
+  // Decision: the site sets no cookie for a visitor. Stripe.js sets two as
+  // soon as it is on a page, so it is asked for with the payment form and
+  // nowhere else: not by a page that only has this component in its bundle.
+  it('adds no Stripe script to the page by being imported', () => {
+    expect(document.querySelector('script[src*="js.stripe.com"]')).toBeNull();
+  });
+
+  it('does not ask for Stripe.js before there is a payment form to show', () => {
+    vi.mocked(startAuditCheckout).mockReturnValue(new Promise(() => {}));
+    renderCheckout();
+
+    expect(loadStripe).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for Stripe.js for a request already paid', async () => {
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'paid' } }));
+    renderCheckout();
+    await screen.findByText(/^Paid\./);
+
+    expect(loadStripe).not.toHaveBeenCalled();
+  });
+
+  // Stripe.js is loaded once per key, so this spec has a key of its own.
+  it('asks for Stripe.js with the publishable key once the payment form is shown', async () => {
+    render(<AuditCheckout payToken={TOKEN} publishableKey="pk_test_first" amount={250} />);
+    await screen.findByTestId('embedded-checkout');
+
+    expect(loadStripe).toHaveBeenCalledWith('pk_test_first');
   });
 
   it('asks the server for the session with the pay token', async () => {
