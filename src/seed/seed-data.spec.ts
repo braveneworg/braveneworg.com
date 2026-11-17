@@ -9,6 +9,7 @@ import { buildCaseStudies } from './case-studies';
 import { categorySeeds } from './categories';
 import { footerSeed } from './footer';
 import { headerSeed } from './header';
+import { privacyPolicy, termsOfService } from './legal';
 import type { LexicalContent } from './lexical';
 import { mediaSeeds } from './media';
 import { buildPages, type SeedRefs } from './pages';
@@ -629,6 +630,34 @@ describe('page seeds', () => {
       intro:
         'Every package is listed below with what it includes, its starting price and how long it takes. Each project is scoped for you from that price, and the payment schedule is agreed in your proposal. Financing is available.',
     });
+  });
+
+  // The privacy policy and the terms are page content like any other, so the
+  // owner edits them in the admin: a hero that names the document, then the
+  // document itself in one rich text block (`legal.ts`).
+  it('hold the privacy policy and the terms of service in a rich text block under their names', () => {
+    expect(
+      ['privacy', 'terms'].map((legalSlug) => {
+        const { title, layout } = pages.find(({ slug }) => slug === legalSlug) ?? {};
+
+        return { title, layout };
+      })
+    ).toEqual([
+      {
+        title: 'Privacy Policy',
+        layout: [
+          { blockType: 'hero', heading: 'Privacy Policy', subheading: 'How this site handles your information.' },
+          { blockType: 'richText', content: privacyPolicy },
+        ],
+      },
+      {
+        title: 'Terms of Service',
+        layout: [
+          { blockType: 'hero', heading: 'Terms of Service', subheading: 'The terms for using this site.' },
+          { blockType: 'richText', content: termsOfService },
+        ],
+      },
+    ]);
   });
 
   it('refuse to build a page that names a document the seed did not create', () => {

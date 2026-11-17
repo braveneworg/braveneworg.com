@@ -129,8 +129,8 @@ the next re-seed is copied back into `src/seed/` (and a new upload into `src/see
 
 Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 
-- **Pages** (Home, Services, Work, About, Request a website audit, Contact, Privacy, Terms). Each page is a stack of
-  blocks:
+- **Pages** (Home, Services, Work, About, Request a website audit, Contact, Privacy Policy, Terms of Service). Each
+  page is a stack of blocks:
   hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
   table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
   shows; leave it empty to use the page's own title and hero subheading.
@@ -154,6 +154,12 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   list simply hides that section. The Work page lists them in the order they were created, so the first one written
   stays first and a new one joins the end.
 - **Towns** are the service-area pages at `/web-design/<town>`. Link a case study to a town to show it as local proof.
+- **Privacy Policy** and **Terms of Service** are two of the Pages, at `/privacy` and `/terms`: a hero that names the
+  document, then the whole document in one rich text block. Edit the text in place, and change the "Last updated" line
+  at its top whenever what the document says changes. The privacy policy states what the site does with a visitor's
+  information, so it has to change when the site does: a new form field, a lead that starts being stored, a provider
+  added or dropped. The seed holds the same text in `src/seed/legal.ts`; an edit made here is copied back there (see
+  "Keeping the seed current"), or the next `pnpm seed` restores the seeded text.
 - **Posts** are the blog. Each needs an excerpt for the list and a publish date.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
 - **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. The **Payment**
@@ -387,17 +393,26 @@ results. To launch:
   third-party lender. "Fixed prices" is no longer the offer; "no hourly work" still is.
 - **"Brave New Org, LLC" everywhere but the header.** The owner's decision (2026-11-11): the business is named with
   ", LLC" wherever it is mentioned (titles, cards, the feed, the JSON-LD, emails, the footer, the seed, and the privacy
-  policy and terms once they are written), and the header's logo and brand stay "Brave New Org".
+  policy and terms), and the header's logo and brand stay "Brave New Org".
   `scripts/legal-name.spec.ts` scans `src/` for a mention without it. The one exception is the sender name in
   `EMAIL_FROM`: Resend documents `Name <address>` and nothing about a comma in the name, so it stays "Brave New Org"
   until a test send proves the longer form is accepted.
+- **The privacy policy and the terms are standard prose, not an attorney's draft.** Written on 2026-11-16 at the
+  owner's request (`src/seed/legal.ts`), naming the business "Brave New Org, LLC". The privacy policy was written
+  from what the code does: the audit form is stored, the contact form and the promo code request are email only, the
+  IP address is used and not kept, Stripe takes the card, and the site sets no cookie for a visitor. Four terms are
+  defaults chosen for the owner to confirm or change, since the business plan is silent on them: an audit is refunded
+  in full if it cannot be delivered or is cancelled before work begins, and not after delivery; North Carolina law
+  and the courts in Wake County; no arbitration clause; liability capped at what the visitor paid for the audit. The
+  terms state no price and leave every project to its signed proposal. Both documents give the email and phone from
+  Site settings and no mailing address, which the owner has not supplied.
 
 ## Owner-supplied placeholders
 
 These are marked `TODO` in the code and stay placeholders until the owner supplies them: NCPS numbers and
 testimonial, what mkelley33.com and Fake Four needed and their numbers (those two case studies hold only the plan's
-sentences and what each site itself shows), the insurance line in the footer (the footer global's `legal`), the
-privacy policy and terms, "who it's for" on each package, the financing terms (the longest instalment term and
+sentences and what each site itself shows), the insurance line in the footer (the footer global's `legal`), a
+mailing address for the privacy policy and terms, "who it's for" on each package, the financing terms (the longest instalment term and
 whether a fee applies, marked "Owner to set" in the plan), and every credential above. The design also tags one
 package "Most chosen"; the plan does not say which, so a service's `highlight` field stays empty until it is true.
 

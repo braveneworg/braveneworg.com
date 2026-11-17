@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload';
 
 import { priceToken } from '@/lib/price-tokens';
 
+import { privacyPolicy, termsOfService } from './legal';
 import { paragraphs } from './lexical';
 import { idsFor, type SeedIds } from './refs';
 import { MAPS_URL, siteSettingsSeed } from './site-settings';
@@ -231,12 +232,15 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         subheading: 'Tell us what you need and how to reach you.',
       },
     ]),
-    // TODO: privacy policy and terms pending from the owner.
-    page(
-      'Privacy',
-      'privacy',
-      simplePage('Privacy', 'How this site handles your information.', 'This page is being written.')
-    ),
-    page('Terms', 'terms', simplePage('Terms', 'The terms for using this site.', 'This page is being written.')),
+    // The two legal documents (`legal.ts`), each under a hero that names it.
+    // The footer links keep their short labels, "Privacy" and "Terms".
+    page('Privacy Policy', 'privacy', [
+      { blockType: 'hero', heading: 'Privacy Policy', subheading: 'How this site handles your information.' },
+      { blockType: 'richText', content: privacyPolicy },
+    ]),
+    page('Terms of Service', 'terms', [
+      { blockType: 'hero', heading: 'Terms of Service', subheading: 'The terms for using this site.' },
+      { blockType: 'richText', content: termsOfService },
+    ]),
   ];
 };

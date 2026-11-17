@@ -1,0 +1,160 @@
+import { LEGAL_UPDATED, privacyPolicy, termsOfService } from './legal';
+import type { LexicalContent } from './lexical';
+import { siteSettingsSeed } from './site-settings';
+
+interface LexicalNode {
+  type: string;
+  text?: string;
+  tag?: string;
+  fields?: { url?: string; newTab?: boolean };
+  children?: LexicalNode[];
+}
+
+const nodesOf = (content: LexicalContent): LexicalNode[] => {
+  const walk = (node: LexicalNode): LexicalNode[] => [node, ...(node.children ?? []).flatMap(walk)];
+
+  return (content.root.children as LexicalNode[]).flatMap(walk);
+};
+
+/** The document as a reader meets it: each block's runs joined, one block per line. */
+const textOf = (content: LexicalContent): string =>
+  (content.root.children as LexicalNode[])
+    .map((block) =>
+      nodesOf({ root: { ...content.root, children: [block] } } as LexicalContent)
+        .map(({ text }) => text ?? '')
+        .join('')
+    )
+    .join('\n');
+
+const sectionsOf = (content: LexicalContent): string[] =>
+  (content.root.children as LexicalNode[])
+    .filter(({ type, tag }) => type === 'heading' && tag === 'h2')
+    .map((heading) => (heading.children ?? []).map(({ text }) => text ?? '').join(''));
+
+const linksOf = (content: LexicalContent): (string | undefined)[] =>
+  nodesOf(content)
+    .filter(({ type }) => type === 'link')
+    .map(({ fields }) => fields?.url);
+
+const DOCUMENTS = [
+  { name: 'the privacy policy', content: privacyPolicy },
+  { name: 'the terms of service', content: termsOfService },
+];
+
+describe.each(DOCUMENTS)('$name', ({ content }) => {
+  const text = textOf(content);
+
+  it('opens with the day it was last updated', () => {
+    expect(text.split('\n')[0]).toBe(`Last updated: ${LEGAL_UPDATED}`);
+  });
+
+  it('names the business by its legal name in the paragraph after the date', () => {
+    expect(text.split('\n')[1]).toContain('Brave New Org, LLC');
+  });
+
+  it('closes with the business’s legal name, email and phone', () => {
+    const closing = text.split('\n').at(-1) ?? '';
+
+    expect(
+      ['Brave New Org, LLC', siteSettingsSeed.email, siteSettingsSeed.phone].map((value) =>
+        closing.includes(String(value))
+      )
+    ).toEqual([true, true, true]);
+  });
+
+  it('holds no placeholder', () => {
+    expect(text).not.toMatch(/being written|TODO|\[.*\]/i);
+  });
+});
+
+describe('the privacy policy', () => {
+  const text = textOf(privacyPolicy);
+
+  it('covers what a privacy policy covers, in this order', () => {
+    expect(sectionsOf(privacyPolicy)).toEqual([
+      'Information we collect',
+      'How we use your information',
+      'How we share your information',
+      'Cookies and similar technologies',
+      'How long we keep your information',
+      'How we protect your information',
+      'Your choices and rights',
+      "Children's privacy",
+      'Links to other websites',
+      'Visitors from outside the United States',
+      'Changes to this policy',
+      'Contact us',
+    ]);
+  });
+
+  // Every outside service the site hands a visitor's information to: the
+  // host, the database, the email sender, the payment processor, the captcha.
+  it('names every service provider the site sends personal information to', () => {
+    expect(['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare'].filter((name) => !text.includes(name))).toEqual([]);
+  });
+
+  it('says the business does not sell personal information', () => {
+    expect(text).toContain('We do not sell your personal information');
+  });
+
+  it('says card details go to Stripe and never to the business', () => {
+    expect(text).toContain('We never see or store your full card number');
+  });
+
+  it('links the terms and each provider’s own privacy policy', () => {
+    expect(linksOf(privacyPolicy)).toEqual([
+      '/terms',
+      'https://stripe.com/privacy',
+      'https://www.cloudflare.com/privacypolicy/',
+      'https://resend.com/legal/privacy-policy',
+      'https://vercel.com/legal/privacy-notice',
+      'https://www.mongodb.com/legal/privacy/privacy-policy',
+      `mailto:${siteSettingsSeed.email}`,
+    ]);
+  });
+});
+
+describe('the terms of service', () => {
+  const text = textOf(termsOfService);
+
+  it('covers what terms of service cover, in this order', () => {
+    expect(sectionsOf(termsOfService)).toEqual([
+      'Agreement to these terms',
+      'Who we are',
+      'Using this website',
+      'Website audits',
+      'Promo codes',
+      'Website projects and Care Plans',
+      'Prices',
+      'Intellectual property',
+      'What you send us',
+      'No professional advice and no guaranteed results',
+      'Third-party services and links',
+      'Disclaimer of warranties',
+      'Limitation of liability',
+      'Indemnification',
+      'Governing law and venue',
+      'Changes to these terms',
+      'General',
+      'Contact us',
+    ]);
+  });
+
+  it('is governed by the law of the state the business is in', () => {
+    expect(text).toContain('governed by the laws of the State of North Carolina');
+  });
+
+  it('leaves project work to the signed proposal', () => {
+    expect(text).toContain('the signed proposal or agreement controls');
+  });
+
+  // The six prices are settings the owner changes in the admin; the terms
+  // point at the price shown at checkout and state none of them.
+  it('states no price', () => {
+    expect(text).not.toMatch(/\$\d/);
+  });
+
+  it('links the privacy policy', () => {
+    expect(linksOf(termsOfService)).toEqual(['/privacy', `mailto:${siteSettingsSeed.email}`]);
+  });
+});
