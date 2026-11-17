@@ -1,7 +1,29 @@
 import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
 
+import { googleAnalyticsId } from '@/lib/google-analytics';
+
+import { GoogleAnalytics } from './google-analytics';
+
+interface AnalyticsProps {
+  /** The request's CSP nonce, for the Google tag's scripts. */
+  nonce?: string;
+}
+
 /**
- * Vercel Analytics, only when `NEXT_PUBLIC_ANALYTICS` is exactly `vercel`.
- * Off by default: no third-party request unless the owner turns it on.
+ * The site's analytics, both off by default: no third-party request unless
+ * the owner turns one on. Vercel Analytics, which sets no cookie, runs when
+ * `NEXT_PUBLIC_ANALYTICS` is exactly `vercel`. Google Analytics runs when
+ * `NEXT_PUBLIC_GA_MEASUREMENT_ID` holds a measurement ID, and then only for
+ * a visitor who allows it: this is also what puts the consent banner on the
+ * page.
  */
-export const Analytics = () => (process.env.NEXT_PUBLIC_ANALYTICS === 'vercel' ? <VercelAnalytics /> : null);
+export const Analytics = ({ nonce }: AnalyticsProps) => {
+  const googleId = googleAnalyticsId();
+
+  return (
+    <>
+      {process.env.NEXT_PUBLIC_ANALYTICS === 'vercel' ? <VercelAnalytics /> : null}
+      {googleId ? <GoogleAnalytics id={googleId} nonce={nonce} /> : null}
+    </>
+  );
+};

@@ -81,6 +81,13 @@ describe('GitHub Actions workflows', () => {
     );
   });
 
+  // The consent banner and the Google tag exist only in a build that has a
+  // measurement ID. Without one here, `e2e/analytics-consent.spec.ts` would
+  // have nothing to test and the banner would reach production unchecked.
+  it('build the site under test with a placeholder Google Analytics measurement ID', () => {
+    expect(jobLines('verify')).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000');
+  });
+
   it('run no Lighthouse step', () => {
     expect(ciStep('Lighthouse CI')).toEqual([]);
   });

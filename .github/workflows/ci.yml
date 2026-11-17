@@ -40,6 +40,10 @@ jobs:
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
       NEXT_PUBLIC_ANALYTICS: "off"
+      # A placeholder, not a property: it puts the consent banner in the build so e2e can test it. The suite runs as
+      # a visitor who refused, and the one spec that allows analytics answers Google's hosts itself, so no request
+      # leaves the runner.
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000
       # Any value turns the pay button on; Stripe.js loads only when it is pressed, which e2e never does.
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
       E2E_ADMIN_EMAIL: e2e@example.com

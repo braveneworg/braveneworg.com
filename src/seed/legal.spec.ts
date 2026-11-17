@@ -88,9 +88,35 @@ describe('the privacy policy', () => {
   });
 
   // Every outside service the site hands a visitor's information to: the
-  // host, the database, the email sender, the payment processor, the captcha.
+  // host, the database, the email sender, the payment processor, the captcha,
+  // and the analytics a visitor may allow.
   it('names every service provider the site sends personal information to', () => {
-    expect(['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare'].filter((name) => !text.includes(name))).toEqual([]);
+    expect(
+      ['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare', 'Google'].filter((name) => !text.includes(name))
+    ).toEqual([]);
+  });
+
+  // The tag loads only after a yes (`GoogleAnalytics`), and the policy has to say so.
+  it('says Google Analytics runs only for a visitor who allows it', () => {
+    expect(text).toContain(
+      'If you choose "No thanks", or do not answer, Google Analytics is not loaded and none of this is collected.'
+    );
+  });
+
+  it('names the cookies Google Analytics sets and how long they last', () => {
+    expect(text).toMatch(/"_ga" and one whose name begins with "_ga_", which last up to two years/);
+  });
+
+  // The footer's "Cookie settings" opens the question again; a no switches the tag off and removes its cookies.
+  it('says how to withdraw permission and what happens then', () => {
+    expect(text).toMatch(
+      /"Cookie settings" link at the bottom of any page\. If you withdraw your permission, we switch Google Analytics off and delete its cookies/
+    );
+  });
+
+  // Advertising storage stays denied whatever a visitor answers (`GOOGLE_TAG_BOOTSTRAP`).
+  it('says no cookie is used for advertising', () => {
+    expect(text).toContain('We do not use cookies for advertising.');
   });
 
   it('says the business does not sell personal information', () => {
@@ -108,6 +134,7 @@ describe('the privacy policy', () => {
       'https://www.cloudflare.com/privacypolicy/',
       'https://resend.com/legal/privacy-policy',
       'https://vercel.com/legal/privacy-notice',
+      'https://policies.google.com/privacy',
       'https://www.mongodb.com/legal/privacy/privacy-policy',
       `mailto:${siteSettingsSeed.email}`,
     ]);

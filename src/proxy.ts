@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { blobOrigin } from '@/lib/blob-origin';
 import { blobToken } from '@/lib/blob-token';
+import { googleAnalyticsId } from '@/lib/google-analytics';
 import { guardAdminLoginPage, LOGIN_CHALLENGE_FAILED_PATH } from '@/lib/login-challenge';
 import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
 
@@ -39,6 +40,7 @@ export const proxy = (request: NextRequest): NextResponse => {
     isDev: process.env.NODE_ENV === 'development',
     mediaHost: blobOrigin(blobToken(process.env)),
     framesYouTube: pathname === LOGIN_CHALLENGE_FAILED_PATH,
+    googleAnalytics: googleAnalyticsId() !== undefined,
   });
 
   const requestHeaders = new Headers(request.headers);

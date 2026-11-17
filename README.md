@@ -245,8 +245,28 @@ variable by hand: connecting each store to its environment under its prefix crea
   `checkout.session.async_payment_succeeded`, whose signing secret goes in `STRIPE_WEBHOOK_SECRET`. Preview uses test
   keys. [`docs/stripe-setup.md`](docs/stripe-setup.md) walks through the account, the dashboard settings, the CLI for
   local webhooks and the first live payment.
-- **Analytics.** Set `NEXT_PUBLIC_ANALYTICS=vercel` to turn on Vercel Analytics; any other value leaves it off and the
-  site makes no analytics request.
+- **Analytics.** Both kinds are off until a variable turns them on, and the site makes no analytics request without one.
+  Set `NEXT_PUBLIC_ANALYTICS=vercel` for Vercel Analytics, which sets no cookie; any other value leaves it off.
+- **Google Analytics.** Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the GA4 measurement ID (`G-…`) and deploy: the value is
+  read at build time, so a change needs a new deployment. Any other value, a Tag Manager ID included, leaves it off.
+  1. Create the property and a web data stream for `https://www.braveneworg.com`
+     ([Google's steps](https://support.google.com/analytics/answer/9304153)), leaving enhanced measurement on.
+  2. In **Admin**, under **Data collection and modification**, click **Data streams**, click the stream, and copy the
+     **Measurement ID** under **Stream details** ([Google's steps](https://support.google.com/analytics/answer/9539598)).
+  3. Add it to the Vercel project's Production environment and deploy.
+  4. Open the site, press **Allow** in the banner, click through to a second page, and watch the **Realtime** report.
+     Google says data collection may take up to 30 minutes to begin. Both pages should be counted. If only the first
+     is, the stream's page view option is not sending on browser-history events: the site moves between pages without
+     a full load, and counts on that option
+     ([enhanced measurement](https://support.google.com/analytics/answer/9216061)).
+
+  With an ID set, a first visit meets a banner asking to count the visit. Until the visitor presses **Allow**, nothing
+  is requested from Google and no cookie is set; **No thanks** is remembered the same way, in the browser's local
+  storage. The footer gains **Cookie settings**, which asks again; taking a yes back switches the tag off, deletes its
+  cookies and loads the page again without it. Advertising storage stays denied whatever the visitor answers, so do
+  not link the property to Google Ads or turn on Google signals without changing the banner and the privacy policy
+  first. The CSP names Google's hosts only while an ID is set.
+
 - **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links, and
   `/api/preview` also requires a signed-in admin session, so a leaked link alone never turns on draft mode.
 
@@ -400,7 +420,9 @@ results. To launch:
 - **The privacy policy and the terms are standard prose, not an attorney's draft.** Written on 2026-11-16 at the
   owner's request (`src/seed/legal.ts`), naming the business "Brave New Org, LLC". The privacy policy was written
   from what the code does: the audit form is stored, the contact form and the promo code request are email only, the
-  IP address is used and not kept, Stripe takes the card, and the site sets no cookie for a visitor. Four terms are
+  IP address is used and not kept, Stripe takes the card, and the site sets no cookie for a visitor. Google
+  Analytics, added the same day, runs only for a visitor who allows it, and the policy says which cookies it sets and
+  how to take the permission back. Four terms are
   defaults chosen for the owner to confirm or change, since the business plan is silent on them: an audit is refunded
   in full if it cannot be delivered or is cancelled before work begins, and not after delivery; North Carolina law
   and the courts in Wake County; no arbitration clause; liability capped at what the visitor paid for the audit. The
@@ -472,7 +494,14 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 | `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit |
 
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
-no Stripe key has to be real.
+no Stripe key has to be real. `e2e/stripe.spec.ts` visits every sitemap route and fails if one asks a Stripe host for
+anything or sets a cookie: Stripe.js belongs to the payment form alone.
+
+It also sets a placeholder `NEXT_PUBLIC_GA_MEASUREMENT_ID` (CI uses `G-E2E0000000`), for the build and for the run, so
+the consent banner is in the build. Every spec starts as a visitor who answered "No thanks" (`storageState` in
+`e2e/playwright.config.ts`), which keeps the banner off the pages under test. `e2e/analytics-consent.spec.ts` starts
+without an answer and checks the banner, the tag and the withdrawal; it answers Google's hosts itself, so nothing
+leaves the machine.
 
 The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page on a laptop (1280 × 720) and on a tablet
 held upright (768 × 1024, above its sticky bar) and fails when the first content after the band that holds the h1 starts

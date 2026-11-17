@@ -126,7 +126,11 @@ Installed, pinned exactly in `package.json`:
 | `@stripe/react-stripe-js` | 7.0.1   | Browser: `EmbeddedCheckoutProvider`  |
 
 Stripe.js is loaded from `js.stripe.com` when the pay button is pressed, never
-bundled or self-hosted (Stripe's PCI requirement).
+bundled or self-hosted (Stripe's PCI requirement). The code imports
+`loadStripe` from `@stripe/stripe-js/pure` for that. The bare package loads
+Stripe.js as soon as it is imported, which put it, and Stripe's `__stripe_mid`
+and `__stripe_sid` cookies, on every page of the site.
+`e2e/stripe.spec.ts` checks every route in the sitemap.
 
 ## Environment variables
 

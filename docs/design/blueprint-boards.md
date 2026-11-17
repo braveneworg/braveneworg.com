@@ -191,3 +191,11 @@ a package with no icon falls back to its number.
   offer (2026-11-10): each project is scoped from its published starting
   price, the payment schedule is agreed in the proposal, and instalments are
   available. The business plan's "Services and pricing" section says so.
+- **A consent banner for analytics.** The boards have none. The owner chose
+  opt-in consent for Google Analytics (2026-11-16), so a first visit is asked
+  once: a white strip on top of the Call / Get-audit bar below `lg`, a card in
+  the lower left corner from `lg` up, in the boards' tokens (the hairline, the
+  ink and muted text, the two 44px buttons side by side). Both answers are
+  the same size. It shows only while a measurement ID is set and the visitor
+  has not answered (`consent-banner.tsx`). The footer's company links gain
+  "Cookie settings", which opens it again.

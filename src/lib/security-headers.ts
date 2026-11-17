@@ -1,3 +1,4 @@
+import { GOOGLE_ANALYTICS_HOSTS, GOOGLE_HOSTS, GOOGLE_TAG_HOST } from '@/lib/google-analytics';
 import { TURNSTILE_HOST } from '@/lib/turnstile';
 
 /** The request header the proxy carries the CSP nonce in. */
@@ -48,15 +49,28 @@ interface CspOptions {
   mediaHost?: string;
   /** The one page that embeds the YouTube player (`/login-challenge/failed`); nowhere else may frame it. */
   framesYouTube?: boolean;
+  /**
+   * The owner has set a measurement ID. Only then does the policy name
+   * Google: the tag's host for scripts, and the hosts it measures through.
+   */
+  googleAnalytics?: boolean;
 }
 
 /**
  * The site's Content-Security-Policy. Scripts run only with this request's
  * nonce, or when a nonced script loads them (`'strict-dynamic'`): Next.js's
- * own scripts, Turnstile, Stripe.js and Vercel Analytics. The hosts listed
- * beside `'strict-dynamic'` are for browsers that do not understand it.
+ * own scripts, Turnstile, Stripe.js, Vercel Analytics and the Google tag. The
+ * hosts listed beside `'strict-dynamic'` are for browsers that do not
+ * understand it. The Google hosts are the ones its CSP guide lists for
+ * Google Analytics without any Ads features (see `google-analytics.ts`).
  */
-export const buildCsp = ({ nonce, isDev, mediaHost, framesYouTube = false }: CspOptions): string =>
+export const buildCsp = ({
+  nonce,
+  isDev,
+  mediaHost,
+  framesYouTube = false,
+  googleAnalytics = false,
+}: CspOptions): string =>
   [
     "default-src 'self'",
     [
@@ -66,11 +80,22 @@ export const buildCsp = ({ nonce, isDev, mediaHost, framesYouTube = false }: Csp
       TURNSTILE,
       STRIPE_JS,
       STRIPE_JS_ANY,
+      ...(googleAnalytics ? [GOOGLE_TAG_HOST] : []),
       ...(isDev ? ["'unsafe-eval'"] : []),
     ].join(' '),
     ['frame-src', TURNSTILE, STRIPE_JS, STRIPE_JS_ANY, STRIPE_HOOKS, ...(framesYouTube ? [YOUTUBE] : [])].join(' '),
-    ["img-src 'self' data:", ...(mediaHost ? [mediaHost] : [])].join(' '),
-    `connect-src 'self' ${TURNSTILE} ${STRIPE_API} ${VERCEL_VITALS}`,
+    [
+      "img-src 'self' data:",
+      ...(mediaHost ? [mediaHost] : []),
+      ...(googleAnalytics ? [GOOGLE_TAG_HOST, GOOGLE_ANALYTICS_HOSTS] : []),
+    ].join(' '),
+    [
+      "connect-src 'self'",
+      TURNSTILE,
+      STRIPE_API,
+      VERCEL_VITALS,
+      ...(googleAnalytics ? [GOOGLE_TAG_HOST, GOOGLE_ANALYTICS_HOSTS, GOOGLE_HOSTS] : []),
+    ].join(' '),
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     // 'self', not 'none': the admin's Live Preview pane frames site pages

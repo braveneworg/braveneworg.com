@@ -8,6 +8,7 @@ import { Container } from '@/components/ui/container';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { townPath } from '@/lib/routes';
 
+import { ConsentSettingsButton } from './consent-settings-button';
 import type { NavLink } from './site-header';
 
 interface FooterTown {
@@ -29,6 +30,8 @@ interface SiteFooterProps {
   mapsUrl?: string | null;
   /** A few words after the large number, e.g. "Call or text." */
   contactNote?: string | null;
+  /** Analytics asks for consent, so the company links close with the control that changes the answer. */
+  cookieSettings?: boolean;
 }
 
 // Underlined in the hairline colour so a link reads as one inside a sentence.
@@ -75,6 +78,7 @@ export const SiteFooter = ({
   region,
   mapsUrl,
   contactNote,
+  cookieSettings = false,
 }: SiteFooterProps) => (
   <footer className="text-13 text-muted bg-paper border-line md:text-15 mt-7 border-t pt-7 pb-28 md:mt-16 md:pt-10 lg:pb-12">
     <Container className="flex flex-col gap-5 md:gap-8">
@@ -136,6 +140,11 @@ export const SiteFooter = ({
                 </a>
               </li>
             ))}
+            {cookieSettings ? (
+              <li>
+                <ConsentSettingsButton className={LINK} />
+              </li>
+            ) : null}
           </ul>
         </nav>
       </div>
