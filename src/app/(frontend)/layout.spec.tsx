@@ -1,6 +1,6 @@
 import { draftMode } from 'next/headers';
 
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -71,5 +71,53 @@ describe('FrontendLayout', () => {
     const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
 
     expect(getByRole('contentinfo')).toHaveTextContent('Brave New Org, LLC');
+  });
+
+  // The consent banner is fixed over the foot of the screen, on top of the
+  // action bar below lg. While it is on the page, the scroll area is padded
+  // by its height too, so a focused link is never left under it.
+  it('scrolls a focused element clear of the consent banner while it is showing', async () => {
+    render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(document.documentElement).toHaveClass(
+      'has-[[data-consent-banner]]:scroll-pb-72',
+      'lg:has-[[data-consent-banner]]:scroll-pb-60'
+    );
+  });
+
+  describe('with Google Analytics on', () => {
+    beforeEach(() => {
+      vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'G-AB12CD34EF');
+      localStorage.clear();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // First in the page after the skip link, so a keyboard user reaches the
+    // question before the header's links.
+    it('asks for consent straight after the skip link', async () => {
+      const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+      expect(getByRole('link', { name: 'Skip to content' }).nextElementSibling).toBe(
+        getByRole('region', { name: 'Analytics cookies' })
+      );
+    });
+
+    it('offers Cookie settings in the footer', async () => {
+      const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+      expect(within(getByRole('contentinfo')).getByRole('button', { name: 'Cookie settings' })).toBeInTheDocument();
+    });
+  });
+
+  it('neither asks for consent nor offers Cookie settings while Google Analytics is off', async () => {
+    const { queryByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect([
+      queryByRole('region', { name: 'Analytics cookies' }),
+      queryByRole('button', { name: 'Cookie settings' }),
+    ]).toEqual([null, null]);
   });
 });

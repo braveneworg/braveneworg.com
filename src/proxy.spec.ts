@@ -71,6 +71,28 @@ describe('proxy', () => {
     expect((await run('/')).headers.get('content-security-policy')).toContain("img-src 'self' data:;");
   });
 
+  it('names no Google host while Google Analytics is off', async () => {
+    expect((await run('/')).headers.get('content-security-policy')).not.toContain('google');
+  });
+
+  it('allows the Google tag and its measurements once a measurement ID is set', async () => {
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'G-AB12CD34EF');
+
+    const csp = (await run('/')).headers.get('content-security-policy') ?? '';
+
+    expect([
+      /script-src [^;]* https:\/\/www\.googletagmanager\.com;/.test(csp),
+      /connect-src [^;]* https:\/\/\*\.google-analytics\.com /.test(csp),
+    ]).toEqual([true, true]);
+  });
+
+  // The ID goes into a script address, so a value that is not one turns nothing on.
+  it('names no Google host for a value that is not a measurement ID', async () => {
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'GTM-ABC123');
+
+    expect((await run('/')).headers.get('content-security-policy')).not.toContain('google');
+  });
+
   it('frames YouTube on the failed login challenge only', async () => {
     expect([
       (await run('/login-challenge/failed')).headers.get('content-security-policy'),

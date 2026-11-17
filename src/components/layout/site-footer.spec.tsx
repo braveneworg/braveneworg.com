@@ -8,12 +8,14 @@ interface Overrides {
   towns?: { name: string; slug: string }[];
   mapsUrl?: string | null;
   contactNote?: string | null;
+  cookieSettings?: boolean;
 }
 
 const renderFooter = ({
   towns = [{ name: 'Wake Forest', slug: 'wake-forest' }],
   mapsUrl = MAPS,
   contactNote = null,
+  cookieSettings,
 }: Overrides = {}): void => {
   render(
     <SiteFooter
@@ -27,6 +29,7 @@ const renderFooter = ({
       region="NC"
       mapsUrl={mapsUrl}
       contactNote={contactNote}
+      cookieSettings={cookieSettings}
     />
   );
 };
@@ -131,6 +134,31 @@ describe('SiteFooter', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Footer' })).getByRole('link', { name: 'mkelley33.com' })
     ).toHaveAttribute('href', 'https://mkelley33.com');
+  });
+
+  // A visitor who answered the analytics question can change the answer from any page.
+  it('closes the company links with Cookie settings when analytics asks for consent', () => {
+    renderFooter({ cookieSettings: true });
+
+    const items = within(screen.getByRole('navigation', { name: 'Footer' })).getAllByRole('listitem');
+
+    expect(within(items.at(-1) ?? document.body).getByRole('button', { name: 'Cookie settings' })).toBeInTheDocument();
+  });
+
+  it('underlines Cookie settings like the links beside it', () => {
+    renderFooter({ cookieSettings: true });
+
+    expect(screen.getByRole('button', { name: 'Cookie settings' })).toHaveClass(
+      'underline',
+      'text-ink',
+      'focus-visible:outline-accent'
+    );
+  });
+
+  it('has no Cookie settings while nothing asks for consent', () => {
+    renderFooter();
+
+    expect(screen.queryByRole('button', { name: 'Cookie settings' })).not.toBeInTheDocument();
   });
 
   it('gives the email as a link, under the company line', () => {

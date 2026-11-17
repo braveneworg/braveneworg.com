@@ -74,6 +74,48 @@ describe('buildCsp', () => {
   it('leaves the media host out until one is configured', () => {
     expect(directives(buildCsp({ nonce: 'abc123', isDev: false })).get('img-src')).toBe("'self' data:");
   });
+
+  // Off by default: without a measurement ID the policy names no Google host.
+  it('names no Google host until Google Analytics is on', () => {
+    expect(buildCsp({ nonce: 'abc123', isDev: false })).not.toContain('google');
+  });
+
+  // The hosts Google's CSP guide lists for "Google Analytics without any Ads
+  // features", added only once the owner has set a measurement ID.
+  describe('with Google Analytics on', () => {
+    const withAnalytics = directives(
+      buildCsp({
+        nonce: 'abc123',
+        isDev: false,
+        mediaHost: 'https://store1.public.blob.vercel-storage.com',
+        googleAnalytics: true,
+      })
+    );
+
+    // The nonced snippet loads the tag under 'strict-dynamic'; the host is
+    // for browsers that do not understand it.
+    it('names the Google tag host among the scripts', () => {
+      expect(withAnalytics.get('script-src')).toBe(
+        "'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://www.googletagmanager.com"
+      );
+    });
+
+    it('lets the tag send its measurements', () => {
+      expect(withAnalytics.get('connect-src')).toBe(
+        "'self' https://challenges.cloudflare.com https://api.stripe.com https://vitals.vercel-insights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com"
+      );
+    });
+
+    it('lets the tag load its pixels', () => {
+      expect(withAnalytics.get('img-src')).toBe(
+        "'self' data: https://store1.public.blob.vercel-storage.com https://www.googletagmanager.com https://*.google-analytics.com"
+      );
+    });
+
+    it('frames nothing more than before', () => {
+      expect(withAnalytics.get('frame-src')).toBe(csp.get('frame-src'));
+    });
+  });
 });
 
 describe('ADMIN_CSP', () => {

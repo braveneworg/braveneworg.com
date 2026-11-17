@@ -13,6 +13,7 @@ import { SkipLink } from '@/components/layout/skip-link';
 import { PreviewBar } from '@/components/live-preview/preview-bar';
 import { RefreshRouteOnSave } from '@/components/live-preview/refresh-route-on-save';
 import { JsonLd } from '@/components/seo/json-ld';
+import { googleAnalyticsId } from '@/lib/google-analytics';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
@@ -71,11 +72,13 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
 
   return (
     // Scroll padding keeps a focused field or an anchor target clear of the sticky header with the frosted strip
-    // below it and, below `lg`, of the fixed action bar (WCAG 2.2, 2.4.11).
+    // below it and, below `lg`, of the fixed action bar (WCAG 2.2, 2.4.11). While the consent banner is on the
+    // page the padding grows by its height: it sits on top of the action bar, and in the corner from `lg` up.
     <html
       lang="en"
       className={cn(
         'h-full scroll-pt-24 scroll-pb-28 antialiased lg:scroll-pb-0',
+        'has-[[data-consent-banner]]:scroll-pb-72 lg:has-[[data-consent-banner]]:scroll-pb-60',
         manrope.variable,
         ibmPlexSans.variable
       )}
@@ -84,6 +87,8 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
       <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">
         <JsonLd data={professionalService(settings, towns)} nonce={nonce} />
         <SkipLink />
+        {/* Straight after the skip link, so the consent question is the next stop for a keyboard user. */}
+        <Analytics nonce={nonce} />
         {draft ? (
           <>
             <PreviewBar />
@@ -103,9 +108,9 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           region={settings.region}
           mapsUrl={settings.mapsUrl}
           contactNote={footer.contactNote}
+          cookieSettings={googleAnalyticsId() !== undefined}
         />
         <MobileActionBar phone={settings.phone} />
-        <Analytics />
       </body>
     </html>
   );
