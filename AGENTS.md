@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-15
+Last updated: 2026-11-16
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -364,8 +364,24 @@ pnpm run format               # Prettier write (format:check = no write)
   has the steps. While the site is noindexed before launch, Lighthouse's SEO
   score cannot reach 1. Lifting the noindex is in README "Launch checklist".
 - The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
-  third parties limited to Turnstile and (when enabled) Vercel Analytics.
+  third parties limited to Turnstile, Stripe and (when enabled) Vercel
+  Analytics and Google Analytics.
   Client code that probes `eval` trips it — see the Zod `jitless` setting.
+- Google Analytics is opt-in, and off until `NEXT_PUBLIC_GA_MEASUREMENT_ID`
+  holds a GA4 measurement ID (`googleAnalyticsId`, `src/lib/google-analytics.ts`,
+  which also holds the Google tag's snippet and the hosts the CSP names).
+  With an ID, `GoogleAnalytics` shows the consent banner and loads the tag
+  only after "Allow": before that, nothing is requested from Google and no
+  cookie is set. The answer lives in the browser's local storage
+  (`src/lib/analytics-consent.ts`); the footer's "Cookie settings" asks
+  again, and a no on a page that has the tag reloads it, since nothing else
+  unloads a script. Advertising storage stays denied. The banner sits on top
+  of the action bar below `lg` and never over it. A change to what is
+  collected, to the cookies or to the banner's promise changes the privacy
+  policy (`src/seed/legal.ts`) in the same pull request.
+  `e2e/analytics-consent.spec.ts` holds all of it, with Google's hosts
+  answered locally; every other spec starts as a visitor who refused.
+  See `docs/lessons/testing/a-stand-in-script-hid-what-the-real-tag-sent.md`.
 
 ## Conventions
 
