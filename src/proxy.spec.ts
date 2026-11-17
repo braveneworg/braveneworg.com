@@ -29,6 +29,8 @@ describe('proxy', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv('PREVIEW_BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_placeholder');
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
+    // Off unless a test turns it on: the CI job sets a placeholder ID for the e2e build.
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
     vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 

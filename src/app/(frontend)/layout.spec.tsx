@@ -56,6 +56,12 @@ describe('FrontendLayout', () => {
     vi.mocked(GlobalsRepository.footer).mockResolvedValue({ id: 'footer', ...footerSeed });
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ id: 'settings', ...siteSettingsSeed });
     vi.mocked(TownsRepository.list).mockResolvedValue([]);
+    // Off unless a test turns it on: the CI job sets a placeholder ID for the e2e build.
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   // React treats <html> as a singleton and applies its props to the document

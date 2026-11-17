@@ -10,6 +10,13 @@ vi.mock('./google-analytics', () => ({
 }));
 
 describe('Analytics', () => {
+  // Both switches start off, whatever the shell or the CI job has set: CI
+  // sets a placeholder measurement ID for its whole job.
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_ANALYTICS', '');
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
   });
