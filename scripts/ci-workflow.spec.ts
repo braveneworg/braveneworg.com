@@ -87,7 +87,7 @@ describe('GitHub Actions workflows', () => {
   // never reports.
   it('name the CI job as the ruleset requires it', () => {
     expect(readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8')).toMatch(
-      /^ {2}verify:\n {4}name: Gates, build and e2e$/m
+      /^ {2}verify:\n {4}name: All CI jobs passed$/m
     );
   });
 

@@ -200,7 +200,7 @@ pnpm run format               # Prettier write (format:check = no write)
 - CI (`.github/workflows/ci.yml`) is two jobs side by side and a third that
   waits for them: `gates` (type check, lint, format, unit tests with
   coverage), `e2e` (MongoDB, seed, build, end-to-end) and `verify`, the one
-  check `main`'s ruleset requires ("Gates, build and e2e"). `verify` passes
+  check `main`'s ruleset requires ("All CI jobs passed"). `verify` passes
   only when both results are `success`, and the deploy job needs it. A new CI
   step goes into `gates` or `e2e`; a new job is no gate until `verify` needs
   it and tests its result, since nothing else blocks a merge. `gates` has no

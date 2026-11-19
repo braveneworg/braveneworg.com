@@ -212,7 +212,7 @@ variable by hand: connecting each store to its environment under its prefix crea
   Vercel's Git integration never deploys this project: `vercel.json` sets `git.deploymentEnabled` to `false`, so a
   pull request gets no preview deployment and a merge to `main` does not build on its own. Production is deployed by
   the `deploy` job in `.github/workflows/ci.yml`, which runs only for a push to `main` and only after the
-  `Gates, build and e2e` check passed on that commit; it runs `vercel deploy --prod`, which uploads the checkout and lets
+  `All CI jobs passed` check passed on that commit; it runs `vercel deploy --prod`, which uploads the checkout and lets
   Vercel build it with the project's Production environment. Nothing from that environment is copied to GitHub: the
   end-to-end run uses CI's own throwaway MongoDB. Add three repository Actions secrets: `VERCEL_TOKEN` (Vercel
   Account → Tokens, scoped to the team), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json`
@@ -574,8 +574,7 @@ a bare file filter is matched against the whole path, the worktree's directory n
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
 user. CI (`.github/workflows/ci.yml`) runs two jobs side by side: the gates (type check, lint, format, unit tests
-with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `Gates, build and
-e2e`, waits for both and passes only when both did; it is the check `main` requires. In CI the e2e suite uses every
+with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `All CI jobs passed`, waits for both and passes only when both did; it is the check `main` requires. In CI the e2e suite uses every
 core of the runner, and the build starts from the webpack cache of the last build on `main`.
 
 **Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and

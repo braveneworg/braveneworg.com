@@ -152,7 +152,7 @@ jobs:
   # of the two jobs above: a job whose `needs` failed is otherwise skipped,
   # and GitHub counts a skipped required check as passed.
   verify:
-    name: Gates, build and e2e
+    name: All CI jobs passed
     needs: [gates, e2e]
     if: always()
     runs-on: ubuntu-latest
