@@ -281,6 +281,7 @@ describe('the measured source set', () => {
       'src/lib/actions/submit-audit-request.ts',
       'src/lib/active-path.ts',
       'src/lib/analytics-consent.ts',
+      'src/lib/audit-capacity.ts',
       'src/lib/audit-checkout-settings.ts',
       'src/lib/audit-cta.ts',
       'src/lib/audit-source.ts',
