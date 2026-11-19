@@ -123,6 +123,29 @@ describe('the privacy policy', () => {
     expect(text).toContain('We do not sell your personal information');
   });
 
+  // The waitlist form stores what it collects (`WaitlistEntries`), so the
+  // policy names both fields, where they are kept and for how long.
+  it('says a waitlist entry is an email address and, if given, a phone number', () => {
+    expect(text).toContain(
+      'Waitlist entries. When audits are full and you join the waitlist, we collect your email address and, if you provide it, your phone number.'
+    );
+  });
+
+  it('says waitlist entries are stored, where, and for how long', () => {
+    expect([
+      text.includes('hosts the database where audit requests and waitlist entries are stored.'),
+      text.includes(
+        'We keep waitlist entries for as long as we need them to contact you about an audit and for our records.'
+      ),
+    ]).toEqual([true, true]);
+  });
+
+  it('says a waitlist entry is used to follow up', () => {
+    expect(text).toContain(
+      'follow up with you about a request you made, a promo code you asked for or a waitlist you joined;'
+    );
+  });
+
   it('says card details go to Stripe and never to the business', () => {
     expect(text).toContain('We never see or store your full card number');
   });

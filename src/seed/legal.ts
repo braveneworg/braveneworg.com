@@ -13,6 +13,9 @@ import { siteSettingsSeed } from './site-settings';
 //
 // - the audit form is stored (`AuditRequests`), with the UTM tags and the
 //   referrer; the contact form and the promo code request are email only;
+// - a waitlist entry is stored (`WaitlistEntries`): an email address and an
+//   optional phone number, and nothing else. The owner is emailed; the
+//   visitor is sent nothing;
 // - the visitor's IP keys the in-memory rate limiter and goes to Turnstile,
 //   and is never stored (`src/lib/client-ip.ts`);
 // - Stripe takes the card; the webhook writes ids, the amount and the date;
@@ -30,7 +33,7 @@ import { siteSettingsSeed } from './site-settings';
 // project costs what its proposal says.
 
 /** The day both documents were last changed. Move it with any change to their substance. */
-export const LEGAL_UPDATED = 'November 16, 2026';
+export const LEGAL_UPDATED = 'November 18, 2026';
 
 const { email, phone, locality, region } = siteSettingsSeed;
 
@@ -66,6 +69,10 @@ export const privacyPolicy: LexicalContent = richText(
       'When you use the contact form, we collect your name, your email address and your message, and, if you provide it, your phone number.',
     ],
     [bold('Promo code requests. '), 'When you ask us for a promo code, we collect your email address.'],
+    [
+      bold('Waitlist entries. '),
+      'When audits are full and you join the waitlist, we collect your email address and, if you provide it, your phone number.',
+    ],
     [
       bold('Payments. '),
       'Audit fees are paid through Stripe, our payment processor. Stripe collects your card details and billing information directly. We never see or store your full card number. We receive confirmation that you paid, the amount, the date, and the reference numbers Stripe assigns to the payment.',
@@ -109,7 +116,7 @@ export const privacyPolicy: LexicalContent = richText(
     ['prepare and deliver the website audit you asked for;'],
     ['process payments and send confirmations;'],
     ['provide website design, development and care services to our clients;'],
-    ['follow up with you about a request you made or a promo code you asked for;'],
+    ['follow up with you about a request you made, a promo code you asked for or a waitlist you joined;'],
     ['protect the Site and our business from spam, fraud and abuse;'],
     ['understand how the Site is used and improve it; and'],
     ['keep business records, meet our legal obligations and enforce our agreements.']
@@ -150,7 +157,7 @@ export const privacyPolicy: LexicalContent = richText(
     ],
     [
       bold('MongoDB'),
-      ' hosts the database where audit requests are stored. ',
+      ' hosts the database where audit requests and waitlist entries are stored. ',
       external('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
       '.',
     ]
@@ -180,7 +187,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'How long we keep your information'),
   paragraph(
-    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
+    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
   ),
   paragraph(
     'You may ask us to delete your information at any time, as described below. Information we delete may remain in backup copies for a limited time afterward.'
