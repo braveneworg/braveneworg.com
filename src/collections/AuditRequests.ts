@@ -1,6 +1,7 @@
 import type { CollectionConfig, FieldHook } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
+import { revalidateAuditCapacityAfterChange, revalidateAuditCapacityAfterDelete } from '@/lib/hooks/revalidate';
 
 const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
 
@@ -14,7 +15,9 @@ const readPaymentState: FieldHook = ({ data }) => (data?.payment?.paidAt ? 'Paid
  * never accept a public write. The `payment` group is written only by the
  * Stripe webhook; a request with a `paidAt` is a Paid Audit. The `promo`
  * group is the Redemption: fixed when the request is stored, and what the
- * code's standing counts.
+ * code's standing counts. A Paid Audit whose status is New or Contacted
+ * holds an audit slot (`src/lib/audit-capacity.ts`), so the hooks expire the
+ * cached standing whenever a write or a deletion moves that count.
  */
 export const AuditRequests: CollectionConfig = {
   slug: 'audit-requests',
@@ -29,6 +32,10 @@ export const AuditRequests: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  hooks: {
+    afterChange: [revalidateAuditCapacityAfterChange],
+    afterDelete: [revalidateAuditCapacityAfterDelete],
   },
   fields: [
     { name: 'businessName', type: 'text', required: true },
@@ -91,7 +98,11 @@ export const AuditRequests: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'new',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description:
+          'A paid audit holds an audit slot while this is New or Contacted. Audit sent, Won or Lost frees the slot.',
+      },
       options: [
         { label: 'New', value: 'new' },
         { label: 'Contacted', value: 'contacted' },

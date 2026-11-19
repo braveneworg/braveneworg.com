@@ -4,7 +4,13 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, GlobalAfterC
 
 import { servicePath } from '@/lib/routes';
 
-import { revalidateAfterChange, revalidateAfterDelete, revalidateGlobal } from './revalidate';
+import {
+  revalidateAfterChange,
+  revalidateAfterDelete,
+  revalidateAuditCapacityAfterChange,
+  revalidateAuditCapacityAfterDelete,
+  revalidateGlobal,
+} from './revalidate';
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 
@@ -111,5 +117,85 @@ describe('revalidateGlobal', () => {
     save({ disableRevalidate: true });
 
     expect(revalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+const PAID_AT = '2026-11-08T17:05:00.000Z';
+const UNPAID = { id: 'a1', status: 'new', payment: { payToken: 'tok' } };
+const HOLDING = { id: 'a1', status: 'new', payment: { payToken: 'tok', paidAt: PAID_AT } };
+
+describe('revalidateAuditCapacityAfterChange', () => {
+  const change = (doc: object, previousDoc: object | undefined, context: Record<string, unknown> = {}): unknown =>
+    revalidateAuditCapacityAfterChange({ doc, previousDoc, context } as unknown as ChangeArgs);
+
+  // The webhook's write: an unpaid request becomes a Paid Audit and takes a slot.
+  it('expires the standing when a payment makes a request hold a slot', () => {
+    change(HOLDING, UNPAID);
+
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([['audit-capacity', { expire: 0 }]]);
+  });
+
+  // The owner's write: Audit sent, Won or Lost frees the slot.
+  it('expires the standing when a status change frees a slot', () => {
+    change({ ...HOLDING, status: 'audit-sent' }, HOLDING);
+
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([['audit-capacity', { expire: 0 }]]);
+  });
+
+  it('expires the standing when a freed slot is taken back', () => {
+    change({ ...HOLDING, status: 'contacted' }, { ...HOLDING, status: 'lost' });
+
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([['audit-capacity', { expire: 0 }]]);
+  });
+
+  // Every form submission and every saved Checkout Session is a write too;
+  // none of them moves the count, so none of them touches the cache.
+  it.each([
+    ['a new unpaid request', UNPAID, undefined],
+    ['a remembered Checkout Session', { ...UNPAID, payment: { payToken: 'tok', checkoutSessionId: 'cs_1' } }, UNPAID],
+    ['a Paid Audit moving from New to Contacted', { ...HOLDING, status: 'contacted' }, HOLDING],
+    ['an unpaid request moving to Lost', { ...UNPAID, status: 'lost' }, UNPAID],
+    ['a note on a delivered audit', { ...HOLDING, status: 'won' }, { ...HOLDING, status: 'audit-sent' }],
+  ])('leaves the standing alone for %s', (_name, doc, previousDoc) => {
+    change(doc, previousDoc);
+
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the caller sets context.disableRevalidate', () => {
+    change(HOLDING, UNPAID, { disableRevalidate: true });
+
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('returns the document unchanged', () => {
+    expect(change(HOLDING, UNPAID)).toBe(HOLDING);
+  });
+});
+
+describe('revalidateAuditCapacityAfterDelete', () => {
+  const remove = (doc: object, context: Record<string, unknown> = {}): unknown =>
+    revalidateAuditCapacityAfterDelete({ doc, context } as unknown as DeleteArgs);
+
+  it('expires the standing when the deleted request held a slot', () => {
+    remove(HOLDING);
+
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([['audit-capacity', { expire: 0 }]]);
+  });
+
+  it('leaves the standing alone when the deleted request held none', () => {
+    remove(UNPAID);
+
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the caller sets context.disableRevalidate', () => {
+    remove(HOLDING, { disableRevalidate: true });
+
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('returns the document unchanged', () => {
+    expect(remove(HOLDING)).toBe(HOLDING);
   });
 });

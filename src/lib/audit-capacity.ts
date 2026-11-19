@@ -68,3 +68,12 @@ export const standingLine = ({ held, limit }: AuditStanding): string =>
 export const DEFAULT_FULL_HEADING = 'Audits are full right now';
 export const DEFAULT_FULL_MESSAGE =
   'Every audit slot is taken. Leave your email and we’ll get in touch when one opens.';
+
+/** What a visitor reads while audits are full: the owner's wording, or the default. */
+export interface FullNotice {
+  heading: string;
+  message: string;
+}
+
+/** Everything one read of the audit capacity gives: where audits stand, and the wording for when they are full. */
+export interface CapacityStanding extends AuditStanding, FullNotice {}

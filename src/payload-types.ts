@@ -921,6 +921,9 @@ export interface AuditRequest {
     amount?: number | null;
   };
   paymentState?: string | null;
+  /**
+   * A paid audit holds an audit slot while this is New or Contacted. Audit sent, Won or Lost frees the slot.
+   */
   status: 'new' | 'contacted' | 'audit-sent' | 'won' | 'lost';
   /**
    * Never shown to the requester.

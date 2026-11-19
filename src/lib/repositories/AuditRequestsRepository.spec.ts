@@ -1,5 +1,7 @@
 import type { Payload } from 'payload';
 
+import { SLOT_HELD } from '@/lib/audit-capacity';
+
 import { AuditRequestsRepository } from './AuditRequestsRepository';
 import { getPayloadClient } from './payload-client';
 
@@ -136,5 +138,25 @@ describe('AuditRequestsRepository.recordPayment', () => {
     } as unknown as Payload);
 
     expect((await AuditRequestsRepository.recordPayment('a1', PAYMENT)).payment).toEqual(PAYMENT);
+  });
+});
+
+describe('AuditRequestsRepository.countSlotsHeld', () => {
+  // Never cached: a request is stored, or a fee taken, on this number.
+  it('counts the requests that hold an audit slot, with access overridden', async () => {
+    const count = vi.fn(async () => ({ totalDocs: 4 }));
+    vi.mocked(getPayloadClient).mockResolvedValue({ count } as unknown as Payload);
+
+    await AuditRequestsRepository.countSlotsHeld();
+
+    expect(count).toHaveBeenCalledWith({ collection: 'audit-requests', where: SLOT_HELD, overrideAccess: true });
+  });
+
+  it('returns the count', async () => {
+    vi.mocked(getPayloadClient).mockResolvedValue({
+      count: vi.fn(async () => ({ totalDocs: 4 })),
+    } as unknown as Payload);
+
+    expect(await AuditRequestsRepository.countSlotsHeld()).toBe(4);
   });
 });
