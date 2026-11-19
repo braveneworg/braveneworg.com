@@ -100,6 +100,22 @@ jobs:
       - name: Seed
         run: pnpm exec tsx scripts/seed.ts
 
+      # Webpack's cache from the newest build on `main`, so the build compiles
+      # what changed and not the whole site. The key holds what reaches the
+      # output without being a source file: the dependencies, the Next config
+      # and this file, whose `env:` the build reads. A change to any of them
+      # starts from nothing. Only webpack's directory is kept: the rest of
+      # `.next/cache` is fetched data and optimised images, which belong to
+      # one build's database. The cache only saves time, so neither step may
+      # fail the job.
+      - name: Restore the webpack cache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/webpack
+          key: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-
+
       - name: Build
         run: pnpm run build
 
@@ -112,6 +128,15 @@ jobs:
 
       - name: End-to-end
         run: pnpm e2e
+
+      # A pull request reads `main`'s cache and saves none of its own.
+      - name: Save the webpack cache
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/webpack
+          key: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-${{ github.sha }}
 
       - name: Keep reports
         if: always()

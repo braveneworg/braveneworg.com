@@ -214,6 +214,61 @@ describe('GitHub Actions workflows', () => {
     });
   });
 
+  // Webpack's cache of the last build on `main`, so a build compiles what
+  // changed and not the whole site. Only `.next/cache/webpack`: the rest of
+  // `.next/cache` holds fetched data and optimised images, which belong to
+  // one build's database.
+  describe('the webpack cache', () => {
+    const KEY = "webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-";
+
+    it('holds the webpack cache directory and nothing else', () => {
+      expect({
+        restored: ciStep('Restore the webpack cache').filter((line) => line.startsWith('path:')),
+        saved: ciStep('Save the webpack cache').filter((line) => line.startsWith('path:')),
+      }).toEqual({ restored: ['path: .next/cache/webpack'], saved: ['path: .next/cache/webpack'] });
+    });
+
+    // A cache is only as correct as its key. The dependencies, the build's
+    // config and the variables it is given (the `env:` of this workflow) all
+    // reach the output without being a source file webpack hashes, so a
+    // change to any of them starts from nothing. With all three unchanged, a
+    // build starts from the newest one that had them.
+    it('is keyed on the lockfile, the Next config, this workflow and the commit', () => {
+      expect({
+        restoreKey: ciStep('Restore the webpack cache').includes(`key: ${KEY}\${{ github.sha }}`),
+        fallback: ciStep('Restore the webpack cache').includes(`restore-keys: ${KEY}`),
+        saveKey: ciStep('Save the webpack cache').includes(`key: ${KEY}\${{ github.sha }}`),
+      }).toEqual({ restoreKey: true, fallback: true, saveKey: true });
+    });
+
+    // A pull request reads the cache `main` saved and saves none of its own:
+    // every build would otherwise add its copy to the repository's allowance.
+    it('is saved by a push to main only', () => {
+      expect(ciStep('Save the webpack cache')).toContain("if: github.event_name == 'push'");
+    });
+
+    // The cache makes a build faster and nothing else. A cache service that
+    // is down must cost time, never a red check or a deploy that did not run.
+    it('cannot fail the job', () => {
+      expect({
+        restore: ciStep('Restore the webpack cache').includes('continue-on-error: true'),
+        save: ciStep('Save the webpack cache').includes('continue-on-error: true'),
+      }).toEqual({ restore: true, save: true });
+    });
+
+    it('is restored before the build and saved after it', () => {
+      const lines = jobLines('e2e');
+      const order = ['- name: Restore the webpack cache', '- name: Build', '- name: Save the webpack cache'].map(
+        (step) => lines.indexOf(step)
+      );
+
+      expect({ found: order.every((index) => index !== -1), inOrder: order.toSorted((a, b) => a - b) }).toEqual({
+        found: true,
+        inOrder: order,
+      });
+    });
+  });
+
   it('run no Lighthouse step', () => {
     expect(ciStep('Lighthouse CI')).toEqual([]);
   });
