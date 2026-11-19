@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
-import { cleanupFixture, createFixture, type Fixture, git, readPnpmLog, runHook } from './husky-test-utils';
+import { CONCURRENT_HOOK_TIMEOUT_MS, type Fixture, git, hookTest, readPnpmLog, runHook } from './husky-test-utils';
 
 /**
  * Behavioural tests for `.husky/post-merge`.
@@ -24,26 +24,18 @@ const commitFile = (fixture: Fixture, relativePath: string, contents: string): v
   git(fixture.local, 'commit', '-m', `chore: touch ${relativePath}`);
 };
 
-describe('post-merge hook', () => {
-  let fixture: Fixture;
-
-  beforeEach(() => {
-    fixture = createFixture();
-  });
-
-  afterEach(() => {
-    cleanupFixture(fixture);
-  });
-
+// Concurrent: every test has a repository pair of its own (`hookTest`), and
+// what each one waits on is a hook running in a child process.
+describe.concurrent('post-merge hook', { timeout: CONCURRENT_HOOK_TIMEOUT_MS }, () => {
   // createFixture makes exactly one commit, so the reflog holds a single entry
   // and HEAD@{1} does not resolve.
-  it('exits quietly when the previous HEAD cannot be determined', async () => {
+  hookTest('exits quietly when the previous HEAD cannot be determined', async ({ fixture, expect }) => {
     const result = await runHook(fixture, { hook: 'post-merge' });
 
     expect({ code: result.code, log: readPnpmLog(fixture) }).toEqual({ code: 0, log: '' });
   });
 
-  it('reinstalls dependencies when the lockfile changed', async () => {
+  hookTest('reinstalls dependencies when the lockfile changed', async ({ fixture, expect }) => {
     commitFile(fixture, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
 
     const result = await runHook(fixture, { hook: 'post-merge' });
@@ -54,7 +46,7 @@ describe('post-merge hook', () => {
     });
   });
 
-  it('reinstalls dependencies when package.json changed', async () => {
+  hookTest('reinstalls dependencies when package.json changed', async ({ fixture, expect }) => {
     commitFile(fixture, 'package.json', '{ "name": "fixture" }\n');
 
     expect(readPnpmLog(fixture)).toBe('');
@@ -64,7 +56,7 @@ describe('post-merge hook', () => {
     expect(readPnpmLog(fixture)).toContain('install');
   });
 
-  it('does nothing when only source changed', async () => {
+  hookTest('does nothing when only source changed', async ({ fixture, expect }) => {
     commitFile(fixture, 'src/thing.ts', 'export const x = 1;\n');
 
     const result = await runHook(fixture, { hook: 'post-merge' });
@@ -74,7 +66,7 @@ describe('post-merge hook', () => {
 
   // The grep is anchored, so a lockfile nested somewhere else is not this
   // repository's lockfile and must not trigger a reinstall.
-  it('ignores a lockfile in a subdirectory', async () => {
+  hookTest('ignores a lockfile in a subdirectory', async ({ fixture, expect }) => {
     commitFile(fixture, 'vendor/pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
 
     expect(readPnpmLog(fixture)).toBe('');

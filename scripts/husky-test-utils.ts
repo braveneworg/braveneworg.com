@@ -15,6 +15,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 
+import { test } from 'vitest';
+
 /** Directory holding the real hooks under test. */
 export const HUSKY_DIR = path.resolve(import.meta.dirname, '../.husky');
 
@@ -218,6 +220,35 @@ export const createUnbornFixture = (): Fixture => {
 export const cleanupFixture = (fixture: Fixture): void => {
   rmSync(fixture.root, { force: true, recursive: true });
 };
+
+/**
+ * What one test may take in a hook spec that runs its tests at the same time
+ * (`describe.concurrent`). Each test is a handful of git commands and a hook in
+ * a child process, well under a second on its own, but five of them share
+ * whatever cores the runner has (two in CI, with the rest of the suite on
+ * them too), and the default five seconds is measured on the wall clock.
+ */
+export const CONCURRENT_HOOK_TIMEOUT_MS = 20_000;
+
+/**
+ * `it` for a hook spec: a test that names `fixture` gets a repository pair of
+ * its own, removed when the test is done.
+ *
+ * A fixture per test, rather than one `let` that `beforeEach` refills, is what
+ * lets a file's tests run at the same time under `describe.concurrent`. A hook
+ * run is a child process, and a spec that awaits them one after another spends
+ * its time waiting: `pre-push-hook.spec.ts` alone set the floor for the whole
+ * unit suite. In a concurrent test take `expect` from the same argument, as
+ * Vitest asks, so a failure is reported against the test that made it.
+ */
+export const hookTest = test.extend<{ fixture: Fixture }>({
+  fixture: async ({ onTestFinished }, provide) => {
+    const fixture = createFixture();
+
+    onTestFinished(() => cleanupFixture(fixture));
+    await provide(fixture);
+  },
+});
 
 /** Everything the stubbed `pnpm` was asked to run, one invocation per line. */
 export const readPnpmLog = (fixture: Fixture): string =>

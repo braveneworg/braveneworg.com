@@ -1,15 +1,15 @@
 import * as path from 'node:path';
 
 import {
-  cleanupFixture,
   commit,
   commitFile,
-  createFixture,
+  CONCURRENT_HOOK_TIMEOUT_MS,
   createRef,
   deleteRef,
   type Fixture,
   git,
   type HookResult,
+  hookTest,
   readPnpmLog,
   runHook,
   type RunHookOptions,
@@ -51,19 +51,11 @@ const FULL_GATE: readonly string[] = ['run typecheck', 'run lint', 'run format:c
 /** The stubbed `pnpm`'s invocations, one per element. Empty when it never ran. */
 const pnpmCalls = (fixture: Fixture): string[] => readPnpmLog(fixture).split('\n').filter(Boolean);
 
-describe('pre-push hook', () => {
-  let fixture: Fixture;
-
-  beforeEach(() => {
-    fixture = createFixture();
-  });
-
-  afterEach(() => {
-    cleanupFixture(fixture);
-  });
-
+// Concurrent: every test has a repository pair of its own (`hookTest`), and
+// what each one waits on is a hook running in a child process.
+describe.concurrent('pre-push hook', { timeout: CONCURRENT_HOOK_TIMEOUT_MS }, () => {
   describe('branch protection', () => {
-    it('blocks a direct push to a main that already exists on the remote', async () => {
+    hookTest('blocks a direct push to a main that already exists on the remote', async ({ fixture, expect }) => {
       git(fixture.local, 'push', 'origin', 'main');
       const remoteSha = git(fixture.local, 'rev-parse', 'HEAD');
       const sha = commit(fixture.local, 'feat: second commit');
@@ -77,7 +69,7 @@ describe('pre-push hook', () => {
     // The deadlock this hook used to create: a brand-new remote has no `main`,
     // so the only way to seed it is a push from `main` — which the blanket
     // branch check refused, leaving no legal first push at all.
-    it('allows a push from main that seeds a remote with no refs at all', async () => {
+    hookTest('allows a push from main that seeds a remote with no refs at all', async ({ fixture, expect }) => {
       const sha = git(fixture.local, 'rev-parse', 'HEAD');
 
       const result = await runPrePush(fixture, createRef('main', sha));
@@ -91,37 +83,43 @@ describe('pre-push hook', () => {
     // particular branch happens to be missing". Deleting main on the forge must
     // not re-open direct pushes to it — an all-zero remote sha alone cannot
     // tell those apart, so the remote itself has to be inspected.
-    it('blocks a push from main after main was deleted on a remote that still has refs', async () => {
-      git(fixture.local, 'push', 'origin', 'main');
-      git(fixture.local, 'push', 'origin', 'main:refs/heads/develop');
-      // A repository refuses to delete the branch its HEAD points at, so the
-      // default has to move first — the same order a forge imposes.
-      git(fixture.remote, 'symbolic-ref', 'HEAD', 'refs/heads/develop');
-      git(fixture.local, 'push', 'origin', '--delete', 'main');
-      const sha = git(fixture.local, 'rev-parse', 'HEAD');
+    hookTest(
+      'blocks a push from main after main was deleted on a remote that still has refs',
+      async ({ fixture, expect }) => {
+        git(fixture.local, 'push', 'origin', 'main');
+        git(fixture.local, 'push', 'origin', 'main:refs/heads/develop');
+        // A repository refuses to delete the branch its HEAD points at, so the
+        // default has to move first — the same order a forge imposes.
+        git(fixture.remote, 'symbolic-ref', 'HEAD', 'refs/heads/develop');
+        git(fixture.local, 'push', 'origin', '--delete', 'main');
+        const sha = git(fixture.local, 'rev-parse', 'HEAD');
 
-      const result = await runPrePush(fixture, createRef('main', sha));
+        const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code, explain(result)).toBe(1);
-      expect(result.log).toMatch(/Pushing directly to this branch is not allowed/);
-    });
+        expect(result.code, explain(result)).toBe(1);
+        expect(result.log).toMatch(/Pushing directly to this branch is not allowed/);
+      }
+    );
 
     // An unreachable remote must never be mistaken for an unseeded one — that
     // would let a network blip unlock direct pushes to main.
-    it('fails when the remote is unreachable while checking whether it is unseeded', async () => {
-      git(fixture.local, 'remote', 'set-url', 'origin', path.join(fixture.root, 'does-not-exist.git'));
-      const sha = git(fixture.local, 'rev-parse', 'HEAD');
+    hookTest(
+      'fails when the remote is unreachable while checking whether it is unseeded',
+      async ({ fixture, expect }) => {
+        git(fixture.local, 'remote', 'set-url', 'origin', path.join(fixture.root, 'does-not-exist.git'));
+        const sha = git(fixture.local, 'rev-parse', 'HEAD');
 
-      const result = await runPrePush(fixture, createRef('main', sha));
+        const result = await runPrePush(fixture, createRef('main', sha));
 
-      expect(result.code, explain(result)).toBe(1);
-      expect(result.log).toMatch(/Could not reach 'origin'/);
-    });
+        expect(result.code, explain(result)).toBe(1);
+        expect(result.log).toMatch(/Could not reach 'origin'/);
+      }
+    );
 
     // Without stdin there is no way to tell a seeding push from an ordinary
     // one, so the hook must keep refusing rather than guess in the user's
     // favour.
-    it('still blocks a push from main when git supplied no ref lines', async () => {
+    hookTest('still blocks a push from main when git supplied no ref lines', async ({ fixture, expect }) => {
       const result = await runPrePush(fixture, '');
 
       expect(result.code, explain(result)).toBe(1);
@@ -131,7 +129,7 @@ describe('pre-push hook', () => {
     // The check used to ask only "which branch is checked out?". git pushes
     // whatever the refspec names, so `git push origin feat/thing:main` updated
     // main from a branch that was never main, and nothing objected.
-    it('blocks a push that updates main from a feature branch by refspec', async () => {
+    hookTest('blocks a push that updates main from a feature branch by refspec', async ({ fixture, expect }) => {
       git(fixture.local, 'push', 'origin', 'main');
       const remoteSha = git(fixture.local, 'rev-parse', 'HEAD');
       git(fixture.local, 'checkout', '-b', 'feat/thing');
@@ -145,7 +143,7 @@ describe('pre-push hook', () => {
 
     // The seeding exception is about the remote, not about which local branch
     // carries the first commit, so it has to survive the refspec form too.
-    it('allows a refspec push that seeds main on a remote with no refs at all', async () => {
+    hookTest('allows a refspec push that seeds main on a remote with no refs at all', async ({ fixture, expect }) => {
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = git(fixture.local, 'rev-parse', 'HEAD');
 
@@ -163,7 +161,7 @@ describe('pre-push hook', () => {
   // without first switching to some other branch.
   describe('ref deletion', () => {
     /** Push main and a feature branch, leaving the feature branch checked out. */
-    const pushFeatureBranch = (): string => {
+    const pushFeatureBranch = (fixture: Fixture): string => {
       git(fixture.local, 'push', 'origin', 'main');
       git(fixture.local, 'checkout', '-b', 'feat/gone');
       const sha = commit(fixture.local, 'feat: soon to be merged');
@@ -171,8 +169,8 @@ describe('pre-push hook', () => {
       return sha;
     };
 
-    it('allows deleting a feature branch while main is checked out', async () => {
-      const remoteSha = pushFeatureBranch();
+    hookTest('allows deleting a feature branch while main is checked out', async ({ fixture, expect }) => {
+      const remoteSha = pushFeatureBranch(fixture);
       git(fixture.local, 'checkout', 'main');
 
       const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha));
@@ -181,8 +179,8 @@ describe('pre-push hook', () => {
       expect(result.log).toMatch(/Only deleting/);
     });
 
-    it('runs no gate for a push that only deletes', async () => {
-      const remoteSha = pushFeatureBranch();
+    hookTest('runs no gate for a push that only deletes', async ({ fixture, expect }) => {
+      const remoteSha = pushFeatureBranch(fixture);
 
       const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha));
 
@@ -191,28 +189,34 @@ describe('pre-push hook', () => {
 
     // Skipping the checks for a deletion must not become a way to remove the
     // branch the checks exist to protect.
-    it.each([['main'], ['feat/gone']])('refuses to delete main while %s is checked out', async (checkedOut) => {
-      pushFeatureBranch();
-      git(fixture.local, 'checkout', checkedOut);
-      const mainSha = git(fixture.local, 'rev-parse', 'main');
+    hookTest.for([['main'], ['feat/gone']])(
+      'refuses to delete main while %s is checked out',
+      async ([checkedOut = ''], { fixture, expect }) => {
+        pushFeatureBranch(fixture);
+        git(fixture.local, 'checkout', checkedOut);
+        const mainSha = git(fixture.local, 'rev-parse', 'main');
 
-      const result = await runPrePush(fixture, deleteRef('main', mainSha));
+        const result = await runPrePush(fixture, deleteRef('main', mainSha));
 
-      expect(result.code, explain(result)).toBe(1);
-      expect(result.log).toMatch(/Deleting 'main' on 'origin' is not allowed/);
-    });
+        expect(result.code, explain(result)).toBe(1);
+        expect(result.log).toMatch(/Deleting 'main' on 'origin' is not allowed/);
+      }
+    );
 
     // Only a push made of deletions and nothing else is exempt. One that also
     // carries commits is an ordinary push with a deletion attached.
-    it('still runs the full gate when a push deletes one branch and updates another', async () => {
-      const remoteSha = pushFeatureBranch();
-      git(fixture.local, 'checkout', '-b', 'feat/next', 'main');
-      const sha = commit(fixture.local, 'feat: the next thing');
+    hookTest(
+      'still runs the full gate when a push deletes one branch and updates another',
+      async ({ fixture, expect }) => {
+        const remoteSha = pushFeatureBranch(fixture);
+        git(fixture.local, 'checkout', '-b', 'feat/next', 'main');
+        const sha = commit(fixture.local, 'feat: the next thing');
 
-      const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha) + createRef('feat/next', sha));
+        const result = await runPrePush(fixture, deleteRef('feat/gone', remoteSha) + createRef('feat/next', sha));
 
-      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
-    });
+        expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
+      }
+    );
   });
 
   // The hook used to run the gate only when a `.ts` or `.tsx` file differed from
@@ -223,7 +227,7 @@ describe('pre-push hook', () => {
   // likely to break types or tests without touching a line of source — was
   // pushed with nothing run at all.
   describe('gate selection', () => {
-    it.each([
+    hookTest.for([
       ['pnpm-lock.yaml'],
       ['package.json'],
       ['pnpm-workspace.yaml'],
@@ -231,7 +235,7 @@ describe('pre-push hook', () => {
       ['.husky/pre-push'],
       ['src/app/globals.css'],
       ['src/lib/thing.ts'],
-    ])('runs the full gate when only %s changed', async (file) => {
+    ])('runs the full gate when only %s changed', async ([file = ''], { fixture, expect }) => {
       git(fixture.local, 'push', 'origin', 'main');
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = commitFile(fixture.local, file, 'chore: change one file');
@@ -250,19 +254,22 @@ describe('pre-push hook', () => {
   // passed on a Mac and failed on CI, and a push from a Linux GUI client (no
   // terminal) would have died the same way with nothing on screen.
   describe('shell portability', () => {
-    it.each([['sh'], ['dash']] as const)('runs the full gate under %s with no terminal attached', async (shell) => {
-      git(fixture.local, 'push', 'origin', 'main');
-      git(fixture.local, 'checkout', '-b', 'feat/thing');
-      const sha = commit(fixture.local, 'feat: a thing');
+    hookTest.for([['sh'], ['dash']] as const)(
+      'runs the full gate under %s with no terminal attached',
+      async ([shell], { fixture, expect }) => {
+        git(fixture.local, 'push', 'origin', 'main');
+        git(fixture.local, 'checkout', '-b', 'feat/thing');
+        const sha = commit(fixture.local, 'feat: a thing');
 
-      const result = await runPrePush(fixture, createRef('feat/thing', sha), shell);
+        const result = await runPrePush(fixture, createRef('feat/thing', sha), shell);
 
-      expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
-    });
+        expect({ code: result.code, pnpm: pnpmCalls(fixture) }, explain(result)).toEqual({ code: 0, pnpm: FULL_GATE });
+      }
+    );
   });
 
   describe('missing baseline', () => {
-    it('pushes a feature branch when the remote has no main to compare against', async () => {
+    hookTest('pushes a feature branch when the remote has no main to compare against', async ({ fixture, expect }) => {
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = commit(fixture.local, 'feat: a thing');
 
@@ -276,7 +283,7 @@ describe('pre-push hook', () => {
     // asks "may I?", and a missing main is too weak a licence. This asks "what
     // do I compare against?", and a missing main leaves genuinely nothing —
     // whether or not the remote holds other refs.
-    it('pushes a feature branch when the remote has refs but no main', async () => {
+    hookTest('pushes a feature branch when the remote has refs but no main', async ({ fixture, expect }) => {
       git(fixture.local, 'push', 'origin', 'main:refs/heads/develop');
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = commit(fixture.local, 'feat: a thing');
@@ -287,7 +294,7 @@ describe('pre-push hook', () => {
       expect(result.log).toMatch(/does not exist on 'origin' yet/);
     });
 
-    it('runs the full gate when there is no baseline to diff against', async () => {
+    hookTest('runs the full gate when there is no baseline to diff against', async ({ fixture, expect }) => {
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = commit(fixture.local, 'feat: a thing');
 
@@ -306,7 +313,7 @@ describe('pre-push hook', () => {
 
     // A missing branch and an unreachable remote both make `git fetch` fail.
     // Only the first is safe to wave through.
-    it('still fails when the remote itself is unreachable', async () => {
+    hookTest('still fails when the remote itself is unreachable', async ({ fixture, expect }) => {
       git(fixture.local, 'remote', 'set-url', 'origin', path.join(fixture.root, 'does-not-exist.git'));
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       const sha = commit(fixture.local, 'feat: a thing');
@@ -319,7 +326,7 @@ describe('pre-push hook', () => {
   });
 
   describe('checks retained without a baseline', () => {
-    it('blocks WIP commits on a seeding push', async () => {
+    hookTest('blocks WIP commits on a seeding push', async ({ fixture, expect }) => {
       const sha = commit(fixture.local, 'wip: not ready');
 
       const result = await runPrePush(fixture, createRef('main', sha));
@@ -328,7 +335,7 @@ describe('pre-push hook', () => {
       expect(result.log).toMatch(/WIP \/ fixup! \/ squash! commits present/);
     });
 
-    it('blocks a feature branch that is behind origin/main', async () => {
+    hookTest('blocks a feature branch that is behind origin/main', async ({ fixture, expect }) => {
       git(fixture.local, 'push', 'origin', 'main');
       git(fixture.local, 'checkout', '-b', 'feat/stale');
       const stale = commit(fixture.local, 'feat: stale work');
@@ -350,18 +357,18 @@ describe('pre-push hook', () => {
   describe('gate failures', () => {
     // Leaves the remote unseeded, which is the shortest route to the gate: with
     // no `origin/main` there is no up-to-date check to satisfy first.
-    const seedFeatureBranch = (): string => {
+    const seedFeatureBranch = (fixture: Fixture): string => {
       git(fixture.local, 'checkout', '-b', 'feat/thing');
       return commit(fixture.local, 'feat: a thing');
     };
 
-    it.each([
+    hookTest.for([
       ['run typecheck', /type-check/i],
       ['run lint', /lint/i],
       ['run format:check', /format/i],
       ['run test:coverage:check', /test/i],
-    ])('fails the push when `pnpm %s` fails', async (command, expected) => {
-      const sha = seedFeatureBranch();
+    ] as const)('fails the push when `pnpm %s` fails', async ([command, expected], { fixture, expect }) => {
+      const sha = seedFeatureBranch(fixture);
 
       const result = await runHook(fixture, {
         args: ['origin', git(fixture.local, 'remote', 'get-url', 'origin')],
@@ -380,8 +387,8 @@ describe('pre-push hook', () => {
     // `test:coverage:check` is `vitest run --coverage && tsx …`, so any flags
     // passed here land on the tsx invocation, which ignores them. Passing them
     // at all is a silent no-op that reads like configuration.
-    it('runs the coverage gate with no trailing reporter flags', async () => {
-      const sha = seedFeatureBranch();
+    hookTest('runs the coverage gate with no trailing reporter flags', async ({ fixture, expect }) => {
+      const sha = seedFeatureBranch(fixture);
 
       await runPrePush(fixture, createRef('feat/thing', sha));
 

@@ -1,9 +1,33 @@
-import { cleanupFixture, createFixture, type Fixture, runHook } from './husky-test-utils';
+import { existsSync } from 'node:fs';
+
+import { cleanupFixture, createFixture, type Fixture, git, hookTest, runHook } from './husky-test-utils';
 
 /**
  * Tests for the hook harness itself, where its behaviour is not already pinned
  * by a hook spec passing.
  */
+
+// The hook specs run their tests at the same time, which is only safe while
+// no two tests share a repository: one test's commit would be another test's
+// "nothing changed". And a fixture that outlives its test fills the temporary
+// directory with a repository pair per test, on every run.
+describe('hookTest', () => {
+  const roots: string[] = [];
+
+  // Checked once both tests are done, in whichever order the shuffle ran them.
+  afterAll(() => {
+    expect({ distinct: new Set(roots).size, leftBehind: roots.filter((root) => existsSync(root)) }).toEqual({
+      distinct: 2,
+      leftBehind: [],
+    });
+  });
+
+  hookTest.for([['one test'], ['the next']])('hands %s a repository pair of its own', (_test, { fixture }) => {
+    roots.push(fixture.root);
+
+    expect(git(fixture.local, 'log', '--format=%s')).toBe('chore: initial commit');
+  });
+});
 
 describe('runHook', () => {
   let fixture: Fixture;

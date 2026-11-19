@@ -4,10 +4,11 @@ import * as path from 'node:path';
 import {
   cleanupFixture,
   commitFile,
-  createFixture,
+  CONCURRENT_HOOK_TIMEOUT_MS,
   createUnbornFixture,
   type Fixture,
   git,
+  hookTest,
   readPnpmLog,
   restrictedPath,
   runHook,
@@ -41,20 +42,16 @@ const runPreCommit = (fixture: Fixture, options: Partial<RunHookOptions> = {}) =
     ...options,
   });
 
-describe('pre-commit hook', () => {
-  let fixture: Fixture;
-
-  beforeEach(() => {
-    fixture = createFixture();
+// Concurrent: every test has a repository pair of its own (`hookTest`), and
+// what each one waits on is a hook running in a child process.
+describe.concurrent('pre-commit hook', { timeout: CONCURRENT_HOOK_TIMEOUT_MS }, () => {
+  // The hook refuses `main` outright, so every test starts on a feature branch.
+  hookTest.beforeEach(({ fixture }) => {
     git(fixture.local, 'checkout', '-b', 'feat/thing');
   });
 
-  afterEach(() => {
-    cleanupFixture(fixture);
-  });
-
   describe('branch protection', () => {
-    it('refuses a commit on main', async () => {
+    hookTest('refuses a commit on main', async ({ fixture, expect }) => {
       git(fixture.local, 'checkout', 'main');
       stageFile(fixture, 'src/thing.ts');
 
@@ -66,7 +63,7 @@ describe('pre-commit hook', () => {
     // The destructive part, and the reason this file exists: refusing the
     // commit also unstages everything. Pinned explicitly so it can never become
     // an accident.
-    it('unstages the work it refuses', async () => {
+    hookTest('unstages the work it refuses', async ({ fixture, expect }) => {
       git(fixture.local, 'checkout', 'main');
       stageFile(fixture, 'src/thing.ts');
 
@@ -75,7 +72,7 @@ describe('pre-commit hook', () => {
       expect(git(fixture.local, 'diff', '--cached', '--name-only')).toBe('');
     });
 
-    it('allows a commit on a feature branch', async () => {
+    hookTest('allows a commit on a feature branch', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       expect((await runPreCommit(fixture)).code).toBe(0);
@@ -83,31 +80,34 @@ describe('pre-commit hook', () => {
   });
 
   describe('preconditions', () => {
-    it('refuses a commit with nothing staged', async () => {
+    hookTest('refuses a commit with nothing staged', async ({ fixture, expect }) => {
       expect((await runPreCommit(fixture)).code).toBe(1);
     });
 
     // A merge whose result is HEAD's own tree, as when the other side only
     // changed a file this branch deleted, stages nothing. git allows that
     // commit, and refusing it made such a merge impossible to conclude.
-    it('allows concluding a merge that stages nothing, and still runs the checks', async () => {
-      git(fixture.local, 'checkout', '-b', 'other');
-      commitFile(fixture.local, 'src/other.ts', 'feat: other');
-      git(fixture.local, 'checkout', 'feat/thing');
-      git(fixture.local, 'merge', '--no-commit', '--strategy=ours', 'other');
+    hookTest(
+      'allows concluding a merge that stages nothing, and still runs the checks',
+      async ({ fixture, expect }) => {
+        git(fixture.local, 'checkout', '-b', 'other');
+        commitFile(fixture.local, 'src/other.ts', 'feat: other');
+        git(fixture.local, 'checkout', 'feat/thing');
+        git(fixture.local, 'merge', '--no-commit', '--strategy=ours', 'other');
 
-      const result = await runPreCommit(fixture);
+        const result = await runPreCommit(fixture);
 
-      expect({ code: result.code, ranLintStaged: /exec lint-staged/.test(readPnpmLog(fixture)) }).toEqual({
-        code: 0,
-        ranLintStaged: true,
-      });
-    });
+        expect({ code: result.code, ranLintStaged: /exec lint-staged/.test(readPnpmLog(fixture)) }).toEqual({
+          code: 0,
+          ranLintStaged: true,
+        });
+      }
+    );
 
     // git passes no arguments to pre-commit, so the `--amend` skip this hook
     // used to carry could never fire. Pinned as an argument the hook ignores,
     // so nobody reintroduces the branch believing it worked.
-    it('runs the checks even when handed an --amend argument', async () => {
+    hookTest('runs the checks even when handed an --amend argument', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       const result = await runPreCommit(fixture, { args: ['--amend'] });
@@ -120,7 +120,7 @@ describe('pre-commit hook', () => {
   });
 
   describe('secret scanning', () => {
-    it('continues when gitleaks is not installed', async () => {
+    hookTest('continues when gitleaks is not installed', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       const result = await runPreCommit(fixture);
@@ -128,14 +128,14 @@ describe('pre-commit hook', () => {
       expect(result.code).toBe(0);
     });
 
-    it('refuses the commit when gitleaks reports a leak', async () => {
+    hookTest('refuses the commit when gitleaks reports a leak', async ({ fixture, expect }) => {
       stub(fixture, 'gitleaks', 'exit 1');
       stageFile(fixture, 'src/thing.ts');
 
       expect((await runPreCommit(fixture)).code).toBe(1);
     });
 
-    it('continues when gitleaks finds nothing', async () => {
+    hookTest('continues when gitleaks finds nothing', async ({ fixture, expect }) => {
       stub(fixture, 'gitleaks', 'exit 0');
       stageFile(fixture, 'src/thing.ts');
 
@@ -144,7 +144,7 @@ describe('pre-commit hook', () => {
   });
 
   describe('gates', () => {
-    it('refuses the commit when lint-staged fails', async () => {
+    hookTest('refuses the commit when lint-staged fails', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       const result = await runPreCommit(fixture, { env: { PNPM_FAIL: 'exec lint-staged*' } });
@@ -152,7 +152,7 @@ describe('pre-commit hook', () => {
       expect(result.code).toBe(1);
     });
 
-    it('refuses the commit when the changed-file tests fail', async () => {
+    hookTest('refuses the commit when the changed-file tests fail', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       const result = await runPreCommit(fixture, { env: { PNPM_FAIL: 'exec vitest*' } });
@@ -160,7 +160,7 @@ describe('pre-commit hook', () => {
       expect(result.code).toBe(1);
     });
 
-    it('runs the changed-file tests for a source file', async () => {
+    hookTest('runs the changed-file tests for a source file', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       await runPreCommit(fixture);
@@ -172,7 +172,7 @@ describe('pre-commit hook', () => {
     // behaviour changed, and it was the one commit that ran no tests at all:
     // the changed-file filter drops anything matching `.spec.` before asking
     // whether the list is empty.
-    it('runs the tests for a commit that touches only spec files', async () => {
+    hookTest('runs the tests for a commit that touches only spec files', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.spec.ts');
 
       await runPreCommit(fixture);
@@ -180,7 +180,7 @@ describe('pre-commit hook', () => {
       expect(readPnpmLog(fixture)).toMatch(/exec vitest run/);
     });
 
-    it('skips the tests when no TypeScript changed', async () => {
+    hookTest('skips the tests when no TypeScript changed', async ({ fixture, expect }) => {
       stageFile(fixture, 'docs/notes.md', '# notes\n');
 
       await runPreCommit(fixture);
@@ -191,7 +191,7 @@ describe('pre-commit hook', () => {
     // `vitest --changed` diffs the module graph, which cannot see a shell
     // script — so editing a hook used to run none of the specs that cover it,
     // the same blind spot as the spec filter one level out.
-    it('runs the hook specs when a hook itself changed', async () => {
+    hookTest('runs the hook specs when a hook itself changed', async ({ fixture, expect }) => {
       stageFile(fixture, '.husky/pre-push', '#!/bin/sh\nexit 0\n');
 
       await runPreCommit(fixture);
@@ -199,7 +199,7 @@ describe('pre-commit hook', () => {
       expect(readPnpmLog(fixture)).toMatch(/exec vitest run scripts/);
     });
 
-    it('does not run the hook specs when no hook changed', async () => {
+    hookTest('does not run the hook specs when no hook changed', async ({ fixture, expect }) => {
       stageFile(fixture, 'src/thing.ts');
 
       await runPreCommit(fixture);
@@ -207,37 +207,30 @@ describe('pre-commit hook', () => {
       expect(readPnpmLog(fixture)).not.toMatch(/exec vitest run scripts/);
     });
   });
+});
 
-  describe('the very first commit', () => {
-    let unborn: Fixture;
+describe('pre-commit hook on the very first commit', () => {
+  // `vitest --changed HEAD` needs a HEAD to diff against; without one it
+  // exits 128 and the initial commit becomes impossible.
+  //
+  // On a feature branch, because pre-commit refuses `main` with no seeding
+  // exception — so the first commit of a repository is only ever legal off
+  // main. That is consistent with this repo's "never commit to main" rule,
+  // but note it means the comment at pre-commit:11-15, which frames
+  // --show-current as what makes the first commit possible, only holds once
+  // you have branched.
+  it('runs the whole suite rather than a --changed scope', async ({ onTestFinished }) => {
+    const unborn = createUnbornFixture();
 
-    beforeEach(() => {
-      unborn = createUnbornFixture();
-    });
+    onTestFinished(() => cleanupFixture(unborn));
+    git(unborn.local, 'checkout', '-b', 'feat/thing');
+    stageFile(unborn, 'src/thing.ts');
 
-    afterEach(() => {
-      cleanupFixture(unborn);
-    });
+    const result = await runHook(unborn, { hook: 'pre-commit', path: restrictedPath(unborn) });
 
-    // `vitest --changed HEAD` needs a HEAD to diff against; without one it
-    // exits 128 and the initial commit becomes impossible.
-    //
-    // On a feature branch, because pre-commit refuses `main` with no seeding
-    // exception — so the first commit of a repository is only ever legal off
-    // main. That is consistent with this repo's "never commit to main" rule,
-    // but note it means the comment at pre-commit:11-15, which frames
-    // --show-current as what makes the first commit possible, only holds once
-    // you have branched.
-    it('runs the whole suite rather than a --changed scope', async () => {
-      git(unborn.local, 'checkout', '-b', 'feat/thing');
-      stageFile(unborn, 'src/thing.ts');
-
-      const result = await runHook(unborn, { hook: 'pre-commit', path: restrictedPath(unborn) });
-
-      expect({ code: result.code, log: readPnpmLog(unborn) }).toEqual({
-        code: 0,
-        log: expect.stringMatching(/exec vitest run\s*$/m),
-      });
+    expect({ code: result.code, log: readPnpmLog(unborn) }).toEqual({
+      code: 0,
+      log: expect.stringMatching(/exec vitest run\s*$/m),
     });
   });
 });
