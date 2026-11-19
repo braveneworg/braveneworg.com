@@ -44,3 +44,11 @@ A command's output is the evidence of what it did, not the command's name.
 "Fetch main" printing one `FETCH_HEAD` line and no `-> origin/main` line is a
 fetch that did not update `origin/main`, and the ref it was meant to refresh
 should be checked before anything is built on it.
+
+## Again (2026-11-19)
+
+A session ran `git fetch origin main` and created its worktree before it had
+read this directory. The ref happened to be current
+(`git ls-remote origin main` matched), so nothing was lost, but only luck
+made it so. This category is loaded before the first git command of a
+session, the fetch included, not when the commit comes up.
