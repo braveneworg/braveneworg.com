@@ -238,6 +238,11 @@ variable by hand: connecting each store to its environment under its prefix crea
   store, redeploy. Without a token (local work, CI) uploads are written to `media/` on disk and served through
   `/api/media/file/`. Those stay local: do not copy local media documents into the production database, because with a
   token they would point at Blob, where the files are not. Upload images again in the production `/admin`.
+  When `VERCEL` is set, as it is in a file `vercel env pull` wrote, Payload says so at start-up: "Collections with
+  uploads enabled require a storage adapter when deploying to Vercel. Collection(s) without storage adapters: media."
+  On a deployment that is a fault: the environment has lost its token. On your own machine it means the token for
+  the file's `VERCEL_ENV` is missing or empty, and anything uploaded in the local admin stays in `media/`, whichever
+  database the file names. Pull the variables again, or leave it if disk is what you want there.
   The other way round is supported for reading: a local checkout pointed at a database whose media documents carry
   another environment's Blob URLs lists that store's id in `EXTRA_MEDIA_BLOB_STORES` (comma-separated; the id is the
   first label of the image host), and `next/image` shows those uploads without that store's token. Restart
