@@ -30,3 +30,44 @@ describe('the Playwright config', () => {
     });
   });
 });
+
+/**
+ * `e2e/audits-full.spec.ts` sets the audit capacity to zero, which closes the
+ * audit form for the whole site while it runs. The suite is `fullyParallel`,
+ * so run beside the others it would fail `audit-form.spec.ts`, which sends an
+ * audit request, and every spec that follows a link to the audit page. It has
+ * a project of its own that starts only after the main one has finished.
+ */
+describe('the audits-full spec', () => {
+  const SPEC = 'e2e/audits-full.spec.ts';
+  const OTHER = 'e2e/audit-form.spec.ts';
+  const [main, auditsFull] = config.projects ?? [];
+  const matches = (pattern: unknown, file: string): boolean => pattern instanceof RegExp && pattern.test(file);
+
+  it('is left out of the parallel run, and nothing else is', () => {
+    expect({
+      name: main?.name,
+      ignoresIt: matches(main?.testIgnore, SPEC),
+      ignoresAnother: matches(main?.testIgnore, OTHER),
+    }).toEqual({ name: 'chromium', ignoresIt: true, ignoresAnother: false });
+  });
+
+  it('runs in a project of its own that holds nothing else', () => {
+    expect({
+      name: auditsFull?.name,
+      runsIt: matches(auditsFull?.testMatch, SPEC),
+      runsAnother: matches(auditsFull?.testMatch, OTHER),
+    }).toEqual({ name: 'audits-full', runsIt: true, runsAnother: false });
+  });
+
+  it('starts only after the parallel run has finished, one test at a time', () => {
+    expect({ after: auditsFull?.dependencies, parallel: auditsFull?.fullyParallel }).toEqual({
+      after: ['chromium'],
+      parallel: false,
+    });
+  });
+
+  it('is the only other project, on the same browser', () => {
+    expect((config.projects ?? []).map(({ use }) => use?.defaultBrowserType)).toEqual(['chromium', 'chromium']);
+  });
+});

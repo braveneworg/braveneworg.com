@@ -10,6 +10,14 @@ import { ANALYTICS_CONSENT_KEY } from '../src/lib/analytics-consent';
 const PORT = Number(process.env.PORT ?? 3000);
 const BASE_URL = `http://localhost:${PORT}`;
 
+/**
+ * Sets the audit capacity to zero, which closes the audit form for the whole
+ * site while it runs. Beside the other specs it would fail every one that
+ * sends an audit request or follows a link to the audit page, so it has a
+ * project of its own that starts when the parallel run has finished.
+ */
+const AUDITS_FULL_SPEC = /audits-full\.spec\.ts$/;
+
 export default defineConfig({
   testDir: '.',
   fullyParallel: true,
@@ -34,7 +42,16 @@ export default defineConfig({
       origins: [{ origin: BASE_URL, localStorage: [{ name: ANALYTICS_CONSENT_KEY, value: 'denied' }] }],
     },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: AUDITS_FULL_SPEC },
+    {
+      name: 'audits-full',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: AUDITS_FULL_SPEC,
+      dependencies: ['chromium'],
+      fullyParallel: false,
+    },
+  ],
   webServer: {
     command: `pnpm start -p ${PORT}`,
     url: BASE_URL,
