@@ -183,7 +183,8 @@ _Avoid_: Scroll peek, header veil, blur
 An Audit Request whose fee has a confirmed payment. There is no other kind
 of audit: the owner records the video for a Paid Audit within two business
 days and for nothing else. The fee is paid in the browser, in the visit that
-sent the request; no link to pay is emailed.
+sent the request. Until it is paid a request sends no email: no link to pay
+to the requester, and nothing to the Owner.
 _Avoid_: Purchase, order, booking, confirmed request
 
 **Audit capacity**:

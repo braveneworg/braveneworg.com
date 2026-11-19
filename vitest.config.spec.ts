@@ -261,7 +261,6 @@ describe('the measured source set', () => {
       'src/components/towns/town-detail.tsx',
       'src/components/work/case-study-detail.tsx',
       'src/components/work/case-study-list.tsx',
-      'src/emails/audit-owner.tsx',
       'src/emails/audit-paid-owner.tsx',
       'src/emails/audit-paid.tsx',
       'src/emails/contact-owner.tsx',

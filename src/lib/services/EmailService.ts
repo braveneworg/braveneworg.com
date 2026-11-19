@@ -4,14 +4,13 @@ import { createElement, type ReactNode } from 'react';
 
 import { Resend } from 'resend';
 
-import { AuditOwnerEmail } from '@/emails/audit-owner';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
 import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
-import type { StoredPromo } from '@/lib/promo-code';
+import { storedPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
@@ -42,30 +41,6 @@ const send = async (message: Message): Promise<void> => {
 
 const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
 
-interface OwnerNotificationOptions {
-  /** Whether Turnstile verified the request; the subject and body say so when not. */
-  captchaVerified: boolean;
-  /** The price the request was stored with, in US dollars, discount included. */
-  amount: number;
-  promo?: StoredPromo;
-}
-
-/**
- * Tells the owner about a new, unpaid audit request; replying goes to the
- * requester. The one email a request sends: the requester hears nothing
- * until the paid confirmation.
- */
-const sendOwnerNotification = async (
-  request: AuditEmailRequest,
-  { captchaVerified, amount, promo }: OwnerNotificationOptions
-): Promise<void> =>
-  send({
-    to: ownerAddress(),
-    replyTo: request.email,
-    subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount, promo }),
-  });
-
 /**
  * Delivers a contact message to the owner's contact address; replying goes to
  * the requester. There is no stored copy, so a failure here is the message lost.
@@ -92,13 +67,20 @@ const sendRequesterPaidConfirmation = async (request: AuditEmailRequest, { amoun
     react: createElement(AuditPaidEmail, { ...request, amount }),
   });
 
-/** From the webhook: the owner now owes a video. */
-const sendOwnerPaidNotification = async (request: AuditEmailRequest, { amount, paidAt }: PaidOptions): Promise<void> =>
+/** A paid request as the owner's email reads it: the fields it shows, and the promo group it was stored with. */
+type PaidEmailRequest = AuditEmailRequest & Parameters<typeof storedPromo>[0];
+
+/**
+ * From the webhook: the owner now owes a video. The one email the owner gets
+ * about an audit, since an unpaid request sends none, so it carries what the
+ * requester wrote and the promo code the request was stored with.
+ */
+const sendOwnerPaidNotification = async (request: PaidEmailRequest, { amount, paidAt }: PaidOptions): Promise<void> =>
   send({
     to: ownerAddress(),
     replyTo: request.email,
     subject: `Paid: record the video for ${request.businessName}`,
-    react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt }),
+    react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt, promo: storedPromo(request) }),
   });
 
 /** To a visitor who asked for a code: the offered code, large and labelled. Only after the lead gate verified them. */
@@ -147,7 +129,6 @@ const sendWaitlistEntry = async (
   });
 
 export const EmailService = {
-  sendOwnerNotification,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,

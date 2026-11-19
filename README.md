@@ -163,12 +163,12 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 - **Posts** are the blog. Each needs an excerpt for the list and a publish date.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
 - **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. The **Payment**
-  column reads **Paid** or **Unpaid**: an unpaid request is a lead to call, a paid one is a video to record within two
-  business days. The payment group beside it is written by Stripe and never edited by hand; refunds are made in the
-  Stripe dashboard. Set the status as you work through them and keep notes in the internal note, which the requester
-  never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in without the captcha
-  (usually JavaScript off). No request emails the requester until it is paid, so reply yourself if it looks genuine;
-  see the decisions log. A paid request holds an **audit slot** while its status is New or Contacted: set it to
+  column reads **Paid** or **Unpaid**: a paid one is a video to record within two business days, and the only kind you
+  are emailed about. An unpaid request sends no email to anyone: it is someone who filled in the form and did not pay,
+  and this list is the one place it shows. The payment group beside it is written by Stripe and never edited by hand;
+  refunds are made in the Stripe dashboard. Set the status as you work through them and keep notes in the internal
+  note, which the requester never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in
+  without the captcha (usually JavaScript off); see the decisions log. A paid request holds an **audit slot** while its status is New or Contacted: set it to
   **Audit sent** when the video goes out (or to Won or Lost), or it goes on holding the slot.
 - **Audit capacity** (under Globals) is how many paid audits you take on at once. **Limit** starts at 5; **Right now**
   reads the live count ("3 of 5 slots taken. Audits are open."). While every slot is taken the audit form is closed:
@@ -243,7 +243,7 @@ variable by hand: connecting each store to its environment under its prefix crea
   first label of the image host), and `next/image` shows those uploads without that store's token. Restart
   `pnpm run dev` after changing it. Leave it empty in Vercel.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
-  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests and waitlist entries go),
+  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where paid audits and waitlist entries go),
   `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy) and `PROMO_NOTIFY_EMAIL` (where
   promo code requests go; the email is their only copy). Every email fetches its logo from
   `NEXT_PUBLIC_SERVER_URL/imgs/email-logo.png`, so the origin must be the one the site serves. The admin's own emails
@@ -343,9 +343,9 @@ results. To launch:
 - **Requests without a captcha token are kept.** With JavaScript off the Turnstile widget never runs, so the form posts
   with no token. Such a request is accepted only if the honeypot is empty and the rate limit passes, and it is stored
   with status `new` and the internal note `captcha: not verified (no-JS submit)` so the owner can judge it. A token that
-  is present and fails is always refused. The requester is emailed nothing, verified or not: since 2026-11-18 no
-  request sends them an email until it is paid (see "No link to pay is emailed" below). The owner is still notified,
-  with "captcha not verified" in the subject and body.
+  is present and fails is always refused. Nobody is emailed about it, verified or not: since 2026-11-18 a request
+  sends no email until it is paid (see "A request sends no email until it is paid" below), so the note in the admin is
+  the only flag.
 - **Contact messages are email-only, and refused without a captcha.** The owner's decision: a message from `/contact`
   is delivered to `CONTACT_NOTIFY_EMAIL` and kept nowhere else, so there is no collection, no admin workflow and no
   stored copy. Three things follow. A failed send is reported to the visitor honestly ("your message was not sent",
@@ -380,8 +380,8 @@ results. To launch:
   [`docs/adr/0001-embedded-checkout-over-hosted.md`](docs/adr/0001-embedded-checkout-over-hosted.md)); the
   `checkout.session.completed` webhook is the only writer of payment state and the browser only reads; payment is a
   group on the request, not a status, so the pipeline still works for an unpaid lead; the charge reads the audit
-  price in **Pricing** (the Website Audit service's starting price until 2026-11-15); three Resend emails (the owner
-  at the request, the requester and the owner at the payment) plus Stripe's receipt; every payment creates a Stripe
+  price in **Pricing** (the Website Audit service's starting price until 2026-11-15); two Resend emails, both at the
+  payment (the requester and the owner), plus Stripe's receipt; every payment creates a Stripe
   Customer
   for the Care Plan subscriptions to come. Stripe Tax is off pending the owner's accountant. Setup is in
   [`docs/stripe-setup.md`](docs/stripe-setup.md).
@@ -409,13 +409,18 @@ results. To launch:
   in that gap can cache the old count again. The modal is a client island the layout renders only while audits are
   full (`AuditsFullIntercept`): a capture-phase click listener, so the links stay plain links.
   `e2e/audits-full.spec.ts` holds all of it against the built site.
-- **No link to pay is emailed.** The owner's decision (2026-11-18), against the recommendation to keep it: paying
-  happens in the browser, in the visit that sent the request. An unpaid request emails the owner only, and the
-  requester's first email is the paid confirmation; the thank-you says "Pay on this page: we don't email a link." The
-  pay page (`/audit/pay/<token>`) stays, as the pay button's target without JavaScript and as Stripe's return URL.
-  What it costs: a requester who leaves before paying has no way back and fills in the form again, and with a promo
-  code that takes a second redemption (ADR 0002) unless the owner deletes the first unpaid request. How the owner
-  follows up an abandoned checkout is not decided: the owner's notification says the requester has no link.
+- **A request sends no email until it is paid.** Two decisions by the owner on 2026-11-18, each against the
+  recommendation. First, no link to pay is emailed to the requester: paying happens in the browser, in the visit that
+  sent the request, and the thank-you says "Pay on this page: we don't email a link." Second, no "not paid yet" email
+  is sent to the owner either: the owner is emailed when an audit is paid, and when someone joins the waitlist, and at
+  no other time. So an unpaid request emails no one; the requester's first email is the paid confirmation, and the
+  owner's is "Paid: record the video", which now carries what the requester wrote and the promo code the request was
+  stored with, since it is all the owner is told. The pay page (`/audit/pay/<token>`) stays, as the pay button's target
+  without JavaScript and as Stripe's return URL. What it costs: a requester who leaves before paying has no way back
+  and fills in the form again, and with a promo code that takes a second redemption (ADR 0002) unless the owner
+  deletes the first unpaid request. An abandoned request is not followed up: it does not hold an audit slot, and it
+  stays in the admin as Unpaid, where the owner sees it only by looking. A request sent with JavaScript off is kept
+  the same way and cannot be paid from that browser, so it too is seen only in the admin.
 - **Every audit costs $250; there are no free audits.** The owner's decision (2026-11-08), replacing an earlier
   "free for outreach" answer. The plan's pricing row says "$250", so the audit price in **Pricing** starts at 250
   and the Website Audit package reads it; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to

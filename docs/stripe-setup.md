@@ -90,9 +90,10 @@ does with Stripe.
 ## How a payment flows
 
 1. The visitor submits the form at `/audit`. The request is stored as an
-   **Audit Request** (a lead) with a random **pay token**, and the owner is
-   emailed "not paid yet". The visitor is emailed nothing: no link to pay is
-   sent, and paying happens in this visit (README decisions log).
+   **Audit Request** with a random **pay token**. Nobody is emailed: no link
+   to pay is sent to the visitor and no "not paid yet" goes to the owner.
+   Paying happens in this visit, and the first emails are sent when it is
+   paid (README decisions log).
 2. The thank-you offers **Pay $250 to confirm** and says to pay on this page.
    The button opens Stripe's Embedded Checkout in a modal; without JavaScript
    it is a plain link to the pay page (`/audit/pay/<token>`), which renders
@@ -354,8 +355,9 @@ up in the Stripe dashboard for it; the code does the work.
   The read-only **Promo** group beside it holds the code, the percent and the
   discounted amount fixed when the request was stored.
 - The status pipeline (New, Contacted, Audit sent, Won, Lost) is separate from
-  payment on purpose: an unpaid request is a lead to call, a paid one is a
-  video to record within two business days.
+  payment on purpose: a paid request is a video to record within two business
+  days. An unpaid one sent no email and holds no audit slot; it shows only in
+  the admin.
 - Refunds are made in the Stripe dashboard. The site does not model them; the
   internal note on the request is the place to record one.
 - Changing the price: edit the **Website audit** price under **Pricing** in

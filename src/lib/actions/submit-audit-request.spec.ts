@@ -1,8 +1,9 @@
+import { Resend } from 'resend';
+
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
-import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { AUDIT_FORM_IDLE, type AuditRequest } from '@/lib/validation/audit-request';
 
@@ -12,7 +13,14 @@ vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { fullNow: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
-vi.mock('@/lib/services/EmailService', () => ({ EmailService: { sendOwnerNotification: vi.fn() } }));
+// The one door every email of the site leaves by. Nothing here may open it.
+vi.mock('resend', () => ({
+  Resend: vi.fn(
+    class {
+      emails = { send: vi.fn(async () => ({ data: { id: 'email-1' }, error: null })) };
+    }
+  ),
+}));
 vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { quote: vi.fn() } }));
 
 const QUOTE = { code: 'EAKWTMC', percent: 33, amount: 167.5 };
@@ -52,7 +60,14 @@ describe('submitAuditRequest', () => {
       updatedAt: '',
       createdAt: '',
     }));
-    vi.mocked(EmailService.sendOwnerNotification).mockResolvedValue(undefined);
+    // Everything an email would need is in place, so a send would go through if one were attempted.
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', 'owner@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Audits <audits@example.com>');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('gate', () => {
@@ -103,7 +118,7 @@ describe('submitAuditRequest', () => {
 
       expect({
         stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length,
-        emailed: vi.mocked(EmailService.sendOwnerNotification).mock.calls.length,
+        emailed: vi.mocked(Resend).mock.calls.length,
         quoted: vi.mocked(PromoCodeService.quote).mock.calls.length,
         priced: vi.mocked(AuditPaymentService.price).mock.calls.length,
       }).toEqual({ stored: 0, emailed: 0, quoted: 0, priced: 0 });
@@ -146,13 +161,11 @@ describe('submitAuditRequest', () => {
       });
     });
 
-    it('notifies the owner, marked unverified', async () => {
+    // The note on the stored request is the one place the owner sees it.
+    it('emails no one', async () => {
       await submit();
 
-      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1]).toEqual({
-        captchaVerified: false,
-        amount: 250,
-      });
+      expect(Resend).not.toHaveBeenCalled();
     });
   });
 
@@ -184,15 +197,14 @@ describe('submitAuditRequest', () => {
       expect(first).not.toBe(second);
     });
 
-    // Decision: no link to pay is emailed. Paying happens in the browser, in
-    // the same visit, so the owner's notification is the only email a request
-    // sends; the requester's first email is the paid confirmation.
-    it('emails the owner alone, told it was verified and the price', async () => {
+    // Decisions: no link to pay is emailed, and no "not paid yet" email
+    // either. An unpaid request sends nothing to anyone: the owner hears of
+    // an audit when it is paid, and the requester's first email is the paid
+    // confirmation. The stored request is in the admin, marked Unpaid.
+    it('emails no one: neither the requester nor the owner', async () => {
       await submit();
 
-      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls).toMatchObject([
-        [{ email: 'pat@example.com' }, { captchaVerified: true, amount: 250 }],
-      ]);
+      expect(Resend).not.toHaveBeenCalled();
     });
 
     it('reports success with the pay token and the price, for the thank-you', async () => {
@@ -233,15 +245,6 @@ describe('submitAuditRequest', () => {
       expect(await submit()).toMatchObject({ success: true, amount: 167.5 });
     });
 
-    it('names the code and the discounted price to the owner', async () => {
-      await submit();
-
-      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1]).toMatchObject({
-        amount: 167.5,
-        promo: { code: 'EAKWTMC', percent: 33 },
-      });
-    });
-
     // A code switched off between Apply and submit is a field error, never a
     // silent full-price request the visitor did not agree to.
     it('refuses a code the service has no quote for, as a field error, storing nothing', async () => {
@@ -276,27 +279,6 @@ describe('submitAuditRequest', () => {
         stored: 0,
         logged: 'Audit request failed',
       });
-    });
-  });
-
-  describe('email failure', () => {
-    beforeEach(() => {
-      vi.mocked(EmailService.sendOwnerNotification).mockRejectedValue(new Error('Resend: domain not verified'));
-    });
-
-    // The request is already stored and visible in the admin, so the visitor
-    // is not asked to send it again.
-    it('still reports success', async () => {
-      expect(await submit()).toMatchObject({ success: true });
-    });
-
-    it('logs the failure against the stored request', async () => {
-      await submit();
-
-      expect(logLeadError).toHaveBeenCalledWith(
-        expect.objectContaining({ auditRequestId: 'a1' }),
-        'Audit request stored, but the owner was not told'
-      );
     });
   });
 

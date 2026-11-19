@@ -302,8 +302,9 @@ pnpm run format               # Prettier write (format:check = no write)
   show `AuditsFull`. The pay page never decides "full": it is Stripe's
   return URL, and `startCheckout` rules out the request's own payment first.
   A waitlist entry is stored, then emailed to `AUDIT_NOTIFY_EMAIL`; the
-  visitor is sent nothing. No link to pay is emailed either: a request
-  emails the owner only. `e2e/audits-full.spec.ts` closes audits for the
+  visitor is sent nothing. A request sends no email until it is paid: no
+  link to pay to the requester, no "not paid yet" to the owner, both the
+  owner's decisions. `e2e/audits-full.spec.ts` closes audits for the
   whole site, so it runs in the `audits-full` Playwright project, after the
   main one; keep any spec that changes the limit there.
 - The admin login is behind a Turnstile challenge
