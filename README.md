@@ -167,8 +167,19 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   business days. The payment group beside it is written by Stripe and never edited by hand; refunds are made in the
   Stripe dashboard. Set the status as you work through them and keep notes in the internal note, which the requester
   never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in without the captcha
-  (usually JavaScript off). That requester got no confirmation email, so reply yourself if it looks genuine; see the
-  decisions log.
+  (usually JavaScript off). No request emails the requester until it is paid, so reply yourself if it looks genuine;
+  see the decisions log. A paid request holds an **audit slot** while its status is New or Contacted: set it to
+  **Audit sent** when the video goes out (or to Won or Lost), or it goes on holding the slot.
+- **Audit capacity** (under Globals) is how many paid audits you take on at once. **Limit** starts at 5; **Right now**
+  reads the live count ("3 of 5 slots taken. Audits are open."). While every slot is taken the audit form is closed:
+  no request is stored, no fee is taken, the audit page shows a waitlist form in place of the audit form, and every
+  link to the audit page, on every page, opens the same waitlist in a modal. Raise the limit, or set a paid request to
+  Audit sent, Won or Lost, and audits open again on the next page load. Set the limit to 0 to close audits yourself.
+  **Heading** and **Message** are what a visitor reads while audits are full. An unpaid request never holds a slot.
+- **Waitlist entries** are who asked to hear when a slot opens: an email, a phone number if they left one, oldest
+  first. Each new entry is also emailed to `AUDIT_NOTIFY_EMAIL`, with reply-to set to the visitor. Nothing is sent to
+  the visitor, and nothing is sent when a slot opens: contact whoever you choose yourself, then set the entry to
+  **Contacted**. The same email left again updates its Waiting entry instead of adding a second.
 - **Promo codes** take a percent off the website audit. Each code has a ladder (how many redemptions at what
   percent; after the last step it stays there), an on/off switch, and an **Offered on the site** flag: the one flagged
   code is what the "Request one" form on `/audit` emails to anyone who asks, and flagging another unflags it. The
@@ -183,7 +194,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
 - **Globals**: **Site settings** (business name, phone, the public email, town), **Header** (nav and the call to action),
-  **Footer** (links, outside links, the legal line) and **Pricing** (the six price settings, then the add-ons).
+  **Footer** (links, outside links, the legal line), **Pricing** (the six price settings, then the add-ons) and
+  **Audit capacity** (the limit, and the wording while audits are full).
 
 ## Production setup
 
@@ -231,7 +243,7 @@ variable by hand: connecting each store to its environment under its prefix crea
   first label of the image host), and `next/image` shows those uploads without that store's token. Restart
   `pnpm run dev` after changing it. Leave it empty in Vercel.
 - **Resend.** Verify the sending domain, create an API key, and set `RESEND_API_KEY`, `EMAIL_FROM`
-  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests go),
+  (`Brave New Org <audits@your-domain>`), `AUDIT_NOTIFY_EMAIL` (where new audit requests and waitlist entries go),
   `CONTACT_NOTIFY_EMAIL` (where contact messages go; the email is their only copy) and `PROMO_NOTIFY_EMAIL` (where
   promo code requests go; the email is their only copy). Every email fetches its logo from
   `NEXT_PUBLIC_SERVER_URL/imgs/email-logo.png`, so the origin must be the one the site serves. The admin's own emails
@@ -331,9 +343,9 @@ results. To launch:
 - **Requests without a captcha token are kept.** With JavaScript off the Turnstile widget never runs, so the form posts
   with no token. Such a request is accepted only if the honeypot is empty and the rate limit passes, and it is stored
   with status `new` and the internal note `captcha: not verified (no-JS submit)` so the owner can judge it. A token that
-  is present and fails is always refused. Only a verified request gets the confirmation email: without a token, anyone
-  could have typed the address, and the site must not send branded mail to strangers on a script's behalf. The owner is
-  still notified, with "captcha not verified" in the subject and body.
+  is present and fails is always refused. The requester is emailed nothing, verified or not: since 2026-11-18 no
+  request sends them an email until it is paid (see "No link to pay is emailed" below). The owner is still notified,
+  with "captcha not verified" in the subject and body.
 - **Contact messages are email-only, and refused without a captcha.** The owner's decision: a message from `/contact`
   is delivered to `CONTACT_NOTIFY_EMAIL` and kept nowhere else, so there is no collection, no admin workflow and no
   stored copy. Three things follow. A failed send is reported to the visitor honestly ("your message was not sent",
@@ -368,9 +380,42 @@ results. To launch:
   [`docs/adr/0001-embedded-checkout-over-hosted.md`](docs/adr/0001-embedded-checkout-over-hosted.md)); the
   `checkout.session.completed` webhook is the only writer of payment state and the browser only reads; payment is a
   group on the request, not a status, so the pipeline still works for an unpaid lead; the charge reads the audit
-  price in **Pricing** (the Website Audit service's starting price until 2026-11-15); three Resend emails plus Stripe's receipt; every payment creates a Stripe Customer
+  price in **Pricing** (the Website Audit service's starting price until 2026-11-15); three Resend emails (the owner
+  at the request, the requester and the owner at the payment) plus Stripe's receipt; every payment creates a Stripe
+  Customer
   for the Care Plan subscriptions to come. Stripe Tax is off pending the owner's accountant. Setup is in
   [`docs/stripe-setup.md`](docs/stripe-setup.md).
+- **Audits have a capacity, and a waitlist while they are full.** The owner's decisions (2026-11-18), each asked and
+  answered. The owner can only do so many audits at once, so the **Audit capacity** global holds a limit (5 to start;
+  0 closes audits). An **audit slot** is held by a Paid Audit whose status is New or Contacted; the existing statuses
+  Audit sent, Won and Lost free it, with no new field. Unpaid and unverified requests hold none, so junk cannot close
+  the form. While every slot is held nothing new is stored: the audit form refuses, the pay step refuses an unpaid
+  request and takes no fee, the audit page shows the waitlist in place of the form, and every link to the audit page
+  opens the waitlist in a modal with the address unchanged. A waitlist entry is an email and an optional phone, kept
+  in the admin and emailed to `AUDIT_NOTIFY_EMAIL`; the stored entry is the truth, so a failed email is logged and the
+  visitor still succeeds. The visitor is sent nothing, and reopening is by hand: entries are Waiting or Contacted and
+  the owner contacts whoever they choose. Two defaults were chosen, not asked: the waitlist form refuses a submission
+  without a Turnstile token, as the contact and request-a-code forms do, and the same email left again updates its
+  Waiting entry. What the decisions accept: the limit is soft by one, because a card form already on a screen when
+  the last slot goes is not recalled; an open tab keeps the answer it loaded with, since a layout is not rendered
+  again on a client navigation (a stale "open" link goes to the audit page, which shows the full state itself, and a
+  stale "full" modal still stores its entry); without JavaScript the links go to the audit page, and the waitlist
+  form there is refused with the phone number in its message; and Paid Audits already in the database with status New
+  or Contacted count from the first deploy. How it is built: the rule is one pure module
+  (`src/lib/audit-capacity.ts`); pages ask a cached read under the `audit-capacity` tag
+  (`AuditCapacityService.full`), which the hooks on the global and on audit requests expire only when the count
+  moves; the form's action and `startAuditCheckout` ask fresh (`fullNow`), so a stale page can store nothing. The
+  cached read lives for hours, not days, because Payload runs change hooks before its transaction commits and a read
+  in that gap can cache the old count again. The modal is a client island the layout renders only while audits are
+  full (`AuditsFullIntercept`): a capture-phase click listener, so the links stay plain links.
+  `e2e/audits-full.spec.ts` holds all of it against the built site.
+- **No link to pay is emailed.** The owner's decision (2026-11-18), against the recommendation to keep it: paying
+  happens in the browser, in the visit that sent the request. An unpaid request emails the owner only, and the
+  requester's first email is the paid confirmation; the thank-you says "Pay on this page: we don't email a link." The
+  pay page (`/audit/pay/<token>`) stays, as the pay button's target without JavaScript and as Stripe's return URL.
+  What it costs: a requester who leaves before paying has no way back and fills in the form again, and with a promo
+  code that takes a second redemption (ADR 0002) unless the owner deletes the first unpaid request. How the owner
+  follows up an abandoned checkout is not decided: the owner's notification says the requester has no link.
 - **Every audit costs $250; there are no free audits.** The owner's decision (2026-11-08), replacing an earlier
   "free for outreach" answer. The plan's pricing row says "$250", so the audit price in **Pricing** starts at 250
   and the Website Audit package reads it; the JSON-LD offer on `/services/website-audit` is that $250. The site's call to
@@ -419,7 +464,8 @@ results. To launch:
   until a test send proves the longer form is accepted.
 - **The privacy policy and the terms are standard prose, not an attorney's draft.** Written on 2026-11-16 at the
   owner's request (`src/seed/legal.ts`), naming the business "Brave New Org, LLC". The privacy policy was written
-  from what the code does: the audit form is stored, the contact form and the promo code request are email only, the
+  from what the code does: the audit form and a waitlist entry are stored, the contact form and the promo code
+  request are email only, the
   IP address is used and not kept, Stripe takes the card, and the site sets no cookie for a visitor. Google
   Analytics, added the same day, runs only for a visitor who allows it, and the policy says which cookies it sets and
   how to take the permission back. Four terms are
@@ -502,6 +548,13 @@ the consent banner is in the build. Every spec starts as a visitor who answered 
 `e2e/playwright.config.ts`), which keeps the banner off the pages under test. `e2e/analytics-consent.spec.ts` starts
 without an answer and checks the banner, the tag and the withdrawal; it answers Google's hosts itself, so nothing
 leaves the machine.
+
+`e2e/audits-full.spec.ts` sets the audit capacity to zero over the admin API, which closes the audit form for the
+whole site, and puts the limit back when it is done. The suite runs its files in parallel, so that spec has a
+Playwright project of its own, `audits-full`, which starts only after the main one has finished
+(`scripts/e2e-config.spec.ts` pins it). To run it alone: `pnpm e2e --project audits-full --no-deps`. That run meets a
+server with an empty rate limit, so it is no substitute for the whole suite: every form shares one limit per address,
+which is why each test in that spec submits from an address of its own.
 
 The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page on a laptop (1280 × 720) and on a tablet
 held upright (768 × 1024, above its sticky bar) and fails when the first content after the band that holds the h1 starts
