@@ -5,15 +5,12 @@ import type Stripe from 'stripe';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { StripeService } from '@/lib/services/StripeService';
+import { PAID_CHECKOUT_EVENTS } from '@/lib/stripe-webhook-events';
 
 const SIGNATURE_HEADER = 'stripe-signature';
 const MILLISECONDS = 1000;
 
-/** The events that mean a Checkout Session is paid: at once for cards, later for bank debits. */
-const PAID_EVENTS: ReadonlySet<Stripe.Event['type']> = new Set([
-  'checkout.session.completed',
-  'checkout.session.async_payment_succeeded',
-]);
+const PAID_EVENTS: ReadonlySet<Stripe.Event['type']> = new Set(PAID_CHECKOUT_EVENTS);
 
 const log = async (level: 'error' | 'warn', details: object, message: string): Promise<void> => {
   try {

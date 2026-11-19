@@ -219,9 +219,9 @@ Local work uses **sandbox mode** (Stripe's test environment, with `sk_test_…`
 keys) and the Stripe CLI to forward webhooks.
 
 ```bash
-# 1. Install the CLI (macOS) and sign in to the account
-brew install stripe/stripe-cli/stripe
-stripe login
+# 1. Sign in to the account. `pnpm install` has already installed the CLI
+#    (`@stripe/cli` in package.json), so nothing is installed by hand.
+pnpm exec stripe login
 
 # 2. Put the test keys in .env (dashboard.stripe.com/apikeys, in sandbox mode)
 #    STRIPE_SECRET_KEY=sk_test_…
@@ -233,14 +233,23 @@ pnpm run dev
 # 4. In a second terminal, forward webhooks to it. The command prints a
 #    signing secret (whsec_…): put it in .env as STRIPE_WEBHOOK_SECRET and
 #    restart the dev server. The secret stays the same for this machine.
-stripe listen --forward-to localhost:3000/api/stripe/webhook \
-  --events checkout.session.completed,checkout.session.async_payment_succeeded
+pnpm run stripe:listen
+```
+
+`stripe:listen` forwards the two events the webhook records to
+`localhost:3000/api/stripe/webhook`. `scripts/stripe-listen.spec.ts` fails if
+the script and the route stop agreeing on the path or the events. When the
+dev server is on another port, name it after the script, and the later
+`--forward-to` replaces the script's own:
+
+```bash
+pnpm run stripe:listen --forward-to localhost:3100/api/stripe/webhook
 ```
 
 Then request an audit at <http://localhost:3000/audit>, press **Pay $250 to
 confirm**, and pay with a test card: `4242 4242 4242 4242`, any future expiry,
 any CVC, any ZIP. `4000 0025 0000 3155` forces a 3-D Secure challenge;
-`4000 0000 0000 9995` declines. The `stripe listen` terminal shows the event
+`4000 0000 0000 9995` declines. The `stripe:listen` terminal shows the event
 and the `200` from the webhook; the request in `/admin` flips to **Paid** and
 both "paid" emails go out through Resend (if `RESEND_API_KEY` is set; otherwise
 the failure is logged and the payment is still recorded).
@@ -248,7 +257,7 @@ the failure is logged and the payment is still recorded).
 To replay an event without paying again:
 
 ```bash
-stripe trigger checkout.session.completed
+pnpm exec stripe trigger checkout.session.completed
 ```
 
 A triggered session carries no `auditRequestId` metadata, so the webhook
@@ -258,7 +267,7 @@ real test payment to prove the write.
 ## The webhook, step by step
 
 A deployed site (Preview or Production) is told about a payment through a
-webhook made in the Stripe dashboard. Local work needs none: `stripe listen`
+webhook made in the Stripe dashboard. Local work needs none: `stripe:listen`
 above stands in for it. Make one webhook per mode: in sandbox mode for
 Preview, in live mode for Production.
 

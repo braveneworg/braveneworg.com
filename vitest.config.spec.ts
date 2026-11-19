@@ -348,6 +348,7 @@ describe('the measured source set', () => {
       'src/lib/services/StripeService.ts',
       'src/lib/services/TurnstileService.ts',
       'src/lib/static-params.ts',
+      'src/lib/stripe-webhook-events.ts',
       'src/lib/styleguide.ts',
       'src/lib/turnstile.ts',
       'src/lib/utils.ts',
