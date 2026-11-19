@@ -209,6 +209,11 @@ pnpm run format               # Prettier write (format:check = no write)
   lockfile, `next.config.ts` and the workflow itself; only a push to `main`
   saves it. `scripts/ci-workflow.spec.ts` pins all of it.
   See `docs/lessons/testing/a-workflow-pin-passed-before-the-workflow-changed.md`.
+- Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` in the `e2e` job's `env:`. Next
+  puts that key into the version of webpack's cache and makes a new one for
+  every build that is not given one, so without it the cache is restored and
+  never read.
+  See `docs/lessons/tooling/a-restored-webpack-cache-was-never-read.md`.
 - Both the build and e2e are bound by the runner's two cores, so a change
   meant to make CI faster is measured there, the same step twice in one job,
   before it is called a gain. The e2e config sets no `workers` for that
