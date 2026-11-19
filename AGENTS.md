@@ -207,9 +207,13 @@ pnpm run format               # Prettier write (format:check = no write)
   `env:`: the site's placeholder variables belong to `e2e`. The build
   restores webpack's cache from the last build on `main`, keyed on the
   lockfile, `next.config.ts` and the workflow itself; only a push to `main`
-  saves it. e2e runs on every core in CI. `scripts/ci-workflow.spec.ts` and
-  `scripts/e2e-config.spec.ts` pin all of it.
+  saves it. `scripts/ci-workflow.spec.ts` pins all of it.
   See `docs/lessons/testing/a-workflow-pin-passed-before-the-workflow-changed.md`.
+- Both the build and e2e are bound by the runner's two cores, so a change
+  meant to make CI faster is measured there, the same step twice in one job,
+  before it is called a gain. The e2e config sets no `workers` for that
+  reason: a second one was measured and bought nothing.
+  See `docs/lessons/testing/a-second-e2e-worker-bought-nothing-on-the-ci-runner.md`.
 - The four hook specs run their tests at the same time
   (`describe.concurrent`). A hook test takes its repository pair from
   `hookTest` (`scripts/husky-test-utils.ts`) and `expect` from the same

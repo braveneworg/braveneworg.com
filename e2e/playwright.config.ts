@@ -20,13 +20,13 @@ const AUDITS_FULL_SPEC = /audits-full\.spec\.ts$/;
 
 export default defineConfig({
   testDir: '.',
+  // Parallel, with the number of workers left to Playwright: half the cores,
+  // which is one on GitHub's two-core runner. A second worker was measured
+  // there and bought nothing; the suite is bound by the processor, not by
+  // waiting (`scripts/e2e-config.spec.ts` has the numbers).
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  // The default is half the cores, which on GitHub's two-core runner is one
-  // worker: the whole suite in a single line, and it was the longest step of
-  // the CI job. Locally half is already several.
-  workers: process.env.CI ? '100%' : undefined,
   // A test that fails and then passes on retry is "flaky", and by default a
   // flaky test does not fail the run. With the retry above, a timeout in the
   // axe check went green and the merge deployed. The retry stays for its second

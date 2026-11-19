@@ -574,8 +574,7 @@ a bare file filter is matched against the whole path, the worktree's directory n
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
 user. CI (`.github/workflows/ci.yml`) runs two jobs side by side: the gates (type check, lint, format, unit tests
-with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `All CI jobs passed`, waits for both and passes only when both did; it is the check `main` requires. In CI the e2e suite uses every
-core of the runner, and the build starts from the webpack cache of the last build on `main`.
+with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `All CI jobs passed`, waits for both and passes only when both did; it is the check `main` requires. The build starts from the webpack cache of the last build on `main`.
 
 **Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
 `/web-design/wake-forest`: performance ≥ 0.95, largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing
