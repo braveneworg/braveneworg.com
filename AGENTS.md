@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-18
+Last updated: 2026-11-19
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -197,6 +197,24 @@ pnpm run format               # Prettier write (format:check = no write)
   directories of code need an entry, or they are committed unlinted while the
   hook still reports success.
   See `docs/lessons/tooling/lint-staged-globs-decide-the-staged-gate.md`.
+- CI (`.github/workflows/ci.yml`) is two jobs side by side and a third that
+  waits for them: `gates` (type check, lint, format, unit tests with
+  coverage), `e2e` (MongoDB, seed, build, end-to-end) and `verify`, the one
+  check `main`'s ruleset requires ("Gates, build and e2e"). `verify` passes
+  only when both results are `success`, and the deploy job needs it. A new CI
+  step goes into `gates` or `e2e`; a new job is no gate until `verify` needs
+  it and tests its result, since nothing else blocks a merge. `gates` has no
+  `env:`: the site's placeholder variables belong to `e2e`. The build
+  restores webpack's cache from the last build on `main`, keyed on the
+  lockfile, `next.config.ts` and the workflow itself; only a push to `main`
+  saves it. e2e runs on every core in CI. `scripts/ci-workflow.spec.ts` and
+  `scripts/e2e-config.spec.ts` pin all of it.
+  See `docs/lessons/testing/a-workflow-pin-passed-before-the-workflow-changed.md`.
+- The four hook specs run their tests at the same time
+  (`describe.concurrent`). A hook test takes its repository pair from
+  `hookTest` (`scripts/husky-test-utils.ts`) and `expect` from the same
+  argument, never from a `let` shared across tests.
+  See `docs/lessons/testing/a-vitest-fixture-tripped-two-lint-rules.md`.
 
 ## Payload CMS
 

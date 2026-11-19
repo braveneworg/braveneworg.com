@@ -42,6 +42,16 @@ doing.
   proxy), search for those specs and give each the stub; the failure will
   not be in the new spec.
 
+## Since the jobs were split (2026-11-19)
+
+The unit tests now run in the `gates` job, which has no `env:` at all; the
+site's placeholders are on the `e2e` job, with the build they were written
+for (`scripts/ci-workflow.spec.ts` pins it). A name added there no longer
+reaches a unit test, so the second rule above has nothing left to catch. The
+first and third stand: a spec still states every variable its subject reads,
+because a developer's shell, or a later change to the workflow, can set one
+just as that job did.
+
 ## Generalisation
 
 A default is an input. A test that passes because nothing set a variable is
