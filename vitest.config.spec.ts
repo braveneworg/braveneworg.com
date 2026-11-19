@@ -236,6 +236,7 @@ describe('the measured source set', () => {
       'src/components/forms/turnstile.tsx',
       'src/components/forms/waitlist-form.tsx',
       'src/components/google-analytics.tsx',
+      'src/components/layout/audits-full-intercept.tsx',
       'src/components/layout/brand-link.tsx',
       'src/components/layout/consent-banner.tsx',
       'src/components/layout/consent-settings-button.tsx',

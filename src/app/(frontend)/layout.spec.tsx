@@ -2,9 +2,11 @@ import { draftMode } from 'next/headers';
 
 import { render, within } from '@testing-library/react';
 
+import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { footerSeed } from '@/seed/footer';
 import { headerSeed } from '@/seed/header';
 import { siteSettingsSeed } from '@/seed/site-settings';
@@ -23,6 +25,12 @@ vi.mock('@/lib/repositories/GlobalsRepository', () => ({
   GlobalsRepository: { header: vi.fn(), footer: vi.fn(), siteSettings: vi.fn() },
 }));
 vi.mock('@/lib/repositories/TownsRepository', () => ({ TownsRepository: { list: vi.fn() } }));
+vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { full: vi.fn() } }));
+vi.mock('@/components/layout/audits-full-intercept', () => ({
+  AuditsFullIntercept: vi.fn(() => <div data-testid="audits-full-intercept" />),
+}));
+
+const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 // Next renders `robots: { index: false, follow: false }` as
 // <meta name="robots" content="noindex, nofollow" />, which keeps the site out
@@ -56,12 +64,39 @@ describe('FrontendLayout', () => {
     vi.mocked(GlobalsRepository.footer).mockResolvedValue({ id: 'footer', ...footerSeed });
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ id: 'settings', ...siteSettingsSeed });
     vi.mocked(TownsRepository.list).mockResolvedValue([]);
+    // A slot is free unless a test fills them: the waitlist intercept is the exception, not the page.
+    vi.mocked(AuditCapacityService.full).mockResolvedValue(null);
     // Off unless a test turns it on: the CI job sets a placeholder ID for the e2e build.
     vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  // While a slot is free a link to the audit page is only a link: nothing
+  // listens for it, and nothing of the waitlist is sent to the browser.
+  it('leaves links to the audit page alone while a slot is free', async () => {
+    const { queryByTestId } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(queryByTestId('audits-full-intercept')).toBeNull();
+  });
+
+  // Decision: while audits are full, every link to the audit page, on every
+  // page, opens the waitlist modal in the owner's words.
+  it('puts the waitlist intercept on every page while audits are full, with the owner’s wording', async () => {
+    vi.mocked(AuditCapacityService.full).mockResolvedValue(FULL);
+    vi.mocked(getNonce).mockResolvedValue('n0nce');
+
+    render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(vi.mocked(AuditsFullIntercept).mock.calls[0]?.[0]).toEqual({
+      heading: FULL.heading,
+      message: FULL.message,
+      turnstileSiteKey: '1x00000000000000000000AA',
+      nonce: 'n0nce',
+    });
   });
 
   // React treats <html> as a singleton and applies its props to the document
