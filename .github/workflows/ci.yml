@@ -87,6 +87,10 @@ jobs:
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
       E2E_ADMIN_EMAIL: e2e@example.com
       E2E_ADMIN_PASSWORD: ci-only-admin-password
+      # Not a secret: 32 zero bytes, for the throwaway server e2e runs against. Next puts this key into the version
+      # of webpack's cache and makes a new one for every build unless it is given one, so without it no build could
+      # use the cache another build saved.
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -106,8 +110,9 @@ jobs:
       # and this file, whose `env:` the build reads. A change to any of them
       # starts from nothing. Only webpack's directory is kept: the rest of
       # `.next/cache` is fetched data and optimised images, which belong to
-      # one build's database. The cache only saves time, so neither step may
-      # fail the job.
+      # one build's database, and the key file that the fixed
+      # `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` above stands in for. The cache
+      # only saves time, so neither step may fail the job.
       - name: Restore the webpack cache
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

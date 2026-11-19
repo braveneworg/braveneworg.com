@@ -247,6 +247,22 @@ describe('GitHub Actions workflows', () => {
       expect(ciStep('Save the webpack cache')).toContain("if: github.event_name == 'push'");
     });
 
+    // Next puts the key that encrypts a server action's closure into the
+    // version of webpack's cache, and makes a new key for every build unless
+    // it finds the last one in `.next/cache/.rscinfo`, which is not restored.
+    // Without a fixed key each build's cache had a version of its own: it was
+    // restored in four seconds and the compile was no shorter (60 s, run
+    // 44526557026, second attempt). The key is a placeholder, all zero bytes:
+    // it protects nothing but the throwaway server e2e runs against.
+    it('gives every build the same server action key, of a length AES takes', () => {
+      const PREFIX = 'NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ';
+      const [key = ''] = jobLines('e2e')
+        .filter((line) => line.startsWith(PREFIX))
+        .map((line) => line.slice(PREFIX.length));
+
+      expect({ key, bytes: Buffer.from(key, 'base64').length }).toEqual({ key: `${'A'.repeat(43)}=`, bytes: 32 });
+    });
+
     // The cache makes a build faster and nothing else. A cache service that
     // is down must cost time, never a red check or a deploy that did not run.
     it('cannot fail the job', () => {
