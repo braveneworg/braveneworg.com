@@ -202,6 +202,16 @@ describe('GitHub Actions workflows', () => {
         inOrder: order,
       });
     });
+
+    // `--with-deps` runs apt against the Ubuntu archive before every download.
+    // On a good day that is fourteen seconds spent installing nine fallback
+    // font packages (the runner image already has every library Chromium
+    // loads); on a bad one the step took 255 seconds, and on 2026-11-11 the
+    // archive did not resolve at all and every run failed there. `--only-shell`
+    // leaves out the headed browser, which a headless run never starts.
+    it('installs the headless browser alone, without apt', () => {
+      expect(ciStep('Install Playwright browser')).toContain('run: pnpm exec playwright install --only-shell chromium');
+    });
   });
 
   it('run no Lighthouse step', () => {

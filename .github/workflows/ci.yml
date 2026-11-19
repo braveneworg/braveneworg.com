@@ -103,8 +103,12 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      # No `--with-deps`: it runs apt against the Ubuntu archive first, for
+      # fallback fonts alone (the runner image has every library Chromium
+      # loads), and that is the slowest and least reliable part of the step.
+      # A headless run starts the headless shell and never the full browser.
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: End-to-end
         run: pnpm e2e
