@@ -110,12 +110,14 @@ export interface Config {
     header: Header;
     footer: Footer;
     pricing: Pricing;
+    'audit-capacity': AuditCapacity;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
+    'audit-capacity': AuditCapacitySelect<false> | AuditCapacitySelect<true>;
   };
   locale: null;
   widgets: {
@@ -1794,6 +1796,33 @@ export interface Pricing {
   createdAt?: string | null;
 }
 /**
+ * How many paid audits you take on at once. A paid audit holds a slot while its status is New or Contacted; setting it to Audit sent, Won or Lost frees the slot. While every slot is taken the audit form is closed, no fee is taken, and visitors are offered the waitlist.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-capacity".
+ */
+export interface AuditCapacity {
+  id: string;
+  /**
+   * A whole number. 0 closes audits; raising it opens slots.
+   */
+  limit: number;
+  /**
+   * Counted when this screen loads, against the limit as last saved.
+   */
+  standing?: string | null;
+  /**
+   * The heading a visitor reads while audits are full.
+   */
+  heading: string;
+  /**
+   * Shown under the heading, above the waitlist form. Nothing is sent automatically when a slot opens: you contact the waitlist yourself.
+   */
+  message: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1886,6 +1915,19 @@ export interface PricingSelect<T extends boolean = true> {
         price?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-capacity_select".
+ */
+export interface AuditCapacitySelect<T extends boolean = true> {
+  limit?: T;
+  standing?: T;
+  heading?: T;
+  message?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

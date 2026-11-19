@@ -1,7 +1,10 @@
 /**
- * One Next.js cache tag per public Payload collection and global. Each tag is
- * the slug it belongs to. Repositories tag their cached reads with these, and
- * the hooks in `src/lib/hooks/revalidate.ts` expire them on change.
+ * One Next.js cache tag per Payload collection and global the site reads
+ * through a cache. Each tag is the slug it belongs to. Repositories tag their
+ * cached reads with these, and the hooks in `src/lib/hooks/revalidate.ts`
+ * expire them on change. `audit-capacity` is the one tag whose global is not
+ * public; it also covers the count of audit slots held, so the audit
+ * request hooks expire it too.
  */
 export const CACHE_TAGS = {
   pages: 'pages',
@@ -16,6 +19,7 @@ export const CACHE_TAGS = {
   header: 'header',
   footer: 'footer',
   pricing: 'pricing',
+  auditCapacity: 'audit-capacity',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
