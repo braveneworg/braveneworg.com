@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -29,16 +30,25 @@ const workflowImages = (): string[] => workflowValues(IMAGE);
 
 const ciSource = (): string => readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8');
 
-/** The trimmed lines of the `ci.yml` job keyed `id`, from its `id:` line to the next job. */
-const jobLines = (id: string): string[] => {
+/** The lines of the `ci.yml` job keyed `id` as written, from its `id:` line to the next job. */
+const jobSource = (id: string): string[] => {
   const lines = ciSource().split('\n');
   const start = lines.indexOf(`  ${id}:`);
   if (start === -1) {
     return [];
   }
   const end = lines.findIndex((line, index) => index > start && /^ {2}\S/.test(line));
-  return lines.slice(start, end === -1 ? undefined : end).map((line) => line.trim());
+  return lines.slice(start, end === -1 ? undefined : end);
 };
+
+/** The trimmed lines of the `ci.yml` job keyed `id`, from its `id:` line to the next job. */
+const jobLines = (id: string): string[] => jobSource(id).map((line) => line.trim());
+
+/** The job's own settings, trimmed: the lines one level inside `id:`, and none from its steps. */
+const jobSettings = (id: string): string[] =>
+  jobSource(id)
+    .filter((line) => /^ {4}\S/.test(line))
+    .map((line) => line.trim());
 
 /** The lines of the `ci.yml` step called `name`, from its `- name:` line to the next step. */
 const ciStep = (name: string): string[] => {
@@ -81,11 +91,117 @@ describe('GitHub Actions workflows', () => {
     );
   });
 
-  // The consent banner and the Google tag exist only in a build that has a
-  // measurement ID. Without one here, `e2e/analytics-consent.spec.ts` would
-  // have nothing to test and the banner would reach production unchecked.
-  it('build the site under test with a placeholder Google Analytics measurement ID', () => {
-    expect(jobLines('verify')).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000');
+  // The gates and the build with its end-to-end run need nothing from each
+  // other, so they run as two jobs side by side: in one job the gates stood in
+  // front of the build for two minutes. The ruleset knows one check, and
+  // `verify` is it: a job that waits for both and passes only when both did.
+  describe('the required check', () => {
+    /**
+     * The exit status of the step's script for a pair of job results, run as
+     * the runner runs a `run:` block. -1 when there is no script to run.
+     */
+    const verdict = (gates: string, e2e: string): number => {
+      const step = ciStep('Require both jobs');
+      const first = step.indexOf('run: |') + 1;
+
+      if (first === 0) {
+        return -1;
+      }
+
+      const script = step.slice(first).join('\n');
+      const { status } = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], {
+        env: { ...process.env, E2E: e2e, GATES: gates },
+      });
+
+      return status ?? -1;
+    };
+
+    it('waits for the gates and for e2e', () => {
+      expect(jobSettings('verify')).toContain('needs: [gates, e2e]');
+    });
+
+    // A job whose `needs` failed is skipped unless it says otherwise, and
+    // GitHub counts a skipped required check as passed: the pull request would
+    // be mergeable with a red gate.
+    it('runs whatever became of the jobs it waits for', () => {
+      expect(jobSettings('verify')).toContain('if: always()');
+    });
+
+    it('is handed the result of each job', () => {
+      const step = ciStep('Require both jobs');
+
+      expect(step).toContain('GATES: ${{ needs.gates.result }}');
+      expect(step).toContain('E2E: ${{ needs.e2e.result }}');
+    });
+
+    it('passes when both jobs passed', () => {
+      expect(verdict('success', 'success')).toBe(0);
+    });
+
+    // Anything but two successes: a failure, a cancelled run, a job that was
+    // skipped, and a result that never arrived.
+    it.each([
+      ['failure', 'success'],
+      ['success', 'failure'],
+      ['cancelled', 'success'],
+      ['success', 'cancelled'],
+      ['skipped', 'success'],
+      ['success', 'skipped'],
+      ['', 'success'],
+      ['success', ''],
+    ])('fails when the gates came back "%s" and e2e "%s"', (gates, e2e) => {
+      expect(verdict(gates, e2e)).toBe(1);
+    });
+  });
+
+  describe('the gates job', () => {
+    // The same four the pre-push hook runs, so a push that passed locally is
+    // held to nothing new here.
+    it('runs the type check, the linter, the format check and the unit tests with coverage', () => {
+      const lines = jobLines('gates');
+      const gates = [
+        'run: pnpm run typecheck',
+        'run: pnpm exec oxlint --max-warnings 0',
+        'run: pnpm run format:check',
+        'run: pnpm run test:coverage:check',
+      ];
+
+      expect(gates.filter((gate) => !lines.includes(gate))).toEqual([]);
+    });
+
+    // A job-level `env:` reaches every step. While the unit tests shared a job
+    // with the build, a placeholder added for the build switched a feature on
+    // under eight of them. The build's variables now stay with the build.
+    it('gives the unit tests none of the environment of the site under test', () => {
+      const settings = jobSettings('gates');
+
+      expect({
+        found: settings.includes('runs-on: ubuntu-latest'),
+        env: settings.filter((line) => line.startsWith('env:')),
+      }).toEqual({
+        found: true,
+        env: [],
+      });
+    });
+  });
+
+  describe('the e2e job', () => {
+    // The consent banner and the Google tag exist only in a build that has a
+    // measurement ID. Without one here, `e2e/analytics-consent.spec.ts` would
+    // have nothing to test and the banner would reach production unchecked.
+    it('builds the site under test with a placeholder Google Analytics measurement ID', () => {
+      expect(jobLines('e2e')).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000');
+    });
+
+    it('seeds, builds and tests in that order', () => {
+      const lines = jobLines('e2e');
+      const order = ['- name: Seed', '- name: Build', '- name: End-to-end'].map((step) => lines.indexOf(step));
+
+      expect({ found: order.every((index) => index !== -1), inOrder: order.toSorted((a, b) => a - b) }).toEqual({
+        found: true,
+        inOrder: order,
+      });
+    });
   });
 
   it('run no Lighthouse step', () => {
