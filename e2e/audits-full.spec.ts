@@ -191,6 +191,29 @@ test('the header link, a link in a post and the sticky bar each open the waitlis
   await expect(page).toHaveURL(/\/services$/);
 });
 
+// The modal's form is loaded when the modal first opens, with a Turnstile
+// widget of its own; this is the path most visitors will take to the waitlist.
+test('the modal takes a waitlist entry where the visitor is', async ({ page }) => {
+  const email = `e2e-modal-${Date.now()}@example.com`;
+  const dialog = page.getByRole('dialog', { name: original.heading });
+
+  await page.goto('/services');
+  await page.getByRole('banner').getByRole('link', { name: 'Request a website audit' }).click();
+  await dialog.getByLabel('Email').fill(email);
+  await expect(dialog.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
+  await dialog.getByRole('button', { name: 'Join the waitlist' }).click();
+
+  await expect(dialog.getByRole('status')).toHaveText(
+    `You’re on the waitlist. We’ll get in touch at ${email} when a slot opens.`
+  );
+  await expect(page).toHaveURL(/\/services$/);
+
+  const entries = await stored('waitlist-entries', 'email', email);
+  created.push(...entries.map(({ id }) => ({ collection: 'waitlist-entries' as const, id })));
+
+  expect(entries).toEqual([expect.objectContaining({ status: 'waiting' })]);
+});
+
 // Decision: an entry is an email and an optional phone, kept in the admin.
 // Chosen default: the same address left again updates its entry.
 test('the audit page takes a waitlist entry in place of the form, one per address', async ({ page }) => {
