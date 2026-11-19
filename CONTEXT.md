@@ -124,8 +124,8 @@ why they are writing. Delivered to the owner's inbox and kept nowhere else.
 _Avoid_: Contact request, inquiry, enquiry, contact submission
 
 **Requester**:
-The visitor who sent an audit request, a contact message or a code request.
-Not yet a client.
+The visitor who sent an audit request, a contact message, a code request or
+a waitlist entry. Not yet a client.
 _Avoid_: Sender, lead, user, customer
 
 **Owner**:
@@ -140,15 +140,16 @@ contact page. Owner-editable in Site settings.
 _Avoid_: Site email, support email, web email
 
 **Notification address**:
-Where a form's messages are delivered. Each form has its own, and none of them
-is shown to visitors.
+Where a form's messages are delivered. Each form has its own, except the
+waitlist, which shares the audit form's. None of them is shown to visitors.
 _Avoid_: Owner email, admin email, notify email
 
 ### Protection
 
 **Verified**:
 A form submission Cloudflare Turnstile confirmed came from a person. An
-audit request is kept, flagged, when unverified; a contact message is refused.
+audit request is kept, flagged, when unverified; a contact message, a code
+request and a waitlist entry are refused.
 _Avoid_: Captcha passed, human, legit
 
 **Lead gate**:
@@ -162,7 +163,7 @@ _Avoid_: Spam filter, abuse check, validation pipeline
 **Unverified policy**:
 A form's decision about a submission that carried no Turnstile token
 (JavaScript off): keep it, flagged, or refuse it. The audit form keeps; the
-contact form refuses.
+contact form, the request-a-code form and the waitlist form refuse.
 _Avoid_: No-JS mode, fallback, captcha bypass
 
 ### Header
@@ -179,10 +180,32 @@ _Avoid_: Scroll peek, header veil, blur
 ### Audits
 
 **Paid Audit**:
-An Audit Request whose $250 fee has a confirmed payment. There is no other
-kind of audit: the owner records the video for a Paid Audit within two
-business days and for nothing else.
+An Audit Request whose fee has a confirmed payment. There is no other kind
+of audit: the owner records the video for a Paid Audit within two business
+days and for nothing else. The fee is paid in the browser, in the visit that
+sent the request; no link to pay is emailed.
 _Avoid_: Purchase, order, booking, confirmed request
+
+**Audit capacity**:
+How many Paid Audits the Owner will have in hand at once. Set by the Owner;
+zero closes audits.
+_Avoid_: quota, queue size, availability
+
+**Audit slot**:
+One place within the audit capacity, held by a Paid Audit until its audit is
+sent or it is won or lost. An unpaid audit request holds none. "Slot" alone
+already means a place on a promo ladder.
+_Avoid_: seat, opening, spot
+
+**Audits full**:
+Every audit slot is held. No audit request is stored and no fee is taken.
+_Avoid_: sold out, closed, paused, at capacity
+
+**Waitlist entry**:
+An email address, and a phone number if given, left while audits are full.
+Kept for the Owner to work through by hand, and emailed to the Owner. The
+visitor is sent nothing.
+_Avoid_: signup, subscriber, reservation, queue position
 
 ### Promo codes
 
