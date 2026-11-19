@@ -6,6 +6,7 @@ import { Posts } from '@/collections/Posts';
 import { Services } from '@/collections/Services';
 import { Testimonials } from '@/collections/Testimonials';
 import { Towns } from '@/collections/Towns';
+import { AuditCapacity } from '@/globals/AuditCapacity';
 import { Footer } from '@/globals/Footer';
 import { Header } from '@/globals/Header';
 import { Pricing } from '@/globals/Pricing';
@@ -45,11 +46,13 @@ describe('CACHE_TAGS', () => {
       header: CACHE_TAGS.header,
       footer: CACHE_TAGS.footer,
       pricing: CACHE_TAGS.pricing,
+      auditCapacity: CACHE_TAGS.auditCapacity,
     }).toEqual({
       siteSettings: SiteSettings.slug,
       header: Header.slug,
       footer: Footer.slug,
       pricing: Pricing.slug,
+      auditCapacity: AuditCapacity.slug,
     });
   });
 

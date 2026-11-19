@@ -13,7 +13,6 @@ vi.mock('resend', () => ({
   ),
 }));
 
-const PAY = { payUrl: 'https://www.braveneworg.com/audit/pay/abc', amount: 250 };
 const PAID = { amount: 250, paidAt: '2026-11-08T17:05:00.000Z' };
 
 const REQUEST = {
@@ -33,54 +32,38 @@ describe('EmailService', () => {
     send.mockResolvedValue({ data: { id: 'email-1' }, error: null });
   });
 
-  it('sends the owner the request, replying to the requester', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 });
-
-    expect(send.mock.calls[0]?.[0]).toMatchObject({
-      from: 'Brave New Org <audits@example.com>',
-      to: 'owner@example.com',
-      replyTo: 'pat@example.com',
-      subject: 'New audit request: North Carolina Pro Services',
-    });
-  });
-
-  it('flags an unverified request in the subject, before the owner replies', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: false, amount: 250 });
-
-    expect(send.mock.calls[0]?.[0].subject).toBe(
-      'New audit request (captcha not verified): North Carolina Pro Services'
+  // Decision: an audit emails the owner once, when it is paid. This email is
+  // then all the owner is told, so it carries what the requester wrote and
+  // the promo code the request was stored with.
+  it('passes the requester’s message and the request’s promo code on to the owner’s paid template', async () => {
+    await EmailService.sendOwnerPaidNotification(
+      { ...REQUEST, promo: { code: 'EAKWTMC', percent: 33 } },
+      { ...PAID, amount: 167.5 }
     );
-  });
 
-  it('confirms the request to the requester', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
+    const { message, amount, promo } = send.mock.calls[0]?.[0].react.props ?? {};
 
-    expect(send.mock.calls[0]?.[0]).toMatchObject({
-      from: 'Brave New Org <audits@example.com>',
-      to: 'pat@example.com',
-      subject: 'Your website audit request',
+    expect({ message, amount, promo }).toEqual({
+      message: 'The site is slow on my phone.',
+      amount: 167.5,
+      promo: { code: 'EAKWTMC', percent: 33 },
     });
   });
 
-  it('passes the promo code on to the templates of both request emails', async () => {
-    const promo = { code: 'EAKWTMC', percent: 33 };
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 167.5, promo });
-    await EmailService.sendRequesterConfirmation(REQUEST, { ...PAY, amount: 167.5, promo });
+  it('passes no promo code on for a request stored without one', async () => {
+    await EmailService.sendOwnerPaidNotification(REQUEST, PAID);
 
-    expect(send.mock.calls.map(([message]) => message.react.props)).toMatchObject([
-      { amount: 167.5, promo },
-      { amount: 167.5, promo },
-    ]);
+    expect(send.mock.calls[0]?.[0].react.props.promo).toBeUndefined();
   });
 
   it('renders each email from its React template', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
+    await EmailService.sendOwnerPaidNotification(REQUEST, PAID);
 
     expect(send.mock.calls[0]?.[0].react).toBeTruthy();
   });
 
   it('uses the configured Resend key', async () => {
-    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 });
+    await EmailService.sendOwnerPaidNotification(REQUEST, PAID);
 
     expect(Resend).toHaveBeenCalledWith('re_test_placeholder');
   });
@@ -88,15 +71,13 @@ describe('EmailService', () => {
   it('throws when Resend reports an error', async () => {
     send.mockResolvedValueOnce({ data: null, error: { message: 'domain not verified', name: 'validation_error' } });
 
-    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 })).rejects.toThrow(
-      'Resend: domain not verified'
-    );
+    await expect(EmailService.sendOwnerPaidNotification(REQUEST, PAID)).rejects.toThrow('Resend: domain not verified');
   });
 
   it('throws when an address is not configured', async () => {
     vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
 
-    await expect(EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 })).rejects.toThrow(
+    await expect(EmailService.sendOwnerPaidNotification(REQUEST, PAID)).rejects.toThrow(
       'AUDIT_NOTIFY_EMAIL is not set'
     );
   });
@@ -114,6 +95,7 @@ describe('EmailService', () => {
     await EmailService.sendOwnerPaidNotification(REQUEST, PAID);
 
     expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
       to: 'owner@example.com',
       replyTo: 'pat@example.com',
       subject: 'Paid: record the video for North Carolina Pro Services',
@@ -197,6 +179,43 @@ describe('EmailService promo codes', () => {
 
     await expect(EmailService.sendPromoCodeRequested('pat@example.com', OFFERED)).rejects.toThrow(
       'PROMO_NOTIFY_EMAIL is not set'
+    );
+  });
+});
+
+const ENTRY = { email: 'pat@example.com', phone: '(919) 555-0100' };
+
+describe('EmailService.sendWaitlistEntry', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', 'owner@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-4' }, error: null });
+  });
+
+  // Decision: the waitlist shares the audit form's notification address; there is no new variable to set.
+  it('tells the audit address who is waiting, replying to them', async () => {
+    await EmailService.sendWaitlistEntry(ENTRY, { repeat: false });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'owner@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'Waitlist: pat@example.com wants an audit',
+    });
+  });
+
+  it('passes the entry and whether it is a repeat on to the template', async () => {
+    await EmailService.sendWaitlistEntry(ENTRY, { repeat: true });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual({ ...ENTRY, repeat: true });
+  });
+
+  it('throws when the audit address is not configured', async () => {
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendWaitlistEntry(ENTRY, { repeat: false })).rejects.toThrow(
+      'AUDIT_NOTIFY_EMAIL is not set'
     );
   });
 });

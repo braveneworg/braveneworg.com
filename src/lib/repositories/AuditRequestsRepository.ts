@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { SLOT_HELD } from '@/lib/audit-capacity';
 import type { AuditRequest } from '@/payload-types';
 
 import { getPayloadClient } from './payload-client';
@@ -70,5 +71,13 @@ export const AuditRequestsRepository = {
     const payload = await getPayloadClient();
 
     return payload.update({ collection: COLLECTION, id, data: { payment }, depth: 0, overrideAccess: true });
+  },
+
+  /** How many requests hold an audit slot right now: Paid Audits the owner has not delivered. */
+  countSlotsHeld: async (): Promise<number> => {
+    const payload = await getPayloadClient();
+    const { totalDocs } = await payload.count({ collection: COLLECTION, where: SLOT_HELD, overrideAccess: true });
+
+    return totalDocs;
   },
 };

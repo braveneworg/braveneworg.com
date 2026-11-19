@@ -21,7 +21,8 @@ import {
 } from '@/lib/validation/audit-request';
 import { HONEYPOT_FIELD } from '@/lib/validation/form-fields';
 
-import { AuditCheckout } from './audit-checkout';
+import { AuditCheckout, type WhenFull } from './audit-checkout';
+import { AuditsFull } from './audits-full';
 import { mergeFieldErrors } from './field-errors';
 import { HoneypotField } from './honeypot-field';
 import { PromoCodeField } from './promo-code-field';
@@ -48,14 +49,17 @@ interface ThanksProps {
   /** The price the request was stored with, discount included; the settings' price without one. */
   amount?: number;
   checkout?: AuditCheckoutSettings;
+  /** For the pay step, should the last slot go between the request and the payment. */
+  whenFull: WhenFull;
 }
 
 /**
  * The request is in. With a pay token and Stripe configured, the two-day
  * promise waits on the payment: the button opens Checkout in a modal, and is
- * a plain link to the pay page for a browser without JavaScript.
+ * a plain link to the pay page for a browser without JavaScript. No link to
+ * pay is emailed, so the message says this page is where to pay.
  */
-const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
+const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
   const message = useRef<HTMLOutputElement>(null);
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState(false);
@@ -76,7 +80,7 @@ const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
         {paid
           ? 'Paid. We’ll send a recorded video of your site within 2 business days.'
           : canPay
-            ? `Thanks, your request is in. Pay ${formatUsd(price)} to confirm it and we’ll send a recorded video of your site within 2 business days.`
+            ? `Thanks, your request is in. Pay ${formatUsd(price)} to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.`
             : 'Thanks, your request is in. We’ll be in touch about the next step.'}
       </output>
       {canPay && !paid ? (
@@ -92,6 +96,7 @@ const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
               publishableKey={checkout.publishableKey}
               amount={price}
               onPaid={() => setPaid(true)}
+              whenFull={whenFull}
             />
           </Dialog>
         </>
@@ -104,19 +109,36 @@ const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
  * Posts to the server action through `<form action>`, so it works with
  * JavaScript off. With JavaScript on, the same schema checks the fields in the
  * browser first, then the form data goes to the same action.
+ *
+ * The page shows this form only while an audit slot is free, but the last
+ * one can go while it is being filled in. The action then answers `full`:
+ * the alert carries the owner's message and a dialog offers the waitlist,
+ * started from the email and phone already typed.
  */
 export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFormProps) => {
   const [state, formAction, pending] = useActionState(submitAuditRequest, AUDIT_FORM_IDLE);
   const [requestingCode, setRequestingCode] = useState(false);
+  // The `full` answer whose dialog was closed: a later one opens the dialog again.
+  const [dismissed, setDismissed] = useState<typeof state | undefined>(undefined);
   const form = useRef<HTMLFormElement>(null);
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<AuditRequestInput>({ resolver: zodResolver(auditRequestSchema), mode: 'onTouched' });
 
+  const typed = (): WhenFull['prefill'] => ({ email: getValues('email'), phone: getValues('phone') });
+
   if (state.success) {
-    return <Thanks payToken={state.payToken} amount={state.amount} checkout={checkout} />;
+    return (
+      <Thanks
+        payToken={state.payToken}
+        amount={state.amount}
+        checkout={checkout}
+        whenFull={{ turnstileSiteKey, nonce, prefill: typed() }}
+      />
+    );
   }
 
   const send = (): void => {
@@ -186,6 +208,16 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
       <Dialog open={requestingCode} onClose={() => setRequestingCode(false)} title="Request a promo code">
         <PromoCodeRequestForm turnstileSiteKey={turnstileSiteKey} nonce={nonce} />
       </Dialog>
+      {state.full ? (
+        <Dialog open={dismissed !== state} onClose={() => setDismissed(state)} title={state.full.heading}>
+          <AuditsFull
+            message={state.full.message}
+            turnstileSiteKey={turnstileSiteKey}
+            nonce={nonce}
+            prefill={typed()}
+          />
+        </Dialog>
+      ) : null}
     </>
   );
 };

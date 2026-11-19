@@ -4,10 +4,8 @@ import { randomBytes } from 'node:crypto';
 
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
-import { auditPayPath } from '@/lib/routes';
-import { absoluteUrl } from '@/lib/seo/metadata';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
-import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService, type PromoQuote } from '@/lib/services/PromoCodeService';
 import { PAY_TOKEN_BYTES } from '@/lib/validation/audit-payment';
 import {
@@ -24,7 +22,7 @@ const CHECK_FIELDS = 'Check the highlighted fields.';
 
 /**
  * The owner decided to keep a request that arrived without a token (JavaScript
- * off), flagged, rather than lose the lead. The messages mention the phone
+ * off), flagged with a note in the admin, rather than lose the lead. The messages mention the phone
  * because the audit form shows no other way to reach the owner.
  */
 const GATE = {
@@ -78,13 +76,21 @@ const quoteFor = (request: AuditRequest, price: number): Promise<PromoQuote | nu
 
 /**
  * The audit form's action. The lead gate parses, checks the honeypot, the
- * rate limit and Turnstile; what is left is price, promo code, store, email
- * (the requester only when Verified). A stored request is a success even if
- * an email fails: the owner sees it in the admin, and the visitor is never
- * asked to send it twice. The price is read before storing, so an audit
- * price that cannot be charged fails the whole request rather than storing a
- * lead whose emails cannot name the fee. A code the service will not quote
- * (switched off since Apply) is a field error, never a silent full price.
+ * rate limit and Turnstile; what is left is capacity, price, promo code and
+ * store. While audits are full nothing is stored and no code is redeemed:
+ * the answer carries the owner's wording and the form offers the waitlist.
+ * That is asked fresh, after the gate, so a page rendered while a slot was
+ * free cannot store a request, and a bot the gate answers learns nothing
+ * about capacity.
+ *
+ * No email is sent here, to anyone. Paying happens in the browser, in the
+ * same visit; the owner hears of an audit when it is paid, and the
+ * requester's first email is the paid confirmation (both from the webhook).
+ * An unpaid request is a record in the admin, marked Unpaid, and nothing
+ * more. The price is read before storing, so an audit price that cannot be
+ * charged fails the whole request rather than storing one that cannot be
+ * paid. A code the service will not quote (switched off since Apply) is a
+ * field error, never a silent full price.
  */
 export const submitAuditRequest = async (_previous: AuditFormState, formData: FormData): Promise<AuditFormState> => {
   try {
@@ -94,10 +100,13 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
       return outcome.state;
     }
 
-    // Without a verified token anyone could have typed the address, so only
-    // the owner is told; emailing it would let a script send branded mail to
-    // strangers from the business's own domain.
     const { data: request, verified } = outcome;
+    const full = await AuditCapacityService.fullNow();
+
+    if (full) {
+      return { success: false, full, error: full.message };
+    }
+
     const price = await AuditPaymentService.price();
     const promo = await quoteFor(request, price);
 
@@ -107,21 +116,7 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
 
     const amount = promo?.amount ?? price;
     const payToken = issuePayToken();
-    const stored = await store(request, { verified, payToken, promo });
-    const payUrl = absoluteUrl(auditPayPath(payToken));
-    const named = promo ? { code: promo.code, percent: promo.percent } : undefined;
-    const sends = await Promise.allSettled([
-      EmailService.sendOwnerNotification(stored, { captchaVerified: verified, amount, promo: named }),
-      ...(verified ? [EmailService.sendRequesterConfirmation(stored, { payUrl, amount, promo: named })] : []),
-    ]);
-    const failures = sends.filter((send) => send.status === 'rejected');
-
-    if (failures.length > 0) {
-      await logLeadError(
-        { auditRequestId: stored.id, errors: failures.map(({ reason }) => String(reason)) },
-        'Audit request stored, but an email failed'
-      );
-    }
+    await store(request, { verified, payToken, promo });
 
     return { success: true, payToken, amount };
   } catch (error) {

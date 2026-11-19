@@ -1,6 +1,7 @@
 import type { Field, GroupField, SelectField } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
+import { revalidateAuditCapacityAfterChange, revalidateAuditCapacityAfterDelete } from '@/lib/hooks/revalidate';
 
 import { AuditRequests } from './AuditRequests';
 
@@ -153,5 +154,16 @@ describe('AuditRequests promo', () => {
     expect(
       ['code', 'percent', 'amount'].map((name) => (subfield(name)?.admin as { readOnly?: boolean })?.readOnly)
     ).toEqual([true, true, true]);
+  });
+});
+
+describe('AuditRequests audit capacity', () => {
+  // A payment, a status change and a deletion each move the count of audit
+  // slots held, so each expires the standing the pages read from the cache.
+  it('expires the cached standing after a change and after a deletion', () => {
+    expect(AuditRequests.hooks).toEqual({
+      afterChange: [revalidateAuditCapacityAfterChange],
+      afterDelete: [revalidateAuditCapacityAfterDelete],
+    });
   });
 });

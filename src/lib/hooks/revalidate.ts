@@ -2,7 +2,9 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, GlobalAfterChangeHook } from 'payload';
 
-import type { CacheTag } from '@/lib/cache-tags';
+import { holdsAuditSlot } from '@/lib/audit-capacity';
+import { CACHE_TAGS, type CacheTag } from '@/lib/cache-tags';
+import type { AuditRequest } from '@/payload-types';
 
 // `{ expire: 0 }` rather than the `'max'` profile: an owner who publishes and
 // reloads should see the change on that reload, not on the one after.
@@ -71,3 +73,31 @@ export const revalidateGlobal =
 
     return doc;
   };
+
+/**
+ * Expires the cached audit capacity standing when an audit request starts or
+ * stops holding a slot: the webhook's payment, the owner's status change.
+ * Every other write to a request (a new one from the form, a remembered
+ * Checkout Session, a note) leaves the count where it was and the cache
+ * alone. The global's own `revalidateGlobal` hook covers a changed limit.
+ */
+export const revalidateAuditCapacityAfterChange: CollectionAfterChangeHook<AuditRequest> = ({
+  doc,
+  previousDoc,
+  context,
+}) => {
+  if (!context.disableRevalidate && holdsAuditSlot(doc) !== holdsAuditSlot(previousDoc)) {
+    revalidateTag(CACHE_TAGS.auditCapacity, EXPIRE_NOW);
+  }
+
+  return doc;
+};
+
+/** A deleted request that held a slot frees it. */
+export const revalidateAuditCapacityAfterDelete: CollectionAfterDeleteHook<AuditRequest> = ({ doc, context }) => {
+  if (!context.disableRevalidate && holdsAuditSlot(doc)) {
+    revalidateTag(CACHE_TAGS.auditCapacity, EXPIRE_NOW);
+  }
+
+  return doc;
+};

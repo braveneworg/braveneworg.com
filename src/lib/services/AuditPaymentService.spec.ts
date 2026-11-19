@@ -4,6 +4,7 @@ import { PLAN_PRICES } from '@/lib/price-tokens';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { EmailService } from '@/lib/services/EmailService';
 import { StripeService } from '@/lib/services/StripeService';
 
@@ -19,6 +20,7 @@ vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({
 }));
 vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
+vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { fullNow: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendRequesterPaidConfirmation: vi.fn(), sendOwnerPaidNotification: vi.fn() },
 }));
@@ -62,6 +64,7 @@ const COMPLETE_SESSION = {
 } as unknown as Stripe.Checkout.Session;
 const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 const PRICING = { id: 'pricing', ...PLAN_PRICES };
+const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 describe('AuditPaymentService', () => {
   beforeEach(() => {
@@ -70,6 +73,7 @@ describe('AuditPaymentService', () => {
       ReturnType<typeof getPayloadClient>
     >);
     vi.mocked(GlobalsRepository.pricing).mockResolvedValue(PRICING);
+    vi.mocked(AuditCapacityService.fullNow).mockResolvedValue(null);
     vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
     vi.mocked(AuditRequestsRepository.findById).mockResolvedValue(REQUEST);
     vi.mocked(AuditRequestsRepository.saveCheckoutSession).mockResolvedValue(REQUEST);
@@ -97,6 +101,67 @@ describe('AuditPaymentService', () => {
       vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice });
 
       await expect(AuditPaymentService.price()).rejects.toThrow('The audit price in Pricing is not a whole number');
+    });
+  });
+
+  // Decision: while full, the pay step refuses too. No fee is taken for an
+  // audit the owner has no slot for; the requester is offered the waitlist.
+  describe('startCheckout while audits are full', () => {
+    const REMEMBERING = { ...REQUEST, payment: { ...REQUEST.payment, checkoutSessionId: 'cs_1' } };
+
+    beforeEach(() => {
+      vi.mocked(AuditCapacityService.fullNow).mockResolvedValue(FULL);
+    });
+
+    it('answers full with the owner’s wording, and opens no session', async () => {
+      const result = await AuditPaymentService.startCheckout(TOKEN);
+
+      expect({ result, created: vi.mocked(StripeService.createCheckoutSession).mock.calls.length }).toEqual({
+        result: { kind: 'full', notice: FULL },
+        created: 0,
+      });
+    });
+
+    // A session opened while a slot was free is not handed out again: only a
+    // card form already on someone's screen is let through.
+    it('does not hand back a remembered session that is still open', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+
+      expect(await AuditPaymentService.startCheckout(TOKEN)).toEqual({ kind: 'full', notice: FULL });
+    });
+
+    // The pay page is Stripe's return URL: a requester whose own payment
+    // took the last slot comes back to it and must read "paid", not "full".
+    it('still says paid for a request the webhook already recorded', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(PAID_REQUEST);
+
+      expect(await AuditPaymentService.startCheckout(TOKEN)).toEqual({ kind: 'paid' });
+    });
+
+    it('still says paid when Stripe has the payment ahead of the webhook', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+      vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue(COMPLETE_SESSION);
+
+      expect(await AuditPaymentService.startCheckout(TOKEN)).toEqual({ kind: 'paid' });
+    });
+
+    it('still says processing for a completed session whose payment is on its way', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+      vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue({
+        ...COMPLETE_SESSION,
+        payment_status: 'unpaid',
+      } as unknown as Stripe.Checkout.Session);
+
+      expect(await AuditPaymentService.startCheckout(TOKEN)).toEqual({ kind: 'processing' });
+    });
+
+    it('still says unknown for a token no request carries, without asking', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
+
+      expect({
+        result: await AuditPaymentService.startCheckout(TOKEN),
+        asked: vi.mocked(AuditCapacityService.fullNow).mock.calls.length,
+      }).toEqual({ result: { kind: 'unknown' }, asked: 0 });
     });
   });
 

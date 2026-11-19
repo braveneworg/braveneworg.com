@@ -90,16 +90,24 @@ does with Stripe.
 ## How a payment flows
 
 1. The visitor submits the form at `/audit`. The request is stored as an
-   **Audit Request** (a lead) with a random **pay token**, the owner is emailed
-   "not paid yet", and the visitor is emailed a confirmation with the link
-   `/audit/pay/<token>`.
-2. The thank-you offers **Pay $250 to confirm**. The button opens Stripe's
-   Embedded Checkout in a modal; without JavaScript it is a plain link to the
-   pay page, which renders the same Checkout inline.
+   **Audit Request** with a random **pay token**. Nobody is emailed: no link
+   to pay is sent to the visitor and no "not paid yet" goes to the owner.
+   Paying happens in this visit, and the first emails are sent when it is
+   paid (README decisions log).
+2. The thank-you offers **Pay $250 to confirm** and says to pay on this page.
+   The button opens Stripe's Embedded Checkout in a modal; without JavaScript
+   it is a plain link to the pay page (`/audit/pay/<token>`), which renders
+   the same Checkout inline and is where a redirect-based payment method
+   returns.
 3. A Server Action (`startAuditCheckout`) creates one Checkout Session for the
    request (`ui_mode: embedded_page`, a Customer always created, the request
    id in the metadata) and remembers its id on the request. A second visit
-   reuses the open session; an expired one is replaced.
+   reuses the open session; an expired one is replaced. While every audit
+   slot is held (README "Audit capacity") it opens and reuses no session for
+   an unpaid request: no fee is taken, and the visitor is offered the
+   waitlist. A request that is already paid, or paid at Stripe ahead of the
+   webhook, still reads "paid". A Checkout already on a screen when the last
+   slot goes is not recalled, so one payment past the limit is possible.
 4. The card is taken inside Stripe's iframe. Our page never sees card data.
 5. Stripe posts `checkout.session.completed` to `/api/stripe/webhook`. The
    handler verifies the signature over the raw body, writes the payment onto
@@ -347,8 +355,9 @@ up in the Stripe dashboard for it; the code does the work.
   The read-only **Promo** group beside it holds the code, the percent and the
   discounted amount fixed when the request was stored.
 - The status pipeline (New, Contacted, Audit sent, Won, Lost) is separate from
-  payment on purpose: an unpaid request is a lead to call, a paid one is a
-  video to record within two business days.
+  payment on purpose: a paid request is a video to record within two business
+  days. An unpaid one sent no email and holds no audit slot; it shows only in
+  the admin.
 - Refunds are made in the Stripe dashboard. The site does not model them; the
   internal note on the request is the place to record one.
 - Changing the price: edit the **Website audit** price under **Pricing** in

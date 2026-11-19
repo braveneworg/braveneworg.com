@@ -8,8 +8,10 @@ import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
+import { getNonce } from '@/lib/nonce';
 import { discountedAmount, storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+import { turnstileSiteKey } from '@/lib/turnstile';
 import { payTokenSchema } from '@/lib/validation/audit-payment';
 
 export const metadata: Metadata = {
@@ -19,10 +21,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The link in the confirmation email, and where a redirect-based payment
- * method returns. Keyed by the request's pay token, never its id; an unknown
+ * Where the thank-you's pay button leads without JavaScript, and where a
+ * redirect-based payment method returns. No email links here. Keyed by the request's pay token, never its id; an unknown
  * token is a 404 like any other wrong URL. Checkout itself decides whether to
- * show the form or the paid confirmation. The page renders only at request
+ * show the form, the paid confirmation or, while audits are full, the
+ * waitlist: this page never decides "full", because a requester whose own
+ * payment took the last slot returns here. The page renders only at request
  * time: without `connection()` Cache Components prerenders a fallback shell
  * for the unknown token and meets Payload's clock on the way (see
  * `docs/lessons/react-nextjs/blocking-route-check-ignores-the-validation-level.md`).
@@ -37,9 +41,10 @@ export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[to
     notFound();
   }
 
-  const [request, checkout] = await Promise.all([
+  const [request, checkout, nonce] = await Promise.all([
     AuditRequestsRepository.findByPayToken(parsed.data),
     auditCheckoutSettings(),
+    getNonce(),
   ]);
 
   if (!request) {
@@ -68,6 +73,11 @@ export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[to
           payToken={parsed.data}
           publishableKey={checkout.publishableKey}
           amount={discountedAmount(checkout.amount, promo?.percent ?? 0)}
+          whenFull={{
+            turnstileSiteKey: turnstileSiteKey(),
+            nonce,
+            prefill: { email: request.email, ...(request.phone ? { phone: request.phone } : {}) },
+          }}
         />
       ) : (
         <p role="alert" className="rounded-md border border-red-700 p-4 font-semibold text-red-700">

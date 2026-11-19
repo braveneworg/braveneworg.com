@@ -2,8 +2,6 @@
 // react-email renders through Node streams, which happy-dom does not provide.
 import { render } from '@react-email/components';
 
-import { AuditConfirmationEmail } from './audit-confirmation';
-import { AuditOwnerEmail } from './audit-owner';
 import { AuditPaidEmail } from './audit-paid';
 import { AuditPaidOwnerEmail } from './audit-paid-owner';
 
@@ -15,98 +13,7 @@ const REQUEST = {
   phone: '(919) 555-0100',
   message: 'The site is slow on my phone.',
 };
-const PAY_URL = 'https://www.braveneworg.com/audit/pay/abc123';
 const PROMO = { code: 'EAKWTMC', percent: 33 };
-
-describe('AuditOwnerEmail', () => {
-  it('lists every field the requester sent', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
-
-    expect(Object.values(REQUEST).every((value) => text.includes(value))).toBe(true);
-  });
-
-  it('says when an optional field was left empty', async () => {
-    const text = await render(
-      <AuditOwnerEmail {...REQUEST} phone={null} message={null} captchaVerified amount={250} />,
-      { plainText: true }
-    );
-
-    expect(text.match(/not given/g)).toHaveLength(2);
-  });
-
-  it('warns when the captcha was not verified, and that the requester was not emailed', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified={false} amount={250} />, {
-      plainText: true,
-    });
-
-    expect(text).toContain(
-      'Captcha not verified: this request came in without the Turnstile check (JavaScript was off, or a script left it out). The requester was not emailed. Check the details before replying.'
-    );
-  });
-
-  it('carries no warning for a verified request', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
-
-    expect(text).not.toContain('Captcha not verified');
-  });
-
-  it('names the promo code and the discounted price when the request holds one', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={167.5} promo={PROMO} />, {
-      plainText: true,
-    });
-
-    expect(text).toContain('The requester has a link to pay $167.50 with promo code EAKWTMC (33% off)');
-  });
-
-  it('says nothing about a code when there is none', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
-
-    expect(text).not.toContain('promo code');
-  });
-
-  // Decision: an unpaid request is a lead to call; the video is owed only once paid.
-  it('tells the owner the request is unpaid and what that means', async () => {
-    const text = await render(<AuditOwnerEmail {...REQUEST} captchaVerified amount={250} />, { plainText: true });
-
-    expect(text).toContain(
-      'Not paid yet. The requester has a link to pay $250; you will get another email when the payment lands. Until then this is a lead to call, not a video to record.'
-    );
-  });
-});
-
-describe('AuditConfirmationEmail', () => {
-  const email = (): Promise<string> =>
-    render(<AuditConfirmationEmail {...REQUEST} payUrl={PAY_URL} amount={250} />, { plainText: true });
-
-  it('greets the requester and asks for the payment', async () => {
-    const text = await email();
-
-    expect([text.includes('Hi Pat Owner'), text.includes('Pay $250 to confirm it')]).toEqual([true, true]);
-  });
-
-  it('names the promo code and the discounted price when the request holds one', async () => {
-    const text = await render(<AuditConfirmationEmail {...REQUEST} payUrl={PAY_URL} amount={167.5} promo={PROMO} />, {
-      plainText: true,
-    });
-
-    expect(text).toContain('Pay $167.50 with promo code EAKWTMC (33% off) to confirm it');
-  });
-
-  it('links the pay page, so a closed tab is not the end of it', async () => {
-    expect(await email()).toContain(PAY_URL);
-  });
-
-  // Decision: the two business days run from payment, not from the request.
-  it('makes the business-plan promise conditional on payment', async () => {
-    expect(await email()).toContain(
-      'Once paid, you will get a recorded video of https://ncpsweb.com within 2 business days'
-    );
-  });
-
-  it('is signed with the legal name', async () => {
-    expect(await email()).toContain('Brave New Org, LLC · Wake Forest, North Carolina · www.braveneworg.com');
-  });
-});
 
 describe('AuditPaidEmail', () => {
   const email = (): Promise<string> => render(<AuditPaidEmail {...REQUEST} amount={250} />, { plainText: true });
@@ -145,6 +52,36 @@ describe('AuditPaidOwnerEmail', () => {
     expect(['Pat Owner', 'pat@example.com', '(919) 555-0100'].every((value) => text.includes(value))).toBe(true);
   });
 
+  // Decision: this is the owner's one email about an audit. It carries what
+  // the requester wrote, so the video can be planned without opening the admin.
+  it('says what is bothering the requester about their site', async () => {
+    expect(await email()).toContain('What’s bothering them: The site is slow on my phone.');
+  });
+
+  it('says when the requester wrote nothing', async () => {
+    const text = await render(
+      <AuditPaidOwnerEmail {...REQUEST} message={null} amount={250} paidAt="2026-11-08T17:05:00.000Z" />,
+      { plainText: true }
+    );
+
+    expect(text).toContain('What’s bothering them: not given');
+  });
+
+  it('names the promo code when the request was stored with one', async () => {
+    const text = await render(
+      <AuditPaidOwnerEmail {...REQUEST} amount={167.5} promo={PROMO} paidAt="2026-11-08T17:05:00.000Z" />,
+      { plainText: true }
+    );
+
+    expect(text).toContain(
+      'North Carolina Pro Services paid $167.50 with promo code EAKWTMC (33% off) for a website audit'
+    );
+  });
+
+  it('says nothing about a code when there is none', async () => {
+    expect(await email()).not.toContain('promo code');
+  });
+
   it('says when the phone was left empty', async () => {
     const text = await render(
       <AuditPaidOwnerEmail {...REQUEST} phone={null} amount={250} paidAt="2026-11-08T17:05:00.000Z" />,
@@ -160,13 +97,11 @@ describe('the audit emails', () => {
   it('all wear the branded shell', async () => {
     const paidAt = '2026-11-08T17:05:00.000Z';
     const emails = [
-      <AuditOwnerEmail key="owner" {...REQUEST} captchaVerified amount={250} />,
-      <AuditConfirmationEmail key="confirmation" {...REQUEST} payUrl={PAY_URL} amount={250} />,
       <AuditPaidEmail key="paid" {...REQUEST} amount={250} />,
       <AuditPaidOwnerEmail key="paid-owner" {...REQUEST} amount={250} paidAt={paidAt} />,
     ];
     const rendered = await Promise.all(emails.map((email) => render(email)));
 
-    expect(rendered.map((html) => html.includes('alt="Brave New Org, LLC"'))).toEqual([true, true, true, true]);
+    expect(rendered.map((html) => html.includes('alt="Brave New Org, LLC"'))).toEqual([true, true]);
   });
 });

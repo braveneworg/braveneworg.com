@@ -19,7 +19,7 @@ test('an audit request travels from the form into the admin', async ({ page, req
   // The e2e environment sets a Stripe test publishable key, so the thank-you
   // asks for the payment and the pay button links to the request's pay page.
   await expect(page.getByRole('status')).toHaveText(
-    'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days.'
+    'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.'
   );
   await expect(page.getByRole('link', { name: 'Pay $250 to confirm' })).toHaveAttribute(
     'href',

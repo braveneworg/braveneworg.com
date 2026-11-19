@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { FullNotice } from '@/lib/audit-capacity';
+
 import { emailField, type FormState, leadFormFields, optionalText, requiredText } from './form-fields';
 import { promoCodeField } from './promo-code';
 
@@ -78,6 +80,8 @@ export interface AuditFormState extends FormState<AuditField> {
   payToken?: string;
   /** On success: the price the request was stored with, in US dollars, discount included. */
   amount?: number;
+  /** On a refusal because audits are full: the owner's wording, for the waitlist dialog. Nothing was stored. */
+  full?: FullNotice;
 }
 
 export const AUDIT_FORM_IDLE: AuditFormState = { success: false };

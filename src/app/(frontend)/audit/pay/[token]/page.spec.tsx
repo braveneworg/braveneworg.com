@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 
@@ -35,8 +36,35 @@ describe('Audit pay page', () => {
     vi.mocked(notFound).mockImplementation(() => {
       throw new Error('NEXT_NOT_FOUND');
     });
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-nonce': 'n0nce' }));
     vi.mocked(auditCheckoutSettings).mockResolvedValue({ publishableKey: 'pk_test_placeholder', amount: 250 });
     vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Decision: while full, the pay step refuses and offers the waitlist. The
+  // page never decides "full" itself: it is Stripe's return URL, so Checkout
+  // asks the server. The page only supplies what the waitlist form needs.
+  it('hands Checkout what the waitlist form needs, starting from the requester’s own details', async () => {
+    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({ ...REQUEST, phone: '(919) 555-0100' });
+
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect(vi.mocked(AuditCheckout).mock.calls[0]?.[0].whenFull).toEqual({
+      turnstileSiteKey: '1x00000000000000000000AA',
+      nonce: 'n0nce',
+      prefill: { email: 'pat@example.com', phone: '(919) 555-0100' },
+    });
+  });
+
+  it('leaves the phone out of the waitlist form for a request that gave none', async () => {
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect(vi.mocked(AuditCheckout).mock.calls[0]?.[0].whenFull.prefill).toEqual({ email: 'pat@example.com' });
   });
 
   it('names the request it is paying for', async () => {

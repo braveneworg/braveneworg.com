@@ -3,14 +3,22 @@ import { headers } from 'next/headers';
 import { render, screen } from '@testing-library/react';
 
 import { AuditForm } from '@/components/forms/audit-form';
+import { AuditsFull } from '@/components/forms/audits-full';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 
 import AuditPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
+vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { full: vi.fn() } }));
 vi.mock('@/components/forms/audit-form', () => ({ AuditForm: vi.fn(() => <form aria-label="Audit request" />) }));
+vi.mock('@/components/forms/audits-full', () => ({
+  AuditsFull: vi.fn(() => <form aria-label="Join the waitlist" />),
+}));
+
+const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 const propsFor = (searchParams: Record<string, string | string[]>): PageProps<'/audit'> =>
   ({ params: Promise.resolve({}), searchParams: Promise.resolve(searchParams) }) as PageProps<'/audit'>;
@@ -38,6 +46,42 @@ describe('Audit page', () => {
     });
     vi.mocked(headers).mockResolvedValue(new Headers({ referer: 'https://google.com/', 'x-nonce': 'n0nce' }));
     vi.mocked(auditCheckoutSettings).mockResolvedValue({ publishableKey: 'pk_test_placeholder', amount: 250 });
+    vi.mocked(AuditCapacityService.full).mockResolvedValue(null);
+  });
+
+  // Decision: while every audit slot is held the audit form is closed, and
+  // the page takes a waitlist entry in its place. The page's own copy stays.
+  describe('while audits are full', () => {
+    beforeEach(() => {
+      vi.mocked(AuditCapacityService.full).mockResolvedValue(FULL);
+    });
+
+    it('keeps the page from the CMS and offers the waitlist in place of the audit form', async () => {
+      render(await AuditPage(propsFor({})));
+
+      expect({
+        heading: screen.getByRole('heading', { level: 1 }).textContent,
+        forms: screen.getAllByRole('form').map((form) => form.getAttribute('aria-label')),
+        auditForm: vi.mocked(AuditForm).mock.calls.length,
+      }).toEqual({ heading: 'Request a website audit', forms: ['Join the waitlist'], auditForm: 0 });
+    });
+
+    it('shows the owner’s heading and message, and hands the waitlist form the site key and the nonce', async () => {
+      render(await AuditPage(propsFor({})));
+
+      expect(vi.mocked(AuditsFull).mock.calls[0]?.[0]).toEqual({
+        heading: FULL.heading,
+        message: FULL.message,
+        turnstileSiteKey: '1x00000000000000000000AA',
+        nonce: 'n0nce',
+      });
+    });
+  });
+
+  it('offers no waitlist while a slot is free', async () => {
+    render(await AuditPage(propsFor({})));
+
+    expect(AuditsFull).not.toHaveBeenCalled();
   });
 
   it('hands the form what the pay button needs', async () => {

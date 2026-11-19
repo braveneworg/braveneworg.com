@@ -75,6 +75,7 @@ export interface Config {
     posts: Post;
     categories: Category;
     'audit-requests': AuditRequest;
+    'waitlist-entries': WaitlistEntry;
     'promo-codes': PromoCode;
     media: Media;
     users: User;
@@ -93,6 +94,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'audit-requests': AuditRequestsSelect<false> | AuditRequestsSelect<true>;
+    'waitlist-entries': WaitlistEntriesSelect<false> | WaitlistEntriesSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -110,12 +112,14 @@ export interface Config {
     header: Header;
     footer: Footer;
     pricing: Pricing;
+    'audit-capacity': AuditCapacity;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
+    'audit-capacity': AuditCapacitySelect<false> | AuditCapacitySelect<true>;
   };
   locale: null;
   widgets: {
@@ -919,11 +923,31 @@ export interface AuditRequest {
     amount?: number | null;
   };
   paymentState?: string | null;
+  /**
+   * A paid audit holds an audit slot while this is New or Contacted. Audit sent, Won or Lost frees the slot.
+   */
   status: 'new' | 'contacted' | 'audit-sent' | 'won' | 'lost';
   /**
    * Never shown to the requester.
    */
   internalNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * People who asked to hear when an audit slot opens. Nothing is sent to them automatically: contact them yourself, then set the entry to Contacted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist-entries".
+ */
+export interface WaitlistEntry {
+  id: string;
+  email: string;
+  phone?: string | null;
+  /**
+   * Waiting until you have contacted them. The same email left again updates its Waiting entry rather than adding a second.
+   */
+  status: 'waiting' | 'contacted';
   updatedAt: string;
   createdAt: string;
 }
@@ -1044,6 +1068,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-requests';
         value: string | AuditRequest;
+      } | null)
+    | ({
+        relationTo: 'waitlist-entries';
+        value: string | WaitlistEntry;
       } | null)
     | ({
         relationTo: 'promo-codes';
@@ -1512,6 +1540,17 @@ export interface AuditRequestsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist-entries_select".
+ */
+export interface WaitlistEntriesSelect<T extends boolean = true> {
+  email?: T;
+  phone?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes_select".
  */
 export interface PromoCodesSelect<T extends boolean = true> {
@@ -1794,6 +1833,33 @@ export interface Pricing {
   createdAt?: string | null;
 }
 /**
+ * How many paid audits you take on at once. A paid audit holds a slot while its status is New or Contacted; setting it to Audit sent, Won or Lost frees the slot. While every slot is taken the audit form is closed, no fee is taken, and visitors are offered the waitlist.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-capacity".
+ */
+export interface AuditCapacity {
+  id: string;
+  /**
+   * A whole number. 0 closes audits; raising it opens slots.
+   */
+  limit: number;
+  /**
+   * Counted when this screen loads, against the limit as last saved.
+   */
+  standing?: string | null;
+  /**
+   * The heading a visitor reads while audits are full.
+   */
+  heading: string;
+  /**
+   * Shown under the heading, above the waitlist form. Nothing is sent automatically when a slot opens: you contact the waitlist yourself.
+   */
+  message: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1886,6 +1952,19 @@ export interface PricingSelect<T extends boolean = true> {
         price?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-capacity_select".
+ */
+export interface AuditCapacitySelect<T extends boolean = true> {
+  limit?: T;
+  standing?: T;
+  heading?: T;
+  message?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -12,8 +12,12 @@ import type { Stripe } from '@stripe/stripe-js';
 import { loadStripe } from '@stripe/stripe-js/pure';
 
 import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-checkout';
+import type { FullNotice } from '@/lib/audit-capacity';
 import { formatUsd } from '@/lib/format-usd';
 import type { PaymentStatus } from '@/lib/services/AuditPaymentService';
+
+import { AuditsFull } from './audits-full';
+import type { WaitlistPrefill } from './waitlist-form';
 
 /**
  * One Stripe.js load per publishable key, as Stripe asks: never inside
@@ -39,6 +43,7 @@ type View =
   | { kind: 'confirming' }
   | { kind: 'paid' }
   | { kind: 'processing' }
+  | { kind: 'full'; notice: FullNotice }
   | { kind: 'error'; message: string };
 
 const INVALID_LINK = 'This payment link is not valid.';
@@ -58,6 +63,14 @@ const viewFor = (status: PaymentStatus): View => {
   }
 };
 
+/** What the waitlist form needs, should the server answer that audits are full. Plain values: a server page passes them. */
+export interface WhenFull {
+  turnstileSiteKey: string;
+  nonce?: string;
+  /** The requester's own details, so they are not typed twice. */
+  prefill?: WaitlistPrefill;
+}
+
 interface AuditCheckoutProps {
   payToken: string;
   publishableKey: string;
@@ -65,15 +78,17 @@ interface AuditCheckoutProps {
   amount: number;
   /** Told once, when the payment is confirmed, so the surrounding copy can change. */
   onPaid?: () => void;
+  whenFull: WhenFull;
 }
 
 /**
  * Stripe's Embedded Checkout for one Audit Request. The server decides what
- * to show (a session, or that the request is already paid); after Checkout
- * completes the server is asked again and Stripe's answer is shown. Nothing
- * here writes: the webhook records the payment.
+ * to show (a session, that the request is already paid, or that audits are
+ * full and no fee is being taken); after Checkout completes the server is
+ * asked again and Stripe's answer is shown. Nothing here writes: the webhook
+ * records the payment.
  */
-export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid }: AuditCheckoutProps) => {
+export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid, whenFull }: AuditCheckoutProps) => {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const told = useRef(false);
   // The parent passes a fresh `onPaid` each render; the session request must not restart for that.
@@ -107,6 +122,8 @@ export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid }: Audi
         show({ kind: 'checkout', clientSecret: data.clientSecret });
       } else if (data.kind === 'unknown') {
         show({ kind: 'error', message: INVALID_LINK });
+      } else if (data.kind === 'full') {
+        show({ kind: 'full', notice: data.notice });
       } else {
         show({ kind: data.kind });
       }
@@ -139,6 +156,8 @@ export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid }: Audi
           {view.kind === 'paid' ? PAID : PROCESSING}
         </output>
       );
+    case 'full':
+      return <AuditsFull heading={view.notice.heading} message={view.notice.message} {...whenFull} />;
     case 'error':
       return (
         <p role="alert" className="rounded-md border border-red-700 p-4 font-semibold text-red-700">

@@ -6,6 +6,7 @@ import { draftMode } from 'next/headers';
 import type { Metadata } from 'next';
 
 import { Analytics } from '@/components/analytics';
+import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { MobileActionBar } from '@/components/layout/mobile-action-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -19,6 +20,8 @@ import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
 import { professionalService } from '@/lib/seo/json-ld';
 import { absoluteUrl, SITE_NAME } from '@/lib/seo/metadata';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
+import { turnstileSiteKey } from '@/lib/turnstile';
 import { cn } from '@/lib/utils';
 
 // Every page renders per request so the CSP nonce reaches its scripts, and
@@ -59,13 +62,14 @@ export const metadata: Metadata = {
 };
 
 export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
-  const [header, footer, settings, towns, { isEnabled: draft }, nonce] = await Promise.all([
+  const [header, footer, settings, towns, { isEnabled: draft }, nonce, auditsFull] = await Promise.all([
     GlobalsRepository.header(),
     GlobalsRepository.footer(),
     GlobalsRepository.siteSettings(),
     TownsRepository.list(),
     draftMode(),
     getNonce(),
+    AuditCapacityService.full(),
   ]);
   const links = (items: { link: { label: string; href: string } }[] | null | undefined) =>
     (items ?? []).map(({ link }) => link);
@@ -111,6 +115,17 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           cookieSettings={googleAnalyticsId() !== undefined}
         />
         <MobileActionBar phone={settings.phone} />
+        {/* Only while every audit slot is held: links to the audit page then open the waitlist instead. A layout
+            is not rendered again on a client navigation, so an open tab keeps the answer it loaded with; the audit
+            page and the form's action each ask for themselves. */}
+        {auditsFull ? (
+          <AuditsFullIntercept
+            heading={auditsFull.heading}
+            message={auditsFull.message}
+            turnstileSiteKey={turnstileSiteKey()}
+            nonce={nonce}
+          />
+        ) : null}
       </body>
     </html>
   );

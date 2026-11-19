@@ -4,7 +4,9 @@ Date: 2026-11-11
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-11-18: the confirmation email this record named was
+removed with the emailed link to pay (README decisions log), so it no longer
+appears below, and one consequence was added.
 
 ## Context
 
@@ -28,8 +30,7 @@ audit requests that hold the code, read live.
 
 A code is redeemed when a stored audit request takes it. The request's
 `promo` group fixes the code, the percent and the discounted amount then, and
-the thank-you, the confirmation email, the pay page and the Checkout Session
-all charge that number. Unpaid requests keep their slot until the owner
+the thank-you, the pay page and the Checkout Session all charge that number. Unpaid requests keep their slot until the owner
 deletes them.
 
 Consequences the decision accepts:
@@ -45,6 +46,10 @@ Consequences the decision accepts:
   earlier redemptions and both land on the same step. A ladder is a courtesy
   to early requesters, not an accounting constraint, so this is accepted over
   a lock or a stored counter.
+- Since 2026-11-18 no link to pay is emailed. A requester who leaves before
+  paying fills in the form again, and that second request is a second
+  redemption of the code, on whatever step it has reached. Deleting the first
+  unpaid request frees its slot, as above.
 - The webhook stays the only writer of `payment` and writes nothing about the
   code. The coupon it sees was chosen from the stored percent.
 - What is fixed is the percent. The charge applies it to the Website Audit
@@ -70,6 +75,5 @@ Consequences the decision accepts:
 
 Counting at payment later means moving the quote from `submitAuditRequest`
 into `AuditPaymentService.openSession`, storing only the code at submission,
-and telling the thank-you and the confirmation email that the discount is
-"up to" the percent shown. The collection, the ladder and the coupons stay
+and telling the thank-you that the discount is "up to" the percent shown. The collection, the ladder and the coupons stay
 as they are.

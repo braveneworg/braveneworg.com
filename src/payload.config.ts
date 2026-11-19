@@ -19,6 +19,8 @@ import { Services } from '@/collections/Services';
 import { Testimonials } from '@/collections/Testimonials';
 import { Towns } from '@/collections/Towns';
 import { Users } from '@/collections/Users';
+import { WaitlistEntries } from '@/collections/WaitlistEntries';
+import { AuditCapacity } from '@/globals/AuditCapacity';
 import { Footer } from '@/globals/Footer';
 import { Header } from '@/globals/Header';
 import { Pricing } from '@/globals/Pricing';
@@ -48,11 +50,12 @@ export default buildConfig({
     Posts,
     Categories,
     AuditRequests,
+    WaitlistEntries,
     PromoCodes,
     Media,
     Users,
   ],
-  globals: [SiteSettings, Header, Footer, Pricing],
+  globals: [SiteSettings, Header, Footer, Pricing, AuditCapacity],
   editor: lexicalEditor(),
   db: mongooseAdapter({ url: process.env.DATABASE_URL ?? '' }),
   // Resend, from the admin address. Without a key Payload logs its emails.

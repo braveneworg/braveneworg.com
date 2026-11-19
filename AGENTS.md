@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-16
+Last updated: 2026-11-18
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -276,7 +276,8 @@ pnpm run format               # Prettier write (format:check = no write)
   their own sender, `EMAIL_FROM`.
 - The $250 audit fee is Stripe Embedded Checkout (`stripe`,
   `@stripe/stripe-js`, `@stripe/react-stripe-js`, pinned exactly). The
-  request is stored first; `startAuditCheckout` opens a session; the webhook
+  request is stored first; `startAuditCheckout` opens a session, unless
+  audits are full; the webhook
   at `/api/stripe/webhook` is the only writer of the request's `payment`
   group, and `auditPaymentStatus` only reads. The price is the `auditPrice`
   setting in the Pricing global. CSP and Permissions-Policy allow Stripe's hosts
@@ -286,6 +287,26 @@ pnpm run format               # Prettier write (format:check = no write)
   that import put Stripe.js, and its two cookies, on every page of the
   site. `e2e/stripe.spec.ts` holds every sitemap route to it.
   See `docs/lessons/react-nextjs/an-import-loaded-stripe-js-on-every-page.md`.
+- Audits have a capacity. The rule is one pure module,
+  `src/lib/audit-capacity.ts`: an audit slot is held by a Paid Audit whose
+  status is New or Contacted, and audits are full when the slots held reach
+  the limit on the Audit capacity global (not public, not seeded; 0 closes
+  audits). Ask whether audits are full through `AuditCapacityService` and
+  nowhere else: `full()` for rendering, cached for hours under the
+  `audit-capacity` tag, which the hooks on the global and on audit requests
+  expire only when the count moves; `fullNow()` before anything is stored or
+  charged (`submitAuditRequest`, `startCheckout`). While full, no request is
+  stored and no fee is taken; the audit page, the pay step and
+  `AuditsFullIntercept` (a client island the layout renders only then, which
+  opens the waitlist in place of following a link to the audit page) all
+  show `AuditsFull`. The pay page never decides "full": it is Stripe's
+  return URL, and `startCheckout` rules out the request's own payment first.
+  A waitlist entry is stored, then emailed to `AUDIT_NOTIFY_EMAIL`; the
+  visitor is sent nothing. A request sends no email until it is paid: no
+  link to pay to the requester, no "not paid yet" to the owner, both the
+  owner's decisions. `e2e/audits-full.spec.ts` closes audits for the
+  whole site, so it runs in the `audits-full` Playwright project, after the
+  main one; keep any spec that changes the limit there.
 - The admin login is behind a Turnstile challenge
   (`src/lib/login-challenge.ts`), enforced in two places. `src/proxy.ts`
   redirects the page, `/admin/login`, to `/login-challenge`. The login itself

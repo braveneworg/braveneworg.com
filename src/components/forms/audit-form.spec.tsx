@@ -43,20 +43,58 @@ vi.mock('./promo-code-request-form', () => ({
   ),
 }));
 vi.mock('./audit-checkout', () => ({
-  AuditCheckout: ({ payToken, onPaid }: { payToken: string; onPaid?: () => void }) => (
-    <button type="button" data-testid="checkout" data-token={payToken} onClick={onPaid}>
+  AuditCheckout: ({ payToken, onPaid, whenFull }: { payToken: string; onPaid?: () => void; whenFull: object }) => (
+    <button
+      type="button"
+      data-testid="checkout"
+      data-token={payToken}
+      data-when-full={JSON.stringify(whenFull)}
+      onClick={onPaid}
+    >
       Fake checkout
     </button>
+  ),
+}));
+vi.mock('./audits-full', () => ({
+  AuditsFull: ({
+    heading,
+    message,
+    turnstileSiteKey,
+    nonce,
+    prefill,
+  }: {
+    heading?: string;
+    message: string;
+    turnstileSiteKey: string;
+    nonce?: string;
+    prefill?: object;
+  }) => (
+    <section
+      aria-label="Audits full"
+      data-heading={heading}
+      data-message={message}
+      data-site-key={turnstileSiteKey}
+      data-nonce={nonce}
+      data-prefill={JSON.stringify(prefill ?? null)}
+    />
   ),
 }));
 
 const SOURCE = { utm_source: 'google', referrer: 'https://google.com/' };
 const CHECKOUT = { publishableKey: 'pk_test_placeholder', amount: 250 };
 const TOKEN = 'c'.repeat(64);
+const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 /** `null` renders the form with no Stripe settings at all. */
 const renderForm = (checkout: typeof CHECKOUT | null = CHECKOUT): ReturnType<typeof userEvent.setup> => {
-  render(<AuditForm source={SOURCE} turnstileSiteKey="1x00000000000000000000AA" checkout={checkout ?? undefined} />);
+  render(
+    <AuditForm
+      source={SOURCE}
+      turnstileSiteKey="1x00000000000000000000AA"
+      nonce="nonce-1"
+      checkout={checkout ?? undefined}
+    />
+  );
   return userEvent.setup();
 };
 
@@ -140,17 +178,113 @@ describe('AuditForm', () => {
     await waitFor(() => expect(submitAuditRequest).toHaveBeenCalledOnce());
   });
 
+  // Decision: a form filled in before the last slot went is refused, and the
+  // visitor is offered the waitlist with what they already typed.
+  describe('when the server says audits are full', () => {
+    beforeEach(() => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: false, full: FULL, error: FULL.message });
+    });
+
+    const submitFilledWithPhone = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+      const user = renderForm();
+      await fillRequired(user);
+      await user.type(screen.getByLabelText('Phone (optional)'), '(919) 555-0100');
+      await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+      return user;
+    };
+
+    it('announces the owner’s message and keeps the form', async () => {
+      await submitFilled();
+
+      expect({
+        alert: (await screen.findByRole('alert')).textContent,
+        form: screen.getByRole('form', { name: 'Audit request' }).tagName,
+      }).toEqual({ alert: FULL.message, form: 'FORM' });
+    });
+
+    // The dialog's title is the owner's heading, so the body does not repeat it.
+    it('opens a dialog titled with the owner’s heading, holding the message and the waitlist form', async () => {
+      await submitFilled();
+      const dialog = await screen.findByRole('dialog', { name: FULL.heading });
+      const full = screen.getByRole('region', { name: 'Audits full' });
+
+      expect({
+        open: dialog.hasAttribute('open'),
+        inside: dialog.contains(full),
+        heading: full.getAttribute('data-heading'),
+        message: full.getAttribute('data-message'),
+      }).toEqual({ open: true, inside: true, heading: null, message: FULL.message });
+    });
+
+    it('starts the waitlist form with the email and the phone already typed', async () => {
+      await submitFilledWithPhone();
+      const full = await screen.findByRole('region', { name: 'Audits full' });
+
+      expect({
+        prefill: full.getAttribute('data-prefill'),
+        siteKey: full.getAttribute('data-site-key'),
+        nonce: full.getAttribute('data-nonce'),
+      }).toEqual({
+        prefill: '{"email":"pat@example.com","phone":"(919) 555-0100"}',
+        siteKey: '1x00000000000000000000AA',
+        nonce: 'nonce-1',
+      });
+    });
+
+    // A form never nests: the dialog sits beside the audit form.
+    it('keeps the dialog outside the audit form', async () => {
+      await submitFilled();
+      await screen.findByRole('dialog', { name: FULL.heading });
+
+      expect(screen.getByRole('form', { name: 'Audit request' }).querySelector('dialog')).toBeNull();
+    });
+
+    it('closes from its close button, leaving the message on the page', async () => {
+      const user = await submitFilled();
+      const dialog = await screen.findByRole('dialog', { name: FULL.heading });
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect({ open: dialog.hasAttribute('open'), alert: screen.getByRole('alert').textContent }).toEqual({
+        open: false,
+        alert: FULL.message,
+      });
+    });
+
+    it('opens again when the form is sent again and refused again', async () => {
+      const user = await submitFilled();
+      const dialog = await screen.findByRole('dialog', { name: FULL.heading });
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: false, full: FULL, error: FULL.message });
+
+      await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
+
+      await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
+    });
+  });
+
+  it('opens no waitlist dialog for any other refusal', async () => {
+    vi.mocked(submitAuditRequest).mockResolvedValue({ success: false, error: 'Something went wrong.' });
+
+    await submitFilled();
+    await screen.findByRole('alert');
+
+    expect(screen.queryByRole('region', { name: 'Audits full' })).toBeNull();
+  });
+
   describe('once the request is in', () => {
     beforeEach(() => {
       vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN });
     });
 
-    // Decision: the two business days run from payment, so the thank-you says so.
-    it('thanks the visitor and makes the promise conditional on paying', async () => {
+    // Decision: the two business days run from payment, so the thank-you
+    // says so. No link to pay is emailed, so it also says this page is where
+    // to pay.
+    it('thanks the visitor, makes the promise conditional on paying, and says to pay on this page', async () => {
       await submitFilled();
 
       expect(await screen.findByRole('status')).toHaveTextContent(
-        'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days.'
+        'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.'
       );
     });
 
@@ -172,6 +306,20 @@ describe('AuditForm', () => {
         dialog: screen.getByRole('dialog', { name: 'Pay for your website audit' }).hasAttribute('open'),
         token: screen.getByTestId('checkout').getAttribute('data-token'),
       }).toEqual({ dialog: true, token: TOKEN });
+    });
+
+    // The last slot can go between the request and the payment: the pay
+    // step then offers the waitlist to the address just typed.
+    it('hands Checkout what the waitlist form needs if audits fill before the payment', async () => {
+      const user = await submitFilled();
+
+      await user.click(await screen.findByRole('link', { name: 'Pay $250 to confirm' }));
+
+      expect(JSON.parse(screen.getByTestId('checkout').getAttribute('data-when-full') ?? '{}')).toEqual({
+        turnstileSiteKey: '1x00000000000000000000AA',
+        nonce: 'nonce-1',
+        prefill: { email: 'pat@example.com', phone: '' },
+      });
     });
 
     it('closes the modal from its close button and keeps the pay button', async () => {
@@ -284,7 +432,7 @@ describe('AuditForm', () => {
         button: screen.getByRole('link', { name: 'Pay $167.50 to confirm' }).getAttribute('href'),
       }).toEqual({
         status:
-          'Thanks, your request is in. Pay $167.50 to confirm it and we’ll send a recorded video of your site within 2 business days.',
+          'Thanks, your request is in. Pay $167.50 to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.',
         button: `/audit/pay/${TOKEN}`,
       });
     });

@@ -4,14 +4,13 @@ import { createElement, type ReactNode } from 'react';
 
 import { Resend } from 'resend';
 
-import { AuditConfirmationEmail } from '@/emails/audit-confirmation';
-import { AuditOwnerEmail } from '@/emails/audit-owner';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
-import type { StoredPromo } from '@/lib/promo-code';
+import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
+import { storedPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
@@ -42,48 +41,6 @@ const send = async (message: Message): Promise<void> => {
 
 const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
 
-interface OwnerNotificationOptions {
-  /** Whether Turnstile verified the request; the subject and body say so when not. */
-  captchaVerified: boolean;
-  /** The price the request was stored with, in US dollars, discount included. */
-  amount: number;
-  promo?: StoredPromo;
-}
-
-/** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
-const sendOwnerNotification = async (
-  request: AuditEmailRequest,
-  { captchaVerified, amount, promo }: OwnerNotificationOptions
-): Promise<void> =>
-  send({
-    to: ownerAddress(),
-    replyTo: request.email,
-    subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
-    react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount, promo }),
-  });
-
-interface RequesterConfirmationOptions {
-  /** The request's pay page. */
-  payUrl: string;
-  /** The price the request was stored with, in US dollars, discount included. */
-  amount: number;
-  promo?: StoredPromo;
-}
-
-/**
- * Confirms the request to the person who sent it, with the link to pay. Only
- * for verified requests: the address is whatever the form was given.
- */
-const sendRequesterConfirmation = async (
-  request: AuditEmailRequest,
-  { payUrl, amount, promo }: RequesterConfirmationOptions
-): Promise<void> =>
-  send({
-    to: request.email,
-    subject: 'Your website audit request',
-    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount, promo }),
-  });
-
 /**
  * Delivers a contact message to the owner's contact address; replying goes to
  * the requester. There is no stored copy, so a failure here is the message lost.
@@ -110,13 +67,20 @@ const sendRequesterPaidConfirmation = async (request: AuditEmailRequest, { amoun
     react: createElement(AuditPaidEmail, { ...request, amount }),
   });
 
-/** From the webhook: the owner now owes a video. */
-const sendOwnerPaidNotification = async (request: AuditEmailRequest, { amount, paidAt }: PaidOptions): Promise<void> =>
+/** A paid request as the owner's email reads it: the fields it shows, and the promo group it was stored with. */
+type PaidEmailRequest = AuditEmailRequest & Parameters<typeof storedPromo>[0];
+
+/**
+ * From the webhook: the owner now owes a video. The one email the owner gets
+ * about an audit, since an unpaid request sends none, so it carries what the
+ * requester wrote and the promo code the request was stored with.
+ */
+const sendOwnerPaidNotification = async (request: PaidEmailRequest, { amount, paidAt }: PaidOptions): Promise<void> =>
   send({
     to: ownerAddress(),
     replyTo: request.email,
     subject: `Paid: record the video for ${request.businessName}`,
-    react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt }),
+    react: createElement(AuditPaidOwnerEmail, { ...request, amount, paidAt, promo: storedPromo(request) }),
   });
 
 /** To a visitor who asked for a code: the offered code, large and labelled. Only after the lead gate verified them. */
@@ -136,12 +100,39 @@ const sendPromoCodeRequested = async (email: string, offered: OfferedCode): Prom
     react: createElement(PromoCodeRequestedEmail, { email, ...offered }),
   });
 
+/** As much of a stored waitlist entry as the owner's email shows. */
+interface WaitlistEmailEntry {
+  email: string;
+  phone?: string | null;
+}
+
+interface WaitlistEntryOptions {
+  /** True when the address was already waiting and its entry was updated. */
+  repeat: boolean;
+}
+
+/**
+ * Tells the owner someone joined the waitlist; replying goes to them. It
+ * goes to the audit form's notification address: the waitlist is the audit
+ * form's other state, and the owner has no new address to set. The visitor
+ * is sent nothing.
+ */
+const sendWaitlistEntry = async (
+  { email, phone }: WaitlistEmailEntry,
+  { repeat }: WaitlistEntryOptions
+): Promise<void> =>
+  send({
+    to: ownerAddress(),
+    replyTo: email,
+    subject: `Waitlist: ${email} wants an audit`,
+    react: createElement(WaitlistOwnerEmail, { email, phone, repeat }),
+  });
+
 export const EmailService = {
-  sendOwnerNotification,
-  sendRequesterConfirmation,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,
   sendPromoCode,
   sendPromoCodeRequested,
+  sendWaitlistEntry,
 };
