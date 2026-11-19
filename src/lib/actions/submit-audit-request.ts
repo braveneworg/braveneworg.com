@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService, type PromoQuote } from '@/lib/services/PromoCodeService';
@@ -76,8 +77,12 @@ const quoteFor = (request: AuditRequest, price: number): Promise<PromoQuote | nu
 
 /**
  * The audit form's action. The lead gate parses, checks the honeypot, the
- * rate limit and Turnstile; what is left is price, promo code, store, and
- * one email, to the owner. The requester is sent nothing here: paying
+ * rate limit and Turnstile; what is left is capacity, price, promo code,
+ * store, and one email, to the owner. While audits are full nothing is
+ * stored and no code is redeemed: the answer carries the owner's wording and
+ * the form offers the waitlist. That is asked fresh, after the gate, so a
+ * page rendered while a slot was free cannot store a request, and a bot the
+ * gate answers learns nothing about capacity. The requester is sent nothing here: paying
  * happens in the browser, in the same visit, and their first email is the
  * paid confirmation. A stored request is a success even if the email fails:
  * the owner sees it in the admin, and the visitor is never asked to send it
@@ -95,6 +100,12 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
     }
 
     const { data: request, verified } = outcome;
+    const full = await AuditCapacityService.fullNow();
+
+    if (full) {
+      return { success: false, full, error: full.message };
+    }
+
     const price = await AuditPaymentService.price();
     const promo = await quoteFor(request, price);
 

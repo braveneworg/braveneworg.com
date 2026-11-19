@@ -6,6 +6,30 @@ import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-chec
 import { AuditCheckout } from './audit-checkout';
 
 vi.mock('@/lib/actions/audit-checkout', () => ({ startAuditCheckout: vi.fn(), auditPaymentStatus: vi.fn() }));
+vi.mock('./audits-full', () => ({
+  AuditsFull: ({
+    heading,
+    message,
+    turnstileSiteKey,
+    nonce,
+    prefill,
+  }: {
+    heading?: string;
+    message: string;
+    turnstileSiteKey: string;
+    nonce?: string;
+    prefill?: object;
+  }) => (
+    <section
+      aria-label="Audits full"
+      data-heading={heading}
+      data-message={message}
+      data-site-key={turnstileSiteKey}
+      data-nonce={nonce}
+      data-prefill={JSON.stringify(prefill ?? null)}
+    />
+  ),
+}));
 // Only the entry point without the import side effect is replaced. The bare
 // `@stripe/stripe-js` is left real on purpose: imported anywhere under this
 // component, it would add Stripe's script to the document, and the first spec
@@ -28,6 +52,12 @@ vi.mock('@stripe/react-stripe-js', () => ({
 }));
 
 const TOKEN = 'd'.repeat(64);
+const WHEN_FULL = {
+  turnstileSiteKey: '1x00000000000000000000AA',
+  nonce: 'nonce-1',
+  prefill: { email: 'pat@example.com' },
+};
+const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 // A server action answers on a later tick, after the first render has shown
 // its loading status; the specs for the server's first answer wait on that.
@@ -37,7 +67,15 @@ const onALaterTick = <T,>(value: T): Promise<T> =>
   });
 
 const renderCheckout = (onStatus = vi.fn()): ReturnType<typeof render> =>
-  render(<AuditCheckout payToken={TOKEN} publishableKey="pk_test_placeholder" amount={250} onPaid={onStatus} />);
+  render(
+    <AuditCheckout
+      payToken={TOKEN}
+      publishableKey="pk_test_placeholder"
+      amount={250}
+      onPaid={onStatus}
+      whenFull={WHEN_FULL}
+    />
+  );
 
 describe('AuditCheckout', () => {
   beforeEach(() => {
@@ -73,10 +111,53 @@ describe('AuditCheckout', () => {
 
   // Stripe.js is loaded once per key, so this spec has a key of its own.
   it('asks for Stripe.js with the publishable key once the payment form is shown', async () => {
-    render(<AuditCheckout payToken={TOKEN} publishableKey="pk_test_first" amount={250} />);
+    render(<AuditCheckout payToken={TOKEN} publishableKey="pk_test_first" amount={250} whenFull={WHEN_FULL} />);
     await screen.findByTestId('embedded-checkout');
 
     expect(loadStripe).toHaveBeenCalledWith('pk_test_first');
+  });
+
+  // Decision: while full, the pay step refuses too, and offers the waitlist
+  // in the owner's words, to the address the request already holds.
+  describe('when the server says audits are full', () => {
+    beforeEach(() => {
+      vi.mocked(startAuditCheckout).mockReturnValue(
+        onALaterTick({ success: true, data: { kind: 'full', notice: FULL } })
+      );
+    });
+
+    it('shows the owner’s heading and message with the waitlist form in place of the payment form', async () => {
+      renderCheckout();
+      const full = await screen.findByRole('region', { name: 'Audits full' });
+
+      expect({
+        heading: full.getAttribute('data-heading'),
+        message: full.getAttribute('data-message'),
+        checkout: screen.queryByTestId('embedded-checkout'),
+      }).toEqual({ heading: FULL.heading, message: FULL.message, checkout: null });
+    });
+
+    it('hands the waitlist form the Turnstile key, the nonce and the requester’s details', async () => {
+      renderCheckout();
+      const full = await screen.findByRole('region', { name: 'Audits full' });
+
+      expect({
+        siteKey: full.getAttribute('data-site-key'),
+        nonce: full.getAttribute('data-nonce'),
+        prefill: full.getAttribute('data-prefill'),
+      }).toEqual({ siteKey: WHEN_FULL.turnstileSiteKey, nonce: 'nonce-1', prefill: '{"email":"pat@example.com"}' });
+    });
+
+    it('never asks for Stripe.js, and tells the parent nothing was paid', async () => {
+      const onPaid = vi.fn();
+      renderCheckout(onPaid);
+      await screen.findByRole('region', { name: 'Audits full' });
+
+      expect({ stripe: vi.mocked(loadStripe).mock.calls.length, told: onPaid.mock.calls.length }).toEqual({
+        stripe: 0,
+        told: 0,
+      });
+    });
   });
 
   it('asks the server for the session with the pay token', async () => {
