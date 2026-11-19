@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 
 import AxeBuilder from '@axe-core/playwright';
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
@@ -92,6 +92,15 @@ const expectAuditPageToOffer = async (page: Page, form: 'Audit request' | 'Join 
   }).toPass({ timeout: 30_000 });
 };
 
+/**
+ * An address of this test's own, from the range reserved for documentation
+ * (203.0.113.0/24). Every form on the site shares one rate limit per address,
+ * five submissions in ten minutes, counted in the server's memory, and the
+ * specs that ran before this one have spent part of the run's. `next start`
+ * has no proxy in front of it, so the limiter keys on this header as given.
+ */
+const visitorAddress = (): string => `203.0.113.${randomInt(1, 255)}`;
+
 const violationsOn = async (page: Page): Promise<string[]> => {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 
@@ -109,6 +118,11 @@ test.afterAll(async () => {
   await saveLimit(original.limit);
   await Promise.all(created.map(({ collection, id }) => api.delete(`/api/${collection}/${id}`, { headers: auth })));
   await api.dispose();
+});
+
+// Each test submits as a visitor of its own, so none is refused for what another sent, on a retry included.
+test.beforeEach(async ({ page }) => {
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': visitorAddress() });
 });
 
 test('while a slot is free, a link to the audit page is only a link', async ({ page }) => {
