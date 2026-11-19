@@ -75,6 +75,7 @@ export interface Config {
     posts: Post;
     categories: Category;
     'audit-requests': AuditRequest;
+    'waitlist-entries': WaitlistEntry;
     'promo-codes': PromoCode;
     media: Media;
     users: User;
@@ -93,6 +94,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'audit-requests': AuditRequestsSelect<false> | AuditRequestsSelect<true>;
+    'waitlist-entries': WaitlistEntriesSelect<false> | WaitlistEntriesSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -933,6 +935,23 @@ export interface AuditRequest {
   createdAt: string;
 }
 /**
+ * People who asked to hear when an audit slot opens. Nothing is sent to them automatically: contact them yourself, then set the entry to Contacted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist-entries".
+ */
+export interface WaitlistEntry {
+  id: string;
+  email: string;
+  phone?: string | null;
+  /**
+   * Waiting until you have contacted them. The same email left again updates its Waiting entry rather than adding a second.
+   */
+  status: 'waiting' | 'contacted';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Discounts off the website audit. A code is redeemed when an audit request is stored with it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1049,6 +1068,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-requests';
         value: string | AuditRequest;
+      } | null)
+    | ({
+        relationTo: 'waitlist-entries';
+        value: string | WaitlistEntry;
       } | null)
     | ({
         relationTo: 'promo-codes';
@@ -1512,6 +1535,17 @@ export interface AuditRequestsSelect<T extends boolean = true> {
   paymentState?: T;
   status?: T;
   internalNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist-entries_select".
+ */
+export interface WaitlistEntriesSelect<T extends boolean = true> {
+  email?: T;
+  phone?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }

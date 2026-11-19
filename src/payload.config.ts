@@ -19,6 +19,7 @@ import { Services } from '@/collections/Services';
 import { Testimonials } from '@/collections/Testimonials';
 import { Towns } from '@/collections/Towns';
 import { Users } from '@/collections/Users';
+import { WaitlistEntries } from '@/collections/WaitlistEntries';
 import { AuditCapacity } from '@/globals/AuditCapacity';
 import { Footer } from '@/globals/Footer';
 import { Header } from '@/globals/Header';
@@ -49,6 +50,7 @@ export default buildConfig({
     Posts,
     Categories,
     AuditRequests,
+    WaitlistEntries,
     PromoCodes,
     Media,
     Users,
