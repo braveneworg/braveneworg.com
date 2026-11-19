@@ -514,6 +514,7 @@ case study's "Desktop Image" field in the admin.
 | `pnpm run start`               | Serve the production build                                    |
 | `pnpm seed`                    | Load the business-plan content into the database (idempotent) |
 | `pnpm list:promo-codes`        | List the promo codes that are switched on, with standing      |
+| `pnpm run stripe:listen`       | Forward Stripe's sandbox webhooks to the dev server           |
 | `pnpm run generate:types`      | Regenerate `src/payload-types.ts` after a collection change   |
 | `pnpm run generate:importmap`  | Regenerate the admin import map after adding admin components |
 | `pnpm run payload`             | The Payload CLI                                               |
