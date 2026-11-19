@@ -19,6 +19,14 @@ describe('the Playwright config', () => {
     expect(config.retries).toBe(process.env.CI ? 1 : 0);
   });
 
+  // Playwright's default is half the cores, and GitHub's runner has two: one
+  // worker, so every spec waited in line behind the others while a core sat
+  // idle (`Running 45 tests using 1 worker`, 2.4 minutes). A developer's
+  // machine keeps the default, where half is already several.
+  it('runs on every core in CI', () => {
+    expect(config.workers).toBe(process.env.CI ? '100%' : undefined);
+  });
+
   // The e2e build has a measurement ID, so a first visit meets the analytics
   // consent banner, fixed over the foot of the screen. Every spec but the
   // banner's own runs as a visitor who already answered no: nothing loads
