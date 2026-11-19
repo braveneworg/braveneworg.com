@@ -27,16 +27,31 @@ const sitePath = (url: string): string => {
  * A Payload upload through `next/image`, with its stored alt text and size.
  * An upload with no file or no dimensions renders nothing rather than an image
  * that would shift the layout.
+ *
+ * An above-the-fold upload names itself in `src` by its own URL; the browser
+ * still loads it from the optimiser's `srcset`. In development `next/image`
+ * warns when the Largest Contentful Paint is a lazy image, and it finds that
+ * image by the `src` it generated, keeping one record for each: the same
+ * upload shown lazily further down the page (the hero's screenshot, again in
+ * the case study teaser) wrote over the eager one's record and got it
+ * reported. Its own `src` keeps an eager image out of that lookup.
  */
 export const MediaImage = ({
   media: { url, alt, width, height },
   sizes,
   priority = false,
   className,
-}: MediaImageProps) =>
-  url && width && height ? (
+}: MediaImageProps) => {
+  if (!url || !width || !height) {
+    return null;
+  }
+
+  const src = sitePath(url);
+
+  return (
     <Image
-      src={sitePath(url)}
+      src={src}
+      overrideSrc={priority ? src : undefined}
       alt={alt}
       width={width}
       height={height}
@@ -45,4 +60,5 @@ export const MediaImage = ({
       fetchPriority={priority ? 'high' : 'auto'}
       className={className}
     />
-  ) : null;
+  );
+};

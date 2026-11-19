@@ -35,6 +35,23 @@ describe('MediaImage', () => {
     expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
   });
 
+  // Next's development LCP check finds an image by the `src` it generated: see
+  // `media-image.lcp-check.spec.tsx`. The browser loads from `srcset` either way.
+  it('names an above-the-fold upload by its own URL', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" priority />);
+
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/api/media/file/ncps.png');
+  });
+
+  it('still loads an above-the-fold upload through the optimiser', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" priority />);
+
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'srcset',
+      expect.stringContaining('/_next/image?url=%2Fapi%2Fmedia%2Ffile%2Fncps.png&')
+    );
+  });
+
   it('loads any other upload lazily', () => {
     render(<MediaImage media={MEDIA} sizes="100vw" />);
 
