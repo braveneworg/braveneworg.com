@@ -185,3 +185,40 @@ describe('EmailService promo codes', () => {
     );
   });
 });
+
+const ENTRY = { email: 'pat@example.com', phone: '(919) 555-0100' };
+
+describe('EmailService.sendWaitlistEntry', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', 'owner@example.com');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    send.mockResolvedValue({ data: { id: 'email-4' }, error: null });
+  });
+
+  // Decision: the waitlist shares the audit form's notification address; there is no new variable to set.
+  it('tells the audit address who is waiting, replying to them', async () => {
+    await EmailService.sendWaitlistEntry(ENTRY, { repeat: false });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'owner@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'Waitlist: pat@example.com wants an audit',
+    });
+  });
+
+  it('passes the entry and whether it is a repeat on to the template', async () => {
+    await EmailService.sendWaitlistEntry(ENTRY, { repeat: true });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual({ ...ENTRY, repeat: true });
+  });
+
+  it('throws when the audit address is not configured', async () => {
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', undefined);
+
+    await expect(EmailService.sendWaitlistEntry(ENTRY, { repeat: false })).rejects.toThrow(
+      'AUDIT_NOTIFY_EMAIL is not set'
+    );
+  });
+});

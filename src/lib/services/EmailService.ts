@@ -10,6 +10,7 @@ import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
+import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
 import type { StoredPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
@@ -117,6 +118,34 @@ const sendPromoCodeRequested = async (email: string, offered: OfferedCode): Prom
     react: createElement(PromoCodeRequestedEmail, { email, ...offered }),
   });
 
+/** As much of a stored waitlist entry as the owner's email shows. */
+interface WaitlistEmailEntry {
+  email: string;
+  phone?: string | null;
+}
+
+interface WaitlistEntryOptions {
+  /** True when the address was already waiting and its entry was updated. */
+  repeat: boolean;
+}
+
+/**
+ * Tells the owner someone joined the waitlist; replying goes to them. It
+ * goes to the audit form's notification address: the waitlist is the audit
+ * form's other state, and the owner has no new address to set. The visitor
+ * is sent nothing.
+ */
+const sendWaitlistEntry = async (
+  { email, phone }: WaitlistEmailEntry,
+  { repeat }: WaitlistEntryOptions
+): Promise<void> =>
+  send({
+    to: ownerAddress(),
+    replyTo: email,
+    subject: `Waitlist: ${email} wants an audit`,
+    react: createElement(WaitlistOwnerEmail, { email, phone, repeat }),
+  });
+
 export const EmailService = {
   sendOwnerNotification,
   sendRequesterPaidConfirmation,
@@ -124,4 +153,5 @@ export const EmailService = {
   sendContactMessage,
   sendPromoCode,
   sendPromoCodeRequested,
+  sendWaitlistEntry,
 };
