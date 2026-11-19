@@ -212,13 +212,13 @@ variable by hand: connecting each store to its environment under its prefix crea
   Vercel's Git integration never deploys this project: `vercel.json` sets `git.deploymentEnabled` to `false`, so a
   pull request gets no preview deployment and a merge to `main` does not build on its own. Production is deployed by
   the `deploy` job in `.github/workflows/ci.yml`, which runs only for a push to `main` and only after the
-  `Gates, build and e2e` job passed on that commit; it runs `vercel deploy --prod`, which uploads the checkout and lets
+  `All CI jobs passed` check passed on that commit; it runs `vercel deploy --prod`, which uploads the checkout and lets
   Vercel build it with the project's Production environment. Nothing from that environment is copied to GitHub: the
   end-to-end run uses CI's own throwaway MongoDB. Add three repository Actions secrets: `VERCEL_TOKEN` (Vercel
   Account → Tokens, scoped to the team), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json`
   after `vercel link`, or in the project's Settings → General). Until they exist the `deploy` job fails on `main`;
-  pull requests are unaffected, because the required check is the gates job. Never make a Vercel deployment check a
-  required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
+  pull requests are unaffected, because the required check is `All CI jobs passed`, which does not wait for the
+  deploy. Never make a Vercel deployment check a required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
   with `vercel deploy` from a linked checkout. `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts` pin all of
   this.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
@@ -574,7 +574,8 @@ a bare file filter is matched against the whole path, the worktree's directory n
 
 `pnpm e2e` runs against a production build (`pnpm run build` first) with MongoDB up and seeded. The e2e
 run also needs `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin login; on an empty database it registers that
-user. CI (`.github/workflows/ci.yml`) runs the gates, the build, a MongoDB service, the seed and e2e.
+user. CI (`.github/workflows/ci.yml`) runs two jobs side by side: the gates (type check, lint, format, unit tests
+with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `All CI jobs passed`, waits for both and passes only when both did; it is the check `main` requires. The build starts from the webpack cache of the last build on `main`.
 
 **Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
 `/web-design/wake-forest`: performance ≥ 0.95, largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing

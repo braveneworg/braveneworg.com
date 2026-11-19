@@ -19,6 +19,18 @@ describe('the Playwright config', () => {
     expect(config.retries).toBe(process.env.CI ? 1 : 0);
   });
 
+  // More workers look like the obvious way to a faster CI run, and they are
+  // not one. Measured on GitHub's two-core runner, same machine and same
+  // build (run 44526557026, 2026-11-19): one worker took 3.0 minutes, two
+  // took 3.0 and 2.8, and every test ran about 1.7 times slower. The suite
+  // is bound by the processor the server and the browser share, not by
+  // waiting, so a second worker adds contention and brings each test nearer
+  // its timeout, where a retry fails the run. Playwright's default, half the
+  // cores, is one worker there and several on a developer's machine.
+  it('leaves the number of workers to Playwright', () => {
+    expect(config.workers).toBeUndefined();
+  });
+
   // The e2e build has a measurement ID, so a first visit meets the analytics
   // consent banner, fixed over the foot of the screen. Every spec but the
   // banner's own runs as a visitor who already answered no: nothing loads

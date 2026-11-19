@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -29,16 +30,25 @@ const workflowImages = (): string[] => workflowValues(IMAGE);
 
 const ciSource = (): string => readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8');
 
-/** The trimmed lines of the `ci.yml` job keyed `id`, from its `id:` line to the next job. */
-const jobLines = (id: string): string[] => {
+/** The lines of the `ci.yml` job keyed `id` as written, from its `id:` line to the next job. */
+const jobSource = (id: string): string[] => {
   const lines = ciSource().split('\n');
   const start = lines.indexOf(`  ${id}:`);
   if (start === -1) {
     return [];
   }
   const end = lines.findIndex((line, index) => index > start && /^ {2}\S/.test(line));
-  return lines.slice(start, end === -1 ? undefined : end).map((line) => line.trim());
+  return lines.slice(start, end === -1 ? undefined : end);
 };
+
+/** The trimmed lines of the `ci.yml` job keyed `id`, from its `id:` line to the next job. */
+const jobLines = (id: string): string[] => jobSource(id).map((line) => line.trim());
+
+/** The job's own settings, trimmed: the lines one level inside `id:`, and none from its steps. */
+const jobSettings = (id: string): string[] =>
+  jobSource(id)
+    .filter((line) => /^ {4}\S/.test(line))
+    .map((line) => line.trim());
 
 /** The lines of the `ci.yml` step called `name`, from its `- name:` line to the next step. */
 const ciStep = (name: string): string[] => {
@@ -77,15 +87,202 @@ describe('GitHub Actions workflows', () => {
   // never reports.
   it('name the CI job as the ruleset requires it', () => {
     expect(readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8')).toMatch(
-      /^ {2}verify:\n {4}name: Gates, build and e2e$/m
+      /^ {2}verify:\n {4}name: All CI jobs passed$/m
     );
   });
 
-  // The consent banner and the Google tag exist only in a build that has a
-  // measurement ID. Without one here, `e2e/analytics-consent.spec.ts` would
-  // have nothing to test and the banner would reach production unchecked.
-  it('build the site under test with a placeholder Google Analytics measurement ID', () => {
-    expect(jobLines('verify')).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000');
+  // The gates and the build with its end-to-end run need nothing from each
+  // other, so they run as two jobs side by side: in one job the gates stood in
+  // front of the build for two minutes. The ruleset knows one check, and
+  // `verify` is it: a job that waits for both and passes only when both did.
+  describe('the required check', () => {
+    /**
+     * The exit status of the step's script for a pair of job results, run as
+     * the runner runs a `run:` block. -1 when there is no script to run.
+     */
+    const verdict = (gates: string, e2e: string): number => {
+      const step = ciStep('Require both jobs');
+      const first = step.indexOf('run: |') + 1;
+
+      if (first === 0) {
+        return -1;
+      }
+
+      const script = step.slice(first).join('\n');
+      const { status } = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], {
+        env: { ...process.env, E2E: e2e, GATES: gates },
+      });
+
+      return status ?? -1;
+    };
+
+    it('waits for the gates and for e2e', () => {
+      expect(jobSettings('verify')).toContain('needs: [gates, e2e]');
+    });
+
+    // A job whose `needs` failed is skipped unless it says otherwise, and
+    // GitHub counts a skipped required check as passed: the pull request would
+    // be mergeable with a red gate.
+    it('runs whatever became of the jobs it waits for', () => {
+      expect(jobSettings('verify')).toContain('if: always()');
+    });
+
+    it('is handed the result of each job', () => {
+      const step = ciStep('Require both jobs');
+
+      expect(step).toContain('GATES: ${{ needs.gates.result }}');
+      expect(step).toContain('E2E: ${{ needs.e2e.result }}');
+    });
+
+    it('passes when both jobs passed', () => {
+      expect(verdict('success', 'success')).toBe(0);
+    });
+
+    // Anything but two successes: a failure, a cancelled run, a job that was
+    // skipped, and a result that never arrived.
+    it.each([
+      ['failure', 'success'],
+      ['success', 'failure'],
+      ['cancelled', 'success'],
+      ['success', 'cancelled'],
+      ['skipped', 'success'],
+      ['success', 'skipped'],
+      ['', 'success'],
+      ['success', ''],
+    ])('fails when the gates came back "%s" and e2e "%s"', (gates, e2e) => {
+      expect(verdict(gates, e2e)).toBe(1);
+    });
+  });
+
+  describe('the gates job', () => {
+    // The same four the pre-push hook runs, so a push that passed locally is
+    // held to nothing new here.
+    it('runs the type check, the linter, the format check and the unit tests with coverage', () => {
+      const lines = jobLines('gates');
+      const gates = [
+        'run: pnpm run typecheck',
+        'run: pnpm exec oxlint --max-warnings 0',
+        'run: pnpm run format:check',
+        'run: pnpm run test:coverage:check',
+      ];
+
+      expect(gates.filter((gate) => !lines.includes(gate))).toEqual([]);
+    });
+
+    // A job-level `env:` reaches every step. While the unit tests shared a job
+    // with the build, a placeholder added for the build switched a feature on
+    // under eight of them. The build's variables now stay with the build.
+    it('gives the unit tests none of the environment of the site under test', () => {
+      const settings = jobSettings('gates');
+
+      expect({
+        found: settings.includes('runs-on: ubuntu-latest'),
+        env: settings.filter((line) => line.startsWith('env:')),
+      }).toEqual({
+        found: true,
+        env: [],
+      });
+    });
+  });
+
+  describe('the e2e job', () => {
+    // The consent banner and the Google tag exist only in a build that has a
+    // measurement ID. Without one here, `e2e/analytics-consent.spec.ts` would
+    // have nothing to test and the banner would reach production unchecked.
+    it('builds the site under test with a placeholder Google Analytics measurement ID', () => {
+      expect(jobLines('e2e')).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000');
+    });
+
+    it('seeds, builds and tests in that order', () => {
+      const lines = jobLines('e2e');
+      const order = ['- name: Seed', '- name: Build', '- name: End-to-end'].map((step) => lines.indexOf(step));
+
+      expect({ found: order.every((index) => index !== -1), inOrder: order.toSorted((a, b) => a - b) }).toEqual({
+        found: true,
+        inOrder: order,
+      });
+    });
+
+    // `--with-deps` runs apt against the Ubuntu archive before every download.
+    // On a good day that is fourteen seconds spent installing nine fallback
+    // font packages (the runner image already has every library Chromium
+    // loads); on a bad one the step took 255 seconds, and on 2026-11-11 the
+    // archive did not resolve at all and every run failed there. `--only-shell`
+    // leaves out the headed browser, which a headless run never starts.
+    it('installs the headless browser alone, without apt', () => {
+      expect(ciStep('Install Playwright browser')).toContain('run: pnpm exec playwright install --only-shell chromium');
+    });
+  });
+
+  // Webpack's cache of the last build on `main`, so a build compiles what
+  // changed and not the whole site. Only `.next/cache/webpack`: the rest of
+  // `.next/cache` holds fetched data and optimised images, which belong to
+  // one build's database.
+  describe('the webpack cache', () => {
+    const KEY = "webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-";
+
+    it('holds the webpack cache directory and nothing else', () => {
+      expect({
+        restored: ciStep('Restore the webpack cache').filter((line) => line.startsWith('path:')),
+        saved: ciStep('Save the webpack cache').filter((line) => line.startsWith('path:')),
+      }).toEqual({ restored: ['path: .next/cache/webpack'], saved: ['path: .next/cache/webpack'] });
+    });
+
+    // A cache is only as correct as its key. The dependencies, the build's
+    // config and the variables it is given (the `env:` of this workflow) all
+    // reach the output without being a source file webpack hashes, so a
+    // change to any of them starts from nothing. With all three unchanged, a
+    // build starts from the newest one that had them.
+    it('is keyed on the lockfile, the Next config, this workflow and the commit', () => {
+      expect({
+        restoreKey: ciStep('Restore the webpack cache').includes(`key: ${KEY}\${{ github.sha }}`),
+        fallback: ciStep('Restore the webpack cache').includes(`restore-keys: ${KEY}`),
+        saveKey: ciStep('Save the webpack cache').includes(`key: ${KEY}\${{ github.sha }}`),
+      }).toEqual({ restoreKey: true, fallback: true, saveKey: true });
+    });
+
+    // A pull request reads the cache `main` saved and saves none of its own:
+    // every build would otherwise add its copy to the repository's allowance.
+    it('is saved by a push to main only', () => {
+      expect(ciStep('Save the webpack cache')).toContain("if: github.event_name == 'push'");
+    });
+
+    // Next puts the key that encrypts a server action's closure into the
+    // version of webpack's cache, and makes a new key for every build unless
+    // it finds the last one in `.next/cache/.rscinfo`, which is not restored.
+    // Without a fixed key each build's cache had a version of its own: it was
+    // restored in four seconds and the compile was no shorter (60 s, run
+    // 44526557026, second attempt). The key is a placeholder, all zero bytes:
+    // it protects nothing but the throwaway server e2e runs against.
+    it('gives every build the same server action key, of a length AES takes', () => {
+      const PREFIX = 'NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ';
+      const [key = ''] = jobLines('e2e')
+        .filter((line) => line.startsWith(PREFIX))
+        .map((line) => line.slice(PREFIX.length));
+
+      expect({ key, bytes: Buffer.from(key, 'base64').length }).toEqual({ key: `${'A'.repeat(43)}=`, bytes: 32 });
+    });
+
+    // The cache makes a build faster and nothing else. A cache service that
+    // is down must cost time, never a red check or a deploy that did not run.
+    it('cannot fail the job', () => {
+      expect({
+        restore: ciStep('Restore the webpack cache').includes('continue-on-error: true'),
+        save: ciStep('Save the webpack cache').includes('continue-on-error: true'),
+      }).toEqual({ restore: true, save: true });
+    });
+
+    it('is restored before the build and saved after it', () => {
+      const lines = jobLines('e2e');
+      const order = ['- name: Restore the webpack cache', '- name: Build', '- name: Save the webpack cache'].map(
+        (step) => lines.indexOf(step)
+      );
+
+      expect({ found: order.every((index) => index !== -1), inOrder: order.toSorted((a, b) => a - b) }).toEqual({
+        found: true,
+        inOrder: order,
+      });
+    });
   });
 
   it('run no Lighthouse step', () => {

@@ -20,6 +20,10 @@ const AUDITS_FULL_SPEC = /audits-full\.spec\.ts$/;
 
 export default defineConfig({
   testDir: '.',
+  // Parallel, with the number of workers left to Playwright: half the cores,
+  // which is one on GitHub's two-core runner. A second worker was measured
+  // there and bought nothing; the suite is bound by the processor, not by
+  // waiting (`scripts/e2e-config.spec.ts` has the numbers).
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

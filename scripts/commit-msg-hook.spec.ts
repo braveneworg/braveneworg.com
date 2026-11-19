@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
-import { cleanupFixture, createFixture, type Fixture, readPnpmLog, runHook } from './husky-test-utils';
+import { CONCURRENT_HOOK_TIMEOUT_MS, type Fixture, hookTest, readPnpmLog, runHook } from './husky-test-utils';
 
 /**
  * Behavioural tests for `.husky/commit-msg`.
@@ -20,27 +20,19 @@ const runCommitMsg = (fixture: Fixture, message: string) => {
   return runHook(fixture, { args: [messageFile], hook: 'commit-msg' });
 };
 
-describe('commit-msg hook', () => {
-  let fixture: Fixture;
-
-  beforeEach(() => {
-    fixture = createFixture();
-  });
-
-  afterEach(() => {
-    cleanupFixture(fixture);
-  });
-
+// Concurrent: every test has a repository pair of its own (`hookTest`), and
+// what each one waits on is a hook running in a child process.
+describe.concurrent('commit-msg hook', { timeout: CONCURRENT_HOOK_TIMEOUT_MS }, () => {
   // git writes these subjects itself, so holding them to Conventional Commits
   // would block ordinary merges and rebases.
   describe('subjects git generates', () => {
-    it.each([
+    hookTest.for([
       ['Merge branch "main" into feat/thing'],
       ['Revert "feat: a thing"'],
       ['fixup! feat: a thing'],
       ['squash! feat: a thing'],
       ['amend! feat: a thing'],
-    ])('skips commitlint for %s', async (message) => {
+    ])('skips commitlint for %s', async ([message = ''], { fixture, expect }) => {
       const result = await runCommitMsg(fixture, message);
 
       expect({ code: result.code, ranCommitlint: readPnpmLog(fixture).includes('commitlint') }).toEqual({
@@ -51,7 +43,7 @@ describe('commit-msg hook', () => {
 
     // The patterns match a prefix, so a subject that merely starts with a
     // similar word must still be linted.
-    it('does not skip a subject that only looks generated', async () => {
+    hookTest('does not skip a subject that only looks generated', async ({ fixture, expect }) => {
       await runCommitMsg(fixture, 'Merged the thing');
 
       expect(readPnpmLog(fixture)).toContain('commitlint');
@@ -59,7 +51,7 @@ describe('commit-msg hook', () => {
   });
 
   describe('ordinary subjects', () => {
-    it('passes the message file to commitlint', async () => {
+    hookTest('passes the message file to commitlint', async ({ fixture, expect }) => {
       const result = await runCommitMsg(fixture, 'feat: ✨ a thing');
 
       expect({ code: result.code, log: readPnpmLog(fixture) }).toEqual({
@@ -68,7 +60,7 @@ describe('commit-msg hook', () => {
       });
     });
 
-    it('rejects the commit when commitlint fails', async () => {
+    hookTest('rejects the commit when commitlint fails', async ({ fixture, expect }) => {
       const messageFile = path.join(fixture.tmp, 'COMMIT_EDITMSG');
 
       writeFileSync(messageFile, 'not a conventional commit\n');

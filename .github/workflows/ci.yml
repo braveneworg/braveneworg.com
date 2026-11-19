@@ -8,49 +8,21 @@ on:
 permissions:
   contents: read
 
+# The gates and the build with its end-to-end run need nothing from each
+# other, so they are two jobs on two runners, side by side. `verify` waits for
+# both, and is the one check `main`'s ruleset requires.
+#
+# Actions are pinned to full commit SHAs, with the release in a comment: a tag
+# can be moved to other code, a commit cannot.
 jobs:
-  verify:
-    name: Gates, build and e2e
+  # No `env:` on this job, on purpose. The variables of the site under test
+  # belong to the `e2e` job; here a placeholder meant for the build would
+  # switch a feature on under the unit tests.
+  gates:
+    name: Typecheck, lint, format and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
-    # Pinned by digest, like the actions below. 8.3 refuses to start on Linux
-    # kernels 6.19 and newer (SERVER-121912), which ubuntu-latest now boots;
-    # 8.2.12 has no such check.
-    services:
-      mongo:
-        image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    # Throwaway values for an ephemeral CI database. The Turnstile keys are
-    # Cloudflare's published always-pass test keys. Real credentials never
-    # live here.
-    env:
-      CI: "true"
-      DATABASE_URL: mongodb://localhost:27017/braveneworg-ci
-      PAYLOAD_SECRET: ci-only-payload-secret
-      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
-      PREVIEW_SECRET: ci-only-preview-secret
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
-      NEXT_PUBLIC_ANALYTICS: "off"
-      # A placeholder, not a property: it puts the consent banner in the build so e2e can test it. The suite runs as
-      # a visitor who refused, and the one spec that allows analytics answers Google's hosts itself, so no request
-      # leaves the runner.
-      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000
-      # Any value turns the pay button on; Stripe.js loads only when it is pressed, which e2e never does.
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
-      E2E_ADMIN_EMAIL: e2e@example.com
-      E2E_ADMIN_PASSWORD: ci-only-admin-password
-
-    # Actions are pinned to full commit SHAs, with the release in a comment:
-    # a tag can be moved to other code, a commit cannot.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -72,18 +44,104 @@ jobs:
       - name: Unit tests and coverage
         run: pnpm run test:coverage:check
 
+  e2e:
+    name: Build and end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Pinned by digest, like the actions. 8.3 refuses to start on Linux
+    # kernels 6.19 and newer (SERVER-121912), which ubuntu-latest now boots;
+    # 8.2.12 has no such check.
+    #
+    # Docker runs the first health check one interval after the container
+    # starts, and the job's steps wait for it. At ten seconds the job stood
+    # for thirteen with the database already up.
+    services:
+      mongo:
+        image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 25
+
+    # Throwaway values for an ephemeral CI database. The Turnstile keys are
+    # Cloudflare's published always-pass test keys. Real credentials never
+    # live here.
+    env:
+      CI: "true"
+      DATABASE_URL: mongodb://localhost:27017/braveneworg-ci
+      PAYLOAD_SECRET: ci-only-payload-secret
+      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+      PREVIEW_SECRET: ci-only-preview-secret
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_ANALYTICS: "off"
+      # A placeholder, not a property: it puts the consent banner in the build so e2e can test it. The suite runs as
+      # a visitor who refused, and the one spec that allows analytics answers Google's hosts itself, so no request
+      # leaves the runner.
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000
+      # Any value turns the pay button on; Stripe.js loads only when it is pressed, which e2e never does.
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
+      E2E_ADMIN_EMAIL: e2e@example.com
+      E2E_ADMIN_PASSWORD: ci-only-admin-password
+      # Not a secret: 32 zero bytes, for the throwaway server e2e runs against. Next puts this key into the version
+      # of webpack's cache and makes a new one for every build unless it is given one, so without it no build could
+      # use the cache another build saved.
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
       # `pnpm seed` reads .env; CI has its environment already.
       - name: Seed
         run: pnpm exec tsx scripts/seed.ts
 
+      # Webpack's cache from the newest build on `main`, so the build compiles
+      # what changed and not the whole site. The key holds what reaches the
+      # output without being a source file: the dependencies, the Next config
+      # and this file, whose `env:` the build reads. A change to any of them
+      # starts from nothing. Only webpack's directory is kept: the rest of
+      # `.next/cache` is fetched data and optimised images, which belong to
+      # one build's database, and the key file that the fixed
+      # `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` above stands in for. The cache
+      # only saves time, so neither step may fail the job.
+      - name: Restore the webpack cache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/webpack
+          key: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-
+
       - name: Build
         run: pnpm run build
 
+      # No `--with-deps`: it runs apt against the Ubuntu archive first, for
+      # fallback fonts alone (the runner image has every library Chromium
+      # loads), and that is the slowest and least reliable part of the step.
+      # A headless run starts the headless shell and never the full browser.
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: End-to-end
         run: pnpm e2e
+
+      # A pull request reads `main`'s cache and saves none of its own.
+      - name: Save the webpack cache
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/webpack
+          key: webpack-${{ hashFiles('pnpm-lock.yaml', 'next.config.ts', '.github/workflows/ci.yml') }}-${{ github.sha }}
 
       - name: Keep reports
         if: always()
@@ -94,6 +152,27 @@ jobs:
             playwright-report/
             e2e/test-results/
           if-no-files-found: ignore
+
+  # The check `main`'s ruleset requires, by this name. It runs whatever became
+  # of the two jobs above: a job whose `needs` failed is otherwise skipped,
+  # and GitHub counts a skipped required check as passed.
+  verify:
+    name: All CI jobs passed
+    needs: [gates, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Require both jobs
+        env:
+          GATES: ${{ needs.gates.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "gates: $GATES"
+          echo "e2e: $E2E"
+          test "$GATES" = success
+          test "$E2E" = success
 
   # Vercel's Git integration is off (`vercel.json`), so this job is the only
   # path to production. It runs only for the merge commit on `main`, and only
