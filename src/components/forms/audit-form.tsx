@@ -128,7 +128,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
     formState: { errors },
   } = useForm<AuditRequestInput>({ resolver: zodResolver(auditRequestSchema), mode: 'onTouched' });
 
-  const typed = (): WhenFull['prefill'] => ({ email: getValues('email'), phone: getValues('phone') ?? '' });
+  const typed = (): WhenFull['prefill'] => ({ email: getValues('email'), phone: getValues('phone') });
 
   if (state.success) {
     return (

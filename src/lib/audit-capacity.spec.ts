@@ -32,6 +32,10 @@ describe('holdsAuditSlot', () => {
     expect(holdsAuditSlot(request)).toBe(false);
   });
 
+  it('holds no slot for a paid request that carries no status', () => {
+    expect(holdsAuditSlot({ payment: { paidAt: PAID_AT } })).toBe(false);
+  });
+
   it.each([null, undefined])('holds no slot for %s, a document that is not there', (request) => {
     expect(holdsAuditSlot(request)).toBe(false);
   });

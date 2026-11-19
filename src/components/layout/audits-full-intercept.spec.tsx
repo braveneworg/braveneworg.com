@@ -157,6 +157,15 @@ describe('AuditsFullIntercept', () => {
     expect({ followed, open: dialog().hasAttribute('open') }).toEqual({ followed: [true], open: false });
   });
 
+  // A click can be sent to the document itself, which is no element and sits inside no link.
+  it('ignores a press that landed on no element', () => {
+    renderPage();
+
+    click(document as unknown as Element);
+
+    expect(dialog().hasAttribute('open')).toBe(false);
+  });
+
   it('ignores a press on anything that is not a link', () => {
     renderPage();
 
