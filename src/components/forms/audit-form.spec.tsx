@@ -145,12 +145,14 @@ describe('AuditForm', () => {
       vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN });
     });
 
-    // Decision: the two business days run from payment, so the thank-you says so.
-    it('thanks the visitor and makes the promise conditional on paying', async () => {
+    // Decision: the two business days run from payment, so the thank-you
+    // says so. No link to pay is emailed, so it also says this page is where
+    // to pay.
+    it('thanks the visitor, makes the promise conditional on paying, and says to pay on this page', async () => {
       await submitFilled();
 
       expect(await screen.findByRole('status')).toHaveTextContent(
-        'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days.'
+        'Thanks, your request is in. Pay $250 to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.'
       );
     });
 
@@ -284,7 +286,7 @@ describe('AuditForm', () => {
         button: screen.getByRole('link', { name: 'Pay $167.50 to confirm' }).getAttribute('href'),
       }).toEqual({
         status:
-          'Thanks, your request is in. Pay $167.50 to confirm it and we’ll send a recorded video of your site within 2 business days.',
+          'Thanks, your request is in. Pay $167.50 to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.',
         button: `/audit/pay/${TOKEN}`,
       });
     });

@@ -53,7 +53,8 @@ interface ThanksProps {
 /**
  * The request is in. With a pay token and Stripe configured, the two-day
  * promise waits on the payment: the button opens Checkout in a modal, and is
- * a plain link to the pay page for a browser without JavaScript.
+ * a plain link to the pay page for a browser without JavaScript. No link to
+ * pay is emailed, so the message says this page is where to pay.
  */
 const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
   const message = useRef<HTMLOutputElement>(null);
@@ -76,7 +77,7 @@ const Thanks = ({ payToken, amount, checkout }: ThanksProps) => {
         {paid
           ? 'Paid. We’ll send a recorded video of your site within 2 business days.'
           : canPay
-            ? `Thanks, your request is in. Pay ${formatUsd(price)} to confirm it and we’ll send a recorded video of your site within 2 business days.`
+            ? `Thanks, your request is in. Pay ${formatUsd(price)} to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.`
             : 'Thanks, your request is in. We’ll be in touch about the next step.'}
       </output>
       {canPay && !paid ? (

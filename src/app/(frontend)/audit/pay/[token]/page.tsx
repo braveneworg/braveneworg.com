@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * The link in the confirmation email, and where a redirect-based payment
- * method returns. Keyed by the request's pay token, never its id; an unknown
+ * Where the thank-you's pay button leads without JavaScript, and where a
+ * redirect-based payment method returns. No email links here. Keyed by the request's pay token, never its id; an unknown
  * token is a 404 like any other wrong URL. Checkout itself decides whether to
  * show the form or the paid confirmation. The page renders only at request
  * time: without `connection()` Cache Components prerenders a fallback shell

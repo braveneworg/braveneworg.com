@@ -38,12 +38,13 @@ export const AuditOwnerEmail = ({
     {captchaVerified ? null : (
       <Text>
         <strong>Captcha not verified:</strong> this request came in without the Turnstile check (JavaScript was off, or
-        a script left it out). The requester was not emailed. Check the details before replying.
+        a script left it out). Check the details before replying.
       </Text>
     )}
     <Text>
-      <strong>Not paid yet.</strong> The requester has a link to pay {withPromo(formatUsd(amount), promo)}; you will get
-      another email when the payment lands. Until then this is a lead to call, not a video to record.
+      <strong>Not paid yet.</strong> The requester was asked to pay {withPromo(formatUsd(amount), promo)} on the site,
+      in the same visit, and was not emailed a link. You will get another email when the payment lands. Until then this
+      is a lead to call, not a video to record.
     </Text>
     <Section>
       <Row label="Business" value={businessName} />

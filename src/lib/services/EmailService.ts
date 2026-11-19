@@ -4,7 +4,6 @@ import { createElement, type ReactNode } from 'react';
 
 import { Resend } from 'resend';
 
-import { AuditConfirmationEmail } from '@/emails/audit-confirmation';
 import { AuditOwnerEmail } from '@/emails/audit-owner';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
@@ -50,7 +49,11 @@ interface OwnerNotificationOptions {
   promo?: StoredPromo;
 }
 
-/** Tells the owner about a new, unpaid audit request; replying goes to the requester. */
+/**
+ * Tells the owner about a new, unpaid audit request; replying goes to the
+ * requester. The one email a request sends: the requester hears nothing
+ * until the paid confirmation.
+ */
 const sendOwnerNotification = async (
   request: AuditEmailRequest,
   { captchaVerified, amount, promo }: OwnerNotificationOptions
@@ -60,28 +63,6 @@ const sendOwnerNotification = async (
     replyTo: request.email,
     subject: `New audit request${captchaVerified ? '' : ' (captcha not verified)'}: ${request.businessName}`,
     react: createElement(AuditOwnerEmail, { ...request, captchaVerified, amount, promo }),
-  });
-
-interface RequesterConfirmationOptions {
-  /** The request's pay page. */
-  payUrl: string;
-  /** The price the request was stored with, in US dollars, discount included. */
-  amount: number;
-  promo?: StoredPromo;
-}
-
-/**
- * Confirms the request to the person who sent it, with the link to pay. Only
- * for verified requests: the address is whatever the form was given.
- */
-const sendRequesterConfirmation = async (
-  request: AuditEmailRequest,
-  { payUrl, amount, promo }: RequesterConfirmationOptions
-): Promise<void> =>
-  send({
-    to: request.email,
-    subject: 'Your website audit request',
-    react: createElement(AuditConfirmationEmail, { ...request, payUrl, amount, promo }),
   });
 
 /**
@@ -138,7 +119,6 @@ const sendPromoCodeRequested = async (email: string, offered: OfferedCode): Prom
 
 export const EmailService = {
   sendOwnerNotification,
-  sendRequesterConfirmation,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,

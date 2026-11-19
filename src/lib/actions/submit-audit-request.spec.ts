@@ -10,9 +10,7 @@ import { submitAuditRequest } from './submit-audit-request';
 vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
-vi.mock('@/lib/services/EmailService', () => ({
-  EmailService: { sendOwnerNotification: vi.fn(), sendRequesterConfirmation: vi.fn() },
-}));
+vi.mock('@/lib/services/EmailService', () => ({ EmailService: { sendOwnerNotification: vi.fn() } }));
 vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { quote: vi.fn() } }));
 
 const QUOTE = { code: 'EAKWTMC', percent: 33, amount: 167.5 };
@@ -42,7 +40,6 @@ const submit = (): ReturnType<typeof submitAuditRequest> => submitAuditRequest(A
 
 describe('submitAuditRequest', () => {
   beforeEach(() => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
     accepted();
     vi.mocked(AuditPaymentService.price).mockResolvedValue(250);
     vi.mocked(AuditRequestsRepository.create).mockImplementation(async (data) => ({
@@ -52,7 +49,6 @@ describe('submitAuditRequest', () => {
       createdAt: '',
     }));
     vi.mocked(EmailService.sendOwnerNotification).mockResolvedValue(undefined);
-    vi.mocked(EmailService.sendRequesterConfirmation).mockResolvedValue(undefined);
   });
 
   describe('gate', () => {
@@ -96,16 +92,13 @@ describe('submitAuditRequest', () => {
       });
     });
 
-    // Without a verified token anyone could have typed the address, so the
-    // site never emails it: that would let a script send branded mail to
-    // strangers. The owner still hears about the request, marked unverified.
-    it('notifies the owner, marked unverified, and does not email the requester', async () => {
+    it('notifies the owner, marked unverified', async () => {
       await submit();
 
-      expect({
-        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
-        requesterEmails: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls.length,
-      }).toEqual({ owner: { captchaVerified: false, amount: 250 }, requesterEmails: 0 });
+      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1]).toEqual({
+        captchaVerified: false,
+        amount: 250,
+      });
     });
   });
 
@@ -137,28 +130,15 @@ describe('submitAuditRequest', () => {
       expect(first).not.toBe(second);
     });
 
-    it('sends both emails, the owner told it was verified and the price', async () => {
+    // Decision: no link to pay is emailed. Paying happens in the browser, in
+    // the same visit, so the owner's notification is the only email a request
+    // sends; the requester's first email is the paid confirmation.
+    it('emails the owner alone, told it was verified and the price', async () => {
       await submit();
 
-      expect({
-        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0],
-        requester: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[0].email,
-      }).toMatchObject({
-        owner: [{ email: 'pat@example.com' }, { captchaVerified: true, amount: 250 }],
-        requester: 'pat@example.com',
-      });
-    });
-
-    // Decision: the confirmation email is the way back to the payment once the tab is closed.
-    it('gives the requester the pay link for the token it stored', async () => {
-      await submit();
-
-      const payToken = vi.mocked(AuditRequestsRepository.create).mock.calls[0]?.[0].payment?.payToken;
-
-      expect(vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[1]).toEqual({
-        payUrl: `https://www.braveneworg.com/audit/pay/${payToken}`,
-        amount: 250,
-      });
+      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls).toMatchObject([
+        [{ email: 'pat@example.com' }, { captchaVerified: true, amount: 250 }],
+      ]);
     });
 
     it('reports success with the pay token and the price, for the thank-you', async () => {
@@ -199,15 +179,12 @@ describe('submitAuditRequest', () => {
       expect(await submit()).toMatchObject({ success: true, amount: 167.5 });
     });
 
-    it('names the code and the discounted price in both emails', async () => {
+    it('names the code and the discounted price to the owner', async () => {
       await submit();
 
-      expect({
-        owner: vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1],
-        requester: vi.mocked(EmailService.sendRequesterConfirmation).mock.calls[0]?.[1],
-      }).toMatchObject({
-        owner: { amount: 167.5, promo: { code: 'EAKWTMC', percent: 33 } },
-        requester: { amount: 167.5, promo: { code: 'EAKWTMC', percent: 33 } },
+      expect(vi.mocked(EmailService.sendOwnerNotification).mock.calls[0]?.[1]).toMatchObject({
+        amount: 167.5,
+        promo: { code: 'EAKWTMC', percent: 33 },
       });
     });
 
@@ -264,7 +241,7 @@ describe('submitAuditRequest', () => {
 
       expect(logLeadError).toHaveBeenCalledWith(
         expect.objectContaining({ auditRequestId: 'a1' }),
-        'Audit request stored, but an email failed'
+        'Audit request stored, but the owner was not told'
       );
     });
   });

@@ -13,7 +13,6 @@ vi.mock('resend', () => ({
   ),
 }));
 
-const PAY = { payUrl: 'https://www.braveneworg.com/audit/pay/abc', amount: 250 };
 const PAID = { amount: 250, paidAt: '2026-11-08T17:05:00.000Z' };
 
 const REQUEST = {
@@ -52,29 +51,15 @@ describe('EmailService', () => {
     );
   });
 
-  it('confirms the request to the requester', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
-
-    expect(send.mock.calls[0]?.[0]).toMatchObject({
-      from: 'Brave New Org <audits@example.com>',
-      to: 'pat@example.com',
-      subject: 'Your website audit request',
-    });
-  });
-
-  it('passes the promo code on to the templates of both request emails', async () => {
+  it('passes the promo code on to the owner’s template', async () => {
     const promo = { code: 'EAKWTMC', percent: 33 };
     await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 167.5, promo });
-    await EmailService.sendRequesterConfirmation(REQUEST, { ...PAY, amount: 167.5, promo });
 
-    expect(send.mock.calls.map(([message]) => message.react.props)).toMatchObject([
-      { amount: 167.5, promo },
-      { amount: 167.5, promo },
-    ]);
+    expect(send.mock.calls[0]?.[0].react.props).toMatchObject({ amount: 167.5, promo });
   });
 
   it('renders each email from its React template', async () => {
-    await EmailService.sendRequesterConfirmation(REQUEST, PAY);
+    await EmailService.sendOwnerNotification(REQUEST, { captchaVerified: true, amount: 250 });
 
     expect(send.mock.calls[0]?.[0].react).toBeTruthy();
   });
