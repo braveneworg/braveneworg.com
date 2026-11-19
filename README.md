@@ -217,8 +217,8 @@ variable by hand: connecting each store to its environment under its prefix crea
   end-to-end run uses CI's own throwaway MongoDB. Add three repository Actions secrets: `VERCEL_TOKEN` (Vercel
   Account → Tokens, scoped to the team), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json`
   after `vercel link`, or in the project's Settings → General). Until they exist the `deploy` job fails on `main`;
-  pull requests are unaffected, because the required check is the gates job. Never make a Vercel deployment check a
-  required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
+  pull requests are unaffected, because the required check is `All CI jobs passed`, which does not wait for the
+  deploy. Never make a Vercel deployment check a required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
   with `vercel deploy` from a linked checkout. `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts` pin all of
   this.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
