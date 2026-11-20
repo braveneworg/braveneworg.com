@@ -98,6 +98,17 @@ describe('runSeed', () => {
     });
   });
 
+  // Payload hands a call's `context` to its hooks as it is, and the Blob storage plugin keeps the file it is
+  // uploading on it. With one object for every call, the first upload's state was still there for the second, and
+  // of twelve photographs seeded into the production store only the first arrived.
+  it('hands every call a context of its own, so no call sees what a hook left on another', async () => {
+    const { payload, calls } = fakePayload();
+
+    await runSeed(payload);
+
+    expect(new Set(calls.map(({ context }) => context)).size).toBe(calls.length);
+  });
+
   it('is idempotent: a second run updates the same documents instead of duplicating them', async () => {
     const { payload, store } = fakePayload();
 
