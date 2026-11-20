@@ -1,13 +1,45 @@
 import { render, screen, within } from '@testing-library/react';
+import type { ResolvingMetadata } from 'next';
 
 import { examplePosts } from '@/components/blog/example-posts';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
 
-import BlogPage from './page';
+import BlogPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/repositories/PostsRepository', () => ({ PostsRepository: { list: vi.fn() } }));
 
+// What Next hands `generateMetadata`: the route's props, then the metadata
+// the segments above resolved, the site card in it.
+const SITE_CARD = [{ url: 'https://braveneworg.test/opengraph-image.png', width: 1200, height: 630 }];
+const PROPS = { params: Promise.resolve({}), searchParams: Promise.resolve({}) } as PageProps<'/blog'>;
+const PARENT = Promise.resolve({ openGraph: { images: SITE_CARD } }) as unknown as ResolvingMetadata;
+
 describe('Blog page', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('is titled Blog', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).title).toBe('Blog');
+  });
+
+  // A feed reader finds the feed from the page that lists the posts.
+  it('names its own URL as canonical and points to the RSS feed', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).alternates).toEqual({
+      canonical: 'https://braveneworg.test/blog',
+      types: { 'application/rss+xml': 'https://braveneworg.test/blog/feed.xml' },
+    });
+  });
+
+  // A page's own `openGraph` replaces the layout's, so the page carries the card on.
+  it('shows the site card on a shared link', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).openGraph).toMatchObject({ images: SITE_CARD });
+  });
+
   it('is headed Blog', async () => {
     vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
 

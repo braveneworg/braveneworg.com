@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
@@ -32,8 +32,8 @@ const loadCmsPage = async (params: PageProps<'/[slug]'>['params']): Promise<Page
   return loadDocument(PagesRepository, slug);
 };
 
-export async function generateMetadata({ params }: PageProps<'/[slug]'>): Promise<Metadata> {
-  return pageMetadata(await loadCmsPage(params));
+export async function generateMetadata({ params }: PageProps<'/[slug]'>, parent: ResolvingMetadata): Promise<Metadata> {
+  return pageMetadata(await loadCmsPage(params), parent);
 }
 
 /** Any other CMS page: privacy, terms, and whatever the owner adds. */

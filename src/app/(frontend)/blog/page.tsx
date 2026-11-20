@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { Hero } from '@/components/blocks/hero';
 import { Container } from '@/components/ui/container';
@@ -8,15 +8,17 @@ import { Text } from '@/components/ui/text';
 import { formatDate } from '@/lib/format-date';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
 import { postPath } from '@/lib/routes';
-import { absoluteUrl, buildMetadata } from '@/lib/seo/metadata';
+import { absoluteUrl, buildMetadata, parentCard } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  ...buildMetadata({ title: 'Blog', path: '/blog' }),
-  alternates: {
-    canonical: absoluteUrl('/blog'),
-    types: { 'application/rss+xml': absoluteUrl('/blog/feed.xml') },
-  },
-};
+export async function generateMetadata(_props: PageProps<'/blog'>, parent: ResolvingMetadata): Promise<Metadata> {
+  return {
+    ...buildMetadata({ title: 'Blog', path: '/blog', card: await parentCard(parent) }),
+    alternates: {
+      canonical: absoluteUrl('/blog'),
+      types: { 'application/rss+xml': absoluteUrl('/blog/feed.xml') },
+    },
+  };
+}
 
 export default async function BlogPage() {
   const posts = await PostsRepository.list();

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { render, screen } from '@testing-library/react';
+import type { ResolvingMetadata } from 'next';
 
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 
@@ -12,6 +13,10 @@ vi.mock('@/lib/repositories/PagesRepository', () => ({
 
 const propsFor = (slug: string): PageProps<'/[slug]'> =>
   ({ params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) }) as PageProps<'/[slug]'>;
+
+// The metadata the segments above resolved, the site card in it.
+const SITE_CARD = [{ url: 'https://braveneworg.test/opengraph-image.png', width: 1200, height: 630 }];
+const PARENT = Promise.resolve({ openGraph: { images: SITE_CARD } }) as unknown as ResolvingMetadata;
 
 describe('CMS page', () => {
   it('prebuilds every page that has no route of its own', async () => {
@@ -55,6 +60,20 @@ describe('CMS page', () => {
       createdAt: '',
     });
 
-    expect((await generateMetadata(propsFor('privacy'))).title).toBe('Privacy');
+    expect((await generateMetadata(propsFor('privacy'), PARENT)).title).toBe('Privacy');
+  });
+
+  // A page's own `openGraph` replaces the layout's, so the page carries the card on.
+  it('shows the site card on a shared link', async () => {
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValue({
+      id: 'p6',
+      slug: 'privacy',
+      title: 'Privacy',
+      layout: [{ id: 'b1', blockType: 'hero', heading: 'Privacy' }],
+      updatedAt: '',
+      createdAt: '',
+    });
+
+    expect((await generateMetadata(propsFor('privacy'), PARENT)).openGraph).toMatchObject({ images: SITE_CARD });
   });
 });

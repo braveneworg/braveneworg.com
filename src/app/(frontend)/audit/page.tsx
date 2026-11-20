@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { AuditForm } from '@/components/forms/audit-form';
@@ -16,8 +16,8 @@ import { pageMetadata } from '@/lib/seo/page-metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { turnstileSiteKey } from '@/lib/turnstile';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadDocument(PagesRepository, 'audit'));
+export async function generateMetadata(_props: PageProps<'/audit'>, parent: ResolvingMetadata): Promise<Metadata> {
+  return pageMetadata(await loadDocument(PagesRepository, 'audit'), parent);
 }
 
 /**

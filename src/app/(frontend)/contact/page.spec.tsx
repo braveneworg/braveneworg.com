@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 
 import { render, screen } from '@testing-library/react';
+import type { ResolvingMetadata } from 'next';
 
 import { ContactForm } from '@/components/forms/contact-form';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -21,6 +22,12 @@ const formProps = (): Parameters<typeof ContactForm>[0] => {
 
   return props;
 };
+
+// What Next hands `generateMetadata`: the route's props, then the metadata
+// the segments above resolved, the site card in it.
+const SITE_CARD = [{ url: 'https://braveneworg.test/opengraph-image.png', width: 1200, height: 630 }];
+const PROPS = { params: Promise.resolve({}), searchParams: Promise.resolve({}) } as PageProps<'/contact'>;
+const PARENT = Promise.resolve({ openGraph: { images: SITE_CARD } }) as unknown as ResolvingMetadata;
 
 describe('Contact page', () => {
   beforeEach(() => {
@@ -87,6 +94,11 @@ describe('Contact page', () => {
   });
 
   it('is titled from the CMS page', async () => {
-    expect((await generateMetadata()).title).toBe('Contact');
+    expect((await generateMetadata(PROPS, PARENT)).title).toBe('Contact');
+  });
+
+  // A page's own `openGraph` replaces the layout's, so the page carries the card on.
+  it('shows the site card on a shared link', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).openGraph).toMatchObject({ images: SITE_CARD });
   });
 });

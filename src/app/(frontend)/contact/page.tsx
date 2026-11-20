@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { ContactChannels } from '@/components/contact/contact-channels';
@@ -12,8 +12,8 @@ import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 import { turnstileSiteKey } from '@/lib/turnstile';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadDocument(PagesRepository, 'contact'));
+export async function generateMetadata(_props: PageProps<'/contact'>, parent: ResolvingMetadata): Promise<Metadata> {
+  return pageMetadata(await loadDocument(PagesRepository, 'contact'), parent);
 }
 
 /** The CMS page's blocks, then the form, then the public email and phone from Site settings. */

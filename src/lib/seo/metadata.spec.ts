@@ -1,6 +1,14 @@
+import type { ResolvingMetadata } from 'next';
+
 import type { Media } from '@/payload-types';
 
-import { absoluteUrl, buildMetadata } from './metadata';
+import { absoluteUrl, buildMetadata, parentCard } from './metadata';
+
+// The site card as a parent segment resolves it from `opengraph-image.png`.
+const SITE_CARD = [{ url: 'https://braveneworg.test/opengraph-image.png', width: 1200, height: 630 }];
+
+const parentWith = (openGraph: object | null): ResolvingMetadata =>
+  Promise.resolve({ openGraph }) as unknown as ResolvingMetadata;
 
 const IMAGE: Media = {
   id: 'm1',
@@ -22,6 +30,16 @@ describe('absoluteUrl', () => {
 
   it('gives the site root for /', () => {
     expect(absoluteUrl('/')).toBe('https://braveneworg.test/');
+  });
+});
+
+describe('parentCard', () => {
+  it('reads the card the segments above resolved', async () => {
+    await expect(parentCard(parentWith({ images: SITE_CARD }))).resolves.toEqual(SITE_CARD);
+  });
+
+  it('has nothing to hand on when no segment above has a card', async () => {
+    await expect(parentCard(parentWith(null))).resolves.toBeUndefined();
   });
 });
 
@@ -91,6 +109,25 @@ describe('buildMetadata', () => {
         path: '/work',
       }).openGraph
     ).toMatchObject({ images: [{ url: '', width: undefined, height: undefined }] });
+  });
+
+  // A page's `openGraph` replaces its parent's whole, card included, so a
+  // page with no card of its own carries its parent's.
+  it("carries the parent's card when the editor set no image", () => {
+    expect(buildMetadata({ title: 'Work', path: '/work', card: SITE_CARD }).openGraph).toMatchObject({
+      images: SITE_CARD,
+    });
+  });
+
+  it("prefers the editor's image to the parent's card", () => {
+    expect(
+      buildMetadata({ meta: { image: IMAGE }, title: 'Work', path: '/work', card: SITE_CARD }).openGraph
+    ).toMatchObject({ images: [{ url: '/api/media/file/ncps-1200x630.png' }] });
+  });
+
+  // Next adds a route's own `opengraph-image` only where `images` is absent.
+  it('leaves the card out when the parent has none', () => {
+    expect(buildMetadata({ title: 'Work', path: '/work', card: [] }).openGraph).not.toHaveProperty('images');
   });
 
   it('ignores a meta image the read did not populate', () => {

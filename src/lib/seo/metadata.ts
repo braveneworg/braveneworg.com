@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import type { Media } from '@/payload-types';
 
@@ -22,6 +22,9 @@ interface SeoMeta {
   image?: string | Media | null;
 }
 
+/** The cards a segment has resolved, in the shape `openGraph.images` takes them back. */
+type SocialCards = NonNullable<Metadata['openGraph']>['images'];
+
 interface MetadataInput {
   meta?: SeoMeta;
   /** Used when the editor left the meta title empty. */
@@ -29,7 +32,22 @@ interface MetadataInput {
   description?: string | null;
   path: string;
   type?: 'website' | 'article';
+  /**
+   * The parent's card (`parentCard`), for a route with no `opengraph-image`
+   * of its own. A route that has one leaves this out: Next adds the route's
+   * file only where `openGraph.images` is absent.
+   */
+  card?: SocialCards;
 }
+
+/**
+ * The card the segments above a page resolved: the site's, from
+ * `opengraph-image.png` beside the root layout. A page's `openGraph`
+ * replaces its parent's whole, card included, so a page that states its own
+ * and has no card file reads its parent's here and hands it to
+ * `buildMetadata`.
+ */
+export const parentCard = async (parent: ResolvingMetadata): Promise<SocialCards> => (await parent).openGraph?.images;
 
 interface SocialImage {
   url: string;
@@ -49,15 +67,24 @@ const socialImage = ({ url, width, height, alt, sizes }: Media): SocialImage => 
   return { url: url ?? '', width: width ?? undefined, height: height ?? undefined, alt };
 };
 
-const socialImages = (image: SeoMeta['image']): { images?: SocialImage[] } =>
-  typeof image === 'object' && image !== null ? { images: [socialImage(image)] } : {};
+const hasCards = (card: SocialCards): boolean => (Array.isArray(card) ? card.length > 0 : Boolean(card));
+
+/** The editor's image first, then the parent's card; with neither, no `images` at all. */
+const socialImages = (image: SeoMeta['image'], card: SocialCards): { images?: SocialCards } => {
+  if (typeof image === 'object' && image !== null) {
+    return { images: [socialImage(image)] };
+  }
+
+  return hasCards(card) ? { images: card } : {};
+};
 
 /**
  * Page metadata from the plugin-seo fields, with the page's own title and
  * description as fallbacks and a canonical URL on `NEXT_PUBLIC_SERVER_URL`.
- * Without a meta image, the route's `opengraph-image` supplies the card.
+ * Without a meta image, the card is the route's own `opengraph-image`, or
+ * the parent's when the caller hands it in as `card`.
  */
-export const buildMetadata = ({ meta, title, description, path, type = 'website' }: MetadataInput): Metadata => {
+export const buildMetadata = ({ meta, title, description, path, type = 'website', card }: MetadataInput): Metadata => {
   const pageTitle = meta?.title || title;
   const pageDescription = meta?.description || description || undefined;
   const url = absoluteUrl(path);
@@ -73,7 +100,7 @@ export const buildMetadata = ({ meta, title, description, path, type = 'website'
       siteName: SITE_NAME,
       type,
       locale: 'en_US',
-      ...socialImages(meta?.image),
+      ...socialImages(meta?.image, card),
     },
   };
 };
