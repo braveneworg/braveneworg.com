@@ -28,10 +28,72 @@ describe('Button', () => {
     ['ink', 'bg-ink'],
     ['white', 'bg-white'],
     ['ghost', 'underline-offset-4'],
+    ['audit', 'bg-orange'],
   ] as const)('styles the %s variant', (variant, className) => {
     render(<Button variant={variant}>Label</Button>);
 
     expect(screen.getByRole('button')).toHaveClass(className);
+  });
+
+  // Owner's pick, 3e · 1: orange has one job among the buttons, the audit.
+  // Navy on the orange is 5.5:1; white on it is 2.8:1 and is never used.
+  it('sets the audit button in navy on the orange', () => {
+    render(<Button variant="audit">Request the audit</Button>);
+
+    const button = screen.getByRole('button');
+
+    expect([button.classList.contains('text-ink'), button.classList.contains('text-white')]).toEqual([true, false]);
+  });
+
+  // Hovering lightens it (7.5:1): navy on a darker orange would fall under 4.5:1.
+  it('lightens the audit button under the pointer', () => {
+    render(<Button variant="audit">Request the audit</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass('hover:bg-orange-light');
+  });
+
+  it.each([
+    ['no variant', undefined],
+    ['the white of the accent band', 'white'],
+    ['the outline of a navy band', 'on-ink'],
+    ['the secondary outline', 'secondary'],
+  ] as const)('draws a link to the audit page in the orange, given %s', (_name, variant) => {
+    render(
+      <Button href="/audit" variant={variant}>
+        Request a website audit
+      </Button>
+    );
+
+    expect(screen.getByRole('link')).toHaveClass('bg-orange', 'text-ink');
+  });
+
+  it('drops the given variant’s own fill from a link to the audit page', () => {
+    render(
+      <Button href="/audit" variant="white">
+        Request a website audit
+      </Button>
+    );
+
+    expect(screen.getByRole('link')).not.toHaveClass('bg-white');
+  });
+
+  it.each([
+    ['another page', '/services'],
+    ['the pay page under the audit', '/audit/pay/abc'],
+    ['a phone number', 'tel:+19195550100'],
+    ['another site', 'https://www.linkedin.com/in/mkelley33/'],
+  ])('keeps the accent on a primary link to %s', (_name, href) => {
+    render(<Button href={href}>Go</Button>);
+
+    const link = screen.getByRole('link');
+
+    expect([link.classList.contains('bg-accent'), link.classList.contains('bg-orange')]).toEqual([true, false]);
+  });
+
+  it('keeps the accent on a button that is not a link', () => {
+    render(<Button type="submit">Send</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass('bg-accent');
   });
 
   // The design's three button heights: 44 in the header, 48 in cards and the

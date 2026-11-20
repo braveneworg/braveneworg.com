@@ -37,9 +37,12 @@ describe('Styleguide', () => {
       'line #D5DEEC',
       'line-dashed #B7C6DF',
       'ink-soft #C9D6EA',
-      'ink-eyebrow #9DBDF5',
       'ink-line #4A6A99',
       'accent-soft #E3ECFB',
+      'orange #F97316',
+      'orange-light #FCA04C',
+      'orange-deep #C2410C',
+      'orange-soft #FFEDD5',
       'white #FFFFFF',
     ]);
   });

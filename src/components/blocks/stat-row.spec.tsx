@@ -35,6 +35,17 @@ describe('StatRow', () => {
     ]).toEqual([true, true, 'true']);
   });
 
+  // 3e · 2: the icons are the darker orange, 5.2:1 on white.
+  it('draws each icon in the darker orange', () => {
+    render(<StatRow {...statRowExample} />);
+
+    expect(
+      screen
+        .getAllByRole('definition')
+        .map((value) => value.querySelector('svg')?.classList.contains('text-orange-deep'))
+    ).toEqual(statRowExample.stats.map(() => true));
+  });
+
   it('links a label that has an address', () => {
     render(<StatRow {...statRowExample} />);
 

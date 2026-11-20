@@ -37,6 +37,15 @@ describe('TownsServed', () => {
     ).toBe(true);
   });
 
+  // 3e · 2: the pins are the darker orange; the chip is still a link and lights in the accent.
+  it('draws each pin in the darker orange', () => {
+    render(<TownsServed {...townsServedExample} />);
+
+    expect(
+      screen.getAllByRole('link').every((link) => link.querySelector('svg')?.classList.contains('text-orange-deep'))
+    ).toBe(true);
+  });
+
   it('shows the intro when there is one', () => {
     render(<TownsServed {...townsServedExample} intro="Across the Triangle." />);
 

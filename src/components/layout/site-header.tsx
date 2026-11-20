@@ -24,16 +24,16 @@ interface SiteHeaderProps {
  * ring glow behind the name on the home page), a filled Call button and the
  * menu. From `md` up: the logo, the main nav (with the ring glow under the
  * current page and the pointer), the number in an
- * outlined button and the audit CTA, wrapping onto a second row where they do
- * not fit on one.
+ * outlined button and the audit CTA, which the button draws in the orange,
+ * wrapping onto a second row where they do not fit on one.
  */
 export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
   // Pinned to the top so the page scrolls behind it; above the content and the action bar, below the skip link.
-  // The letterhead rule (`border-t`): 3px of the accent across the very top of the page, as the chosen boards draw it.
+  // The letterhead rule (`border-t`): 3px across the very top of the page, as the chosen boards draw it, in the orange.
   // The frosted strip (`after:`) hangs 1rem below the hairline: content scrolling behind shows through it blurred, a
   // hint that the page continues above. It is positioned against the sticky header, takes no clicks, and the open
   // phone menu, a sibling at the same `top-full` with its own z-index, paints over it.
-  <header className="bg-ink border-ink-line border-t-accent after:bg-ink/10 sticky top-0 z-40 border-t-[3px] border-b text-white after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:mt-px after:h-4 after:backdrop-blur-xs">
+  <header className="bg-ink border-ink-line border-t-orange after:bg-ink/10 sticky top-0 z-40 border-t-[3px] border-b text-white after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:mt-px after:h-4 after:backdrop-blur-xs">
     {/* One row on a phone, where the name gives way before anything wraps; from md up the row may wrap, as the tablet board does. */}
     <Container className="flex flex-nowrap items-center justify-between gap-x-3 gap-y-4 py-3.5 md:flex-wrap md:gap-x-8 md:py-4">
       <BrandLink />
@@ -49,7 +49,11 @@ export const SiteHeader = ({ navItems, cta, phone }: SiteHeaderProps) => (
           <Phone aria-hidden="true" size={16} />
           <span className="md:sr-only">Call</span> <span className="sr-only md:not-sr-only">{phone}</span>
         </Button>
-        <Button href={cta.href} size="sm" className="hidden whitespace-nowrap md:inline-flex">
+        <Button
+          href={cta.href}
+          size="sm"
+          className="hidden whitespace-nowrap focus-visible:outline-white md:inline-flex"
+        >
           {cta.label}
         </Button>
         <MobileMenu navItems={navItems} />

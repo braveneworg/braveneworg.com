@@ -75,6 +75,13 @@ describe('CaseStudyTeaser', () => {
     expect(screen.getByRole('heading', { level: 2 }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  // 3e · 2: the eyebrow is the darker orange, 4.8:1 on the paper band.
+  it('sets the eyebrow in the darker orange', () => {
+    render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-orange-deep');
+  });
+
   it('draws no glyph without one', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} icon={null} />);
 

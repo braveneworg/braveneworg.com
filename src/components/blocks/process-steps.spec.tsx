@@ -42,10 +42,11 @@ describe('ProcessSteps', () => {
     ]);
   });
 
-  it('rules the first step in the accent and the rest in the hairline', () => {
+  // 3e · 2: the first rule is the darker orange.
+  it('rules the first step in the darker orange and the rest in the hairline', () => {
     render(<ProcessSteps {...processStepsExample} />);
 
-    expect(screen.getAllByRole('listitem').map((item) => item.className.includes('border-t-accent'))).toEqual([
+    expect(screen.getAllByRole('listitem').map((item) => item.classList.contains('border-t-orange-deep'))).toEqual([
       true,
       false,
       false,

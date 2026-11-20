@@ -88,7 +88,7 @@ export const SiteFooter = ({
           phone={phone}
           className="font-display text-ink text-28 md:text-44 focus-visible:outline-accent inline-flex items-center gap-2.5 font-extrabold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 md:gap-3.5"
         >
-          <Phone aria-hidden="true" size={22} className="text-accent md:size-7.5" />
+          <Phone aria-hidden="true" size={22} className="text-orange-deep md:size-7.5" />
           <span>{phone}</span>
         </PhoneLink>
         <p className="md:text-17 text-sm">

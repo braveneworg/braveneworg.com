@@ -372,6 +372,17 @@ pnpm run format               # Prettier write (format:check = no write)
   logo and brand alone stay "Brave New Org". `scripts/legal-name.spec.ts`
   fails on a mention in `src/` without it; the sender name in `EMAIL_FROM` is
   the one stated exception (README decisions log).
+- Orange has two jobs and no other (owner's picks, 2026-11-19, rows 3e · 1
+  and 3e · 2). The audit button: `Button` draws every link to the audit
+  page as its `audit` variant, navy text on the orange, whatever variant it
+  was given, and the audit form's two buttons name it. The marks: the
+  letterhead rule, the eyebrows, the icons, the package glyphs, the first
+  step's rule. Links, every other button, prices and focus outlines stay
+  the accent blue. Each orange token in `globals.css` names the ground it
+  passes on; never set white text on orange (2.8:1), and text on a navy
+  band is `orange-light`, since the band's glow lightens the ground.
+  `e2e/eyebrow-contrast.spec.ts` measures it on every sitemap route.
+  See `docs/lessons/testing/axe-passed-orange-text-on-a-lit-band.md`.
 - A heading that is a link is drawn by `HeadingLink`
   (`src/components/ui/heading-link.tsx`), never by a bare `Link`: the accent
   blue, underlined only under the pointer, closed by an arrow that stays

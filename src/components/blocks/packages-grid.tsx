@@ -36,8 +36,9 @@ interface PackageRowProps {
 const FOLLOWS_TITLE = 'group-has-[a:hover]/row:bg-accent group-has-[a:focus-visible]/row:bg-accent transition-colors';
 
 /**
- * One row of the design, behind the package's glyph in a tint square, or
- * its number in a disc when the owner has set no glyph. On a phone the
+ * One row of the design, behind the package's glyph, the darker orange in
+ * a pale orange square, or its number in a disc when the owner has set no
+ * glyph. On a phone the
  * price shares the title row and the timeline closes the summary; from md
  * up the price and timeline share a line under the title. A highlighted
  * package carries its tag after the title and an accent number. A plan with
@@ -58,7 +59,7 @@ const PackageRow = ({
           aria-hidden="true"
           className={cn(
             FOLLOWS_TITLE,
-            'bg-tint text-ink flex size-9 shrink-0 items-center justify-center rounded-lg group-has-[a:focus-visible]/row:text-white group-has-[a:hover]/row:text-white md:size-11'
+            'bg-orange-soft text-orange-deep flex size-9 shrink-0 items-center justify-center rounded-lg group-has-[a:focus-visible]/row:text-white group-has-[a:hover]/row:text-white md:size-11'
           )}
         >
           <BlockIcon name={icon} size={19} className="md:size-5.5" />
@@ -112,7 +113,7 @@ export const PackagesGrid = ({ heading, intro, services, note, noteIcon, cta }: 
       </ol>
       {note ? (
         <Text size="caption" tone="muted" className="flex items-start gap-2.5">
-          <BlockIcon name={noteIcon} size={18} className="text-accent mt-0.5 shrink-0" />
+          <BlockIcon name={noteIcon} size={18} className="text-orange-deep mt-0.5 shrink-0" />
           {note}
         </Text>
       ) : null}

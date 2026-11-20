@@ -18,9 +18,12 @@ const COLOURS = [
   { name: 'line', value: '#D5DEEC', swatch: 'bg-line' },
   { name: 'line-dashed', value: '#B7C6DF', swatch: 'bg-line-dashed' },
   { name: 'ink-soft', value: '#C9D6EA', swatch: 'bg-ink-soft' },
-  { name: 'ink-eyebrow', value: '#9DBDF5', swatch: 'bg-ink-eyebrow' },
   { name: 'ink-line', value: '#4A6A99', swatch: 'bg-ink-line' },
   { name: 'accent-soft', value: '#E3ECFB', swatch: 'bg-accent-soft' },
+  { name: 'orange', value: '#F97316', swatch: 'bg-orange' },
+  { name: 'orange-light', value: '#FCA04C', swatch: 'bg-orange-light' },
+  { name: 'orange-deep', value: '#C2410C', swatch: 'bg-orange-deep' },
+  { name: 'orange-soft', value: '#FFEDD5', swatch: 'bg-orange-soft' },
   { name: 'white', value: '#FFFFFF', swatch: 'bg-white' },
 ];
 

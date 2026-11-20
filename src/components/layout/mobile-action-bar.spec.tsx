@@ -15,6 +15,13 @@ describe('MobileActionBar', () => {
     expect(screen.getByRole('link', { name: 'Get audit' })).toHaveAttribute('href', '/audit');
   });
 
+  // 3e · 1: the audit is the orange button, here as everywhere.
+  it('draws Get audit in the orange', () => {
+    render(<MobileActionBar phone="(919) 555-0100" />);
+
+    expect(screen.getByRole('link', { name: 'Get audit' })).toHaveClass('bg-orange');
+  });
+
   it('sticks to the bottom below lg and hides from lg up', () => {
     render(<MobileActionBar phone="(919) 555-0100" />);
 

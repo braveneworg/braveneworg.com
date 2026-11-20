@@ -28,12 +28,12 @@ const LANDING_SPOTLIGHT = 'before:inset-[-50%]';
 const HEADLINE_SPOTLIGHT =
   'self-start before:top-1/2 before:left-1/2 before:h-80 before:w-144 before:-translate-x-1/2 before:-translate-y-1/2';
 
-/** The calls to action, positioned so the spotlight never paints over them. */
+/** The calls to action, positioned so the spotlight never paints over them, each with the focus outline that shows on navy. */
 const HeroCtas = ({ primaryCta, secondaryCta }: Pick<HeroBlock, 'primaryCta' | 'secondaryCta'>) =>
   isLink(primaryCta) || isLink(secondaryCta) ? (
     <div className="relative mt-6 flex flex-col gap-2.5 md:mt-7 md:flex-row md:flex-wrap md:gap-3">
       {isLink(primaryCta) ? (
-        <Button href={primaryCta.href} size="lg">
+        <Button href={primaryCta.href} size="lg" className="focus-visible:outline-white">
           {primaryCta.label}
         </Button>
       ) : null}
@@ -45,7 +45,11 @@ const HeroCtas = ({ primaryCta, secondaryCta }: Pick<HeroBlock, 'primaryCta' | '
     </div>
   ) : null;
 
-/** The line above the headline: the location, linked to its map, and the eyebrow, joined by a middle dot. */
+/**
+ * The line above the headline: the location, linked to its map, and the eyebrow, joined by a middle dot. It is the
+ * lighter orange, because the band's glow and spotlight lighten the navy behind it; `data-eyebrow` is what
+ * `e2e/eyebrow-contrast.spec.ts` finds it by.
+ */
 const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) => {
   const place = isLink(location) ? location : null;
 
@@ -54,7 +58,10 @@ const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) 
   }
 
   return (
-    <p className="text-ink-eyebrow text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm">
+    <p
+      data-eyebrow
+      className="text-orange-light text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm"
+    >
       {place ? (
         <a
           href={place.href}

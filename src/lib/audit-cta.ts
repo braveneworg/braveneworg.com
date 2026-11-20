@@ -36,3 +36,14 @@ export const isAuditHref = (href: string, pageUrl: string): boolean => {
     siteHost(link.host) === siteHost(new URL(pageUrl).host) && withoutTrailingSlash(link.pathname) === AUDIT_CTA.href
   );
 };
+
+/** A stand-in for the page's address where none is at hand: a site path resolves against it, and no real site matches it. */
+const ANY_PAGE = 'https://site.invalid/';
+
+/**
+ * Whether a path on this site leads to the audit page: `/audit`, with or
+ * without a query, a hash or a trailing slash. For a component, which has
+ * no page address to read a link against, so a full address or a relative
+ * link is never one.
+ */
+export const isAuditPath = (href: string): boolean => href.startsWith('/') && isAuditHref(href, ANY_PAGE);

@@ -28,11 +28,34 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('banner')).toHaveClass('sticky', 'top-0', 'z-40');
   });
 
-  // The letterhead rule of the chosen boards: 3px of the accent across the very top of the page.
-  it('opens the page with the accent letterhead rule', () => {
+  // The letterhead rule of the chosen boards: 3px across the very top of the page. Orange since 3e · 2.
+  it('opens the page with the orange letterhead rule', () => {
     renderHeader();
 
-    expect(screen.getByRole('banner')).toHaveClass('border-t-[3px]', 'border-t-accent');
+    expect(screen.getByRole('banner')).toHaveClass('border-t-[3px]', 'border-t-orange');
+  });
+
+  // 3e · 1: the audit is the one orange button. The Call button beside it keeps the accent.
+  it('draws the audit CTA in the orange and leaves the Call button in the accent', () => {
+    renderHeader();
+
+    expect([
+      screen.getByRole('link', { name: 'Request a website audit' }).classList.contains('bg-orange'),
+      screen.getByRole('link', { name: 'Call (919) 555-0100' }).classList.contains('bg-accent'),
+      screen.getByRole('link', { name: 'Call (919) 555-0100' }).classList.contains('bg-orange'),
+    ]).toEqual([true, true, false]);
+  });
+
+  // The accent outline is lost on navy; white is the one that shows there.
+  it('outlines the focused audit CTA in white', () => {
+    renderHeader();
+
+    const cta = screen.getByRole('link', { name: 'Request a website audit' });
+
+    expect([
+      cta.classList.contains('focus-visible:outline-white'),
+      cta.classList.contains('focus-visible:outline-accent'),
+    ]).toEqual([true, false]);
   });
 
   // The owner's addition to the boards: a 1px rule in the on-navy outline colour.
