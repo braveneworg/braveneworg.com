@@ -424,8 +424,10 @@ pnpm run format               # Prettier write (format:check = no write)
   performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
   owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
   Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
-  has the steps. While the site is noindexed before launch, Lighthouse's SEO
-  score cannot reach 1. Lifting the noindex is in README "Launch checklist".
+  has the steps. The site is open to search engines: the layout's metadata
+  says `index, follow` and no response carries an `X-Robots-Tag`
+  (`next.config.spec.ts` holds it). A page that must stay out of search says
+  `noindex` in its own `metadata`.
 - The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
   third parties limited to Turnstile, Stripe and (when enabled) Vercel
   Analytics and Google Analytics.

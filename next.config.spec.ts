@@ -103,18 +103,18 @@ describe('next.config images', () => {
 });
 
 /**
- * The `<meta name="robots">` tag in `src/app/(frontend)/layout.tsx` only
- * reaches crawlers that fetch and parse HTML. The `X-Robots-Tag` response
- * header covers every response the server sends — pages, images, feeds, API
- * routes — so a bot that never renders the page still gets the instruction.
+ * The site is launched: no response tells a crawler to stay away. Before
+ * launch an `X-Robots-Tag: noindex, nofollow` header went out on every path,
+ * and a crawler follows the most restrictive instruction it is given, so one
+ * such header would undo the pages' own `index, follow`
+ * (`src/app/(frontend)/layout.tsx`). `withPayload` adds header rules of its
+ * own, so the config always has a `headers` function to ask.
  */
-const resolveHeaders = async (): Promise<Awaited<ReturnType<NonNullable<NextConfig['headers']>>>> => {
+const headerKeys = async (): Promise<string[]> => {
   const { headers } = await loadConfig('');
-  if (typeof headers !== 'function') {
-    throw new Error('next.config.ts must define headers()');
-  }
+  const rules = (await headers?.()) ?? [];
 
-  return headers();
+  return rules.flatMap((rule) => rule.headers.map(({ key }) => key.toLowerCase()));
 };
 
 describe('next.config headers', () => {
@@ -122,17 +122,8 @@ describe('next.config headers', () => {
     vi.unstubAllEnvs();
   });
 
-  it('applies a rule to every path', async () => {
-    const rules = await resolveHeaders();
-
-    expect(rules.map(({ source }) => source)).toContain('/:path*');
-  });
-
-  it('tells crawlers not to index or follow on every response', async () => {
-    const rules = await resolveHeaders();
-    const everyPath = rules.find(({ source }) => source === '/:path*');
-
-    expect(everyPath?.headers).toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, nofollow' });
+  it('sends no robots header on any path', async () => {
+    expect(await headerKeys()).not.toContain('x-robots-tag');
   });
 });
 

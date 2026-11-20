@@ -14,24 +14,7 @@ const mediaOrigins = [
   ...new Set([...(mediaOrigin ? [mediaOrigin] : []), ...extraBlobOrigins(process.env.EXTRA_MEDIA_BLOB_STORES)]),
 ];
 
-/**
- * Keep the site out of search engines until launch. This header goes out on
- * every response — pages, images, feeds, API routes — so bots that never
- * render a page get the instruction too. The pages' own
- * `<meta name="robots">` (`src/app/(frontend)/layout.tsx`) already says
- * `index, follow`; a crawler follows the more restrictive of the two, so the
- * site stays out until this header is removed (README "Launch checklist").
- */
-const ROBOTS_HEADER = { key: 'X-Robots-Tag', value: 'noindex, nofollow' } as const;
-
 export default withPayload({
-  // `withPayload` keeps these rules and appends its own `/:path*` rule after them.
-  headers: async () => [
-    {
-      source: '/:path*',
-      headers: [ROBOTS_HEADER],
-    },
-  ],
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
   cacheComponents: true,

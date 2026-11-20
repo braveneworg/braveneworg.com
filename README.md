@@ -289,22 +289,18 @@ variable by hand: connecting each store to its environment under its prefix crea
 
 ### Launch checklist
 
-Until launch, every response tells search engines to stay away: `next.config.ts` sends an
-`X-Robots-Tag: noindex, nofollow` header on every response, pages, images, feeds and API routes alike. A crawler
-follows the most restrictive instruction it is given, so the header wins over the pages' own
-`<meta name="robots" content="index, follow" />`: deployed as it is, the site works but never appears in search
-results. To launch:
+The code is launched: nothing in it tells a search engine to stay away. The `metadata` in
+`src/app/(frontend)/layout.tsx` sets `robots: { index: true, follow: true }`, and `next.config.ts` no longer sends the
+`X-Robots-Tag: noindex, nofollow` header it sent on every response before launch. `src/app/(frontend)/layout.spec.tsx`
+and the `next.config headers` block in `next.config.spec.ts` hold both. A page that is one person's alone (the pay page,
+the login challenge) and the styleguide still say `noindex` for themselves. What remains happens after the deploy:
 
-1. Done: the `metadata` in `src/app/(frontend)/layout.tsx` sets `robots: { index: true, follow: true }`, and
-   `src/app/(frontend)/layout.spec.tsx` asserts it.
-2. Remove `ROBOTS_HEADER` and the `headers` entry from `next.config.ts`, and delete the `next.config headers` describe
-   block in `next.config.spec.ts`, whose two cases assert the header.
-3. Run the gates, commit, and deploy to Production.
-4. View the source of `/` and one other page on the production domain: no `<meta name="robots"` tag with `noindex`
-   should remain, and the response headers should carry no `X-Robots-Tag`.
-5. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+1. Deploy to Production.
+2. View the source of `/` and one other page on the production domain: the `<meta name="robots"` tag should read
+   `index, follow`, and the response headers should carry no `X-Robots-Tag` (`curl -sI https://www.braveneworg.com/`).
+3. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
 
-`src/app/robots.ts` already allows crawling every public page, so it needs no change.
+`src/app/robots.ts` allows crawling every public page and keeps crawlers out of `/admin`, `/api` and `/styleguide`.
 
 ## Decisions log
 
