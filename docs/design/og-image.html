@@ -25,7 +25,9 @@
         --ink: #0b2545;
         --accent: #1d5fd6;
         --ink-soft: #c9d6ea;
-        --ink-eyebrow: #9dbdf5;
+        /* The orange of the marks: the letterhead rule, and the lighter shade for an eyebrow on a band. */
+        --orange: #f97316;
+        --orange-light: #fca04c;
         --ink-line: #4a6a99;
 
         /* Where the phone stands: the glow and the rings are centred on it. */
@@ -50,7 +52,7 @@
           radial-gradient(900px 620px at var(--phone-x) var(--phone-y), rgba(29, 95, 214, 0.42), transparent 70%),
           linear-gradient(180deg, var(--ink) 0%, #0a2142 100%);
         /* The header's letterhead rule. */
-        border-top: 8px solid var(--accent);
+        border-top: 8px solid var(--orange);
       }
 
       /* band-rings */
@@ -102,7 +104,7 @@
 
       .eyebrow {
         margin-bottom: 18px;
-        color: var(--ink-eyebrow);
+        color: var(--orange-light);
         font-size: 19px;
         font-weight: 600;
         letter-spacing: 0.08em;
