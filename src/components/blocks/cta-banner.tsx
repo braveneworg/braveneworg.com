@@ -9,7 +9,9 @@ import type { CtaBannerBlock } from '@/payload-types';
 
 /**
  * The design's accent band, deepening toward its bottom right: the offer on
- * the left behind its glyph, a white button on the right from md up.
+ * the left behind its glyph, a white button on the right from md up. A
+ * button to the audit is the orange one there too, and keeps the white
+ * focus outline, the only one that shows on the band.
  */
 export const CtaBanner = ({ heading, body, icon, cta }: CtaBannerBlock) => {
   const headingId = useId();
@@ -36,7 +38,7 @@ export const CtaBanner = ({ heading, body, icon, cta }: CtaBannerBlock) => {
               ) : null}
             </div>
           </div>
-          <Button href={cta.href} variant="white" size="lg" className="mt-4.5 md:mt-0">
+          <Button href={cta.href} variant="white" size="lg" className="mt-4.5 focus-visible:outline-white md:mt-0">
             {cta.label}
           </Button>
         </div>

@@ -55,7 +55,7 @@ export const CaseStudyTeaser = ({ heading, icon, caseStudy }: CaseStudyTeaserBlo
         <div className="flex min-w-0 flex-col items-start pt-5 md:pt-14">
           <h2
             id={headingId}
-            className="text-accent md:text-13 flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] uppercase md:gap-2"
+            className="text-orange-deep md:text-13 flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] uppercase md:gap-2"
           >
             <BlockIcon name={icon} size={14} className="md:size-4" />
             {heading}

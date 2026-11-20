@@ -37,7 +37,7 @@ export const TownsServed = ({ heading, intro, towns }: TownsServedBlock) => {
                 href={townPath(slug)}
                 className="bg-tint text-ink hover:text-accent focus-visible:outline-accent md:text-15 inline-flex items-center gap-1.5 rounded-md py-2.5 pr-3.5 pl-3 text-sm font-medium focus-visible:outline-2 md:py-2.75 md:pr-4 md:pl-3.5"
               >
-                <BlockIcon name="map-pin" size={15} className="text-accent" />
+                <BlockIcon name="map-pin" size={15} className="text-orange-deep" />
                 {name}
               </Link>
             </li>

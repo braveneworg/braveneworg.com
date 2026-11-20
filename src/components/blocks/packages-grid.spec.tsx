@@ -91,6 +91,27 @@ describe('PackagesGrid', () => {
     expect(screen.getByText(/^Every site can stay on a Care Plan/).querySelector('svg')).not.toBeNull();
   });
 
+  // 3e · 2: the marks are orange; the prices and the title links stay the accent.
+  it('draws the note’s glyph in the darker orange', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByText(/^Every site can stay on a Care Plan/).querySelector('svg')).toHaveClass(
+      'text-orange-deep'
+    );
+  });
+
+  it('draws each package glyph in the darker orange on a pale orange square', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getAllByRole('listitem')[0]?.firstElementChild).toHaveClass('bg-orange-soft', 'text-orange-deep');
+  });
+
+  it('keeps each price in the accent', () => {
+    render(<PackagesGrid {...packagesGridExample} />);
+
+    expect(screen.getByText(/^from \$4,500/)).toHaveClass('text-accent');
+  });
+
   it('shows each price with its timeline', () => {
     render(<PackagesGrid {...packagesGridExample} />);
 

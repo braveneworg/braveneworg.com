@@ -2,7 +2,8 @@
 
 /*
  * Blueprint design tokens, from the "3 · Blueprint" direction: navy ink on
- * white, one accent blue, a pale tint for cards and chips, and a hairline
+ * white, an accent blue for what can be pressed, an orange for the audit
+ * button and the marks, a pale tint for cards and chips, and a hairline
  * border colour. The ink bands (header, hero, footer) and the accent band
  * carry their own supporting shades. The two font variables are set by
  * next/font in `(frontend)/layout.tsx`; the names here are what utilities
@@ -20,11 +21,28 @@
 
   /* Text and outlines on the ink bands. */
   --color-ink-soft: #c9d6ea;
-  --color-ink-eyebrow: #9dbdf5;
   --color-ink-line: #4a6a99;
 
   /* Supporting text on the accent band. */
   --color-accent-soft: #e3ecfb;
+
+  /*
+   * The orange of rows 3e · 1 and 3e · 2: the audit button and the marks
+   * (rules, eyebrows, icons), never a link or any other button. Each shade
+   * has the ground it passes WCAG AA on. `orange` is a rule on navy and a
+   * fill under navy text (5.5:1); white text on it is 2.8:1 and is never
+   * used. `orange-light` is text on a navy band and that fill under the
+   * pointer (7.5:1 under navy text; a darker hover would fall below 4.5:1).
+   * A band is not flat navy: the hero's glow and spotlight lighten it behind
+   * the eyebrow, where `orange` measured 3.7:1 and `orange-light` 5.1:1
+   * (`e2e/eyebrow-contrast.spec.ts` measures it on every route).
+   * `orange-deep` is for white (5.2:1), paper (4.8:1) and tint (4.6:1).
+   * `orange-soft` is the square behind a package glyph.
+   */
+  --color-orange: #f97316;
+  --color-orange-light: #fca04c;
+  --color-orange-deep: #c2410c;
+  --color-orange-soft: #ffedd5;
 
   /*
    * Sizes the design sets that the default scale lacks, named by their pixel

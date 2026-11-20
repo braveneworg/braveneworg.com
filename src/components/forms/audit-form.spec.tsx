@@ -113,6 +113,13 @@ const fillRequired = async (user: ReturnType<typeof userEvent.setup>): Promise<v
 };
 
 describe('AuditForm', () => {
+  // 3e · 1: the audit is the orange button, and this is the audit itself.
+  it('draws the request button in the orange', () => {
+    renderForm();
+
+    expect(screen.getByRole('button', { name: 'Request a website audit' })).toHaveClass('bg-orange');
+  });
+
   it('labels every input visibly', () => {
     renderForm();
 
@@ -295,6 +302,12 @@ describe('AuditForm', () => {
       expect((await screen.findByRole('link', { name: 'Pay $250 to confirm' })).getAttribute('href')).toBe(
         `/audit/pay/${TOKEN}`
       );
+    });
+
+    it('draws the pay button in the orange, as the request button was', async () => {
+      await submitFilled();
+
+      expect(await screen.findByRole('link', { name: 'Pay $250 to confirm' })).toHaveClass('bg-orange');
     });
 
     it('opens Checkout for the stored request in a modal instead of leaving the page', async () => {

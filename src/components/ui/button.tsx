@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 
+import { isAuditPath } from '@/lib/audit-cta';
 import { cn } from '@/lib/utils';
 
 /**
@@ -10,8 +11,10 @@ import { cn } from '@/lib/utils';
  * fixed minimum height: 44px (`sm`) in the header, 48px (`md`) in cards and
  * the action bar, 52px growing to 56px (`lg`) in the hero and the audit band.
  * `on-ink` is the outlined button on a navy band, `ink` the navy button on
- * white, `white` the white button on the accent band. The variant is listed
- * after the size so its weight and padding win.
+ * white, `white` the white button on the accent band. `audit` is the one
+ * orange button, navy text on the orange, lighter under the pointer: the
+ * request for an audit and the payment for it, and nothing else. The variant
+ * is listed after the size so its weight and padding win.
  */
 export const buttonVariants = cva(
   'font-text inline-flex items-center justify-center gap-2 rounded-md py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-60',
@@ -31,6 +34,7 @@ export const buttonVariants = cva(
         white: 'text-ink hover:bg-tint bg-white font-bold focus-visible:outline-white',
         ghost:
           'text-ink focus-visible:outline-accent px-2 font-semibold underline underline-offset-4 hover:no-underline',
+        audit: 'bg-orange hover:bg-orange-light text-ink focus-visible:outline-accent font-bold',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
@@ -47,12 +51,14 @@ export type ButtonProps = LinkButtonProps | NativeButtonProps;
 /**
  * One look for every call to action. With an `href` it is a link (a
  * client-side `next/link` for site paths); without one it is a `<button>`,
- * `type="button"` unless told otherwise.
+ * `type="button"` unless told otherwise. A link to the audit page is the
+ * `audit` button wherever it stands and whatever variant it was given, so
+ * every way into the audit looks the same.
  */
 export function Button(props: ButtonProps) {
   if (props.href !== undefined) {
     const { variant, size, className, href, children, ...rest } = props;
-    const classes = cn(buttonVariants({ variant, size }), className);
+    const classes = cn(buttonVariants({ variant: isAuditPath(href) ? 'audit' : variant, size }), className);
 
     return href.startsWith('/') ? (
       <Link href={href} className={classes} {...rest}>

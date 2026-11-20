@@ -31,7 +31,8 @@ export const PrimitiveGallery = () => (
   <div className="flex flex-col gap-10">
     <Specimen name="Button">
       <div className="flex flex-wrap gap-3">
-        <Button href="/audit">Primary link</Button>
+        <Button href="/services">Primary link</Button>
+        <Button href="/audit">Audit link</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="ink">Ink</Button>
         <Button variant="ghost">Ghost</Button>

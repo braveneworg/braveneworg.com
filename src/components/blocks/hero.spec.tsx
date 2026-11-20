@@ -331,6 +331,19 @@ describe('Hero', () => {
     ]);
   });
 
+  // 3e · 2: the eyebrow on the navy band is orange. The lighter one: the band's glow and spotlight lighten the navy
+  // behind it, and the board's orange measured 3.7:1 there.
+  it('sets the opener in the lighter orange', () => {
+    render(<Hero {...heroExample} />);
+
+    const opener = screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling;
+
+    expect([opener?.classList.contains('text-orange-light'), opener?.classList.contains('text-orange')]).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it('opens with the eyebrow alone when there is no location', () => {
     render(<Hero blockType="hero" heading="Services" eyebrow="Serving the Triangle" />);
 
@@ -365,6 +378,31 @@ describe('Hero', () => {
     render(<Hero {...heroExample} />);
 
     expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
+  });
+
+  // 3e · 1: orange is for the audit. A hero that leads elsewhere keeps the accent.
+  it('draws a primary CTA to the audit in the orange', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveClass('bg-orange');
+  });
+
+  // The accent outline is lost on navy; white is the one that shows there.
+  it('outlines the focused primary CTA in white, the outline that shows on the band', () => {
+    render(<Hero {...heroExample} />);
+
+    const cta = screen.getByRole('link', { name: 'Request a website audit' });
+
+    expect([
+      cta.classList.contains('focus-visible:outline-white'),
+      cta.classList.contains('focus-visible:outline-accent'),
+    ]).toEqual([true, false]);
+  });
+
+  it('keeps the accent on a primary CTA that leads elsewhere', () => {
+    render(<Hero blockType="hero" heading="About" primaryCta={{ label: 'Connect', href: 'https://example.com' }} />);
+
+    expect(screen.getByRole('link', { name: 'Connect' })).toHaveClass('bg-accent');
   });
 
   it('outlines the secondary CTA on the band', () => {

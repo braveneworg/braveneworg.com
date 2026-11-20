@@ -86,7 +86,7 @@ const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
       {canPay && !paid ? (
         <>
           <div>
-            <Button href={auditPayPath(payToken)} size="lg" onClick={openCheckout}>
+            <Button href={auditPayPath(payToken)} size="lg" variant="audit" onClick={openCheckout}>
               Pay {formatUsd(price)} to confirm
             </Button>
           </div>
@@ -200,7 +200,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
         <HoneypotField {...register(HONEYPOT_FIELD)} />
         <Turnstile siteKey={turnstileSiteKey} nonce={nonce} resetOn={state} />
         <div>
-          <Button type="submit" size="lg" disabled={pending}>
+          <Button type="submit" size="lg" variant="audit" disabled={pending}>
             Request a website audit
           </Button>
         </div>

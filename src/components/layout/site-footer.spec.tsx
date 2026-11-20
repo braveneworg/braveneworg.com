@@ -66,6 +66,13 @@ describe('SiteFooter', () => {
     ]);
   });
 
+  // 3e · 2: the handset before the number is the darker orange; the number stays ink.
+  it('draws the handset before the number in the darker orange', () => {
+    renderFooter();
+
+    expect(screen.getByRole('link', { name: '(919) 555-0100' }).querySelector('svg')).toHaveClass('text-orange-deep');
+  });
+
   it('follows the number with the contact note when there is one', () => {
     renderFooter({ contactNote: 'Call or text.' });
 

@@ -7,7 +7,7 @@ import { AUDIT_CTA } from '@/lib/audit-cta';
 export default function NotFound() {
   return (
     <Container className="flex flex-col items-start gap-6 pt-9 md:pt-18">
-      <p className="text-accent text-13 font-semibold tracking-[0.08em] uppercase md:text-sm">404</p>
+      <p className="text-orange-deep text-13 font-semibold tracking-[0.08em] uppercase md:text-sm">404</p>
       <Heading level={1} size="xl">
         Page not found
       </Heading>

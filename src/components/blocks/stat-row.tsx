@@ -8,7 +8,7 @@ const LINK =
 
 /**
  * The chosen board's strip under the hero: each outcome on a hairline, its
- * icon in the accent over the value in ink, two across on a phone and as
+ * icon in the darker orange over the value in ink, two across on a phone and as
  * many as fit at 220px from md up. Each value is the description (`dd`) of
  * its label (`dt`), shown value first; a label with an address is a link.
  */
@@ -32,7 +32,7 @@ export const StatRow = ({ stats }: StatRowBlock) => (
               )}
             </dt>
             <dd className="font-display text-ink text-26 md:text-34 flex flex-col gap-2 leading-none font-extrabold md:gap-2.5">
-              <BlockIcon name={icon} size={20} className="text-accent md:size-5.5" />
+              <BlockIcon name={icon} size={20} className="text-orange-deep md:size-5.5" />
               {value}
             </dd>
           </div>
