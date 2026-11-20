@@ -49,15 +49,30 @@ const ibmPlexSans = IBM_Plex_Sans({
 
 const siteUrl = absoluteUrl('/');
 
+const SITE_DESCRIPTION =
+  'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
+
 export const metadata: Metadata = {
   // Absolute OG and canonical URLs resolve against the configured server URL.
   ...(URL.canParse(siteUrl) ? { metadataBase: new URL(siteUrl) } : {}),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  description: 'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.',
-  // Keep the site out of search results until launch.
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
+  // The card is `opengraph-image.png` beside this file: Next adds it to this
+  // `openGraph`. A page that states its own replaces this one whole, so it
+  // carries the card on with `parentCard` (`src/lib/seo/metadata.ts`).
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: siteUrl,
+  },
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
   },
 };
 

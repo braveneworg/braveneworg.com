@@ -32,16 +32,20 @@ vi.mock('@/components/layout/audits-full-intercept', () => ({
 
 const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
-// Next renders `robots: { index: false, follow: false }` as
-// <meta name="robots" content="noindex, nofollow" />, which keeps the site out
-// of search results until it is ready to launch.
+const DESCRIPTION =
+  'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
+
+// Next renders `robots: { index: true, follow: true }` as
+// <meta name="robots" content="index, follow" />: the pages ask to be found.
+// A page that is one person's alone (the pay page, the login challenge) says
+// no for itself.
 describe('FrontendLayout metadata', () => {
-  it('tells crawlers not to index the site', () => {
-    expect(metadata.robots).toMatchObject({ index: false });
+  it('lets crawlers index the site', () => {
+    expect(metadata.robots).toMatchObject({ index: true });
   });
 
-  it('tells crawlers not to follow links', () => {
-    expect(metadata.robots).toMatchObject({ follow: false });
+  it('lets crawlers follow links', () => {
+    expect(metadata.robots).toMatchObject({ follow: true });
   });
 
   // The legal name, not the header's brand, titles every page.
@@ -50,9 +54,28 @@ describe('FrontendLayout metadata', () => {
   });
 
   it('describes the business under its legal name', () => {
-    expect(metadata.description).toBe(
-      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
-    );
+    expect(metadata.description).toBe(DESCRIPTION);
+  });
+
+  // Resolved against `metadataBase`; a page with its own URL states its own.
+  it('names the home page as the canonical URL', () => {
+    expect(metadata.alternates).toEqual({ canonical: '/' });
+  });
+
+  it('introduces a shared link as the business', () => {
+    expect(metadata.openGraph).toMatchObject({
+      type: 'website',
+      siteName: 'Brave New Org, LLC',
+      title: 'Brave New Org, LLC',
+      description: DESCRIPTION,
+    });
+  });
+
+  // `opengraph-image.png` beside the layout is the card. Next adds the file
+  // only where `openGraph.images` is absent, so an entry here would shut the
+  // file out.
+  it('leaves the card to the opengraph-image file', () => {
+    expect(metadata.openGraph).not.toHaveProperty('images');
   });
 });
 

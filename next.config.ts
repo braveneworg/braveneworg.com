@@ -15,12 +15,12 @@ const mediaOrigins = [
 ];
 
 /**
- * Keep the site out of search engines until launch. `src/app/(frontend)/layout.tsx`
- * already renders `<meta name="robots" content="noindex, nofollow">`, but a
- * meta tag reaches only crawlers that fetch and parse the HTML. This header
- * goes out on every response — pages, images, feeds, API routes — so bots that
- * never render a page get the same instruction. Remove both at launch (README
- * "Launch checklist").
+ * Keep the site out of search engines until launch. This header goes out on
+ * every response — pages, images, feeds, API routes — so bots that never
+ * render a page get the instruction too. The pages' own
+ * `<meta name="robots">` (`src/app/(frontend)/layout.tsx`) already says
+ * `index, follow`; a crawler follows the more restrictive of the two, so the
+ * site stays out until this header is removed (README "Launch checklist").
  */
 const ROBOTS_HEADER = { key: 'X-Robots-Tag', value: 'noindex, nofollow' } as const;
 
