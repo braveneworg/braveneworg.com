@@ -33,7 +33,7 @@ describe('ServiceDetail', () => {
     expect(screen.getByRole('list', { name: 'Care Plan tiers' })).toHaveTextContent('Essential$149/mo');
   });
 
-  it('says who the package is for once the owner has written it', () => {
+  it('says who the package is for', () => {
     render(
       <ServiceDetail service={{ ...byslug('rebuild'), whoFor: 'Businesses with a site that no longer works.' }} />
     );
@@ -43,8 +43,8 @@ describe('ServiceDetail', () => {
     );
   });
 
-  it('leaves out who it is for until then', () => {
-    render(<ServiceDetail service={byslug('rebuild')} />);
+  it('leaves out who it is for when the field is empty', () => {
+    render(<ServiceDetail service={{ ...byslug('rebuild'), whoFor: null }} />);
 
     expect(screen.queryByRole('region', { name: "Who it's for" })).not.toBeInTheDocument();
   });

@@ -19,7 +19,7 @@ import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
 import { professionalService } from '@/lib/seo/json-ld';
-import { absoluteUrl, SITE_NAME } from '@/lib/seo/metadata';
+import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/seo/metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { turnstileSiteKey } from '@/lib/turnstile';
 import { cn } from '@/lib/utils';
@@ -49,24 +49,21 @@ const ibmPlexSans = IBM_Plex_Sans({
 
 const siteUrl = absoluteUrl('/');
 
-const SITE_DESCRIPTION =
-  'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
-
 export const metadata: Metadata = {
   // Absolute OG and canonical URLs resolve against the configured server URL.
   ...(URL.canParse(siteUrl) ? { metadataBase: new URL(siteUrl) } : {}),
-  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  alternates: {
-    canonical: '/',
-  },
+  // No canonical here: the pages below would inherit it, and the 404, the pay
+  // page and the login challenge would each name the home page as the
+  // original. Every indexable page states its own (`buildMetadata`).
   // The card is `opengraph-image.png` beside this file: Next adds it to this
   // `openGraph`. A page that states its own replaces this one whole, so it
   // carries the card on with `parentCard` (`src/lib/seo/metadata.ts`).
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
-    title: SITE_NAME,
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: siteUrl,
   },
@@ -77,10 +74,11 @@ export const metadata: Metadata = {
 };
 
 export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
-  const [header, footer, settings, towns, { isEnabled: draft }, nonce, auditsFull] = await Promise.all([
+  const [header, footer, settings, prices, towns, { isEnabled: draft }, nonce, auditsFull] = await Promise.all([
     GlobalsRepository.header(),
     GlobalsRepository.footer(),
     GlobalsRepository.siteSettings(),
+    GlobalsRepository.pricing(),
     TownsRepository.list(),
     draftMode(),
     getNonce(),
@@ -104,7 +102,7 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
     >
       {/* The design's root type: 16px/1.5 on a phone, 17px/1.55 from md up. */}
       <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">
-        <JsonLd data={professionalService(settings, towns)} nonce={nonce} />
+        <JsonLd data={professionalService(settings, towns, prices)} nonce={nonce} />
         <SkipLink />
         {/* Straight after the skip link, so the consent question is the next stop for a keyboard user. */}
         <Analytics nonce={nonce} />

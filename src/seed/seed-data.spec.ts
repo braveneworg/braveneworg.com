@@ -139,8 +139,10 @@ describe('service seeds', () => {
     ]);
   });
 
-  it('leaves who each package is for to the owner, as the plan does not say', () => {
-    expect(serviceSeeds.filter(({ whoFor }) => whoFor)).toEqual([]);
+  // The plan does not say who each package is for. The owner asked for the pages to be filled out
+  // (2026-11-19), and each line is drawn from what that package includes; it is theirs to reword.
+  it('says who each package is for', () => {
+    expect(serviceSeeds.filter(({ whoFor }) => !whoFor)).toEqual([]);
   });
 
   it('splits the Care Plan into its Essential and Plus tiers', () => {
@@ -679,7 +681,7 @@ describe('global seeds', () => {
   // the header brand.
   it('describe the business under its legal name', () => {
     expect(siteSettingsSeed.description).toBe(
-      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
+      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.'
     );
   });
 
@@ -905,11 +907,13 @@ describe('post seeds', () => {
       expect(textOf(accessibility.content).startsWith(accessibility.excerpt.split('\n')[0] ?? '')).toBe(true);
     });
 
-    it('carries the search title and description the owner wrote', () => {
+    // The owner's search title was 72 characters with the business name after it; they asked for it to be
+    // shortened (2026-11-19). The description is theirs, on one line: its line break went into the meta tag.
+    it("carries the owner's search title, cut to fit a result, and their description on one line", () => {
       expect(accessibility.meta).toEqual({
-        title: 'Why an accessible website matters to your customers',
+        title: 'Why an accessible website matters',
         description:
-          'Many businesses hear "accessibility" and think of a legal checkbox.\nAn accessible website helps people see the screen, use a mouse, or hear a video.',
+          'Many businesses hear "accessibility" and think of a legal checkbox. An accessible website helps people see the screen, use a mouse, or hear a video.',
       });
     });
 
@@ -955,5 +959,60 @@ describe('post seeds', () => {
         'prefers-reduced-motion',
       ]);
     });
+  });
+});
+
+/**
+ * What a search result shows of each page: a title of about 60 characters
+ * before it is cut off, and a description of one or two sentences. The
+ * layout closes every title but the home page's with the business name.
+ */
+describe('what a search result shows', () => {
+  const TITLE_SUFFIX = ' | Brave New Org, LLC';
+  const TITLE_LIMIT = 60;
+  const DESCRIPTION_LENGTH = { min: 70, max: 160 };
+
+  const searchTitle = ({ title, meta }: { title: string; meta?: { title?: string | null } }): string =>
+    `${meta?.title || title}${TITLE_SUFFIX}`;
+
+  const tooLong = (docs: { title: string; meta?: { title?: string | null } }[]): string[] =>
+    docs.map(searchTitle).filter((title) => title.length > TITLE_LIMIT);
+
+  const pages = buildPages(fakeRefs());
+  const posts = buildPosts({ categories: ids(['for-owners']) });
+
+  it.each(pages.map(({ slug, meta }) => ({ slug, description: meta?.description ?? '' })))(
+    'describes the $slug page in a sentence or two',
+    ({ description }) => {
+      expect({
+        longEnough: description.length >= DESCRIPTION_LENGTH.min,
+        shortEnough: description.length <= DESCRIPTION_LENGTH.max,
+      }).toEqual({ longEnough: true, shortEnough: true });
+    }
+  );
+
+  it('gives no two pages the same description', () => {
+    const descriptions = pages.map(({ meta }) => meta?.description);
+
+    expect(new Set(descriptions).size).toBe(descriptions.length);
+  });
+
+  it('titles every package within what a result shows', () => {
+    expect(tooLong(serviceSeeds)).toEqual([]);
+  });
+
+  // "Rebuild" and "Launch Site" are this business's names for its packages; nobody searches for them.
+  it('titles every package with the word people search for', () => {
+    expect(serviceSeeds.filter((seed) => !/website/i.test(searchTitle(seed))).map(({ slug }) => slug)).toEqual([]);
+  });
+
+  it('titles every article within what a result shows', () => {
+    expect(tooLong(posts)).toEqual([]);
+  });
+
+  it('keeps every description on one line', () => {
+    const descriptions = [...pages, ...serviceSeeds, ...posts].map(({ meta }) => meta?.description ?? '');
+
+    expect(descriptions.filter((description) => description.includes('\n'))).toEqual([]);
   });
 });

@@ -130,6 +130,23 @@ describe('buildMetadata', () => {
     expect(buildMetadata({ title: 'Work', path: '/work', card: [] }).openGraph).not.toHaveProperty('images');
   });
 
+  // `article:published_time` and `article:modified_time`, which a search engine dates the article by.
+  it('dates an article by when it was published and last changed', () => {
+    expect(
+      buildMetadata({
+        title: 'Post',
+        path: '/blog/post',
+        type: 'article',
+        publishedTime: '2026-11-05T15:00:00.000Z',
+        modifiedTime: '2026-11-06T10:00:00.000Z',
+      }).openGraph
+    ).toMatchObject({ publishedTime: '2026-11-05T15:00:00.000Z', modifiedTime: '2026-11-06T10:00:00.000Z' });
+  });
+
+  it('gives a page that is not an article no dates', () => {
+    expect(buildMetadata({ title: 'Work', path: '/work' }).openGraph).not.toHaveProperty('publishedTime');
+  });
+
   it('ignores a meta image the read did not populate', () => {
     expect(buildMetadata({ meta: { image: 'm1' }, title: 'Work', path: '/work' }).openGraph).not.toHaveProperty(
       'images'

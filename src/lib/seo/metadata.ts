@@ -9,6 +9,20 @@ import type { Media } from '@/payload-types';
  */
 export const SITE_NAME = 'Brave New Org, LLC';
 
+/**
+ * The title of the home page, and of any page with none of its own: the
+ * name, then what the business does and where, which is what a search
+ * result shows. An editor's SEO title on the home page takes its place.
+ */
+export const SITE_TITLE = `${SITE_NAME} | Web design in the Triangle, NC`;
+
+/**
+ * One sentence about the business. The layout's metadata states it, and the
+ * seed hands the same sentence to Site settings, where the structured data
+ * reads it and the owner edits it.
+ */
+export const SITE_DESCRIPTION = `${SITE_NAME} builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.`;
+
 const TRAILING_SLASHES = /\/+$/;
 
 /** `"/services"` → `"https://www.braveneworg.com/services"`, from `NEXT_PUBLIC_SERVER_URL`. */
@@ -32,6 +46,10 @@ interface MetadataInput {
   description?: string | null;
   path: string;
   type?: 'website' | 'article';
+  /** When an article was published, as `article:published_time`. */
+  publishedTime?: string;
+  /** When an article last changed, as `article:modified_time`. */
+  modifiedTime?: string;
   /**
    * The parent's card (`parentCard`), for a route with no `opengraph-image`
    * of its own. A route that has one leaves this out: Next adds the route's
@@ -78,13 +96,31 @@ const socialImages = (image: SeoMeta['image'], card: SocialCards): { images?: So
   return hasCards(card) ? { images: card } : {};
 };
 
+/** `article:published_time` and `article:modified_time`, each only when its date is known. */
+const articleTimes = ({
+  publishedTime,
+  modifiedTime,
+}: Pick<MetadataInput, 'publishedTime' | 'modifiedTime'>): Pick<MetadataInput, 'publishedTime' | 'modifiedTime'> => ({
+  ...(publishedTime ? { publishedTime } : {}),
+  ...(modifiedTime ? { modifiedTime } : {}),
+});
+
 /**
  * Page metadata from the plugin-seo fields, with the page's own title and
  * description as fallbacks and a canonical URL on `NEXT_PUBLIC_SERVER_URL`.
  * Without a meta image, the card is the route's own `opengraph-image`, or
  * the parent's when the caller hands it in as `card`.
  */
-export const buildMetadata = ({ meta, title, description, path, type = 'website', card }: MetadataInput): Metadata => {
+export const buildMetadata = ({
+  meta,
+  title,
+  description,
+  path,
+  type = 'website',
+  publishedTime,
+  modifiedTime,
+  card,
+}: MetadataInput): Metadata => {
   const pageTitle = meta?.title || title;
   const pageDescription = meta?.description || description || undefined;
   const url = absoluteUrl(path);
@@ -100,6 +136,7 @@ export const buildMetadata = ({ meta, title, description, path, type = 'website'
       siteName: SITE_NAME,
       type,
       locale: 'en_US',
+      ...articleTimes({ publishedTime, modifiedTime }),
       ...socialImages(meta?.image, card),
     },
   };

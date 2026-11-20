@@ -1724,6 +1724,15 @@ export interface SiteSetting {
    * The Google Maps address of the town; every mention of it in the footer links there.
    */
   mapsUrl?: string | null;
+  /**
+   * Where else the business has a page of its own: its Google Business Profile, LinkedIn, Facebook. Search engines read these as the same business. Leave empty until a profile exists.
+   */
+  profiles?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1871,6 +1880,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   locality?: T;
   region?: T;
   mapsUrl?: T;
+  profiles?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

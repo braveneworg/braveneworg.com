@@ -1,6 +1,7 @@
 import { exampleServices, exampleTowns } from '@/components/blocks/example-docs';
 import { examplePosts } from '@/components/blog/example-posts';
-import type { Post, Service, SiteSetting } from '@/payload-types';
+import { PLAN_PRICES } from '@/lib/price-tokens';
+import type { Media, Post, Service, SiteSetting } from '@/payload-types';
 
 import { article, breadcrumbList, faqPage, faqPageFromLayout, professionalService, service } from './json-ld';
 
@@ -23,13 +24,16 @@ beforeEach(() => {
 
 describe('professionalService', () => {
   it('describes the business from site settings and the towns it serves', () => {
-    expect(professionalService(SETTINGS, exampleTowns.slice(0, 2))).toEqual({
+    expect(professionalService(SETTINGS, exampleTowns.slice(0, 2), PLAN_PRICES)).toEqual({
       '@context': 'https://schema.org',
       '@type': 'ProfessionalService',
       '@id': 'https://braveneworg.test/#business',
       name: 'Brave New Org, LLC',
       description: 'Fast, mobile-first websites.',
       url: 'https://braveneworg.test/',
+      logo: 'https://braveneworg.test/imgs/bno.svg',
+      image: 'https://braveneworg.test/imgs/bno.svg',
+      priceRange: '$250–$14,000',
       telephone: '+19195550100',
       email: 'hello@example.com',
       address: { '@type': 'PostalAddress', addressLocality: 'Wake Forest', addressRegion: 'NC', addressCountry: 'US' },
@@ -42,7 +46,32 @@ describe('professionalService', () => {
   });
 
   it('leaves the map out until the owner sets one', () => {
-    expect(professionalService({ ...SETTINGS, mapsUrl: null }, [])).not.toHaveProperty('hasMap');
+    expect(professionalService({ ...SETTINGS, mapsUrl: null }, [], PLAN_PRICES)).not.toHaveProperty('hasMap');
+  });
+
+  // The range a visitor can read off the packages: the audit to the largest site. A monthly plan is not in it.
+  it('gives the price range of the one-off packages as the owner has set them', () => {
+    expect(
+      professionalService(SETTINGS, [], { ...PLAN_PRICES, auditPrice: 300, growthSitePrice: 16000 })
+    ).toHaveProperty('priceRange', '$300–$16,000');
+  });
+
+  it('gives no price range when no package has a price', () => {
+    expect(professionalService(SETTINGS, [], {})).not.toHaveProperty('priceRange');
+  });
+
+  // `sameAs` tells a search engine which profiles elsewhere are this business.
+  it("names the business's profiles elsewhere once the owner lists them", () => {
+    const profiles = [{ url: 'https://www.linkedin.com/company/example' }, { url: 'https://g.page/example' }];
+
+    expect(professionalService({ ...SETTINGS, profiles }, [], PLAN_PRICES)).toHaveProperty('sameAs', [
+      'https://www.linkedin.com/company/example',
+      'https://g.page/example',
+    ]);
+  });
+
+  it('names no profiles until there are some', () => {
+    expect(professionalService({ ...SETTINGS, profiles: [] }, [], PLAN_PRICES)).not.toHaveProperty('sameAs');
   });
 });
 
@@ -80,9 +109,44 @@ describe('article', () => {
       datePublished: '2026-11-05T15:00:00.000Z',
       dateModified: '2026-11-06T10:00:00.000Z',
       url: 'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
+      mainEntityOfPage: 'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
       author: { '@id': 'https://braveneworg.test/#business' },
       publisher: { '@id': 'https://braveneworg.test/#business' },
     });
+  });
+
+  it("pictures the article with the post's image, by an absolute URL", () => {
+    const heroImage: Media = {
+      id: 'm1',
+      alt: 'A phone',
+      url: '/api/media/file/phone.webp',
+      createdAt: '',
+      updatedAt: '',
+    };
+
+    expect(article({ ...(examplePosts[0] as Post), heroImage })).toHaveProperty(
+      'image',
+      'https://braveneworg.test/api/media/file/phone.webp'
+    );
+  });
+
+  it('keeps the address of an image another host serves', () => {
+    const heroImage: Media = {
+      id: 'm1',
+      alt: 'A phone',
+      url: 'https://store.public.blob.vercel-storage.com/media/phone.webp',
+      createdAt: '',
+      updatedAt: '',
+    };
+
+    expect(article({ ...(examplePosts[0] as Post), heroImage })).toHaveProperty(
+      'image',
+      'https://store.public.blob.vercel-storage.com/media/phone.webp'
+    );
+  });
+
+  it('has no image when the post has none', () => {
+    expect(article(examplePosts[0] as Post)).not.toHaveProperty('image');
   });
 
   it('uses the publish date when the post was never updated', () => {

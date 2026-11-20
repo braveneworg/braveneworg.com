@@ -1,8 +1,17 @@
+import type { Metadata } from 'next';
+
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { AUDIT_CTA } from '@/lib/audit-cta';
+
+// Next adds `noindex` to a 404 on its own, and the layout's `index, follow`
+// went out beside it. The page says so itself, once.
+export const metadata: Metadata = {
+  title: 'Page not found',
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (

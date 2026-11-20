@@ -1,3 +1,4 @@
+import { SITE_DESCRIPTION } from '@/lib/seo/metadata';
 import type { SiteSetting } from '@/payload-types';
 
 /** The Maps URL API search for the town, which opens in the app or the browser. Every mention of the town links here. */
@@ -5,7 +6,8 @@ export const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Fo
 
 export const siteSettingsSeed: Omit<SiteSetting, 'id'> = {
   businessName: 'Brave New Org, LLC',
-  description: 'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.',
+  // The layout's own sentence, so the structured data and the meta description agree.
+  description: SITE_DESCRIPTION,
   // The owner's business line, as entered in Site settings.
   phone: '(919) 434-7561',
   // The owner's public address, shown in the footer and on the contact page.

@@ -52,8 +52,10 @@ describe('Home page', () => {
     expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
   });
 
-  it('is titled with the business name alone', async () => {
-    expect((await generateMetadata(PROPS, PARENT)).title).toEqual({ absolute: 'Brave New Org, LLC' });
+  it('is titled with the business name and what it does, where', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).title).toEqual({
+      absolute: 'Brave New Org, LLC | Web design in the Triangle, NC',
+    });
   });
 
   // A page's own `openGraph` replaces the layout's, so the page carries the card on.

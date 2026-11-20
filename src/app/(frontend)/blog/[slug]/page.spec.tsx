@@ -81,6 +81,14 @@ describe('Post page', () => {
     });
   });
 
+  it('is dated by when the post was published', async () => {
+    vi.mocked(PostsRepository.findBySlug).mockResolvedValue(POST);
+
+    expect((await generateMetadata(propsFor(POST.slug))).openGraph).toMatchObject({
+      publishedTime: POST.publishedAt,
+    });
+  });
+
   it('carries Article and breadcrumb structured data', async () => {
     vi.mocked(PostsRepository.findBySlug).mockResolvedValue(POST);
 

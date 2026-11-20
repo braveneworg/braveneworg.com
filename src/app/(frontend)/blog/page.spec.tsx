@@ -27,6 +27,12 @@ describe('Blog page', () => {
     expect((await generateMetadata(PROPS, PARENT)).title).toBe('Blog');
   });
 
+  it('says in a search result what the articles are and who they are for', async () => {
+    expect((await generateMetadata(PROPS, PARENT)).description).toBe(
+      'Short articles for owners of local service businesses: what makes a website win or lose customers, in plain language.'
+    );
+  });
+
   // A feed reader finds the feed from the page that lists the posts.
   it('names its own URL as canonical and points to the RSS feed', async () => {
     expect((await generateMetadata(PROPS, PARENT)).alternates).toEqual({

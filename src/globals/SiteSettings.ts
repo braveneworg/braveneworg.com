@@ -35,5 +35,15 @@ export const SiteSettings: GlobalConfig = {
       validate: validateWebsite,
       admin: { description: 'The Google Maps address of the town; every mention of it in the footer links there.' },
     },
+    {
+      name: 'profiles',
+      type: 'array',
+      labels: { singular: 'Profile', plural: 'Profiles' },
+      admin: {
+        description:
+          'Where else the business has a page of its own: its Google Business Profile, LinkedIn, Facebook. Search engines read these as the same business. Leave empty until a profile exists.',
+      },
+      fields: [{ name: 'url', type: 'text', required: true, validate: validateWebsite }],
+    },
   ],
 };

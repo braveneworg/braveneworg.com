@@ -12,7 +12,13 @@ import { absoluteUrl, buildMetadata, parentCard } from '@/lib/seo/metadata';
 
 export async function generateMetadata(_props: PageProps<'/blog'>, parent: ResolvingMetadata): Promise<Metadata> {
   return {
-    ...buildMetadata({ title: 'Blog', path: '/blog', card: await parentCard(parent) }),
+    ...buildMetadata({
+      title: 'Blog',
+      description:
+        'Short articles for owners of local service businesses: what makes a website win or lose customers, in plain language.',
+      path: '/blog',
+      card: await parentCard(parent),
+    }),
     alternates: {
       canonical: absoluteUrl('/blog'),
       types: { 'application/rss+xml': absoluteUrl('/blog/feed.xml') },

@@ -31,9 +31,9 @@ describe('pageMetadata', () => {
     });
   });
 
-  it('titles the home page with the business name alone, at the site root', async () => {
+  it('titles the home page with the business name and what it does, at the site root', async () => {
     expect(await pageMetadata(page({ slug: 'home', title: 'Home' }), PARENT)).toMatchObject({
-      title: { absolute: 'Brave New Org, LLC' },
+      title: { absolute: 'Brave New Org, LLC | Web design in the Triangle, NC' },
       alternates: { canonical: 'https://braveneworg.test/' },
     });
   });
