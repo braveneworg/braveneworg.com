@@ -117,6 +117,13 @@ is published on the live site the seed marks it published too, so a new database
 (both posts, since 2026-11-15). It does not expire the site's
 cache (it runs outside Next.js); restart the dev server after seeding.
 
+**Seeding the live database.** A new file in `src/seed/media/` is uploaded to the Blob store of the environment the
+seed runs in, and a shell is the development environment: from a checkout whose `.env` names the live database,
+`pnpm seed` writes the Media document to production and the file to this machine's `media/` folder, and the live site
+then links to a file its store does not have. Seed production with `VERCEL_ENV=production pnpm seed`, which uploads
+to the production store (it needs `BLOB_PROD_READ_WRITE_TOKEN` in `.env`), and afterwards ask the site for each new
+file: `/api/media?where[filename][contains]=<name>`, then open its `url`.
+
 **Keeping the seed current.** The seed is the record of the content, so an edit made in the admin that should survive
 the next re-seed is copied back into `src/seed/` (and a new upload into `src/seed/media/`, with its alt text in
 `src/seed/media.ts`). Values the seed does not know about are overwritten by the next `pnpm seed`.
