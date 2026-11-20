@@ -1,8 +1,9 @@
 # The Blueprint boards
 
 The site's look is the "3 · Blueprint" row of the owner's design canvas,
-<https://claude.ai/artifact/TqoBzipYxLVX1iRvi6MPFT>: navy ink on white, one
-accent blue, Manrope for headings and IBM Plex Sans for text. The canvas holds
+<https://claude.ai/artifact/TqoBzipYxLVX1iRvi6MPFT>: navy ink on white, an
+accent blue for what can be pressed, an orange for the audit button and the
+marks, Manrope for headings and IBM Plex Sans for text. The canvas holds
 eight directions; the other seven were rejected.
 
 | Board             | File in the canvas                 | What it is                                                     |
@@ -26,7 +27,7 @@ on the canvas as the record of what was offered. The owner chose:
 
 | Pick    | Board                        | On the site                                                                 |
 | ------- | ---------------------------- | --------------------------------------------------------------------------- |
-| 3b · B  | Stat strip with icons        | `stat-row.tsx`: each outcome on a hairline, its icon in the accent          |
+| 3b · B  | Stat strip with icons        | `stat-row.tsx`: each outcome on a hairline, its icon in the darker orange   |
 | 3b · C  | Service glyphs               | `packages-grid.tsx`, `towns-served.tsx`, `cta-banner.tsx`: `BlockIcon`      |
 | 3b · E  | Paper bands                  | `--color-paper`; `Section surface="paper"`; the case-study and footer bands |
 | —       | Hero background              | `band-glow`: an accent glow low behind the phone over navy darkening below  |
@@ -34,7 +35,7 @@ on the canvas as the record of what was offered. The owner chose:
 | 3c · 6  | How-it-works strip           | `process-steps.tsx`, seeded between the packages and the case study         |
 | 3c · 7  | Case study band              | `case-study-teaser.tsx`: paper band, the phone lifted over its top edge     |
 | 3c · 9  | Footer leads with the number | `site-footer.tsx`: the number at 28px, 44px from md up                      |
-| 3c · 10 | Letterhead rule, light close | 3px accent `border-t` on the header; the footer on paper under a hairline   |
+| 3c · 10 | Letterhead rule, light close | 3px orange `border-t` on the header; the footer on paper under a hairline   |
 | 3d · 4  | Signal rings                 | `band-rings`: faint concentric rings centred where the phone stands         |
 
 The three band utilities are `@utility` rules in `globals.css`, so a spec can
@@ -42,7 +43,39 @@ assert them by name. Icons are chosen per document in the admin from the set
 in `src/lib/fields/icon.ts` and drawn by `src/components/ui/block-icon.tsx`;
 a package with no icon falls back to its number.
 
+## The orange (2026-11-19)
+
+Row 3e offered six ways to warm the page. The owner chose two and asked for
+every orange change in both:
+
+| Pick   | Board                     | On the site                                                                                                                                                                              |
+| ------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3e · 1 | Orange for the audit only | `button.tsx`: every link to the audit page is the `audit` button, navy text on the orange, in the header, the hero, the accent band and the phone's action bar; the audit form's two too |
+| 3e · 2 | Orange accents throughout | The letterhead rule, both eyebrows, the stat icons, the package glyphs on a pale orange square, the Care Plan wrench, the first step's rule, the town pins, the footer's handset         |
+
+Links, every other button (Call, See our work, Send), the prices, the nav
+glow and the focus outlines stay the accent blue. Off the home page the same
+rule holds: a mark is orange (the 404 eyebrow, the rule on the social
+cards), a control is not.
+
+The tokens are in `globals.css`, each with the ground it passes WCAG AA on:
+`orange` `#F97316` as a rule on navy and as a fill under navy text,
+`orange-deep` `#C2410C` on white, paper and tint, `orange-soft` `#FFEDD5`
+behind a package glyph, and `orange-light` `#FCA04C` for the button under
+the pointer and for text on a navy band.
+
 ## Where the site departs from the boards, and why
+
+- **The hero eyebrow is a lighter orange than board 3e · 2 draws.** The
+  board sets it in `#F97316`, which is 5.5:1 on flat navy. The site's band
+  is not flat: the glow, the rings and the headline's spotlight lighten the
+  ground behind the text, most on a phone, where that orange measured 3.7:1.
+  `orange-light` measures 5.1:1 at the same pixel.
+  `e2e/eyebrow-contrast.spec.ts` holds every sitemap route to 4.5:1.
+- **A focused audit button on a dark band is outlined in white.** The
+  boards draw no focus state. The accent outline is lost on navy and on the
+  accent band, so the header, the hero and the band hand the button the
+  white one.
 
 - **"Request a website audit", not "Get a free website audit".** There are no
   free audits; every audit is $250 (README decisions log).

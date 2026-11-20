@@ -567,6 +567,10 @@ Playwright project of its own, `audits-full`, which starts only after the main o
 server with an empty rate limit, so it is no substitute for the whole suite: every form shares one limit per address,
 which is why each test in that spec submits from an address of its own.
 
+The eyebrow check (`e2e/eyebrow-contrast.spec.ts`) measures the hero's orange eyebrow on every sitemap route, on a phone
+and on a laptop: its colour against the lightest pixel painted behind it. axe cannot do this, because the band's glow
+and spotlight are a gradient and pseudo-elements, which it reports as incomplete instead of failing.
+
 The fold check (`e2e/fold.spec.ts`) opens every sitemap route but the home page on a laptop (1280 × 720) and on a tablet
 held upright (768 × 1024, above its sticky bar) and fails when the first content after the band that holds the h1 starts
 below the fold. To run one e2e file, name it with `-g "<test title>"`:
@@ -682,7 +686,8 @@ docs/lessons/               # Repo-specific lessons, grouped by category
 `/styleguide` (development only; a 404 in production) shows the colours, type scale, spacing, every primitive and every
 block with its example. The look is the "3 · Blueprint" direction of the owner's design canvas, described with its
 boards and the few deliberate departures in [`docs/design/blueprint-boards.md`](docs/design/blueprint-boards.md): navy
-ink on white, one accent blue, Manrope for headings and IBM Plex Sans for text, drawn at 390, 834 and 1280. The phone
+ink on white, an accent blue for what can be pressed, an orange for the audit button and the marks, Manrope for headings
+and IBM Plex Sans for text, drawn at 390, 834 and 1280. The phone
 and desktop layouts switch at `md`; the sticky Call / Get-audit bar stays below `lg`.
 
 ### Path aliases
