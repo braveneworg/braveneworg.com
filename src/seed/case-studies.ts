@@ -32,6 +32,11 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
     website: 'https://ncpsweb.com',
     summary:
       'A Triangle home renovation company serving Raleigh, Durham, Chapel Hill, Cary and Apex. Quote and call buttons above the fold, seven services, a four-step process and three featured projects.',
+    // The summary is 191 characters, and a search result shows about 160.
+    meta: {
+      description:
+        "A Triangle home renovation company's website: quote and call buttons above the fold, seven services, a four-step process and three featured projects.",
+    },
     needs: 'Leads for remodeling jobs, and trust for high-ticket work.',
     built: [
       { item: 'Quote and call CTAs above the fold' },

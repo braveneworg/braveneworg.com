@@ -246,3 +246,12 @@ the pointer and for text on a navy band.
   the same size. It shows only while a measurement ID is set and the visitor
   has not answered (`consent-banner.tsx`). The footer's company links gain
   "Cookie settings", which opens it again.
+- **A band of the town's own on each town page.** The boards draw one home
+  page and no town page. Six pages that differed by the town's name alone
+  read to a search engine as one page six times, so the owner asked for copy
+  and photographs of each town (2026-11-19). The band stands straight after
+  the hero (`town-place.tsx`), in the boards' tokens: the town's heading and
+  copy beside its photograph, and a neighborhood's photograph laid over the
+  lower right corner in the white frame and lifted shadow of the case-study
+  band's phone. Each photograph is captioned with the place and, as its
+  licence asks, its author and licence.

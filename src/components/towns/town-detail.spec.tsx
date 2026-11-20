@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import { exampleCaseStudies, exampleServices, exampleTowns } from '@/components/blocks/example-docs';
 import type { Town } from '@/payload-types';
+import { paragraphs } from '@/seed/lexical';
 
 import { TownDetail } from './town-detail';
 
@@ -28,6 +29,24 @@ describe('TownDetail', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Websites that bring Cary service businesses more calls.'
     );
+  });
+
+  // What is the town's own comes first: the packages and the proof are the same on every town's page.
+  it("puts the town's own band straight after the hero, before the packages", () => {
+    renderTown({ ...CARY, localHeading: 'From Academy Street to Amberly', localBody: paragraphs('Cary grew west.') });
+
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+        .slice(0, 2)
+    ).toEqual(['From Academy Street to Amberly', 'Packages']);
+  });
+
+  it('has no band of its own for a town with no copy and no photographs', () => {
+    renderTown({ ...CARY, localHeading: null, localBody: null, photos: [] });
+
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Packages');
   });
 
   it('shows the featured packages', () => {

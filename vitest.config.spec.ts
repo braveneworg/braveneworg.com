@@ -259,6 +259,7 @@ describe('the measured source set', () => {
       'src/components/styleguide/primitive-gallery.tsx',
       'src/components/styleguide/styleguide.tsx',
       'src/components/towns/town-detail.tsx',
+      'src/components/towns/town-place.tsx',
       'src/components/work/case-study-detail.tsx',
       'src/components/work/case-study-list.tsx',
       'src/emails/audit-paid-owner.tsx',

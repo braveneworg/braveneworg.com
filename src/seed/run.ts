@@ -67,20 +67,23 @@ const findMediaId = async (payload: Payload, filename: string): Promise<string |
 
 /**
  * Uploads each file in `src/seed/media/` that the database does not already
- * hold under its file name, and refreshes the alt text of the ones it does.
+ * hold under its file name, and refreshes the alt text and the credit of the
+ * ones it does.
  * An existing file is never uploaded again, so the owner's uploads (and the
  * Blob URLs the site serves) survive every re-seed.
  */
 const upsertMedia = async (payload: Payload, seeds: MediaSeed[]): Promise<SeedIds> => {
   const ids = new Map<string, string>();
 
-  for (const { filename, alt } of seeds) {
+  for (const { filename, alt, credit } of seeds) {
     const id = await findMediaId(payload, filename);
+    // A seed with no credit leaves the field alone, so one the owner entered in the admin survives.
+    const data = credit ? { alt, credit } : { alt };
     const doc = id
-      ? await payload.update({ collection: 'media', id, data: { alt }, depth: 0, context })
+      ? await payload.update({ collection: 'media', id, data, depth: 0, context })
       : await payload.create({
           collection: 'media',
-          data: { alt },
+          data,
           filePath: mediaFilePath(filename),
           depth: 0,
           context,
@@ -147,7 +150,7 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
       ? payload.update({ collection: 'case-studies', id, data, depth: 0, context })
       : payload.create({ collection: 'case-studies', data, depth: 0, context })
   );
-  const towns = await upsertBySlug(payload, 'towns', buildTowns({ caseStudies }), (data, id) =>
+  const towns = await upsertBySlug(payload, 'towns', buildTowns({ caseStudies, media }), (data, id) =>
     id
       ? payload.update({ collection: 'towns', id, data, depth: 0, context })
       : payload.create({ collection: 'towns', data, depth: 0, context })

@@ -40,6 +40,27 @@ describe('Media collection', () => {
     expect(fieldNamed('alt')).toMatchObject({ type: 'text', required: true });
   });
 
+  // A photograph someone else took is shown under its licence's terms: who made it, the licence and where
+  // it came from, and whether it was changed. An upload of the owner's own leaves the group empty.
+  it("credits a photograph that is someone else's", () => {
+    const credit = fieldNamed('credit');
+
+    expect({
+      type: credit?.type,
+      fields: credit && 'fields' in credit ? credit.fields.map((field) => ('name' in field ? field.name : '')) : [],
+    }).toEqual({ type: 'group', fields: ['author', 'license', 'licenseUrl', 'sourceUrl', 'changes'] });
+  });
+
+  it('takes the licence and the source as full https addresses', () => {
+    const credit = fieldNamed('credit');
+    const urls =
+      credit && 'fields' in credit
+        ? credit.fields.filter((field) => 'name' in field && field.name.endsWith('Url'))
+        : [];
+
+    expect(urls.map((field) => ('validate' in field ? typeof field.validate : ''))).toEqual(['function', 'function']);
+  });
+
   // Pages, case studies, towns and posts cache the images they show under the
   // media tag; without these hooks a new alt text or focal point stayed cached
   // for days.

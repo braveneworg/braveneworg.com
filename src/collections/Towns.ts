@@ -25,7 +25,40 @@ export const Towns: CollectionConfig = {
     { name: 'name', type: 'text', required: true },
     slugField('name'),
     { name: 'headline', type: 'text', required: true },
-    { name: 'intro', type: 'textarea' },
+    {
+      name: 'intro',
+      type: 'textarea',
+      admin: { description: 'Under the headline, and the description in a search result unless the SEO tab has one.' },
+    },
+    {
+      name: 'localHeading',
+      type: 'text',
+      admin: { description: "The heading over the town's own copy, e.g. the streets or districts its customers name." },
+    },
+    {
+      name: 'localBody',
+      type: 'richText',
+      admin: {
+        description:
+          'What is true of this town and no other: where its customers are, how they search, what a website has to do for a business here.',
+      },
+    },
+    {
+      name: 'photos',
+      type: 'array',
+      maxRows: 2,
+      labels: { singular: 'Photograph', plural: 'Photographs' },
+      admin: { description: 'The town first, then one of its neighbourhoods.' },
+      fields: [
+        { name: 'image', type: 'upload', relationTo: 'media', required: true },
+        {
+          name: 'caption',
+          type: 'text',
+          required: true,
+          admin: { description: 'The place the photograph shows, e.g. "South White Street, downtown Wake Forest".' },
+        },
+      ],
+    },
     {
       name: 'caseStudies',
       type: 'relationship',

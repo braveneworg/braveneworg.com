@@ -7,6 +7,8 @@ import { AUDIT_BANNER, AUDIT_CTA } from '@/lib/audit-cta';
 import { populated } from '@/lib/populated';
 import type { CaseStudy, Service, Town } from '@/payload-types';
 
+import { TownPlace } from './town-place';
+
 interface TownDetailProps {
   town: Town;
   /** Every service; the page shows the featured packages. */
@@ -16,8 +18,9 @@ interface TownDetailProps {
 }
 
 /**
- * One service-area page. Every town page has the same structure, with local
- * proof only where a case study links the town.
+ * One service-area page. Every town page has the same structure: what is the
+ * town's own first (its copy and its photographs), then the packages, then
+ * local proof where a case study links the town.
  */
 export const TownDetail = ({ town, services, towns }: TownDetailProps) => {
   const [localProof] = populated<CaseStudy>(town.caseStudies);
@@ -25,6 +28,7 @@ export const TownDetail = ({ town, services, towns }: TownDetailProps) => {
   return (
     <>
       <Hero blockType="hero" heading={town.headline} subheading={town.intro} primaryCta={AUDIT_CTA} />
+      <TownPlace town={town} />
       <PackagesGrid
         blockType="packagesGrid"
         heading="Packages"

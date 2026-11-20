@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload';
 import { anyone } from '@/lib/access/anyone';
 import { authenticated } from '@/lib/access/authenticated';
 import { CACHE_TAGS } from '@/lib/cache-tags';
+import { validateWebsite } from '@/lib/fields/link';
 import { revalidateAfterChange, revalidateAfterDelete } from '@/lib/hooks/revalidate';
 
 // Pages, case studies, towns and posts cache the images they show under this
@@ -38,6 +39,35 @@ export const Media: CollectionConfig = {
       name: 'alt',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'credit',
+      type: 'group',
+      admin: {
+        description:
+          "Only for a photograph someone else took. Its licence asks for these to be shown with it; the site prints them under the photograph. Leave empty for the business's own images.",
+      },
+      fields: [
+        { name: 'author', type: 'text', admin: { description: 'Who took it, as the source names them.' } },
+        { name: 'license', type: 'text', admin: { description: 'The licence by its short name, e.g. CC BY-SA 4.0.' } },
+        {
+          name: 'licenseUrl',
+          type: 'text',
+          validate: validateWebsite,
+          admin: { description: "The licence's own page." },
+        },
+        {
+          name: 'sourceUrl',
+          type: 'text',
+          validate: validateWebsite,
+          admin: { description: 'The page the photograph came from.' },
+        },
+        {
+          name: 'changes',
+          type: 'text',
+          admin: { description: 'What was done to it, e.g. "resized". Most licences ask for this to be said.' },
+        },
+      ],
     },
   ],
 };
