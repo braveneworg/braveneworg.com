@@ -1,4 +1,4 @@
-import { robotsContent, robotsHeaderRules, SITE_INDEXABLE, siteRobots } from './indexing';
+import { robotsContent, robotsHeaderRules, robotsTxt, SITE_INDEXABLE, siteRobots } from './indexing';
 
 describe('SITE_INDEXABLE', () => {
   // The switch, pinned: the owner publishes the site before opening it to search engines, and opening it is a
@@ -53,5 +53,35 @@ describe('robotsHeaderRules', () => {
 
   it('answers for the switch when it is not told', () => {
     expect(robotsHeaderRules()).toEqual(robotsHeaderRules(SITE_INDEXABLE));
+  });
+});
+
+describe('robotsTxt', () => {
+  const SITEMAP = 'https://braveneworg.test/sitemap.xml';
+
+  it('lets crawlers in once the site is open, but not into the admin, the API or the styleguide', () => {
+    expect(robotsTxt(SITEMAP, true).rules).toEqual({
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/admin', '/api', '/styleguide'],
+    });
+  });
+
+  it('points at the sitemap once the site is open', () => {
+    expect(robotsTxt(SITEMAP, true).sitemap).toBe(SITEMAP);
+  });
+
+  // The owner's decision (2026-11-21): while the site is closed, crawling itself is refused as well.
+  it('keeps every crawler out of every path while the site is closed', () => {
+    expect(robotsTxt(SITEMAP, false).rules).toEqual({ userAgent: '*', disallow: '/' });
+  });
+
+  // A sitemap beside "Disallow: /" would name pages the same file forbids fetching.
+  it('names no sitemap while the site is closed', () => {
+    expect(robotsTxt(SITEMAP, false)).not.toHaveProperty('sitemap');
+  });
+
+  it('answers for the switch when it is not told', () => {
+    expect(robotsTxt(SITEMAP)).toEqual(robotsTxt(SITEMAP, SITE_INDEXABLE));
   });
 });

@@ -439,10 +439,11 @@ pnpm run format               # Prettier write (format:check = no write)
   performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
   owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
   Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
-  has the steps. Whether search engines may index the site is one constant,
-  `SITE_INDEXABLE` (`src/lib/seo/indexing.ts`), and it is `false`: the site
-  is published but closed. The layout's robots tag and the `X-Robots-Tag`
-  header in `next.config.ts` both read it, and nothing else states either.
+  has the steps. Whether search engines may crawl and index the site is one
+  constant, `SITE_INDEXABLE` (`src/lib/seo/indexing.ts`), and it is `false`:
+  the site is published but closed. `robots.txt`, the layout's robots tag
+  and the `X-Robots-Tag` header in `next.config.ts` all read it, and nothing
+  else states any of the three.
   While it is `false`, Lighthouse's SEO score cannot reach 1. Opening the
   site is a pull request of its own (README "Launch checklist"). A page that
   must stay out of search whatever the switch says states `noindex` in its

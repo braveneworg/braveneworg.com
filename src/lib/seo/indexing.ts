@@ -1,15 +1,20 @@
+import type { MetadataRoute } from 'next';
+
 /**
- * Whether search engines may index the site: the one switch.
+ * Whether search engines may crawl and index the site: the one switch.
  *
- * `false` keeps the published site out of search results in two ways, both
- * read from here. Every page says `noindex, nofollow` in its robots tag
- * (`siteRobots`, the frontend layout's metadata), and every response, pages,
- * images, feeds and the API alike, carries the same words in an
- * `X-Robots-Tag` header (`robotsHeaderRules`, `next.config.ts`).
+ * `false` keeps the published site closed to them in three ways, all read
+ * from here. `robots.txt` keeps every crawler out of every path
+ * (`robotsTxt`, `src/app/robots.ts`). Every page says `noindex, nofollow` in
+ * its robots tag (`siteRobots`, the frontend layout's metadata). And every
+ * response, pages, images, feeds and the API alike, carries the same words in
+ * an `X-Robots-Tag` header (`robotsHeaderRules`, `next.config.ts`), for the
+ * crawler that fetches a page whatever `robots.txt` says.
  *
- * `robots.txt` goes on letting crawlers in either way. A crawler that may not
- * fetch a page never reads its `noindex`, and a search engine can then list
- * the bare address of a page another site links to.
+ * Refusing the crawl is the owner's decision (2026-11-21), and it has a
+ * price: a crawler that keeps out never reads a page's `noindex`, so a search
+ * engine may still list the bare address of a page another site links to,
+ * with no title or description.
  *
  * Opening the site is a pull request of its own: `true` here and in the pin
  * in `indexing.spec.ts`, nothing else (README "Launch checklist").
@@ -42,3 +47,14 @@ interface HeaderRule {
  */
 export const robotsHeaderRules = (indexable: boolean = SITE_INDEXABLE): HeaderRule[] =>
   indexable ? [] : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: NOINDEX }] }];
+
+/**
+ * What `robots.txt` says, for `src/app/robots.ts`. Open: every crawler is let
+ * in, but not into the admin, the API or the styleguide, and the sitemap is
+ * named. Closed: every crawler is kept out of every path, and no sitemap is
+ * named, since it would list pages the same file forbids fetching.
+ */
+export const robotsTxt = (sitemapUrl: string, indexable: boolean = SITE_INDEXABLE): MetadataRoute.Robots =>
+  indexable
+    ? { rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/api', '/styleguide'] }, sitemap: sitemapUrl }
+    : { rules: { userAgent: '*', disallow: '/' } };

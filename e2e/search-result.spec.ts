@@ -95,3 +95,19 @@ test('every sitemap route has a title, a description and a canonical URL of its 
     robotsHeadersOffTheSwitch: [],
   });
 });
+
+/** The lines of `robots.txt` that let a crawler in or keep it out. */
+const CRAWL_RULE = /^(?:allow|disallow):/i;
+
+/**
+ * `robots.txt` as it is served answers for the same switch: every crawler
+ * kept out of every path while the site is closed, and let into everything
+ * but the admin, the API and the styleguide once it is open.
+ */
+test('robots.txt lets crawlers in or keeps them out as the indexing switch says', async ({ request }) => {
+  const lines = (await (await request.get('/robots.txt')).text()).split('\n').map((line) => line.trim());
+
+  expect(lines.filter((line) => CRAWL_RULE.test(line))).toEqual(
+    SITE_INDEXABLE ? ['Allow: /', 'Disallow: /admin', 'Disallow: /api', 'Disallow: /styleguide'] : ['Disallow: /']
+  );
+});
