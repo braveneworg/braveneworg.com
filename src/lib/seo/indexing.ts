@@ -19,7 +19,7 @@ import type { MetadataRoute } from 'next';
  * Opening the site is a pull request of its own: `true` here and in the pin
  * in `indexing.spec.ts`, nothing else (README "Launch checklist").
  */
-export const SITE_INDEXABLE = false;
+export const SITE_INDEXABLE = true;
 
 const INDEX = 'index, follow';
 const NOINDEX = 'noindex, nofollow';

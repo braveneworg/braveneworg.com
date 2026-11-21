@@ -1,11 +1,11 @@
 import { robotsContent, robotsHeaderRules, robotsTxt, SITE_INDEXABLE, siteRobots } from './indexing';
 
 describe('SITE_INDEXABLE', () => {
-  // The switch, pinned: the owner publishes the site before opening it to search engines, and opening it is a
-  // pull request of its own that changes this line with the constant (README "Launch checklist"). A change that
-  // flips the constant by accident fails here.
-  it('keeps the site out of search engines until the owner opens it', () => {
-    expect(SITE_INDEXABLE).toBe(false);
+  // The switch, pinned: the owner opened the site to search engines in a pull request of its own that changed
+  // this line with the constant (README "Launch checklist"). A change that flips the constant by accident fails
+  // here.
+  it('lets search engines crawl and index the site now the owner has opened it', () => {
+    expect(SITE_INDEXABLE).toBe(true);
   });
 });
 
