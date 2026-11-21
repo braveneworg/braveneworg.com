@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
+import type { AuditCheckoutSettings } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
 import { auditPayPath } from '@/lib/routes';
 import {
@@ -29,13 +30,6 @@ import { PromoCodeField } from './promo-code-field';
 import { PromoCodeRequestForm } from './promo-code-request-form';
 import { Turnstile } from './turnstile';
 
-/** What the pay button needs; absent when Stripe or the audit's price is not configured. */
-export interface AuditCheckoutSettings {
-  publishableKey: string;
-  /** The audit's price in US dollars. */
-  amount: number;
-}
-
 interface AuditFormProps {
   /** UTM parameters and referrer, filled in on the server by the audit page. */
   source: AuditSource;
@@ -46,7 +40,7 @@ interface AuditFormProps {
 
 interface ThanksProps {
   payToken?: string;
-  /** The price the request was stored with, discount included; the settings' price without one. */
+  /** The amount owed for the stored request, as the action stated it. */
   amount?: number;
   checkout?: AuditCheckoutSettings;
   /** For the pay step, should the last slot go between the request and the payment. */
@@ -54,10 +48,12 @@ interface ThanksProps {
 }
 
 /**
- * The request is in. With a pay token and Stripe configured, the two-day
- * promise waits on the payment: the button opens Checkout in a modal, and is
- * a plain link to the pay page for a browser without JavaScript. No link to
- * pay is emailed, so the message says this page is where to pay.
+ * The request is in. With a pay token, the amount owed and Stripe
+ * configured, the two-day promise waits on the payment: the button opens
+ * Checkout in a modal, and is a plain link to the pay page for a browser
+ * without JavaScript. No link to pay is emailed, so the message says this
+ * page is where to pay. The amount is the server's and nothing else: without
+ * one there is no pay button, never a price worked out here.
  */
 const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
   const message = useRef<HTMLOutputElement>(null);
@@ -66,8 +62,7 @@ const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
 
   useEffect(() => message.current?.focus(), []);
 
-  const canPay = payToken !== undefined && checkout !== undefined;
-  const price = amount ?? checkout?.amount ?? 0;
+  const canPay = payToken !== undefined && amount !== undefined && checkout !== undefined;
 
   const openCheckout = (event: MouseEvent<HTMLAnchorElement>): void => {
     event.preventDefault();
@@ -80,21 +75,21 @@ const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
         {paid
           ? 'Paid. We’ll send a recorded video of your site within 2 business days.'
           : canPay
-            ? `Thanks, your request is in. Pay ${formatUsd(price)} to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.`
+            ? `Thanks, your request is in. Pay ${formatUsd(amount)} to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.`
             : 'Thanks, your request is in. We’ll be in touch about the next step.'}
       </output>
       {canPay && !paid ? (
         <>
           <div>
             <Button href={auditPayPath(payToken)} size="lg" variant="audit" onClick={openCheckout}>
-              Pay {formatUsd(price)} to confirm
+              Pay {formatUsd(amount)} to confirm
             </Button>
           </div>
           <Dialog open={paying} onClose={() => setPaying(false)} title="Pay for your website audit">
             <AuditCheckout
               payToken={payToken}
               publishableKey={checkout.publishableKey}
-              amount={price}
+              amount={amount}
               onPaid={() => setPaid(true)}
               whenFull={whenFull}
             />

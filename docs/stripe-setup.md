@@ -115,7 +115,7 @@ does with Stripe.
    ids, the amount) and sends two emails: "confirmed" to the requester, "paid:
    record the video" to the owner. A request with a `paidAt` is a **Paid
    Audit**; the admin list shows **Paid** or **Unpaid**.
-6. Meanwhile the modal's completion callback asks `auditPaymentStatus`, which
+6. Meanwhile the modal's completion callback asks `auditPaymentState`, which
    reads the request and, if the webhook has not landed yet, Stripe. It shows
    "Paid" or "on its way" but writes nothing. **The webhook is the only
    writer.**

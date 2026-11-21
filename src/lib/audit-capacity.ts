@@ -1,16 +1,17 @@
 import type { NumberFieldSingleValidation, Where } from 'payload';
 
+import { isPaid, PAID } from '@/lib/audit-payment';
 import type { AuditRequest } from '@/payload-types';
 
 /**
  * The audit capacity rule, in one place and with nothing to import but
- * types: the collection, the global, the repositories and the revalidate
- * hooks all read it, and the hooks are imported by the collection.
+ * types and what "paid" means (`audit-payment.ts`, as pure as this module):
+ * the collection, the global, the repositories and the revalidate hooks all
+ * read it, and the hooks are imported by the collection.
  *
  * An audit slot is held by a Paid Audit the owner has not delivered: one
- * with a payment date whose status is New or Contacted. Audit sent, Won and
- * Lost free it. An unpaid request holds nothing, so junk cannot close the
- * form.
+ * whose status is New or Contacted. Audit sent, Won and Lost free it. An
+ * unpaid request holds nothing, so junk cannot close the form.
  */
 
 /** How many Paid Audits the owner has in hand at once until they say otherwise. */
@@ -19,20 +20,15 @@ export const DEFAULT_AUDIT_LIMIT = 5;
 /** The statuses under which a Paid Audit is still owed its video. */
 const SLOT_STATUSES: readonly string[] = ['new', 'contacted'];
 
-/** Any real date is later: a comparison is how a query says "paid" without matching a stored null. */
-const EPOCH = '1970-01-01T00:00:00.000Z';
-
 /** The count's filter. The same rule as `holdsAuditSlot`, for the database. */
-export const SLOT_HELD: Where = {
-  and: [{ 'payment.paidAt': { greater_than: EPOCH } }, { status: { in: [...SLOT_STATUSES] } }],
-};
+export const SLOT_HELD: Where = { and: [PAID, { status: { in: [...SLOT_STATUSES] } }] };
 
 /** As much of an audit request as the rule reads. */
 type SlotCandidate = Partial<Pick<AuditRequest, 'status' | 'payment'>>;
 
 /** Whether one audit request holds an audit slot. The same rule as `SLOT_HELD`, for a document. */
 export const holdsAuditSlot = (request: SlotCandidate | null | undefined): boolean =>
-  Boolean(request?.payment?.paidAt) && SLOT_STATUSES.includes(request?.status ?? '');
+  isPaid(request) && SLOT_STATUSES.includes(request?.status ?? '');
 
 /** Where audits stand: the slots held against the limit the owner set. */
 export interface AuditStanding {

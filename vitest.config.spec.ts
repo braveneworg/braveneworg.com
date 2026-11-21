@@ -291,6 +291,7 @@ describe('the measured source set', () => {
       'src/lib/audit-capacity.ts',
       'src/lib/audit-checkout-settings.ts',
       'src/lib/audit-cta.ts',
+      'src/lib/audit-payment.ts',
       'src/lib/audit-source.ts',
       'src/lib/blob-origin.ts',
       'src/lib/blob-token.ts',

@@ -9,8 +9,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
 import { getNonce } from '@/lib/nonce';
-import { discountedAmount, storedPromo } from '@/lib/promo-code';
-import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { turnstileSiteKey } from '@/lib/turnstile';
 import { payTokenSchema } from '@/lib/validation/audit-payment';
 
@@ -23,7 +22,9 @@ export const metadata: Metadata = {
 /**
  * Where the thank-you's pay button leads without JavaScript, and where a
  * redirect-based payment method returns. No email links here. Keyed by the request's pay token, never its id; an unknown
- * token is a 404 like any other wrong URL. Checkout itself decides whether to
+ * token is a 404 like any other wrong URL. The page shows the request's
+ * bill, which the audit payment service draws up: it reads no request and
+ * works out no price of its own. Checkout itself decides whether to
  * show the form, the paid confirmation or, while audits are full, the
  * waitlist: this page never decides "full", because a requester whose own
  * payment took the last slot returns here. The page renders only at request
@@ -41,19 +42,17 @@ export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[to
     notFound();
   }
 
-  const [request, checkout, nonce] = await Promise.all([
-    AuditRequestsRepository.findByPayToken(parsed.data),
+  const [bill, checkout, nonce] = await Promise.all([
+    AuditPaymentService.bill(parsed.data),
     auditCheckoutSettings(),
     getNonce(),
   ]);
 
-  if (!request) {
+  if (!bill) {
     notFound();
   }
 
-  // The percent was fixed when the request was stored; the price is read now,
-  // as Checkout reads it, so this page and the charge can never disagree.
-  const promo = storedPromo(request);
+  const { businessName, websiteUrl, requester, promo, amount } = bill;
 
   return (
     <Container className="flex max-w-3xl flex-col gap-6 pt-9 md:pt-18">
@@ -61,23 +60,19 @@ export default async function AuditPayPage({ params }: PageProps<'/audit/pay/[to
         Pay for your website audit
       </Heading>
       <Text size="lead" tone="muted">
-        {request.businessName} · {request.websiteUrl}
+        {businessName} · {websiteUrl}
       </Text>
       {promo ? (
         <Text tone="muted">
           Promo code {promo.code}: {promo.percent}% off
         </Text>
       ) : null}
-      {checkout ? (
+      {checkout && amount !== undefined ? (
         <AuditCheckout
           payToken={parsed.data}
           publishableKey={checkout.publishableKey}
-          amount={discountedAmount(checkout.amount, promo?.percent ?? 0)}
-          whenFull={{
-            turnstileSiteKey: turnstileSiteKey(),
-            nonce,
-            prefill: { email: request.email, ...(request.phone ? { phone: request.phone } : {}) },
-          }}
+          amount={amount}
+          whenFull={{ turnstileSiteKey: turnstileSiteKey(), nonce, prefill: requester }}
         />
       ) : (
         <p role="alert" className="rounded-md border border-red-700 p-4 font-semibold text-red-700">

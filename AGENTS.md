@@ -321,7 +321,7 @@ pnpm run format               # Prettier write (format:check = no write)
   request is stored first; `startAuditCheckout` opens a session, unless
   audits are full; the webhook
   at `/api/stripe/webhook` is the only writer of the request's `payment`
-  group, and `auditPaymentStatus` only reads. The price is the `auditPrice`
+  group, and `auditPaymentState` only reads. The price is the `auditPrice`
   setting in the Pricing global. CSP and Permissions-Policy allow Stripe's hosts
   and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
   why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`. Import

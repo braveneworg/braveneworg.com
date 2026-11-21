@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AuditCheckoutSettings } from '@/components/forms/audit-form';
+import type { AuditCheckoutSettings } from '@/lib/audit-payment';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 
 /**

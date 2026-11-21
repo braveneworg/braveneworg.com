@@ -281,7 +281,7 @@ describe('AuditForm', () => {
 
   describe('once the request is in', () => {
     beforeEach(() => {
-      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN });
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN, amount: 250 });
     });
 
     // Decision: the two business days run from payment, so the thank-you
@@ -357,6 +357,19 @@ describe('AuditForm', () => {
         text: screen.getByRole('status').textContent,
         button: screen.queryByRole('link', { name: 'Pay $250 to confirm' }),
       }).toEqual({ text: 'Paid. We’ll send a recorded video of your site within 2 business days.', button: null });
+    });
+
+    // The amount owed is the server's to state. The audit price the page was
+    // rendered with is not it: a promo code may have been redeemed since.
+    it('never guesses a price: an answer without an amount owed gets no pay button', async () => {
+      vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN });
+
+      await submitFilled();
+
+      expect({
+        text: (await screen.findByRole('status')).textContent,
+        button: screen.queryByRole('link', { name: /Pay/ }),
+      }).toEqual({ text: 'Thanks, your request is in. We’ll be in touch about the next step.', button: null });
     });
 
     it('thanks without a pay button when Stripe is not configured', async () => {

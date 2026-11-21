@@ -1,19 +1,20 @@
 import type { CollectionConfig, FieldHook } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
+import { isPaid } from '@/lib/audit-payment';
 import { revalidateAuditCapacityAfterChange, revalidateAuditCapacityAfterDelete } from '@/lib/hooks/revalidate';
 
 const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
 
 /** The list view cannot show a group's subfield, so this virtual field reads the payment for the owner. */
-const readPaymentState: FieldHook = ({ data }) => (data?.payment?.paidAt ? 'Paid' : 'Unpaid');
+const readPaymentState: FieldHook = ({ data }) => (isPaid(data) ? 'Paid' : 'Unpaid');
 
 /**
  * Leads from the `/audit` form (an Audit Request in CONTEXT.md). Closed to
  * everyone without an admin session: the server action writes through the
  * Local API with `overrideAccess: true`, so the REST and GraphQL endpoints
  * never accept a public write. The `payment` group is written only by the
- * Stripe webhook; a request with a `paidAt` is a Paid Audit. The `promo`
+ * Stripe webhook; a request it has paid (`isPaid`) is a Paid Audit. The `promo`
  * group is the Redemption: fixed when the request is stored, and what the
  * code's standing counts. A Paid Audit whose status is New or Contacted
  * holds an audit slot (`src/lib/audit-capacity.ts`), so the hooks expire the
