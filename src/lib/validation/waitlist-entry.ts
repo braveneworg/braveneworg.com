@@ -24,5 +24,3 @@ export type WaitlistField = (typeof WAITLIST_FIELDS)[number];
 
 /** What the server action returns to the form. */
 export type WaitlistFormState = FormState<WaitlistField>;
-
-export const WAITLIST_IDLE: WaitlistFormState = { success: false };

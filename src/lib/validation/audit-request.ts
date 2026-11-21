@@ -84,8 +84,6 @@ export interface AuditFormState extends FormState<AuditField> {
   full?: FullNotice;
 }
 
-export const AUDIT_FORM_IDLE: AuditFormState = { success: false };
-
 /** UTM parameters and referrer, as the audit page passes them to the form. */
 export type AuditSource = Partial<
   Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_term' | 'utm_content' | 'referrer', string>

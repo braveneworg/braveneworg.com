@@ -231,6 +231,7 @@ describe('the measured source set', () => {
       'src/components/forms/contact-form.tsx',
       'src/components/forms/field-errors.ts',
       'src/components/forms/honeypot-field.tsx',
+      'src/components/forms/lead-form.tsx',
       'src/components/forms/promo-code-field.tsx',
       'src/components/forms/promo-code-request-form.tsx',
       'src/components/forms/turnstile.tsx',

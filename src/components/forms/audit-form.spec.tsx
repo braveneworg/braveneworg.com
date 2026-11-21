@@ -6,14 +6,8 @@ import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
 import { AuditForm } from './audit-form';
 
 vi.mock('@/lib/actions/submit-audit-request', () => ({ submitAuditRequest: vi.fn() }));
-const turnstileProps: { resetOn?: unknown }[] = [];
-
-vi.mock('./turnstile', () => ({
-  Turnstile: (props: { resetOn?: unknown }) => {
-    turnstileProps.push(props);
-    return null;
-  },
-}));
+// The widget is the shell's; `lead-form.spec.tsx` holds what the shell does with it.
+vi.mock('./turnstile', () => ({ Turnstile: () => null }));
 vi.mock('./promo-code-field', () => ({
   PromoCodeField: ({
     amount,
@@ -130,12 +124,6 @@ describe('AuditForm', () => {
     ).toEqual(['INPUT', 'INPUT', 'INPUT', 'INPUT', 'INPUT', 'TEXTAREA']);
   });
 
-  it('posts to the server action, so it works with JavaScript off', () => {
-    const { container } = render(<AuditForm source={SOURCE} turnstileSiteKey="key" />);
-
-    expect(container.querySelector('form')?.getAttribute('action')).toMatch(/^javascript:|^$/);
-  });
-
   it('carries where the visitor came from in hidden inputs', () => {
     const { container } = render(<AuditForm source={SOURCE} turnstileSiteKey="key" />);
 
@@ -152,27 +140,16 @@ describe('AuditForm', () => {
     );
   });
 
-  it('hides the honeypot from people and assistive technology', () => {
-    const { container } = render(<AuditForm source={SOURCE} turnstileSiteKey="key" />);
-
-    expect(container.querySelector('[aria-hidden="true"] input[tabindex="-1"]')).not.toBeNull();
-  });
-
-  it('shows errors from the browser-side check, linked to their fields', async () => {
-    const user = renderForm();
-
-    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
-
-    expect(await screen.findByLabelText('Business name')).toHaveAccessibleDescription('Enter your business name.');
-  });
-
-  it('does not call the server while the browser-side check fails', async () => {
+  it('checks its own fields in the browser before the server is asked', async () => {
     const user = renderForm();
 
     await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
     await screen.findByText('Enter your business name.');
 
-    expect(submitAuditRequest).not.toHaveBeenCalled();
+    expect({
+      invalid: screen.getByLabelText('Business name').getAttribute('aria-invalid'),
+      called: vi.mocked(submitAuditRequest).mock.calls.length,
+    }).toEqual({ invalid: 'true', called: 0 });
   });
 
   it('submits valid input to the server action', async () => {
@@ -462,46 +439,5 @@ describe('AuditForm', () => {
         button: `/audit/pay/${TOKEN}`,
       });
     });
-  });
-
-  it('shows field errors the server returns, linked to their fields', async () => {
-    vi.mocked(submitAuditRequest).mockResolvedValue({
-      success: false,
-      error: 'Check the highlighted fields.',
-      fieldErrors: { email: 'Enter an email address, like you@example.com.' },
-    });
-    const user = renderForm();
-    await fillRequired(user);
-
-    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
-
-    await waitFor(() =>
-      expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
-        'Enter an email address, like you@example.com.'
-      )
-    );
-  });
-
-  it('announces a form-level error', async () => {
-    vi.mocked(submitAuditRequest).mockResolvedValue({ success: false, error: 'Something went wrong.' });
-    const user = renderForm();
-    await fillRequired(user);
-
-    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
-  });
-
-  // Cloudflare redeems a token once, so the one this answer was checked with is spent.
-  it('hands the widget each answer, so a retry carries a fresh token', async () => {
-    const answer = { success: false, error: 'Something went wrong.' };
-    vi.mocked(submitAuditRequest).mockResolvedValue(answer);
-    const user = renderForm();
-    await fillRequired(user);
-
-    await user.click(screen.getByRole('button', { name: 'Request a website audit' }));
-    await screen.findByRole('alert');
-
-    expect(turnstileProps.at(-1)?.resetOn).toBe(answer);
   });
 });

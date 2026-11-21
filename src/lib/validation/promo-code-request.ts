@@ -18,5 +18,3 @@ export type PromoRequestField = (typeof PROMO_REQUEST_FIELDS)[number];
 
 /** What the server action returns to the form. */
 export type PromoCodeRequestFormState = FormState<PromoRequestField>;
-
-export const PROMO_REQUEST_IDLE: PromoCodeRequestFormState = { success: false };

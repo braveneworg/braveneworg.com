@@ -4,6 +4,7 @@ import { TURNSTILE_TOKEN_FIELD } from '@/lib/turnstile';
 
 import {
   emailField,
+  FORM_IDLE,
   HONEYPOT_FIELD,
   honeypotField,
   optionalText,
@@ -74,5 +75,13 @@ describe('turnstileTokenField', () => {
       {},
       { [TURNSTILE_TOKEN_FIELD]: 'tok' },
     ]);
+  });
+});
+
+describe('FORM_IDLE', () => {
+  // What a form's action state holds before the form is sent: nothing to
+  // thank for, nothing to announce. One for every lead form.
+  it('is a form that has neither succeeded nor been refused', () => {
+    expect(FORM_IDLE).toEqual({ success: false });
   });
 });

@@ -49,3 +49,10 @@ export interface FormState<TField extends string> {
   error?: string;
   fieldErrors?: Partial<Record<TField, string>>;
 }
+
+/**
+ * A form that has not been sent: nothing to thank for and nothing to
+ * announce. Every lead form starts here, so whatever a form's state adds to
+ * `FormState` is optional.
+ */
+export const FORM_IDLE: FormState<never> = { success: false };

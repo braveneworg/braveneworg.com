@@ -6,14 +6,8 @@ import { joinWaitlist } from '@/lib/actions/join-waitlist';
 import { WaitlistForm } from './waitlist-form';
 
 vi.mock('@/lib/actions/join-waitlist', () => ({ joinWaitlist: vi.fn() }));
-const turnstileProps: { siteKey?: string; nonce?: string; resetOn?: unknown }[] = [];
-
-vi.mock('./turnstile', () => ({
-  Turnstile: (props: { siteKey?: string; nonce?: string; resetOn?: unknown }) => {
-    turnstileProps.push(props);
-    return null;
-  },
-}));
+// The widget is the shell's; `lead-form.spec.tsx` holds what the shell does with it.
+vi.mock('./turnstile', () => ({ Turnstile: () => null }));
 
 const SITE_KEY = '1x00000000000000000000AA';
 
@@ -45,12 +39,6 @@ describe('WaitlistForm', () => {
     ]);
   });
 
-  it('posts to the server action, so it reaches the server with JavaScript off', () => {
-    renderForm();
-
-    expect(screen.getByRole('form', { name: 'Join the waitlist' }).tagName).toBe('FORM');
-  });
-
   // A visitor refused by the audit form has typed both already.
   it('starts with the email and the phone it is handed', () => {
     renderForm({ email: 'pat@example.com', phone: '(919) 555-0100' });
@@ -59,18 +47,6 @@ describe('WaitlistForm', () => {
       'pat@example.com',
       '(919) 555-0100',
     ]);
-  });
-
-  it('hides the honeypot from people and assistive technology', () => {
-    const { container } = render(<WaitlistForm turnstileSiteKey="key" />);
-
-    expect(container.querySelector('[aria-hidden="true"] input[tabindex="-1"]')).not.toBeNull();
-  });
-
-  it('gives the Turnstile widget the site key and the nonce', () => {
-    renderForm();
-
-    expect(turnstileProps.at(-1)).toMatchObject({ siteKey: SITE_KEY, nonce: 'nonce-1' });
   });
 
   it('checks the address in the browser before calling the server', async () => {
@@ -120,18 +96,6 @@ describe('WaitlistForm', () => {
     );
   });
 
-  it('announces a form-level error and keeps the form', async () => {
-    vi.mocked(joinWaitlist).mockResolvedValue({ success: false, error: 'Too many requests from your connection.' });
-    const user = renderForm();
-
-    await submitWith(user, 'pat@example.com');
-
-    expect({
-      alert: (await screen.findByRole('alert')).textContent,
-      form: screen.getByRole('button', { name: 'Join the waitlist' }).tagName,
-    }).toEqual({ alert: 'Too many requests from your connection.', form: 'BUTTON' });
-  });
-
   // The phone field's hint and its error both describe it, in that order.
   it('shows a field error the server returns, linked to the field after its hint', async () => {
     vi.mocked(joinWaitlist).mockResolvedValue({
@@ -148,17 +112,5 @@ describe('WaitlistForm', () => {
         'If you would rather get a call. Keep this under 40 characters.'
       )
     );
-  });
-
-  // Cloudflare redeems a token once, so the one this answer was checked with is spent.
-  it('hands the widget each answer, so a retry carries a fresh token', async () => {
-    const answer = { success: false, error: 'Too many requests from your connection.' };
-    vi.mocked(joinWaitlist).mockResolvedValue(answer);
-    const user = renderForm();
-
-    await submitWith(user, 'pat@example.com');
-    await screen.findByRole('alert');
-
-    expect(turnstileProps.at(-1)?.resetOn).toBe(answer);
   });
 });

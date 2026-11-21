@@ -1,5 +1,5 @@
 import { HONEYPOT_FIELD } from './form-fields';
-import { PROMO_REQUEST_FIELDS, PROMO_REQUEST_IDLE, promoCodeRequestSchema } from './promo-code-request';
+import { PROMO_REQUEST_FIELDS, promoCodeRequestSchema } from './promo-code-request';
 
 const parse = (input: Record<string, unknown>): ReturnType<typeof promoCodeRequestSchema.safeParse> =>
   promoCodeRequestSchema.safeParse({ email: 'pat@example.com', [HONEYPOT_FIELD]: '', ...input });
@@ -25,10 +25,7 @@ describe('promoCodeRequestSchema', () => {
     expect(parse({ turnstileToken: 'token-from-widget' }).data?.turnstileToken).toBe('token-from-widget');
   });
 
-  it('shows one field, and starts idle', () => {
-    expect({ fields: PROMO_REQUEST_FIELDS, idle: PROMO_REQUEST_IDLE }).toEqual({
-      fields: ['email'],
-      idle: { success: false },
-    });
+  it('shows one field', () => {
+    expect(PROMO_REQUEST_FIELDS).toEqual(['email']);
   });
 });

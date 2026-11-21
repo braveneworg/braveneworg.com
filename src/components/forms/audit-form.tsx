@@ -1,9 +1,6 @@
 'use client';
 
-import { type MouseEvent, startTransition, useActionState, useEffect, useRef, useState } from 'react';
-
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { type MouseEvent, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -14,21 +11,13 @@ import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
 import type { AuditCheckoutSettings } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
 import { auditPayPath } from '@/lib/routes';
-import {
-  AUDIT_FORM_IDLE,
-  type AuditRequestInput,
-  auditRequestSchema,
-  type AuditSource,
-} from '@/lib/validation/audit-request';
-import { HONEYPOT_FIELD } from '@/lib/validation/form-fields';
+import { type AuditFormState, auditRequestSchema, type AuditSource } from '@/lib/validation/audit-request';
 
 import { AuditCheckout, type WhenFull } from './audit-checkout';
 import { AuditsFull } from './audits-full';
-import { mergeFieldErrors } from './field-errors';
-import { HoneypotField } from './honeypot-field';
+import { LeadForm, LeadFormThanks } from './lead-form';
 import { PromoCodeField } from './promo-code-field';
 import { PromoCodeRequestForm } from './promo-code-request-form';
-import { Turnstile } from './turnstile';
 
 interface AuditFormProps {
   /** UTM parameters and referrer, filled in on the server by the audit page. */
@@ -56,11 +45,8 @@ interface ThanksProps {
  * one there is no pay button, never a price worked out here.
  */
 const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
-  const message = useRef<HTMLOutputElement>(null);
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState(false);
-
-  useEffect(() => message.current?.focus(), []);
 
   const canPay = payToken !== undefined && amount !== undefined && checkout !== undefined;
 
@@ -71,13 +57,13 @@ const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <output ref={message} tabIndex={-1} className="bg-tint text-ink block rounded-lg p-6 text-lg font-semibold">
+      <LeadFormThanks className="p-6">
         {paid
           ? 'Paid. We’ll send a recorded video of your site within 2 business days.'
           : canPay
             ? `Thanks, your request is in. Pay ${formatUsd(amount)} to confirm it and we’ll send a recorded video of your site within 2 business days. Pay on this page: we don’t email a link.`
             : 'Thanks, your request is in. We’ll be in touch about the next step.'}
-      </output>
+      </LeadFormThanks>
       {canPay && !paid ? (
         <>
           <div>
@@ -101,118 +87,91 @@ const Thanks = ({ payToken, amount, checkout, whenFull }: ThanksProps) => {
 };
 
 /**
- * Posts to the server action through `<form action>`, so it works with
- * JavaScript off. With JavaScript on, the same schema checks the fields in the
- * browser first, then the form data goes to the same action.
+ * The audit form, built on `LeadForm`. What is its own: the fields, the
+ * promo code, where the visitor came from, the thank-you with its pay
+ * button, and two dialogs.
  *
  * The page shows this form only while an audit slot is free, but the last
  * one can go while it is being filled in. The action then answers `full`:
  * the alert carries the owner's message and a dialog offers the waitlist,
- * started from the email and phone already typed.
+ * started from the email and phone already typed. Both dialogs hold a form
+ * of their own, so they stand beside this one, never inside it.
  */
 export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFormProps) => {
-  const [state, formAction, pending] = useActionState(submitAuditRequest, AUDIT_FORM_IDLE);
   const [requestingCode, setRequestingCode] = useState(false);
   // The `full` answer whose dialog was closed: a later one opens the dialog again.
-  const [dismissed, setDismissed] = useState<typeof state | undefined>(undefined);
-  const form = useRef<HTMLFormElement>(null);
-  const {
-    register,
-    handleSubmit,
-    getValues,
-    formState: { errors },
-  } = useForm<AuditRequestInput>({ resolver: zodResolver(auditRequestSchema), mode: 'onTouched' });
+  const [dismissed, setDismissed] = useState<AuditFormState | undefined>(undefined);
 
-  const typed = (): WhenFull['prefill'] => ({ email: getValues('email'), phone: getValues('phone') });
-
-  if (state.success) {
-    return (
-      <Thanks
-        payToken={state.payToken}
-        amount={state.amount}
-        checkout={checkout}
-        whenFull={{ turnstileSiteKey, nonce, prefill: typed() }}
-      />
-    );
-  }
-
-  const send = (): void => {
-    if (form.current) {
-      const data = new FormData(form.current);
-      startTransition(() => formAction(data));
-    }
-  };
-
-  const fieldErrors = mergeFieldErrors(errors, state.fieldErrors);
-
-  // The modal sits beside the form, not inside it: a form never nests.
   return (
-    <>
-      <form
-        ref={form}
-        action={formAction}
-        onSubmit={handleSubmit(send)}
-        noValidate
-        aria-label="Audit request"
-        className="flex max-w-xl flex-col gap-6"
-      >
-        {state.error ? (
-          <p role="alert" className="rounded-md border border-red-700 p-4 font-semibold text-red-700">
-            {state.error}
-          </p>
-        ) : null}
-        <Field label="Business name" error={fieldErrors.get('businessName')}>
-          {(control) => <Input {...control} {...register('businessName')} autoComplete="organization" required />}
-        </Field>
-        <Field label="Website" hint="Your current site, like example.com." error={fieldErrors.get('websiteUrl')}>
-          {(control) => (
-            <Input {...control} {...register('websiteUrl')} type="url" inputMode="url" autoComplete="url" required />
-          )}
-        </Field>
-        <Field label="Your name" error={fieldErrors.get('contactName')}>
-          {(control) => <Input {...control} {...register('contactName')} autoComplete="name" required />}
-        </Field>
-        <Field label="Email" error={fieldErrors.get('email')}>
-          {(control) => <Input {...control} {...register('email')} type="email" autoComplete="email" required />}
-        </Field>
-        <Field label="Phone" optional error={fieldErrors.get('phone')}>
-          {(control) => <Input {...control} {...register('phone')} type="tel" autoComplete="tel" />}
-        </Field>
-        <Field label="What's bothering you?" optional error={fieldErrors.get('message')}>
-          {(control) => <Textarea {...control} {...register('message')} />}
-        </Field>
-        {checkout ? (
-          <PromoCodeField
-            amount={checkout.amount}
-            registration={register('promoCode')}
-            error={fieldErrors.get('promoCode')}
-            onRequestCode={() => setRequestingCode(true)}
-          />
-        ) : null}
-        {Object.entries(source).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <HoneypotField {...register(HONEYPOT_FIELD)} />
-        <Turnstile siteKey={turnstileSiteKey} nonce={nonce} resetOn={state} />
-        <div>
-          <Button type="submit" size="lg" variant="audit" disabled={pending}>
-            Request a website audit
-          </Button>
-        </div>
-      </form>
-      <Dialog open={requestingCode} onClose={() => setRequestingCode(false)} title="Request a promo code">
-        <PromoCodeRequestForm turnstileSiteKey={turnstileSiteKey} nonce={nonce} />
-      </Dialog>
-      {state.full ? (
-        <Dialog open={dismissed !== state} onClose={() => setDismissed(state)} title={state.full.heading}>
-          <AuditsFull
-            message={state.full.message}
-            turnstileSiteKey={turnstileSiteKey}
-            nonce={nonce}
-            prefill={typed()}
-          />
-        </Dialog>
-      ) : null}
-    </>
+    <LeadForm
+      label="Audit request"
+      schema={auditRequestSchema}
+      action={submitAuditRequest}
+      turnstileSiteKey={turnstileSiteKey}
+      nonce={nonce}
+      className="max-w-xl gap-6"
+      submit={{ label: 'Request a website audit', size: 'lg', variant: 'audit' }}
+      thanks={({ payToken, amount }, { email, phone }) => (
+        <Thanks
+          payToken={payToken}
+          amount={amount}
+          checkout={checkout}
+          whenFull={{ turnstileSiteKey, nonce, prefill: { email, phone } }}
+        />
+      )}
+      beside={(answer, { email, phone }) => (
+        <>
+          <Dialog open={requestingCode} onClose={() => setRequestingCode(false)} title="Request a promo code">
+            <PromoCodeRequestForm turnstileSiteKey={turnstileSiteKey} nonce={nonce} />
+          </Dialog>
+          {answer.full ? (
+            <Dialog open={dismissed !== answer} onClose={() => setDismissed(answer)} title={answer.full.heading}>
+              <AuditsFull
+                message={answer.full.message}
+                turnstileSiteKey={turnstileSiteKey}
+                nonce={nonce}
+                prefill={{ email, phone }}
+              />
+            </Dialog>
+          ) : null}
+        </>
+      )}
+    >
+      {({ register, errors }) => (
+        <>
+          <Field label="Business name" error={errors.get('businessName')}>
+            {(control) => <Input {...control} {...register('businessName')} autoComplete="organization" required />}
+          </Field>
+          <Field label="Website" hint="Your current site, like example.com." error={errors.get('websiteUrl')}>
+            {(control) => (
+              <Input {...control} {...register('websiteUrl')} type="url" inputMode="url" autoComplete="url" required />
+            )}
+          </Field>
+          <Field label="Your name" error={errors.get('contactName')}>
+            {(control) => <Input {...control} {...register('contactName')} autoComplete="name" required />}
+          </Field>
+          <Field label="Email" error={errors.get('email')}>
+            {(control) => <Input {...control} {...register('email')} type="email" autoComplete="email" required />}
+          </Field>
+          <Field label="Phone" optional error={errors.get('phone')}>
+            {(control) => <Input {...control} {...register('phone')} type="tel" autoComplete="tel" />}
+          </Field>
+          <Field label="What's bothering you?" optional error={errors.get('message')}>
+            {(control) => <Textarea {...control} {...register('message')} />}
+          </Field>
+          {checkout ? (
+            <PromoCodeField
+              amount={checkout.amount}
+              registration={register('promoCode')}
+              error={errors.get('promoCode')}
+              onRequestCode={() => setRequestingCode(true)}
+            />
+          ) : null}
+          {Object.entries(source).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+        </>
+      )}
+    </LeadForm>
   );
 };

@@ -1,5 +1,5 @@
 import { HONEYPOT_FIELD } from './form-fields';
-import { WAITLIST_FIELDS, WAITLIST_IDLE, waitlistEntrySchema } from './waitlist-entry';
+import { WAITLIST_FIELDS, waitlistEntrySchema } from './waitlist-entry';
 
 const parse = (input: Record<string, unknown>): ReturnType<typeof waitlistEntrySchema.safeParse> =>
   waitlistEntrySchema.safeParse({ email: 'pat@example.com', [HONEYPOT_FIELD]: '', ...input });
@@ -42,10 +42,7 @@ describe('waitlistEntrySchema', () => {
     expect(parse({ turnstileToken: 'token-from-widget' }).data?.turnstileToken).toBe('token-from-widget');
   });
 
-  it('shows two fields, and starts idle', () => {
-    expect({ fields: WAITLIST_FIELDS, idle: WAITLIST_IDLE }).toEqual({
-      fields: ['email', 'phone'],
-      idle: { success: false },
-    });
+  it('shows two fields', () => {
+    expect(WAITLIST_FIELDS).toEqual(['email', 'phone']);
   });
 });

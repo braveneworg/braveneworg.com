@@ -31,5 +31,3 @@ export interface ContactMessage {
 
 /** What the server action returns to the form. */
 export type ContactFormState = FormState<ContactField>;
-
-export const CONTACT_FORM_IDLE: ContactFormState = { success: false };
