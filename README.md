@@ -296,28 +296,29 @@ variable by hand: connecting each store to its environment under its prefix crea
 
 ### Launch checklist
 
-The site is published but closed to search engines, and one constant holds it there: `SITE_INDEXABLE` in
-`src/lib/seo/indexing.ts`, which is `false`. While it is:
+The site is open to search engines, and one constant holds it there: `SITE_INDEXABLE` in `src/lib/seo/indexing.ts`,
+which is `true` (opened 2026-11-21). While it is:
 
-- `robots.txt` keeps every crawler out of every path (`Disallow: /`) and names no sitemap (`src/app/robots.ts`);
-- every page says `noindex, nofollow` in its robots tag (the `metadata` in `src/app/(frontend)/layout.tsx`);
-- every response carries `X-Robots-Tag: noindex, nofollow` (`next.config.ts`), so images, feeds and the API are
-  covered as well as the pages.
+- `robots.txt` lets crawlers into every public page (not into `/admin`, `/api` or `/styleguide`) and names the
+  sitemap (`src/app/robots.ts`);
+- every page says `index, follow` in its robots tag (the `metadata` in `src/app/(frontend)/layout.tsx`);
+- no response carries an `X-Robots-Tag` header (`next.config.ts`).
 
-Refusing the crawl as well as the index is the owner's decision (2026-11-21). Its price: a crawler that keeps out
-never reads a page's `noindex`, so a search engine may still list the bare address of a page another site links to,
-with no title or description. A link-preview crawler that obeys `robots.txt` is kept out too, so a shared link may
-show no card until the site is open.
+While it was `false`, `robots.txt` kept every crawler out of every path (`Disallow: /`) and named no sitemap, every
+page said `noindex, nofollow`, and every response carried `X-Robots-Tag: noindex, nofollow`. Refusing the crawl as
+well as the index was the owner's decision (2026-11-21). Its price: a crawler that keeps out never reads a page's
+`noindex`, so a search engine may still list the bare address of a page another site links to, with no title or
+description, and a link-preview crawler that obeys `robots.txt` shows no card.
 
 `src/lib/seo/indexing.spec.ts` pins the constant, and `e2e/search-result.spec.ts` reads the tag and the header off
-every sitemap route, and `robots.txt`, in whichever state the constant is in. To open the site:
+every sitemap route, and `robots.txt`, in whichever state the constant is in. To switch it (closing the site again is
+the same steps with `false`, `Disallow: /`, `noindex, nofollow` and the header present):
 
-1. In a pull request of its own, set `SITE_INDEXABLE` to `true` and change the pin in `src/lib/seo/indexing.spec.ts`
-   to match. Nothing else changes: `robots.txt` then lets crawlers into every public page (not into `/admin`, `/api`
-   or `/styleguide`) and names the sitemap, the layout says `index, follow`, and the header is no longer sent. Update
-   the sentence about it in `AGENTS.md` ("Performance and accessibility budgets") and the paragraphs above.
+1. In a pull request of its own, set `SITE_INDEXABLE` and change the pin in `src/lib/seo/indexing.spec.ts` to match.
+   Nothing else changes in code. Update the sentence about it in `AGENTS.md` ("Performance and accessibility
+   budgets") and the paragraphs above.
 2. Merge it, which deploys to Production.
-3. On the production domain, `https://www.braveneworg.com/robots.txt` should read `Allow: /`. View the source of `/`
+3. After opening, on the production domain, `https://www.braveneworg.com/robots.txt` should read `Allow: /`. View the source of `/`
    and one other page: the `<meta name="robots"` tag should read `index, follow`, and the response headers should
    carry no `X-Robots-Tag` (`curl -sI https://www.braveneworg.com/`).
 4. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
