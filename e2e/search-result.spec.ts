@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { robotsContent, SITE_INDEXABLE } from '../src/lib/seo/indexing';
+
 import { sitemapPaths } from './sitemap';
 
 /** What a route may take: the budget a test of its own would get. */
@@ -14,6 +16,8 @@ interface Snippet {
   description: string;
   canonical: string;
   robots: string[];
+  /** The `X-Robots-Tag` the page was served with, or nothing. */
+  robotsHeader: string | undefined;
 }
 
 /** Each value that more than one route has, with the routes that share it. */
@@ -24,10 +28,14 @@ const shared = (snippets: Snippet[], value: (snippet: Snippet) => string): strin
 
 /**
  * What a search engine reads of each page before anything else: a title and
- * a description of its own, its own address as the canonical one, and leave
- * to index it. The town pages once shared the home page's description, the
- * blog had none, and a canonical on the layout was inherited by every page
- * without one; each of those was right in a unit test of the page alone.
+ * a description of its own, its own address as the canonical one, and the
+ * answer of the site's indexing switch (`src/lib/seo/indexing.ts`), once in
+ * its robots tag and once in the response's header: `noindex, nofollow` in
+ * both while the site is closed to search engines, `index, follow` and no
+ * header once it is open. The town pages once shared the home page's
+ * description, the blog had none, and a canonical on the layout was inherited
+ * by every page without one; each of those was right in a unit test of the
+ * page alone.
  */
 test('every sitemap route has a title, a description and a canonical URL of its own', async ({ page, request }) => {
   const paths = await sitemapPaths(request);
@@ -40,7 +48,7 @@ test('every sitemap route has a title, a description and a canonical URL of its 
 
   for (const path of paths) {
     await test.step(path, async () => {
-      await page.goto(path);
+      const response = await page.goto(path);
 
       snippets.push({
         path,
@@ -50,6 +58,7 @@ test('every sitemap route has a title, a description and a canonical URL of its 
         robots: await page
           .locator('meta[name="robots"]')
           .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content') ?? '')),
+        robotsHeader: response?.headers()['x-robots-tag'],
       });
     });
   }
@@ -71,14 +80,18 @@ test('every sitemap route has a title, a description and a canonical URL of its 
     canonicalsElsewhere: snippets
       .filter(({ path, canonical }) => pathOf(canonical) !== path)
       .map(({ path, canonical }) => `${path} names ${canonical}`),
-    notIndexable: snippets
-      .filter(({ robots }) => robots.length !== 1 || robots[0] !== 'index, follow')
+    robotsTagsOffTheSwitch: snippets
+      .filter(({ robots }) => robots.length !== 1 || robots[0] !== robotsContent())
       .map(({ path, robots }) => `${path}: ${robots.join(' | ')}`),
+    robotsHeadersOffTheSwitch: snippets
+      .filter(({ robotsHeader }) => robotsHeader !== (SITE_INDEXABLE ? undefined : robotsContent()))
+      .map(({ path, robotsHeader }) => `${path}: ${robotsHeader}`),
   }).toEqual({
     sharedTitles: [],
     sharedDescriptions: [],
     descriptionsOffLength: [],
     canonicalsElsewhere: [],
-    notIndexable: [],
+    robotsTagsOffTheSwitch: [],
+    robotsHeadersOffTheSwitch: [],
   });
 });

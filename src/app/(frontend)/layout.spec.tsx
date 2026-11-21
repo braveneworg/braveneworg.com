@@ -7,6 +7,7 @@ import { getNonce } from '@/lib/nonce';
 import { PLAN_PRICES } from '@/lib/price-tokens';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { siteRobots } from '@/lib/seo/indexing';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { footerSeed } from '@/seed/footer';
 import { headerSeed } from '@/seed/header';
@@ -36,17 +37,12 @@ const FULL = { heading: 'Audits are full right now', message: 'Every audit slot 
 const DESCRIPTION =
   'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
 
-// Next renders `robots: { index: true, follow: true }` as
-// <meta name="robots" content="index, follow" />: the pages ask to be found.
-// A page that is one person's alone (the pay page, the login challenge) says
-// no for itself.
+// The robots tag every page carries unless it answers for itself (the pay page, the login challenge) is the
+// site's one switch, `SITE_INDEXABLE` (`src/lib/seo/indexing.ts`): `noindex, nofollow` while the site is closed
+// to search engines, `index, follow` once the owner opens it.
 describe('FrontendLayout metadata', () => {
-  it('lets crawlers index the site', () => {
-    expect(metadata.robots).toMatchObject({ index: true });
-  });
-
-  it('lets crawlers follow links', () => {
-    expect(metadata.robots).toMatchObject({ follow: true });
+  it('answers crawlers as the site’s indexing switch does', () => {
+    expect(metadata.robots).toEqual(siteRobots());
   });
 
   // The legal name, not the header's brand, titles every page. A page with no title of its own says what the

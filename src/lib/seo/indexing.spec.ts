@@ -1,0 +1,57 @@
+import { robotsContent, robotsHeaderRules, SITE_INDEXABLE, siteRobots } from './indexing';
+
+describe('SITE_INDEXABLE', () => {
+  // The switch, pinned: the owner publishes the site before opening it to search engines, and opening it is a
+  // pull request of its own that changes this line with the constant (README "Launch checklist"). A change that
+  // flips the constant by accident fails here.
+  it('keeps the site out of search engines until the owner opens it', () => {
+    expect(SITE_INDEXABLE).toBe(false);
+  });
+});
+
+describe('siteRobots', () => {
+  it('asks to be indexed and followed once the site is open', () => {
+    expect(siteRobots(true)).toEqual({ index: true, follow: true });
+  });
+
+  it('refuses both while the site is closed', () => {
+    expect(siteRobots(false)).toEqual({ index: false, follow: false });
+  });
+
+  it('answers for the switch when it is not told', () => {
+    expect(siteRobots()).toEqual(siteRobots(SITE_INDEXABLE));
+  });
+});
+
+describe('robotsContent', () => {
+  // What Next writes into `<meta name="robots">` for each answer of `siteRobots`.
+  it.each([
+    [true, 'index, follow'],
+    [false, 'noindex, nofollow'],
+  ])('with the site indexable %s reads "%s"', (indexable, content) => {
+    expect(robotsContent(indexable)).toBe(content);
+  });
+
+  it('answers for the switch when it is not told', () => {
+    expect(robotsContent()).toBe(robotsContent(SITE_INDEXABLE));
+  });
+});
+
+describe('robotsHeaderRules', () => {
+  // A crawler follows the most restrictive instruction it is given, so one such header would undo every page's
+  // own `index, follow`.
+  it('sends no header once the site is open', () => {
+    expect(robotsHeaderRules(true)).toEqual([]);
+  });
+
+  // A meta tag reaches only a crawler that parses the HTML; the header goes out with images, feeds and the API too.
+  it('tells crawlers to stay away on every path while the site is closed', () => {
+    expect(robotsHeaderRules(false)).toEqual([
+      { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+    ]);
+  });
+
+  it('answers for the switch when it is not told', () => {
+    expect(robotsHeaderRules()).toEqual(robotsHeaderRules(SITE_INDEXABLE));
+  });
+});

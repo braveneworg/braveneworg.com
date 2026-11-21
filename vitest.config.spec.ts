@@ -335,6 +335,7 @@ describe('the measured source set', () => {
       'src/lib/routed-collections.ts',
       'src/lib/routes.ts',
       'src/lib/security-headers.ts',
+      'src/lib/seo/indexing.ts',
       'src/lib/seo/json-ld.ts',
       'src/lib/seo/metadata.ts',
       'src/lib/seo/og-card.tsx',

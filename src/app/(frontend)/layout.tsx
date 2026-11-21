@@ -18,6 +18,7 @@ import { googleAnalyticsId } from '@/lib/google-analytics';
 import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { siteRobots } from '@/lib/seo/indexing';
 import { professionalService } from '@/lib/seo/json-ld';
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/seo/metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
@@ -67,10 +68,8 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: siteUrl,
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  // The site's one indexing switch decides: `noindex, nofollow` until the owner opens the site to search engines.
+  robots: siteRobots(),
 };
 
 export default async function FrontendLayout({ children }: LayoutProps<'/'>) {

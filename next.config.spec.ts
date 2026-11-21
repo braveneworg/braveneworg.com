@@ -3,6 +3,8 @@ import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
 
 import type { NextConfig } from 'next';
 
+import { robotsHeaderRules } from './src/lib/seo/indexing';
+
 /**
  * The config as `next.config.ts` builds it in production with the production
  * store's token set to `token` and `EXTRA_MEDIA_BLOB_STORES` to `extraStores`.
@@ -103,18 +105,19 @@ describe('next.config images', () => {
 });
 
 /**
- * The site is launched: no response tells a crawler to stay away. Before
- * launch an `X-Robots-Tag: noindex, nofollow` header went out on every path,
- * and a crawler follows the most restrictive instruction it is given, so one
- * such header would undo the pages' own `index, follow`
- * (`src/app/(frontend)/layout.tsx`). `withPayload` adds header rules of its
- * own, so the config always has a `headers` function to ask.
+ * The header rules are the site's one indexing switch's to give
+ * (`robotsHeaderRules`, `src/lib/seo/indexing.ts`): an
+ * `X-Robots-Tag: noindex, nofollow` on every path while the site is closed to
+ * search engines, and none once it is open, since a crawler follows the most
+ * restrictive instruction it is given and one such header would undo the
+ * pages' own `index, follow`. `withPayload` adds header rules of its own
+ * after them, so the config always has a `headers` function to ask.
  */
-const headerKeys = async (): Promise<string[]> => {
+const robotsRules = async (): Promise<unknown[]> => {
   const { headers } = await loadConfig('');
   const rules = (await headers?.()) ?? [];
 
-  return rules.flatMap((rule) => rule.headers.map(({ key }) => key.toLowerCase()));
+  return rules.filter((rule) => rule.headers.some(({ key }) => key.toLowerCase() === 'x-robots-tag'));
 };
 
 describe('next.config headers', () => {
@@ -122,8 +125,8 @@ describe('next.config headers', () => {
     vi.unstubAllEnvs();
   });
 
-  it('sends no robots header on any path', async () => {
-    expect(await headerKeys()).not.toContain('x-robots-tag');
+  it('sends the robots header the site’s indexing switch asks for, and no other', async () => {
+    expect(await robotsRules()).toEqual(robotsHeaderRules());
   });
 });
 

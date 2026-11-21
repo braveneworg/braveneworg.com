@@ -2,6 +2,7 @@ import { withPayload } from '@payloadcms/next/withPayload';
 
 import { blobOrigin, extraBlobOrigins } from './src/lib/blob-origin';
 import { blobToken } from './src/lib/blob-token';
+import { robotsHeaderRules } from './src/lib/seo/indexing';
 import { keyCacheOnDeployment, type WebpackConfigWithCache } from './src/lib/webpack-deployment-cache';
 
 const mediaOrigin = blobOrigin(blobToken(process.env));
@@ -15,6 +16,10 @@ const mediaOrigins = [
 ];
 
 export default withPayload({
+  // The robots header is the indexing switch's to give: `X-Robots-Tag: noindex, nofollow` on every path while
+  // the site is closed to search engines, and no rule once it is open. `withPayload` keeps these rules and
+  // appends its own `/:path*` rule after them.
+  headers: async () => robotsHeaderRules(),
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
   cacheComponents: true,
