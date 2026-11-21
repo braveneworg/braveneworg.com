@@ -78,7 +78,7 @@ describe('LeadForm', () => {
     action.mockResolvedValue({ success: true, ticket: 'T-1' });
   });
 
-  it('names the form and posts it to the action, so it works with JavaScript off', () => {
+  it('names the form and posts it to the action, so a post reaches it with JavaScript off', () => {
     renderForm();
 
     expect(form().getAttribute('action')).toMatch(/^javascript:|^$/);

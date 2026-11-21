@@ -28,7 +28,12 @@ export interface LeadFormFields<TInput extends FieldValues> {
 export interface LeadFormProps<TInput extends LeadInput, TState extends FormState<string>> {
   /** The form's accessible name. */
   label: string;
-  /** The schema the form's action hands the lead gate, so the browser and the server check alike. It carries `leadFormFields`. */
+  /**
+   * The schema the form's action hands the lead gate, so the browser and the
+   * server check alike. It carries `leadFormFields`. Its output is `unknown`
+   * on purpose: the shell never reads the parsed values, it posts the form
+   * data as the browser would.
+   */
   schema: z.ZodType<unknown, TInput>;
   /**
    * The form's Server Action. Its first parameter is typed as the idle
@@ -92,11 +97,12 @@ export const LeadFormThanks = ({ className, children }: LeadFormThanksProps) => 
  * around its own fields. A form passes its schema, its action, its fields
  * and its thank-you.
  *
- * The form posts to the action through `<form action>`, so it works with
- * JavaScript off. With JavaScript on, the same schema checks the fields in
- * the browser first, then the form data goes to the same action. The action's
- * error is announced in an alert and its field errors are merged with the
- * browser's. The honeypot and the Turnstile widget ride along, and the
+ * The form posts to the action through `<form action>`, so a post reaches
+ * the action with JavaScript off. With JavaScript on, the same schema
+ * checks the fields in the browser first, then the form data goes to the
+ * same action. The action's error is announced in an alert and its field
+ * errors are merged with the browser's. The honeypot and the Turnstile
+ * widget ride along, and the
  * widget is handed each answer: Cloudflare redeems a token once, so a retry
  * needs a fresh one
  * (`docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`).

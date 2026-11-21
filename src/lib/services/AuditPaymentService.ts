@@ -156,11 +156,27 @@ const state = async (payToken: string): Promise<PaymentState> => ({
   kind: (await readPayment(payToken))?.kind ?? 'unknown',
 });
 
-/** The audit's price, or nothing when it cannot be charged: a page says so instead of failing. */
+/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
+const logError = async (details: object, message: string): Promise<void> => {
+  try {
+    (await getPayloadClient()).logger.error(details, message);
+  } catch {
+    // Payload is unavailable; what the caller was doing goes on without the log line.
+  }
+};
+
+/**
+ * The audit's price, or nothing when it cannot be charged: a page says so
+ * instead of failing. The page's words give no reason, so the reason is
+ * logged: a price that is not a whole number of dollars, or a read that
+ * failed.
+ */
 const chargeablePrice = async (): Promise<number | undefined> => {
   try {
     return await price();
-  } catch {
+  } catch (error) {
+    await logError({ err: error }, 'The audit price cannot be charged; the pay page states no amount');
+
     return undefined;
   }
 };
@@ -192,14 +208,6 @@ const bill = async (payToken: string): Promise<AuditBill | null> => {
 };
 
 const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
-
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; the payment is already recorded.
-  }
-};
 
 /**
  * The webhook's write, and the only path that turns an Audit Request into a

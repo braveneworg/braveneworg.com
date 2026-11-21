@@ -42,9 +42,10 @@ not get as far as commit-msg.
   opens with one word and a colon (`browser:`, `note:`, `fixes:`) is a
   footer to the parser: move a word up or down so the colon is not the
   second thing on the line.
-- Check before committing, with the line-length check:
-  `grep -nE '^[A-Za-z-]+: ' <message-file>` should print the header and
-  nothing else.
+- Check before committing, with the line-length check. The body starts on
+  line 3, and this repository writes no trailers, so
+  `tail -n +3 <message-file> | grep -nE '^[A-Za-z-]+: '` should print
+  nothing.
 - Read the commit-msg output even when it ends in "commitlint passed". A
   warning there is the only sign.
 

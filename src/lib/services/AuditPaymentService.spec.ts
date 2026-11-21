@@ -417,6 +417,25 @@ describe('AuditPaymentService', () => {
       });
     });
 
+    // The page says only "Payment is unavailable", so the log is where the owner finds out why.
+    it('logs why the price cannot be charged', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockRejectedValue(new Error('database unavailable'));
+
+      const bill = await AuditPaymentService.bill(TOKEN);
+
+      expect({ amount: bill?.amount, logged: logger.error.mock.calls[0] }).toEqual({
+        amount: undefined,
+        logged: [{ err: expect.any(Error) }, 'The audit price cannot be charged; the pay page states no amount'],
+      });
+    });
+
+    it('still draws up the bill when Payload is down and nothing can log', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockRejectedValue(new Error('database unavailable'));
+      vi.mocked(getPayloadClient).mockRejectedValue(new Error('database unavailable'));
+
+      expect(await AuditPaymentService.bill(TOKEN)).toMatchObject({ requester: { email: 'pat@example.com' } });
+    });
+
     it('is null for a token no request carries', async () => {
       vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
 
