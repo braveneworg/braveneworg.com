@@ -32,11 +32,16 @@ used it. Nothing told the widget an answer had come back.
 
 ## The rule
 
-- A form that can be sent again hands the widget its action's state:
-  `<Turnstile … resetOn={state} />`. Each new answer resets the widget, which
-  clears the token and fetches another.
-- A new lead form gets a spec that the widget receives the answer
-  ("hands the widget each answer, so a retry carries a fresh token").
+- A lead form is built on `LeadForm`
+  (`src/components/forms/lead-form.tsx`). The shell renders the widget and
+  hands it the action's state, `<Turnstile … resetOn={answer} />`: each new
+  answer resets the widget, which clears the token and fetches another. A
+  form never renders the widget itself, so it cannot leave the reset out.
+- `lead-form.spec.tsx` holds the spec for it, once for every form ("hands
+  the widget each answer, so a retry carries a fresh token"). A form's own
+  spec does not repeat it.
+- Anything else that puts the widget in a form that stays on the page after
+  an answer hands it that answer the same way.
 - For a few seconds after an answer the new token is not there yet. A form
   whose policy is `refuse` answers a press in that gap with its
   not-a-person message; that is the same answer a press before the first
