@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, startTransition, useActionState, useEffect, useRef } from 'react';
+import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type DefaultValues, type FieldValues, type Path, useForm, type UseFormRegister } from 'react-hook-form';
@@ -119,7 +119,6 @@ export const LeadForm = <TInput extends LeadInput, TState extends FormState<stri
   beside,
 }: LeadFormProps<TInput, TState>) => {
   const [state, formAction, pending] = useActionState<FormState<string>, FormData>(action, FORM_IDLE);
-  const form = useRef<HTMLFormElement>(null);
   const {
     register,
     handleSubmit,
@@ -134,19 +133,20 @@ export const LeadForm = <TInput extends LeadInput, TState extends FormState<stri
     return thanks(answer, getValues());
   }
 
-  const send = (): void => {
-    if (form.current) {
-      const data = new FormData(form.current);
-      startTransition(() => formAction(data));
-    }
+  // With JavaScript on: the schema checks the fields, then the same form
+  // data the browser would have posted goes to the action. It is read while
+  // the event still names the form, before the check's first await.
+  const checkThenSend = (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    const data = new FormData(event.currentTarget);
+
+    return handleSubmit(() => startTransition(() => formAction(data)))(event);
   };
 
   return (
     <>
       <form
-        ref={form}
         action={formAction}
-        onSubmit={handleSubmit(send)}
+        onSubmit={checkThenSend}
         noValidate
         aria-label={label}
         className={cn('flex flex-col', className)}
