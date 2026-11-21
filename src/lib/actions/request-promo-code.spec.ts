@@ -1,7 +1,8 @@
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
-import { PROMO_REQUEST_IDLE, type PromoCodeRequestSubmission } from '@/lib/validation/promo-code-request';
+import { FORM_IDLE } from '@/lib/validation/form-fields';
+import type { PromoCodeRequestSubmission } from '@/lib/validation/promo-code-request';
 
 import { requestPromoCode } from './request-promo-code';
 
@@ -14,7 +15,7 @@ vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { offered:
 const OFFERED = { code: 'EAKWTMC', percent: 33, tiered: true };
 const SUBMISSION: PromoCodeRequestSubmission = { email: 'pat@example.com', turnstileToken: 'token-from-widget' };
 
-const submit = (): ReturnType<typeof requestPromoCode> => requestPromoCode(PROMO_REQUEST_IDLE, new FormData());
+const submit = (): ReturnType<typeof requestPromoCode> => requestPromoCode(FORM_IDLE, new FormData());
 
 describe('requestPromoCode', () => {
   beforeEach(() => {

@@ -113,6 +113,14 @@ describe('AuditPaymentService', () => {
       vi.mocked(AuditCapacityService.fullNow).mockResolvedValue(FULL);
     });
 
+    it('asks once, fresh, whether a session is remembered or not', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+
+      await AuditPaymentService.startCheckout(TOKEN);
+
+      expect(AuditCapacityService.fullNow).toHaveBeenCalledOnce();
+    });
+
     it('answers full with the owner’s wording, and opens no session', async () => {
       const result = await AuditPaymentService.startCheckout(TOKEN);
 
@@ -304,31 +312,145 @@ describe('AuditPaymentService', () => {
     });
   });
 
-  describe('status', () => {
-    it('is paid once the webhook has recorded the payment', async () => {
+  // The modal asks this once Checkout completes. A read only: the webhook
+  // alone records a payment.
+  describe('state', () => {
+    const REMEMBERING = { ...REQUEST, payment: { ...REQUEST.payment, checkoutSessionId: 'cs_1' } };
+
+    it('is paid once the webhook has recorded the payment, without asking Stripe', async () => {
       vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(PAID_REQUEST);
 
-      expect(await AuditPaymentService.status(TOKEN)).toBe('paid');
+      expect({
+        state: await AuditPaymentService.state(TOKEN),
+        stripeCalls: vi.mocked(StripeService.retrieveCheckoutSession).mock.calls.length,
+      }).toEqual({ state: { kind: 'paid' }, stripeCalls: 0 });
     });
 
     it('is unpaid before any session exists', async () => {
-      expect(await AuditPaymentService.status(TOKEN)).toBe('unpaid');
+      expect(await AuditPaymentService.state(TOKEN)).toEqual({ kind: 'unpaid' });
     });
 
     it('asks Stripe about a remembered session, and is paid when Stripe says so', async () => {
-      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
-        ...REQUEST,
-        payment: { ...REQUEST.payment, checkoutSessionId: 'cs_1' },
-      });
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
       vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue(COMPLETE_SESSION);
 
-      expect(await AuditPaymentService.status(TOKEN)).toBe('paid');
+      expect(await AuditPaymentService.state(TOKEN)).toEqual({ kind: 'paid' });
+    });
+
+    it('is processing for a completed session whose payment is still on its way', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+      vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue({
+        ...COMPLETE_SESSION,
+        payment_status: 'unpaid',
+      } as unknown as Stripe.Checkout.Session);
+
+      expect(await AuditPaymentService.state(TOKEN)).toEqual({ kind: 'processing' });
+    });
+
+    it('is unpaid while the remembered session is still open', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REMEMBERING);
+
+      expect(await AuditPaymentService.state(TOKEN)).toEqual({ kind: 'unpaid' });
+    });
+
+    // The pay step is where "full" is decided; a read of the state never opens or refuses anything.
+    it('never asks whether audits are full, and opens no session', async () => {
+      vi.mocked(AuditCapacityService.fullNow).mockResolvedValue(FULL);
+
+      expect({
+        state: await AuditPaymentService.state(TOKEN),
+        asked: vi.mocked(AuditCapacityService.fullNow).mock.calls.length,
+        created: vi.mocked(StripeService.createCheckoutSession).mock.calls.length,
+      }).toEqual({ state: { kind: 'unpaid' }, asked: 0, created: 0 });
     });
 
     it('is unknown for a token no request carries', async () => {
       vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
 
-      expect(await AuditPaymentService.status(TOKEN)).toBe('unknown');
+      expect(await AuditPaymentService.state(TOKEN)).toEqual({ kind: 'unknown' });
+    });
+  });
+
+  // What the pay page shows of the request behind a token.
+  describe('bill', () => {
+    it('names the request and the amount owed: the audit price, without a promo code', async () => {
+      expect(await AuditPaymentService.bill(TOKEN)).toEqual({
+        businessName: 'North Carolina Pro Services',
+        websiteUrl: 'https://ncpsweb.com',
+        requester: { email: 'pat@example.com' },
+        amount: 250,
+      });
+    });
+
+    // ADR 0002: the percent was fixed when the request was stored; the price
+    // is read now, as Checkout reads it, so the page and the charge agree.
+    it('takes the percent the promo code fixed off the price as it is now', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice: 300 });
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+        ...REQUEST,
+        promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 },
+      });
+
+      expect(await AuditPaymentService.bill(TOKEN)).toMatchObject({
+        promo: { code: 'EAKWTMC', percent: 33 },
+        amount: 201,
+      });
+    });
+
+    it('carries the requester’s phone when the request has one', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({ ...REQUEST, phone: '(919) 555-0100' });
+
+      expect((await AuditPaymentService.bill(TOKEN))?.requester).toEqual({
+        email: 'pat@example.com',
+        phone: '(919) 555-0100',
+      });
+    });
+
+    // The page then says payment is unavailable; it never shows a price that cannot be charged.
+    it('states no amount when the audit price cannot be charged', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice: 0 });
+
+      expect(await AuditPaymentService.bill(TOKEN)).toEqual({
+        businessName: 'North Carolina Pro Services',
+        websiteUrl: 'https://ncpsweb.com',
+        requester: { email: 'pat@example.com' },
+      });
+    });
+
+    // The page says only "Payment is unavailable", so the log is where the owner finds out why.
+    it('logs why the price cannot be charged', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockRejectedValue(new Error('database unavailable'));
+
+      const bill = await AuditPaymentService.bill(TOKEN);
+
+      expect({ amount: bill?.amount, logged: logger.error.mock.calls[0] }).toEqual({
+        amount: undefined,
+        logged: [{ err: expect.any(Error) }, 'The audit price cannot be charged; the pay page states no amount'],
+      });
+    });
+
+    it('still draws up the bill when Payload is down and nothing can log', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockRejectedValue(new Error('database unavailable'));
+      vi.mocked(getPayloadClient).mockRejectedValue(new Error('database unavailable'));
+
+      expect(await AuditPaymentService.bill(TOKEN)).toMatchObject({ requester: { email: 'pat@example.com' } });
+    });
+
+    it('is null for a token no request carries', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
+
+      expect(await AuditPaymentService.bill(TOKEN)).toBeNull();
+    });
+
+    it('reads the request and nothing at Stripe', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+        ...REQUEST,
+        payment: { ...REQUEST.payment, checkoutSessionId: 'cs_1' },
+      });
+
+      await AuditPaymentService.bill(TOKEN);
+
+      expect(StripeService.retrieveCheckoutSession).not.toHaveBeenCalled();
     });
   });
 

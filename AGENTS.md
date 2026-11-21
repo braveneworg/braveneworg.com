@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-19
+Last updated: 2026-11-21
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -263,9 +263,17 @@ pnpm run format               # Prettier write (format:check = no write)
   with the form's own unverified-policy and messages. The action keeps only
   its side effect. Turnstile facts (host, script, token field, site key) live
   in `src/lib/turnstile.ts`; `TurnstileService.verifySubmission` is the one
-  way to ask about a token. A form that can be sent again hands the widget
-  its action's state (`resetOn={state}`): Cloudflare redeems a token once,
-  so every answer needs a fresh one or the retry is refused.
+  way to ask about a token. In the browser a lead form is built on
+  `LeadForm` (`src/components/forms/lead-form.tsx`), the gate's twin: it
+  owns the form element, the browser-side check, the alert, the honeypot,
+  the Turnstile widget, the submit button and the swap to the thank-you,
+  and a form passes its schema, action, fields and thank-you. The shell
+  hands the widget each answer of the action: Cloudflare redeems a token
+  once, so every answer needs a fresh one or the retry is refused. Never
+  render `Turnstile` or the honeypot in a lead form by hand. The skeleton
+  is tested once, in `lead-form.spec.tsx`; a form's spec holds only what is
+  its own. Every form starts from `FORM_IDLE`, so what a form's state adds
+  to `FormState` is optional.
   See `docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`.
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
@@ -321,7 +329,15 @@ pnpm run format               # Prettier write (format:check = no write)
   request is stored first; `startAuditCheckout` opens a session, unless
   audits are full; the webhook
   at `/api/stripe/webhook` is the only writer of the request's `payment`
-  group, and `auditPaymentStatus` only reads. The price is the `auditPrice`
+  group, and `auditPaymentState` only reads. What "paid" means and what a
+  requester owes are stated once, in the pure module
+  `src/lib/audit-payment.ts` (`isPaid`, `PAID`, `amountOwed`): the audit
+  slot rule, the admin's Paid column, the submit action and the pay page
+  read it and never `payment.paidAt` or a price of their own. One
+  `PaymentState` is what `AuditPaymentService` answers, what both checkout
+  actions pass on and what the modal and the pay page render; an action
+  that cannot answer says `{ kind: 'refused', message }`. The pay page asks
+  `AuditPaymentService.bill` and reads no request itself. The price is the `auditPrice`
   setting in the Pricing global. CSP and Permissions-Policy allow Stripe's hosts
   and `payment` (`src/lib/security-headers.ts`). Setup: `docs/stripe-setup.md`;
   why embedded: `docs/adr/0001-embedded-checkout-over-hosted.md`. Import

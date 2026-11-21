@@ -1,11 +1,11 @@
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { act, render, screen } from '@testing-library/react';
 
-import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-checkout';
+import { auditPaymentState, startAuditCheckout } from '@/lib/actions/audit-checkout';
 
 import { AuditCheckout } from './audit-checkout';
 
-vi.mock('@/lib/actions/audit-checkout', () => ({ startAuditCheckout: vi.fn(), auditPaymentStatus: vi.fn() }));
+vi.mock('@/lib/actions/audit-checkout', () => ({ startAuditCheckout: vi.fn(), auditPaymentState: vi.fn() }));
 vi.mock('./audits-full', () => ({
   AuditsFull: ({
     heading,
@@ -80,11 +80,8 @@ const renderCheckout = (onStatus = vi.fn()): ReturnType<typeof render> =>
 describe('AuditCheckout', () => {
   beforeEach(() => {
     providerOptions.length = 0;
-    vi.mocked(startAuditCheckout).mockResolvedValue({
-      success: true,
-      data: { kind: 'checkout', clientSecret: 'cs_s' },
-    });
-    vi.mocked(auditPaymentStatus).mockResolvedValue({ success: true, data: 'paid' });
+    vi.mocked(startAuditCheckout).mockResolvedValue({ kind: 'checkout', clientSecret: 'cs_s' });
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'paid' });
   });
 
   // Decision: the site sets no cookie for a visitor. Stripe.js sets two as
@@ -102,7 +99,7 @@ describe('AuditCheckout', () => {
   });
 
   it('does not ask for Stripe.js for a request already paid', async () => {
-    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'paid' } }));
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ kind: 'paid' }));
     renderCheckout();
     await screen.findByText(/^Paid\./);
 
@@ -121,9 +118,7 @@ describe('AuditCheckout', () => {
   // in the owner's words, to the address the request already holds.
   describe('when the server says audits are full', () => {
     beforeEach(() => {
-      vi.mocked(startAuditCheckout).mockReturnValue(
-        onALaterTick({ success: true, data: { kind: 'full', notice: FULL } })
-      );
+      vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ kind: 'full', notice: FULL }));
     });
 
     it('shows the owner’s heading and message with the waitlist form in place of the payment form', async () => {
@@ -192,7 +187,7 @@ describe('AuditCheckout', () => {
 
     expect({
       text: (await screen.findByRole('status')).textContent,
-      asked: vi.mocked(auditPaymentStatus).mock.calls[0],
+      asked: vi.mocked(auditPaymentState).mock.calls[0],
       told: onPaid.mock.calls.length,
     }).toEqual({
       text: expect.stringContaining('Paid. We’ll send a recorded video of your site within 2 business days.'),
@@ -202,7 +197,7 @@ describe('AuditCheckout', () => {
   });
 
   it('says the payment is still on its way when Stripe has not settled it', async () => {
-    vi.mocked(auditPaymentStatus).mockResolvedValue({ success: true, data: 'processing' });
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'processing' });
     renderCheckout();
     await screen.findByTestId('embedded-checkout');
 
@@ -216,7 +211,7 @@ describe('AuditCheckout', () => {
   // The loading status is on screen until the server answers, so these wait
   // for the answer's own text rather than for the first status element.
   it('shows the confirmation at once for a request already paid', async () => {
-    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'paid' } }));
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ kind: 'paid' }));
     const onPaid = vi.fn();
     renderCheckout(onPaid);
     const status = await screen.findByText(/^Paid\./);
@@ -229,16 +224,16 @@ describe('AuditCheckout', () => {
   });
 
   it('shows the processing note for a request whose payment is settling', async () => {
-    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ success: true, data: { kind: 'processing' } }));
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ kind: 'processing' }));
     renderCheckout();
 
     expect(await screen.findByText(/^Your payment is on its way\./)).toHaveRole('status');
   });
 
-  it('shows the server’s error when the session cannot start', async () => {
+  it('shows the server’s words when it refuses to start the session', async () => {
     vi.mocked(startAuditCheckout).mockResolvedValue({
-      success: false,
-      error: 'Payment is unavailable right now. Please try again, or call us.',
+      kind: 'refused',
+      message: 'Payment is unavailable right now. Please try again, or call us.',
     });
     renderCheckout();
 
@@ -248,14 +243,14 @@ describe('AuditCheckout', () => {
   });
 
   it('treats an unknown token as an invalid link', async () => {
-    vi.mocked(startAuditCheckout).mockResolvedValue({ success: true, data: { kind: 'unknown' } });
+    vi.mocked(startAuditCheckout).mockResolvedValue({ kind: 'unknown' });
     renderCheckout();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This payment link is not valid.');
   });
 
   it('keeps confirming while Stripe still reports the session unpaid', async () => {
-    vi.mocked(auditPaymentStatus).mockResolvedValue({ success: true, data: 'unpaid' });
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'unpaid' });
     renderCheckout();
     await screen.findByTestId('embedded-checkout');
 
@@ -265,7 +260,7 @@ describe('AuditCheckout', () => {
   });
 
   it('treats a token the server no longer knows as an invalid link after completion', async () => {
-    vi.mocked(auditPaymentStatus).mockResolvedValue({ success: true, data: 'unknown' });
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'unknown' });
     renderCheckout();
     await screen.findByTestId('embedded-checkout');
 
@@ -284,13 +279,13 @@ describe('AuditCheckout', () => {
     const { unmount } = renderCheckout();
 
     unmount();
-    await act(async () => resolve({ success: true, data: { kind: 'checkout', clientSecret: 'late' } }));
+    await act(async () => resolve({ kind: 'checkout', clientSecret: 'late' }));
 
     expect(providerOptions).toEqual([]);
   });
 
-  it('shows the error when the status check fails after completion', async () => {
-    vi.mocked(auditPaymentStatus).mockResolvedValue({ success: false, error: 'Payment is unavailable right now.' });
+  it('shows the server’s words when it refuses to say after completion', async () => {
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'refused', message: 'Payment is unavailable right now.' });
     renderCheckout();
     await screen.findByTestId('embedded-checkout');
 

@@ -78,13 +78,11 @@ export type AuditField = (typeof AUDIT_FIELDS)[number];
 export interface AuditFormState extends FormState<AuditField> {
   /** On success: the key to the stored request's payment, for the pay button. */
   payToken?: string;
-  /** On success: the price the request was stored with, in US dollars, discount included. */
+  /** On success: the amount owed for the stored request, in US dollars. */
   amount?: number;
   /** On a refusal because audits are full: the owner's wording, for the waitlist dialog. Nothing was stored. */
   full?: FullNotice;
 }
-
-export const AUDIT_FORM_IDLE: AuditFormState = { success: false };
 
 /** UTM parameters and referrer, as the audit page passes them to the form. */
 export type AuditSource = Partial<

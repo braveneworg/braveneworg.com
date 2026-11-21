@@ -1,6 +1,7 @@
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { EmailService } from '@/lib/services/EmailService';
-import { CONTACT_FORM_IDLE, type ContactMessageSubmission } from '@/lib/validation/contact-message';
+import type { ContactMessageSubmission } from '@/lib/validation/contact-message';
+import { FORM_IDLE } from '@/lib/validation/form-fields';
 
 import { sendContactMessage } from './send-contact-message';
 
@@ -22,7 +23,7 @@ const MESSAGE = {
   message: 'Can you take on a site rebuild this winter?',
 };
 
-const submit = (): ReturnType<typeof sendContactMessage> => sendContactMessage(CONTACT_FORM_IDLE, new FormData());
+const submit = (): ReturnType<typeof sendContactMessage> => sendContactMessage(FORM_IDLE, new FormData());
 
 describe('sendContactMessage', () => {
   beforeEach(() => {

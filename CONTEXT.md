@@ -187,6 +187,17 @@ sent the request. Until it is paid a request sends no email: no link to pay
 to the requester, and nothing to the Owner.
 _Avoid_: Purchase, order, booking, confirmed request
 
+**Payment state**:
+Where an audit request's fee stands: unpaid, processing (Checkout finished,
+the money has not settled) or paid. Only the Stripe webhook moves a request
+to paid. A Paid Audit is an audit request whose payment state is paid.
+_Avoid_: payment status, standing, checkout status
+
+**Amount owed**:
+What a requester pays for an unpaid audit request: the audit price setting
+now, less the percent its promo code fixed at submission.
+_Avoid_: total, quote, charge
+
 **Audit capacity**:
 How many Paid Audits the Owner will have in hand at once. Set by the Owner;
 zero closes audits.

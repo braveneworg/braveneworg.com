@@ -5,7 +5,8 @@ import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsReposit
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
-import { AUDIT_FORM_IDLE, type AuditRequest } from '@/lib/validation/audit-request';
+import type { AuditRequest } from '@/lib/validation/audit-request';
+import { FORM_IDLE } from '@/lib/validation/form-fields';
 
 import { submitAuditRequest } from './submit-audit-request';
 
@@ -47,7 +48,7 @@ const accepted = (verified = true, data: AuditRequest = REQUEST): void => {
   vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'accepted', data, verified });
 };
 
-const submit = (): ReturnType<typeof submitAuditRequest> => submitAuditRequest(AUDIT_FORM_IDLE, new FormData());
+const submit = (): ReturnType<typeof submitAuditRequest> => submitAuditRequest(FORM_IDLE, new FormData());
 
 describe('submitAuditRequest', () => {
   beforeEach(() => {

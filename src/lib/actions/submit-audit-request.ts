@@ -2,6 +2,7 @@
 
 import { randomBytes } from 'node:crypto';
 
+import { amountOwed } from '@/lib/audit-payment';
 import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
@@ -114,11 +115,10 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
       return DEAD_CODE;
     }
 
-    const amount = promo?.amount ?? price;
     const payToken = issuePayToken();
     await store(request, { verified, payToken, promo });
 
-    return { success: true, payToken, amount };
+    return { success: true, payToken, amount: amountOwed(price, promo) };
   } catch (error) {
     await logLeadError({ err: error }, 'Audit request failed');
 

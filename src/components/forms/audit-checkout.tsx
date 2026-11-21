@@ -11,10 +11,9 @@ import type { Stripe } from '@stripe/stripe-js';
 // form and not before.
 import { loadStripe } from '@stripe/stripe-js/pure';
 
-import { auditPaymentStatus, startAuditCheckout } from '@/lib/actions/audit-checkout';
-import type { FullNotice } from '@/lib/audit-capacity';
+import { auditPaymentState, startAuditCheckout } from '@/lib/actions/audit-checkout';
+import type { PaymentAnswer, PaymentState } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
-import type { PaymentStatus } from '@/lib/services/AuditPaymentService';
 
 import { AuditsFull } from './audits-full';
 import type { WaitlistPrefill } from './waitlist-form';
@@ -37,29 +36,37 @@ const stripeFor = (publishableKey: string): Promise<Stripe | null> => {
   return load;
 };
 
+/** What is on screen: a payment state the server answered, or one of the three things only the browser knows. */
 type View =
+  | Exclude<PaymentState, { kind: 'unpaid' | 'unknown' }>
   | { kind: 'loading' }
-  | { kind: 'checkout'; clientSecret: string }
   | { kind: 'confirming' }
-  | { kind: 'paid' }
-  | { kind: 'processing' }
-  | { kind: 'full'; notice: FullNotice }
   | { kind: 'error'; message: string };
 
 const INVALID_LINK = 'This payment link is not valid.';
 const PAID = 'Paid. We’ll send a recorded video of your site within 2 business days.';
 const PROCESSING = 'Your payment is on its way. We’ll email you as soon as it is confirmed.';
 
-const viewFor = (status: PaymentStatus): View => {
-  switch (status) {
+/**
+ * The one place a server answer becomes a view. Four payment states are
+ * shown as they are. `unpaid` is only ever the answer after Checkout has
+ * completed, so it means Stripe has not caught up and the wait goes on;
+ * `unknown` and a refusal are both an alert, the first in this module's
+ * words and the second in the server's.
+ */
+const viewFor = (answer: PaymentAnswer): View => {
+  switch (answer.kind) {
     case 'paid':
-      return { kind: 'paid' };
     case 'processing':
-      return { kind: 'processing' };
+    case 'checkout':
+    case 'full':
+      return answer;
     case 'unpaid':
       return { kind: 'confirming' };
     case 'unknown':
       return { kind: 'error', message: INVALID_LINK };
+    case 'refused':
+      return { kind: 'error', message: answer.message };
   }
 };
 
@@ -111,21 +118,9 @@ export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid, whenFu
   useEffect(() => {
     let cancelled = false;
 
-    startAuditCheckout(payToken).then(({ success, data, error }) => {
-      if (cancelled) {
-        return;
-      }
-
-      if (!success || !data) {
-        show({ kind: 'error', message: error ?? INVALID_LINK });
-      } else if (data.kind === 'checkout') {
-        show({ kind: 'checkout', clientSecret: data.clientSecret });
-      } else if (data.kind === 'unknown') {
-        show({ kind: 'error', message: INVALID_LINK });
-      } else if (data.kind === 'full') {
-        show({ kind: 'full', notice: data.notice });
-      } else {
-        show({ kind: data.kind });
+    startAuditCheckout(payToken).then((answer) => {
+      if (!cancelled) {
+        show(viewFor(answer));
       }
     });
 
@@ -136,9 +131,7 @@ export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid, whenFu
 
   const confirm = (): void => {
     show({ kind: 'confirming' });
-    auditPaymentStatus(payToken).then(({ success, data, error }) =>
-      show(success && data ? viewFor(data) : { kind: 'error', message: error ?? INVALID_LINK })
-    );
+    auditPaymentState(payToken).then((answer) => show(viewFor(answer)));
   };
 
   switch (view.kind) {

@@ -26,6 +26,11 @@ so that nothing under `app/` is anything but routing.
 
 - React Hook Form + Zod via `zodResolver`. Check
   `src/components/**/*` for an existing field before building one.
+- A lead form (anything that posts to the lead gate) is built on `LeadForm`
+  (`src/components/forms/lead-form.tsx`): pass a schema, an action, the
+  fields and a thank-you. A dialog that holds another form goes in `beside`,
+  never inside the form. Keep the shell's interface narrow: a need only one
+  form has belongs in that form's fields or thank-you.
 
 ## Styling & accessibility
 

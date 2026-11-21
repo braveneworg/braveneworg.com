@@ -2,7 +2,8 @@ import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { WaitlistEntriesRepository } from '@/lib/repositories/WaitlistEntriesRepository';
 import { EmailService } from '@/lib/services/EmailService';
-import { WAITLIST_IDLE, type WaitlistSubmission } from '@/lib/validation/waitlist-entry';
+import { FORM_IDLE } from '@/lib/validation/form-fields';
+import type { WaitlistSubmission } from '@/lib/validation/waitlist-entry';
 
 import { joinWaitlist } from './join-waitlist';
 
@@ -27,7 +28,7 @@ const ENTRY = {
   createdAt: '',
 };
 
-const submit = (): ReturnType<typeof joinWaitlist> => joinWaitlist(WAITLIST_IDLE, new FormData());
+const submit = (): ReturnType<typeof joinWaitlist> => joinWaitlist(FORM_IDLE, new FormData());
 
 describe('joinWaitlist', () => {
   beforeEach(() => {

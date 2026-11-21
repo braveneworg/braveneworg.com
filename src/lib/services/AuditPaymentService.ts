@@ -2,7 +2,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
-import type { FullNotice } from '@/lib/audit-capacity';
+import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -16,17 +16,6 @@ import { checkoutSessionMetadataSchema } from '@/lib/validation/audit-payment';
 import type { AuditRequest } from '@/payload-types';
 
 const CENTS = 100;
-
-/** What the pay page or the modal gets when it asks to pay. `full`: no slot is free, so no fee is taken. */
-export type CheckoutStart =
-  | { kind: 'checkout'; clientSecret: string }
-  | { kind: 'paid' }
-  | { kind: 'processing' }
-  | { kind: 'unknown' }
-  | { kind: 'full'; notice: FullNotice };
-
-/** `processing`: Checkout finished but the payment method has not settled (a bank debit). */
-export type PaymentStatus = 'paid' | 'processing' | 'unpaid' | 'unknown';
 
 export type RecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-request';
 
@@ -46,15 +35,50 @@ const price = async (): Promise<number> => {
   return auditPrice;
 };
 
-const isPaid = ({ payment }: AuditRequest): boolean => Boolean(payment?.paidAt);
+/** Where a request's fee stands before anything is opened or refused. */
+type SettledKind = 'paid' | 'processing' | 'unpaid';
 
 /** Stripe's view of a remembered session, read only; the webhook is the one writer. */
-const sessionStatus = (session: Stripe.Checkout.Session): PaymentStatus => {
+const sessionKind = (session: Stripe.Checkout.Session): SettledKind => {
   if (session.payment_status === 'paid') {
     return 'paid';
   }
 
   return session.status === 'complete' ? 'processing' : 'unpaid';
+};
+
+/** One read of a request's payment: the request, where its fee stands, and the session Stripe was asked about. */
+interface PaymentReading {
+  request: AuditRequest;
+  kind: SettledKind;
+  session?: Stripe.Checkout.Session;
+}
+
+/**
+ * The opening every question about a payment shares: find the request by its
+ * pay token, take the webhook's word if it has paid, and otherwise ask
+ * Stripe about the session the request remembers. Nothing is written.
+ */
+const readPayment = async (payToken: string): Promise<PaymentReading | null> => {
+  const request = await AuditRequestsRepository.findByPayToken(payToken);
+
+  if (!request) {
+    return null;
+  }
+
+  if (isPaid(request)) {
+    return { request, kind: 'paid' };
+  }
+
+  const remembered = request.payment?.checkoutSessionId;
+
+  if (!remembered) {
+    return { request, kind: 'unpaid' };
+  }
+
+  const session = await StripeService.retrieveCheckoutSession(remembered);
+
+  return { request, kind: sessionKind(session), session };
 };
 
 /** The coupon for the percent fixed on the request at submission; nothing for a request stored without a code. */
@@ -80,7 +104,7 @@ const openSession = async (request: AuditRequest, payToken: string): Promise<Str
   return session;
 };
 
-const checkoutFor = (session: Stripe.Checkout.Session): CheckoutStart => {
+const checkoutFor = (session: Stripe.Checkout.Session): PaymentState => {
   if (!session.client_secret) {
     throw new Error(`Checkout Session ${session.id} has no client secret`);
   }
@@ -101,71 +125,89 @@ const checkoutFor = (session: Stripe.Checkout.Session): CheckoutStart => {
  * already on a screen when the last slot goes is not recalled, so the limit
  * can be passed by one.
  */
-const startCheckout = async (payToken: string): Promise<CheckoutStart> => {
-  const request = await AuditRequestsRepository.findByPayToken(payToken);
+const startCheckout = async (payToken: string): Promise<PaymentState> => {
+  const reading = await readPayment(payToken);
 
-  if (!request) {
+  if (!reading) {
     return { kind: 'unknown' };
   }
 
-  if (isPaid(request)) {
-    return { kind: 'paid' };
-  }
-
-  const remembered = request.payment?.checkoutSessionId;
-
-  if (remembered) {
-    const session = await StripeService.retrieveCheckoutSession(remembered);
-    const status = sessionStatus(session);
-
-    if (status !== 'unpaid') {
-      return { kind: status };
-    }
-
-    const full = await AuditCapacityService.fullNow();
-
-    if (full) {
-      return { kind: 'full', notice: full };
-    }
-
-    if (session.status === 'open') {
-      return checkoutFor(session);
-    }
-
-    return checkoutFor(await openSession(request, payToken));
+  if (reading.kind !== 'unpaid') {
+    return { kind: reading.kind };
   }
 
   const full = await AuditCapacityService.fullNow();
 
-  return full ? { kind: 'full', notice: full } : checkoutFor(await openSession(request, payToken));
-};
-
-/** For the modal after Checkout completes: what the request's payment looks like now. */
-const status = async (payToken: string): Promise<PaymentStatus> => {
-  const request = await AuditRequestsRepository.findByPayToken(payToken);
-
-  if (!request) {
-    return 'unknown';
+  if (full) {
+    return { kind: 'full', notice: full };
   }
 
-  if (isPaid(request)) {
-    return 'paid';
-  }
+  const { request, session } = reading;
 
-  const remembered = request.payment?.checkoutSessionId;
-
-  return remembered ? sessionStatus(await StripeService.retrieveCheckoutSession(remembered)) : 'unpaid';
+  return checkoutFor(session?.status === 'open' ? session : await openSession(request, payToken));
 };
 
-const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
+/**
+ * For the modal after Checkout completes: the request's payment state now.
+ * A read only. It opens no session and never answers `full`: whether a fee
+ * may be taken is the pay step's question, not this one's.
+ */
+const state = async (payToken: string): Promise<PaymentState> => ({
+  kind: (await readPayment(payToken))?.kind ?? 'unknown',
+});
 
+/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
 const logError = async (details: object, message: string): Promise<void> => {
   try {
     (await getPayloadClient()).logger.error(details, message);
   } catch {
-    // Payload is unavailable; the payment is already recorded.
+    // Payload is unavailable; what the caller was doing goes on without the log line.
   }
 };
+
+/**
+ * The audit's price, or nothing when it cannot be charged: a page says so
+ * instead of failing. The page's words give no reason, so the reason is
+ * logged: a price that is not a whole number of dollars, or a read that
+ * failed.
+ */
+const chargeablePrice = async (): Promise<number | undefined> => {
+  try {
+    return await price();
+  } catch (error) {
+    await logError({ err: error }, 'The audit price cannot be charged; the pay page states no amount');
+
+    return undefined;
+  }
+};
+
+/**
+ * What the pay page shows of the request behind a pay token: whose it is,
+ * the promo code it was stored with, and the amount owed. `null` for a token
+ * no request carries. Stripe is not asked: the page's Checkout asks for the
+ * payment state itself.
+ */
+const bill = async (payToken: string): Promise<AuditBill | null> => {
+  const request = await AuditRequestsRepository.findByPayToken(payToken);
+
+  if (!request) {
+    return null;
+  }
+
+  const { businessName, websiteUrl, email, phone } = request;
+  const promo = storedPromo(request);
+  const fullPrice = await chargeablePrice();
+
+  return {
+    businessName,
+    websiteUrl,
+    requester: { email, ...(phone ? { phone } : {}) },
+    ...(promo ? { promo } : {}),
+    ...(fullPrice === undefined ? {} : { amount: amountOwed(fullPrice, promo) }),
+  };
+};
+
+const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
 
 /**
  * The webhook's write, and the only path that turns an Audit Request into a
@@ -215,4 +257,4 @@ const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: 
   return 'recorded';
 };
 
-export const AuditPaymentService = { price, startCheckout, status, recordCompletedSession };
+export const AuditPaymentService = { price, startCheckout, state, bill, recordCompletedSession };

@@ -6,26 +6,21 @@ import { render, screen } from '@testing-library/react';
 
 import { AuditCheckout } from '@/components/forms/audit-checkout';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
-import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
+import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 
 import AuditPayPage, { metadata } from './page';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock('@/lib/audit-checkout-settings', () => ({ auditCheckoutSettings: vi.fn() }));
-vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { findByPayToken: vi.fn() } }));
+vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { bill: vi.fn() } }));
 vi.mock('@/components/forms/audit-checkout', () => ({ AuditCheckout: vi.fn(() => <div data-testid="checkout" />) }));
 
 const TOKEN = 'b'.repeat(64);
-const REQUEST = {
-  id: 'a1',
+const BILL = {
   businessName: 'North Carolina Pro Services',
   websiteUrl: 'https://ncpsweb.com',
-  contactName: 'Pat Owner',
-  email: 'pat@example.com',
-  status: 'new' as const,
-  payment: { payToken: TOKEN },
-  updatedAt: '',
-  createdAt: '',
+  requester: { email: 'pat@example.com' },
+  amount: 250,
 };
 
 const propsFor = (token: string): PageProps<'/audit/pay/[token]'> =>
@@ -39,7 +34,7 @@ describe('Audit pay page', () => {
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
     vi.mocked(headers).mockResolvedValue(new Headers({ 'x-nonce': 'n0nce' }));
     vi.mocked(auditCheckoutSettings).mockResolvedValue({ publishableKey: 'pk_test_placeholder', amount: 250 });
-    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
+    vi.mocked(AuditPaymentService.bill).mockResolvedValue(BILL);
   });
 
   afterEach(() => {
@@ -50,7 +45,10 @@ describe('Audit pay page', () => {
   // page never decides "full" itself: it is Stripe's return URL, so Checkout
   // asks the server. The page only supplies what the waitlist form needs.
   it('hands Checkout what the waitlist form needs, starting from the requester’s own details', async () => {
-    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({ ...REQUEST, phone: '(919) 555-0100' });
+    vi.mocked(AuditPaymentService.bill).mockResolvedValue({
+      ...BILL,
+      requester: { email: 'pat@example.com', phone: '(919) 555-0100' },
+    });
 
     render(await AuditPayPage(propsFor(TOKEN)));
 
@@ -76,7 +74,13 @@ describe('Audit pay page', () => {
     ]).toEqual(['Pay for your website audit', 'P']);
   });
 
-  it('renders Checkout inline for the token, with the Stripe settings', async () => {
+  it('asks for the bill of the request behind the token', async () => {
+    await AuditPayPage(propsFor(TOKEN));
+
+    expect(AuditPaymentService.bill).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('renders Checkout inline for the token, with the Stripe key and the amount owed', async () => {
     render(await AuditPayPage(propsFor(TOKEN)));
 
     expect(vi.mocked(AuditCheckout).mock.calls[0]?.[0]).toMatchObject({
@@ -87,11 +91,13 @@ describe('Audit pay page', () => {
   });
 
   // Decision: the discount was fixed when the request was stored, so the pay
-  // page shows the discounted price and names the code.
-  it('shows the discounted price and the code for a request stored with a promo code', async () => {
-    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
-      ...REQUEST,
-      promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 },
+  // page shows the amount owed and names the code. The amount is the bill's:
+  // the page works out no price of its own.
+  it('shows the amount owed and the code for a request stored with a promo code', async () => {
+    vi.mocked(AuditPaymentService.bill).mockResolvedValue({
+      ...BILL,
+      promo: { code: 'EAKWTMC', percent: 33 },
+      amount: 167.5,
     });
 
     render(await AuditPayPage(propsFor(TOKEN)));
@@ -105,11 +111,11 @@ describe('Audit pay page', () => {
   it('404s on anything that is not a pay token, before reading the database', async () => {
     await expect(AuditPayPage(propsFor('672f1a2b3c4d5e6f7a8b9c0d'))).rejects.toThrow('NEXT_NOT_FOUND');
 
-    expect(AuditRequestsRepository.findByPayToken).not.toHaveBeenCalled();
+    expect(AuditPaymentService.bill).not.toHaveBeenCalled();
   });
 
   it('404s on a token no request carries', async () => {
-    vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(null);
+    vi.mocked(AuditPaymentService.bill).mockResolvedValue(null);
 
     await expect(AuditPayPage(propsFor(TOKEN))).rejects.toThrow('NEXT_NOT_FOUND');
   });
@@ -120,6 +126,22 @@ describe('Audit pay page', () => {
     render(await AuditPayPage(propsFor(TOKEN)));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Payment is unavailable right now. Please call us.');
+  });
+
+  // A bill without an amount is an audit price that cannot be charged.
+  it('explains the same way when the bill states no amount, and renders no Checkout', async () => {
+    vi.mocked(AuditPaymentService.bill).mockResolvedValue({
+      businessName: BILL.businessName,
+      websiteUrl: BILL.websiteUrl,
+      requester: BILL.requester,
+    });
+
+    render(await AuditPayPage(propsFor(TOKEN)));
+
+    expect({
+      alert: screen.getByRole('alert').textContent,
+      checkout: vi.mocked(AuditCheckout).mock.calls.length,
+    }).toEqual({ alert: 'Payment is unavailable right now. Please call us.', checkout: 0 });
   });
 
   // Payload reads the clock when it initialises, which Cache Components refuses
