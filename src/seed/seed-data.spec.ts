@@ -93,7 +93,9 @@ const caseStudySeeds = buildCaseStudies({ media: mediaIds() });
 const fakeRefs = (): SeedRefs => ({
   services: ids(serviceSeeds.map(({ slug }) => slug)),
   caseStudies: ids(caseStudySeeds.map(({ slug }) => slug)),
-  towns: ids(buildTowns({ caseStudies: ids(['north-carolina-pro-services']) }).map(({ slug }) => slug)),
+  towns: ids(
+    buildTowns({ caseStudies: ids(['north-carolina-pro-services']), media: mediaIds() }).map(({ slug }) => slug)
+  ),
   media: mediaIds(),
 });
 
@@ -139,8 +141,10 @@ describe('service seeds', () => {
     ]);
   });
 
-  it('leaves who each package is for to the owner, as the plan does not say', () => {
-    expect(serviceSeeds.filter(({ whoFor }) => whoFor)).toEqual([]);
+  // The plan does not say who each package is for. The owner asked for the pages to be filled out
+  // (2026-11-19), and each line is drawn from what that package includes; it is theirs to reword.
+  it('says who each package is for', () => {
+    expect(serviceSeeds.filter(({ whoFor }) => !whoFor)).toEqual([]);
   });
 
   it('splits the Care Plan into its Essential and Plus tiers', () => {
@@ -206,7 +210,22 @@ describe('price settings', () => {
 });
 
 describe('town seeds', () => {
-  const towns = buildTowns({ caseStudies: new Map([['north-carolina-pro-services', 'ncps-id']]) });
+  const towns = buildTowns({
+    caseStudies: new Map([['north-carolina-pro-services', 'ncps-id']]),
+    media: mediaIds(),
+  });
+
+  /** Each paragraph of a town's own copy, as plain text. */
+  const paragraphsOf = (body: unknown): string[] =>
+    ((body as LexicalContent | undefined)?.root.children ?? []).map(
+      (block) =>
+        JSON.stringify(block)
+          .match(/"text":"((?:[^"\\]|\\.)*)"/g)
+          ?.join(' ') ?? ''
+    );
+
+  const photosOf = (slug: string): { image: unknown; caption: string }[] =>
+    towns.find((town) => town.slug === slug)?.photos ?? [];
 
   it('cover the six towns the plan serves', () => {
     expect(towns.map(({ name, slug }) => ({ name, slug }))).toEqual(
@@ -226,6 +245,67 @@ describe('town seeds', () => {
 
   it('give every town a headline', () => {
     expect(towns.every(({ headline }) => headline.includes(' service businesses '))).toBe(true);
+  });
+
+  // Six pages that differ by the town's name alone read to a search engine as one page six times. The intro is
+  // also each page's description in a search result.
+  it('introduce every town in a sentence of its own that names it', () => {
+    expect(
+      towns.filter(({ name, intro }) => !intro?.includes(name) || intro.length < 70 || intro.length > 160)
+    ).toEqual([]);
+  });
+
+  it('introduce no two towns alike', () => {
+    expect(new Set(towns.map(({ intro }) => intro)).size).toBe(towns.length);
+  });
+
+  it("head every town's own copy with a heading of its own", () => {
+    expect(new Set(towns.map(({ localHeading }) => localHeading).filter(Boolean)).size).toBe(towns.length);
+  });
+
+  it('write every town at least two paragraphs that are about it', () => {
+    expect(
+      towns.filter(({ name, localBody }) => {
+        const paragraphs = paragraphsOf(localBody);
+
+        return paragraphs.length < 2 || !paragraphs.join(' ').includes(name);
+      })
+    ).toEqual([]);
+  });
+
+  it('give no two towns the same paragraph', () => {
+    const all = towns.flatMap(({ localBody }) => paragraphsOf(localBody));
+
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it.each(TOWNS.map((name) => ({ name, slug: name.toLowerCase().replace(' ', '-') })))(
+    'picture $name twice, the town and then a neighborhood, each captioned with its name',
+    ({ name, slug }) => {
+      expect(photosOf(slug).map(({ caption }) => caption.includes(name))).toEqual([true, true]);
+    }
+  );
+
+  // Every one is someone else's photograph, from Wikimedia Commons, under a licence that asks for credit.
+  it('credit every photograph of a town to its author, its licence and its source', () => {
+    const townPhotoIds = new Set(towns.flatMap(({ photos }) => (photos ?? []).map(({ image }) => image)));
+    const townPhotos = mediaSeeds.filter(({ filename }) => townPhotoIds.has(`${filename}-id`));
+
+    expect(
+      townPhotos
+        .filter(
+          ({ credit }) =>
+            !credit?.author ||
+            !credit.license ||
+            !credit.licenseUrl?.startsWith('https://') ||
+            !credit.sourceUrl?.startsWith('https://commons.wikimedia.org/wiki/File:')
+        )
+        .map(({ filename }) => filename)
+    ).toEqual([]);
+  });
+
+  it('use twelve photographs, none of them twice', () => {
+    expect(new Set(towns.flatMap(({ photos }) => (photos ?? []).map(({ image }) => image))).size).toBe(12);
   });
 });
 
@@ -324,8 +404,9 @@ describe('case-study seeds', () => {
 // word. The three desktop screenshots follow the phone ones: the owner's
 // uploads for the Work page (mirrored 2026-11-15).
 describe('media seeds', () => {
+  // An upload of the owner's has no credit; a photograph from elsewhere always has one (the town seeds hold that).
   it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot, then the desktop screenshots', () => {
-    expect(mediaSeeds).toEqual([
+    expect(mediaSeeds.filter(({ credit }) => credit === undefined)).toEqual([
       { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
       { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
       { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
@@ -679,7 +760,7 @@ describe('global seeds', () => {
   // the header brand.
   it('describe the business under its legal name', () => {
     expect(siteSettingsSeed.description).toBe(
-      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
+      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.'
     );
   });
 
@@ -905,11 +986,13 @@ describe('post seeds', () => {
       expect(textOf(accessibility.content).startsWith(accessibility.excerpt.split('\n')[0] ?? '')).toBe(true);
     });
 
-    it('carries the search title and description the owner wrote', () => {
+    // The owner's search title was 72 characters with the business name after it; they asked for it to be
+    // shortened (2026-11-19). The description is theirs, on one line: its line break went into the meta tag.
+    it("carries the owner's search title, cut to fit a result, and their description on one line", () => {
       expect(accessibility.meta).toEqual({
-        title: 'Why an accessible website matters to your customers',
+        title: 'Why an accessible website matters',
         description:
-          'Many businesses hear "accessibility" and think of a legal checkbox.\nAn accessible website helps people see the screen, use a mouse, or hear a video.',
+          'Many businesses hear "accessibility" and think of a legal checkbox. An accessible website helps people see the screen, use a mouse, or hear a video.',
       });
     });
 
@@ -955,5 +1038,81 @@ describe('post seeds', () => {
         'prefers-reduced-motion',
       ]);
     });
+  });
+});
+
+/**
+ * What a search result shows of each page: a title of about 60 characters
+ * before it is cut off, and a description of one or two sentences. The
+ * layout closes every title but the home page's with the business name.
+ */
+describe('what a search result shows', () => {
+  const TITLE_SUFFIX = ' | Brave New Org, LLC';
+  const TITLE_LIMIT = 60;
+  const DESCRIPTION_LENGTH = { min: 70, max: 160 };
+
+  const searchTitle = ({ title, meta }: { title: string; meta?: { title?: string | null } }): string =>
+    `${meta?.title || title}${TITLE_SUFFIX}`;
+
+  const tooLong = (docs: { title: string; meta?: { title?: string | null } }[]): string[] =>
+    docs.map(searchTitle).filter((title) => title.length > TITLE_LIMIT);
+
+  const pages = buildPages(fakeRefs());
+  const posts = buildPosts({ categories: ids(['for-owners']) });
+
+  it.each(pages.map(({ slug, meta }) => ({ slug, description: meta?.description ?? '' })))(
+    'describes the $slug page in a sentence or two',
+    ({ description }) => {
+      expect({
+        longEnough: description.length >= DESCRIPTION_LENGTH.min,
+        shortEnough: description.length <= DESCRIPTION_LENGTH.max,
+      }).toEqual({ longEnough: true, shortEnough: true });
+    }
+  );
+
+  it('gives no two pages the same description', () => {
+    const descriptions = pages.map(({ meta }) => meta?.description);
+
+    expect(new Set(descriptions).size).toBe(descriptions.length);
+  });
+
+  it('titles every package within what a result shows', () => {
+    expect(tooLong(serviceSeeds)).toEqual([]);
+  });
+
+  // "Rebuild" and "Launch Site" are this business's names for its packages; nobody searches for them.
+  it('titles every package with the word people search for', () => {
+    expect(serviceSeeds.filter((seed) => !/website/i.test(searchTitle(seed))).map(({ slug }) => slug)).toEqual([]);
+  });
+
+  it('titles every article within what a result shows', () => {
+    expect(tooLong(posts)).toEqual([]);
+  });
+
+  // Without a description of its own a document is described by its summary, its excerpt or its intro.
+  it('describes every package, case study, town and article within what a result shows', () => {
+    const described = [
+      ...serviceSeeds.map(({ slug, meta, summary }) => ({ slug, description: meta?.description || summary })),
+      ...caseStudySeeds.map(({ slug, meta, summary }) => ({ slug, description: meta?.description || summary })),
+      ...buildTowns({ caseStudies: ids(['north-carolina-pro-services']), media: mediaIds() }).map(
+        ({ slug, meta, intro }) => ({ slug, description: meta?.description || intro || '' })
+      ),
+      ...posts.map(({ slug, meta, excerpt }) => ({ slug, description: meta?.description || excerpt })),
+    ];
+
+    expect(
+      described
+        .filter(
+          ({ description }) =>
+            description.length < DESCRIPTION_LENGTH.min || description.length > DESCRIPTION_LENGTH.max
+        )
+        .map(({ slug, description }) => `${slug}: ${description.length}`)
+    ).toEqual([]);
+  });
+
+  it('keeps every description on one line', () => {
+    const descriptions = [...pages, ...serviceSeeds, ...posts].map(({ meta }) => meta?.description ?? '');
+
+    expect(descriptions.filter((description) => description.includes('\n'))).toEqual([]);
   });
 });

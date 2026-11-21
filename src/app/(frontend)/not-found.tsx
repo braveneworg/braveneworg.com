@@ -1,8 +1,18 @@
+import type { Metadata } from 'next';
+
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { AUDIT_CTA } from '@/lib/audit-cta';
+
+// Next adds `noindex` to a 404 on its own, and the layout's robots tag went
+// out beside it: once the site is open to search engines, the two disagree.
+// The page states its own, so every robots tag on a 404 says no.
+export const metadata: Metadata = {
+  title: 'Page not found',
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (

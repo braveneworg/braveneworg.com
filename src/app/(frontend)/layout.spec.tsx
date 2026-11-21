@@ -4,8 +4,10 @@ import { render, within } from '@testing-library/react';
 
 import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { getNonce } from '@/lib/nonce';
+import { PLAN_PRICES } from '@/lib/price-tokens';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { TownsRepository } from '@/lib/repositories/TownsRepository';
+import { siteRobots } from '@/lib/seo/indexing';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { footerSeed } from '@/seed/footer';
 import { headerSeed } from '@/seed/header';
@@ -22,7 +24,7 @@ vi.mock('next/font/google', () => {
 vi.mock('next/headers', () => ({ draftMode: vi.fn() }));
 vi.mock('@/lib/nonce', () => ({ getNonce: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({
-  GlobalsRepository: { header: vi.fn(), footer: vi.fn(), siteSettings: vi.fn() },
+  GlobalsRepository: { header: vi.fn(), footer: vi.fn(), siteSettings: vi.fn(), pricing: vi.fn() },
 }));
 vi.mock('@/lib/repositories/TownsRepository', () => ({ TownsRepository: { list: vi.fn() } }));
 vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { full: vi.fn() } }));
@@ -32,27 +34,55 @@ vi.mock('@/components/layout/audits-full-intercept', () => ({
 
 const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
-// Next renders `robots: { index: false, follow: false }` as
-// <meta name="robots" content="noindex, nofollow" />, which keeps the site out
-// of search results until it is ready to launch.
+const DESCRIPTION =
+  'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
+
+// The robots tag every page carries unless it answers for itself (the pay page, the login challenge) is the
+// site's one switch, `SITE_INDEXABLE` (`src/lib/seo/indexing.ts`): `noindex, nofollow` while the site is closed
+// to search engines, `index, follow` once the owner opens it.
 describe('FrontendLayout metadata', () => {
-  it('tells crawlers not to index the site', () => {
-    expect(metadata.robots).toMatchObject({ index: false });
+  it('answers crawlers as the site’s indexing switch does', () => {
+    expect(metadata.robots).toEqual(siteRobots());
   });
 
-  it('tells crawlers not to follow links', () => {
-    expect(metadata.robots).toMatchObject({ follow: false });
-  });
-
-  // The legal name, not the header's brand, titles every page.
+  // The legal name, not the header's brand, titles every page. A page with no title of its own says what the
+  // business does and where, which is what a search result shows.
   it('titles every page with the legal name', () => {
-    expect(metadata.title).toEqual({ default: 'Brave New Org, LLC', template: '%s | Brave New Org, LLC' });
+    expect(metadata.title).toEqual({
+      default: 'Brave New Org, LLC | Web design in the Triangle, NC',
+      template: '%s | Brave New Org, LLC',
+    });
   });
 
   it('describes the business under its legal name', () => {
-    expect(metadata.description).toBe(
-      'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle.'
-    );
+    expect(metadata.description).toBe(DESCRIPTION);
+  });
+
+  // The structured data reads the same sentence from Site settings.
+  it('describes the business as Site settings does', () => {
+    expect(metadata.description).toBe(siteSettingsSeed.description);
+  });
+
+  // A canonical here would be inherited by every page without one of its own: the 404, the pay page and the login
+  // challenge would each name the home page as the original. Every indexable page states its own.
+  it('names no canonical URL for the pages below to inherit', () => {
+    expect(metadata).not.toHaveProperty('alternates');
+  });
+
+  it('introduces a shared link as the business', () => {
+    expect(metadata.openGraph).toMatchObject({
+      type: 'website',
+      siteName: 'Brave New Org, LLC',
+      title: 'Brave New Org, LLC | Web design in the Triangle, NC',
+      description: DESCRIPTION,
+    });
+  });
+
+  // `opengraph-image.png` beside the layout is the card. Next adds the file
+  // only where `openGraph.images` is absent, so an entry here would shut the
+  // file out.
+  it('leaves the card to the opengraph-image file', () => {
+    expect(metadata.openGraph).not.toHaveProperty('images');
   });
 });
 
@@ -63,6 +93,7 @@ describe('FrontendLayout', () => {
     vi.mocked(GlobalsRepository.header).mockResolvedValue({ id: 'header', ...headerSeed });
     vi.mocked(GlobalsRepository.footer).mockResolvedValue({ id: 'footer', ...footerSeed });
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ id: 'settings', ...siteSettingsSeed });
+    vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ id: 'pricing', ...PLAN_PRICES });
     vi.mocked(TownsRepository.list).mockResolvedValue([]);
     // A slot is free unless a test fills them: the waitlist intercept is the exception, not the page.
     vi.mocked(AuditCapacityService.full).mockResolvedValue(null);

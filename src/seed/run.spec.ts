@@ -83,7 +83,7 @@ describe('runSeed', () => {
     await runSeed(payload);
 
     expect(counts(store)).toEqual({
-      media: 7,
+      media: 19,
       services: 5,
       'case-studies': 3,
       towns: 6,
@@ -96,6 +96,17 @@ describe('runSeed', () => {
       'global:footer': 1,
       'global:pricing': 1,
     });
+  });
+
+  // Payload hands a call's `context` to its hooks as it is, and the Blob storage plugin keeps the file it is
+  // uploading on it. With one object for every call, the first upload's state was still there for the second, and
+  // of twelve photographs seeded into the production store only the first arrived.
+  it('hands every call a context of its own, so no call sees what a hook left on another', async () => {
+    const { payload, calls } = fakePayload();
+
+    await runSeed(payload);
+
+    expect(new Set(calls.map(({ context }) => context)).size).toBe(calls.length);
   });
 
   it('is idempotent: a second run updates the same documents instead of duplicating them', async () => {
@@ -147,7 +158,7 @@ describe('runSeed', () => {
     );
   });
 
-  it('on a second run keeps the uploaded file and refreshes only its alt text', async () => {
+  it('on a second run keeps the uploaded file and refreshes only its alt text and, where it has one, its credit', async () => {
     const { payload } = fakePayload();
 
     await runSeed(payload);
@@ -159,7 +170,9 @@ describe('runSeed', () => {
       .mock.calls.filter(([{ collection }]) => collection === 'media')
       .map(([options]) => ({ data: options.data, filePath: 'filePath' in options ? options.filePath : undefined }));
 
-    expect(mediaUpdates).toEqual(mediaSeeds.map(({ alt }) => ({ data: { alt }, filePath: undefined })));
+    expect(mediaUpdates).toEqual(
+      mediaSeeds.map(({ alt, credit }) => ({ data: credit ? { alt, credit } : { alt }, filePath: undefined }))
+    );
   });
 
   it('points the home hero and the case study at the uploaded NCPS screenshot', async () => {

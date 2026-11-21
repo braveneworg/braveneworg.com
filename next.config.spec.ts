@@ -3,6 +3,8 @@ import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
 
 import type { NextConfig } from 'next';
 
+import { robotsHeaderRules } from './src/lib/seo/indexing';
+
 /**
  * The config as `next.config.ts` builds it in production with the production
  * store's token set to `token` and `EXTRA_MEDIA_BLOB_STORES` to `extraStores`.
@@ -103,18 +105,19 @@ describe('next.config images', () => {
 });
 
 /**
- * The `<meta name="robots">` tag in `src/app/(frontend)/layout.tsx` only
- * reaches crawlers that fetch and parse HTML. The `X-Robots-Tag` response
- * header covers every response the server sends — pages, images, feeds, API
- * routes — so a bot that never renders the page still gets the instruction.
+ * The header rules are the site's one indexing switch's to give
+ * (`robotsHeaderRules`, `src/lib/seo/indexing.ts`): an
+ * `X-Robots-Tag: noindex, nofollow` on every path while the site is closed to
+ * search engines, and none once it is open, since a crawler follows the most
+ * restrictive instruction it is given and one such header would undo the
+ * pages' own `index, follow`. `withPayload` adds header rules of its own
+ * after them, so the config always has a `headers` function to ask.
  */
-const resolveHeaders = async (): Promise<Awaited<ReturnType<NonNullable<NextConfig['headers']>>>> => {
+const robotsRules = async (): Promise<unknown[]> => {
   const { headers } = await loadConfig('');
-  if (typeof headers !== 'function') {
-    throw new Error('next.config.ts must define headers()');
-  }
+  const rules = (await headers?.()) ?? [];
 
-  return headers();
+  return rules.filter((rule) => rule.headers.some(({ key }) => key.toLowerCase() === 'x-robots-tag'));
 };
 
 describe('next.config headers', () => {
@@ -122,17 +125,8 @@ describe('next.config headers', () => {
     vi.unstubAllEnvs();
   });
 
-  it('applies a rule to every path', async () => {
-    const rules = await resolveHeaders();
-
-    expect(rules.map(({ source }) => source)).toContain('/:path*');
-  });
-
-  it('tells crawlers not to index or follow on every response', async () => {
-    const rules = await resolveHeaders();
-    const everyPath = rules.find(({ source }) => source === '/:path*');
-
-    expect(everyPath?.headers).toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, nofollow' });
+  it('sends the robots header the site’s indexing switch asks for, and no other', async () => {
+    expect(await robotsRules()).toEqual(robotsHeaderRules());
   });
 });
 

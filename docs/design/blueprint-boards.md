@@ -20,6 +20,20 @@ compare a change against them, strip the canvas runtime from the two files
 `public/imgs/bno.svg` and the screenshot assets at local files) and screenshot
 the result at 390, 834 and 1280 beside the site.
 
+## The social card
+
+`src/app/(frontend)/opengraph-image.png` is the home hero at 1200 × 630: the
+band with its glow, rings and wedge, the hero's own copy, and the phone with
+the screenshot the hero shows. Next reads the file by its name; its alt text
+is `opengraph-image.alt.txt` beside it, with no closing newline. A service, a
+case study, a town and a post each draw a card of their own; every other page
+shows this one, carried on by `parentCard` (`src/lib/seo/metadata.ts`), and
+`e2e/social-card.spec.ts` holds every sitemap route to a card. Its source is
+`og-image.html` in this folder, and `pnpm og:image` renders it. When the
+hero's headline, its eyebrow or its screenshot changes, change the source to
+match and render again; `scripts/og-image.spec.ts` holds the file to its size
+and to 300 kB.
+
 ## What row 3 is made of (2026-11-08)
 
 Row 3 was rebuilt from the one-idea boards of rows 3b, 3c and 3d, which stay
@@ -232,3 +246,12 @@ the pointer and for text on a navy band.
   the same size. It shows only while a measurement ID is set and the visitor
   has not answered (`consent-banner.tsx`). The footer's company links gain
   "Cookie settings", which opens it again.
+- **A band of the town's own on each town page.** The boards draw one home
+  page and no town page. Six pages that differed by the town's name alone
+  read to a search engine as one page six times, so the owner asked for copy
+  and photographs of each town (2026-11-19). The band stands straight after
+  the hero (`town-place.tsx`), in the boards' tokens: the town's heading and
+  copy beside its photograph, and a neighborhood's photograph laid over the
+  lower right corner in the white frame and lifted shadow of the case-study
+  band's phone. Each photograph is captioned with the place and, as its
+  licence asks, its author and licence.

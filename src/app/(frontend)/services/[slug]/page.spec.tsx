@@ -66,12 +66,13 @@ describe('Service page', () => {
     await expect(ServicePage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('is titled and described by the service, at its canonical URL', async () => {
+  // The search title adds the words people look for to the package's own name.
+  it('is titled by its search title and described by the service, at its canonical URL', async () => {
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
     vi.mocked(ServicesRepository.findBySlug).mockResolvedValue(LAUNCH);
 
     expect(await generateMetadata(propsFor('launch-site'))).toMatchObject({
-      title: 'Launch Site',
+      title: 'Launch Site: small business website',
       description: LAUNCH?.summary,
       alternates: { canonical: 'https://braveneworg.test/services/launch-site' },
     });

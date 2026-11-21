@@ -292,6 +292,21 @@ pnpm run format               # Prettier write (format:check = no write)
   first publish on and a production re-seed can never rewrite or unpublish
   one. A post is written as a draft until the owner publishes it on the live
   site, and as published from then on, so a new database matches the site.
+  Three kinds of copy are not in the plan and were written at the owner's
+  request for search (2026-11-19), each drawn from the plan and from public
+  record: every page's search description (`pages.ts`), who each package is
+  for and its search title (`services.ts`), and each town's intro, copy and
+  photographs (`towns.ts`). `seed-data.spec.ts` holds them apart: no two
+  towns share a paragraph or an intro.
+- A town page (`/web-design/[town]`) opens with what is the town's own:
+  its heading and copy beside a photograph of the town, with one of a
+  neighborhood laid over its corner (`town-place.tsx`). A photograph that
+  is not the business's own carries its `credit` on the Media document
+  (author, licence, the addresses of both, what was changed), and the page
+  prints it under the photograph: the licence asks for it. A new town gets
+  copy and photographs of its own, never another town's with the name
+  swapped.
+  See `docs/lessons/tooling/a-burst-of-commons-searches-was-rate-limited.md`.
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
@@ -424,8 +439,15 @@ pnpm run format               # Prettier write (format:check = no write)
   performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
   owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
   Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
-  has the steps. While the site is noindexed before launch, Lighthouse's SEO
-  score cannot reach 1. Lifting the noindex is in README "Launch checklist".
+  has the steps. Whether search engines may crawl and index the site is one
+  constant, `SITE_INDEXABLE` (`src/lib/seo/indexing.ts`), and it is `false`:
+  the site is published but closed. `robots.txt`, the layout's robots tag
+  and the `X-Robots-Tag` header in `next.config.ts` all read it, and nothing
+  else states any of the three.
+  While it is `false`, Lighthouse's SEO score cannot reach 1. Opening the
+  site is a pull request of its own (README "Launch checklist"). A page that
+  must stay out of search whatever the switch says states `noindex` in its
+  own `metadata`.
 - The nonce CSP in `src/proxy.ts` is strict: no `'unsafe-eval'` in production,
   third parties limited to Turnstile, Stripe and (when enabled) Vercel
   Analytics and Google Analytics.

@@ -1,5 +1,7 @@
+import { formatUsd } from '@/lib/format-usd';
 import { lowestUsd } from '@/lib/lowest-usd';
 import { toTelHref } from '@/lib/phone';
+import type { Prices } from '@/lib/price-tokens';
 import { postPath, servicePath } from '@/lib/routes';
 import type { FaqBlock, Page, Post, Service, SiteSetting, Town } from '@/payload-types';
 
@@ -17,14 +19,48 @@ const CONTEXT = 'https://schema.org' as const;
 /** Every other node refers to the business by this id instead of repeating it. */
 const businessRef = (): { '@id': string } => ({ '@id': absoluteUrl('/#business') });
 
-/** The business, on every page, from the site-settings global and the towns. */
-export const professionalService = (settings: SiteSetting, towns: Pick<Town, 'name'>[]): JsonLdNode => ({
+/** The logo in the header, which is also the picture of the business until it has a photo of its own. */
+const LOGO_PATH = '/imgs/bno.svg';
+
+/**
+ * `'$250–$14,000'`: the lowest and the highest price that is set among the
+ * packages sold once, or nothing when none is. A plan paid by the month is
+ * not part of the range a search result shows.
+ */
+const priceRange = ({
+  auditPrice,
+  launchSitePrice,
+  rebuildPrice,
+  growthSitePrice,
+}: Prices): { priceRange?: string } => {
+  const amounts = [auditPrice, launchSitePrice, rebuildPrice, growthSitePrice].filter(
+    (amount) => typeof amount === 'number'
+  );
+
+  return amounts.length > 0
+    ? { priceRange: `${formatUsd(Math.min(...amounts))}–${formatUsd(Math.max(...amounts))}` }
+    : {};
+};
+
+/** The business's own pages elsewhere, as `sameAs`; nothing until the owner lists one. */
+const sameAs = (profiles: SiteSetting['profiles']): { sameAs?: string[] } =>
+  profiles && profiles.length > 0 ? { sameAs: profiles.map(({ url }) => url) } : {};
+
+/** The business, on every page, from the site-settings global, the towns and the prices. */
+export const professionalService = (
+  settings: SiteSetting,
+  towns: Pick<Town, 'name'>[],
+  prices: Prices
+): JsonLdNode => ({
   '@context': CONTEXT,
   '@type': 'ProfessionalService',
   ...businessRef(),
   name: settings.businessName,
   description: settings.description,
   url: absoluteUrl('/'),
+  logo: absoluteUrl(LOGO_PATH),
+  image: absoluteUrl(LOGO_PATH),
+  ...priceRange(prices),
   telephone: toTelHref(settings.phone).replace('tel:', ''),
   email: settings.email,
   address: {
@@ -35,6 +71,7 @@ export const professionalService = (settings: SiteSetting, towns: Pick<Town, 'na
   },
   areaServed: towns.map(({ name }) => ({ '@type': 'City', name })),
   ...(settings.mapsUrl ? { hasMap: settings.mapsUrl } : {}),
+  ...sameAs(settings.profiles),
 });
 
 /**
@@ -57,7 +94,18 @@ export const service = ({ title, summary, slug, price }: Service): JsonLdNode =>
   };
 };
 
-export const article = ({ title, excerpt, publishedAt, updatedAt, slug }: Post): JsonLdNode => ({
+/** An upload's address as a search engine needs it: absolute, on this site unless another host serves it. */
+const imageOf = (image: Post['heroImage']): { image?: string } => {
+  const url = typeof image === 'object' && image !== null ? image.url : null;
+
+  if (!url) {
+    return {};
+  }
+
+  return { image: url.startsWith('/') ? absoluteUrl(url) : url };
+};
+
+export const article = ({ title, excerpt, publishedAt, updatedAt, slug, heroImage }: Post): JsonLdNode => ({
   '@context': CONTEXT,
   '@type': 'Article',
   headline: title,
@@ -65,6 +113,8 @@ export const article = ({ title, excerpt, publishedAt, updatedAt, slug }: Post):
   datePublished: publishedAt,
   dateModified: updatedAt || publishedAt,
   url: absoluteUrl(postPath(slug)),
+  mainEntityOfPage: absoluteUrl(postPath(slug)),
+  ...imageOf(heroImage),
   author: businessRef(),
   publisher: businessRef(),
 });

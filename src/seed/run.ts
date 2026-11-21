@@ -17,7 +17,16 @@ import { buildTowns } from './towns';
 
 // The seed runs outside Next.js, where `revalidateTag` has no cache to expire
 // and throws. Every hook in `src/lib/hooks/revalidate.ts` skips on this flag.
-const context = { disableRevalidate: true };
+/**
+ * What every call the seed makes hands to Payload: no cache tag is expired
+ * (there is no Next.js to expire it in). A new object each time, never one
+ * shared: Payload gives a call's `context` to its hooks as it is, and a hook
+ * may keep things on it. The Blob storage plugin keeps the file it is
+ * uploading there, and with one object for every call the first upload's
+ * state was still there for the next.
+ * See `docs/lessons/payload/a-local-seed-put-prod-photos-on-a-laptop.md`.
+ */
+const seedContext = (): { disableRevalidate: true } => ({ disableRevalidate: true });
 
 type SluggedCollection = 'case-studies' | 'categories' | 'pages' | 'posts' | 'services' | 'towns';
 
@@ -36,7 +45,13 @@ export interface SeedSummary {
 }
 
 const findId = async (payload: Payload, collection: SluggedCollection, slug: string): Promise<string | undefined> => {
-  const { docs } = await payload.find({ collection, where: { slug: { equals: slug } }, limit: 1, depth: 0, context });
+  const { docs } = await payload.find({
+    collection,
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 0,
+    context: seedContext(),
+  });
 
   return docs[0]?.id;
 };
@@ -47,7 +62,7 @@ const findPromoCodeId = async (payload: Payload, code: string): Promise<string |
     where: { code: { equals: code } },
     limit: 1,
     depth: 0,
-    context,
+    context: seedContext(),
   });
 
   return docs[0]?.id;
@@ -59,7 +74,7 @@ const findMediaId = async (payload: Payload, filename: string): Promise<string |
     where: { filename: { equals: filename } },
     limit: 1,
     depth: 0,
-    context,
+    context: seedContext(),
   });
 
   return docs[0]?.id;
@@ -67,23 +82,26 @@ const findMediaId = async (payload: Payload, filename: string): Promise<string |
 
 /**
  * Uploads each file in `src/seed/media/` that the database does not already
- * hold under its file name, and refreshes the alt text of the ones it does.
+ * hold under its file name, and refreshes the alt text and the credit of the
+ * ones it does.
  * An existing file is never uploaded again, so the owner's uploads (and the
  * Blob URLs the site serves) survive every re-seed.
  */
 const upsertMedia = async (payload: Payload, seeds: MediaSeed[]): Promise<SeedIds> => {
   const ids = new Map<string, string>();
 
-  for (const { filename, alt } of seeds) {
+  for (const { filename, alt, credit } of seeds) {
     const id = await findMediaId(payload, filename);
+    // A seed with no credit leaves the field alone, so one the owner entered in the admin survives.
+    const data = credit ? { alt, credit } : { alt };
     const doc = id
-      ? await payload.update({ collection: 'media', id, data: { alt }, depth: 0, context })
+      ? await payload.update({ collection: 'media', id, data, depth: 0, context: seedContext() })
       : await payload.create({
           collection: 'media',
-          data: { alt },
+          data,
           filePath: mediaFilePath(filename),
           depth: 0,
-          context,
+          context: seedContext(),
         });
     ids.set(filename, doc.id);
   }
@@ -139,45 +157,45 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
   const media = await upsertMedia(payload, mediaSeeds);
   const services = await upsertBySlug(payload, 'services', serviceSeeds, (data, id) =>
     id
-      ? payload.update({ collection: 'services', id, data, depth: 0, context })
-      : payload.create({ collection: 'services', data, depth: 0, context })
+      ? payload.update({ collection: 'services', id, data, depth: 0, context: seedContext() })
+      : payload.create({ collection: 'services', data, depth: 0, context: seedContext() })
   );
   const caseStudies = await upsertBySlug(payload, 'case-studies', buildCaseStudies({ media }), (data, id) =>
     id
-      ? payload.update({ collection: 'case-studies', id, data, depth: 0, context })
-      : payload.create({ collection: 'case-studies', data, depth: 0, context })
+      ? payload.update({ collection: 'case-studies', id, data, depth: 0, context: seedContext() })
+      : payload.create({ collection: 'case-studies', data, depth: 0, context: seedContext() })
   );
-  const towns = await upsertBySlug(payload, 'towns', buildTowns({ caseStudies }), (data, id) =>
+  const towns = await upsertBySlug(payload, 'towns', buildTowns({ caseStudies, media }), (data, id) =>
     id
-      ? payload.update({ collection: 'towns', id, data, depth: 0, context })
-      : payload.create({ collection: 'towns', data, depth: 0, context })
+      ? payload.update({ collection: 'towns', id, data, depth: 0, context: seedContext() })
+      : payload.create({ collection: 'towns', data, depth: 0, context: seedContext() })
   );
   const pages = await upsertBySlug(payload, 'pages', buildPages({ services, caseStudies, towns, media }), (data, id) =>
     id
-      ? payload.update({ collection: 'pages', id, data, depth: 0, context })
-      : payload.create({ collection: 'pages', data, depth: 0, context })
+      ? payload.update({ collection: 'pages', id, data, depth: 0, context: seedContext() })
+      : payload.create({ collection: 'pages', data, depth: 0, context: seedContext() })
   );
 
   const categories = await upsertBySlug(payload, 'categories', categorySeeds, (data, id) =>
     id
-      ? payload.update({ collection: 'categories', id, data, depth: 0, context })
-      : payload.create({ collection: 'categories', data, depth: 0, context })
+      ? payload.update({ collection: 'categories', id, data, depth: 0, context: seedContext() })
+      : payload.create({ collection: 'categories', data, depth: 0, context: seedContext() })
   );
   const posts = await createMissing(
     buildPosts({ categories }),
     ({ slug }) => findId(payload, 'posts', slug),
-    (data) => payload.create({ collection: 'posts', data, depth: 0, context })
+    (data) => payload.create({ collection: 'posts', data, depth: 0, context: seedContext() })
   );
   const promoCodes = await createMissing(
     promoCodeSeeds,
     ({ code }) => findPromoCodeId(payload, code),
-    (data) => payload.create({ collection: 'promo-codes', data, depth: 0, context })
+    (data) => payload.create({ collection: 'promo-codes', data, depth: 0, context: seedContext() })
   );
 
-  await payload.updateGlobal({ slug: 'site-settings', data: siteSettingsSeed, context });
-  await payload.updateGlobal({ slug: 'header', data: headerSeed, context });
-  await payload.updateGlobal({ slug: 'footer', data: footerSeed, context });
-  await payload.updateGlobal({ slug: 'pricing', data: pricingSeed, context });
+  await payload.updateGlobal({ slug: 'site-settings', data: siteSettingsSeed, context: seedContext() });
+  await payload.updateGlobal({ slug: 'header', data: headerSeed, context: seedContext() });
+  await payload.updateGlobal({ slug: 'footer', data: footerSeed, context: seedContext() });
+  await payload.updateGlobal({ slug: 'pricing', data: pricingSeed, context: seedContext() });
 
   return {
     media: media.size,

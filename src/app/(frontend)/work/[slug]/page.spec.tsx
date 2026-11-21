@@ -56,13 +56,19 @@ describe('Case study page', () => {
     await expect(CaseStudyPage(propsFor('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('is titled and described by the case study', async () => {
+  it('is titled by the case study and described by its search description', async () => {
     vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue(NCPS);
 
     expect(await generateMetadata(propsFor('north-carolina-pro-services'))).toMatchObject({
       title: 'North Carolina Pro Services',
-      description: NCPS.summary,
+      description: NCPS.meta?.description,
     });
+  });
+
+  it('is described by its summary when it has no search description', async () => {
+    vi.mocked(CaseStudiesRepository.findBySlug).mockResolvedValue({ ...NCPS, meta: undefined });
+
+    expect((await generateMetadata(propsFor('north-carolina-pro-services'))).description).toBe(NCPS.summary);
   });
 
   it('carries breadcrumb structured data', async () => {

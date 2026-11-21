@@ -1,8 +1,17 @@
 import { render, screen } from '@testing-library/react';
 
-import NotFound from './not-found';
+import NotFound, { metadata } from './not-found';
 
 describe('Not found page', () => {
+  it('is titled as a missing page', () => {
+    expect(metadata.title).toBe('Page not found');
+  });
+
+  // Without this the layout's `index, follow` went out beside the `noindex` Next adds to a 404.
+  it('asks to stay out of search', () => {
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+
   it('says the page was not found', () => {
     render(<NotFound />);
 

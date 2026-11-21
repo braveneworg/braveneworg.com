@@ -245,6 +245,31 @@ export interface HeroBlock {
 export interface Media {
   id: string;
   alt: string;
+  /**
+   * Only for a photograph someone else took. Its licence asks for these to be shown with it; the site prints them under the photograph. Leave empty for the business's own images.
+   */
+  credit?: {
+    /**
+     * Who took it, as the source names them.
+     */
+    author?: string | null;
+    /**
+     * The licence by its short name, e.g. CC BY-SA 4.0.
+     */
+    license?: string | null;
+    /**
+     * The licence's own page.
+     */
+    licenseUrl?: string | null;
+    /**
+     * The page the photograph came from.
+     */
+    sourceUrl?: string | null;
+    /**
+     * What was done to it, e.g. "resized". Most licences ask for this to be said.
+     */
+    changes?: string | null;
+  };
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -582,7 +607,45 @@ export interface Town {
    */
   slug: string;
   headline: string;
+  /**
+   * Under the headline, and the description in a search result unless the SEO tab has one.
+   */
   intro?: string | null;
+  /**
+   * The heading over the town's own copy, e.g. the streets or districts its customers name.
+   */
+  localHeading?: string | null;
+  /**
+   * What is true of this town and no other: where its customers are, how they search, what a website has to do for a business here.
+   */
+  localBody?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * The town first, then one of its neighbourhoods.
+   */
+  photos?:
+    | {
+        image: string | Media;
+        /**
+         * The place the photograph shows, e.g. "South White Street, downtown Wake Forest".
+         */
+        caption: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Work done in or near this town.
    */
@@ -1449,6 +1512,15 @@ export interface TownsSelect<T extends boolean = true> {
   slug?: T;
   headline?: T;
   intro?: T;
+  localHeading?: T;
+  localBody?: T;
+  photos?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   caseStudies?: T;
   meta?:
     | T
@@ -1575,6 +1647,15 @@ export interface PromoCodesSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  credit?:
+    | T
+    | {
+        author?: T;
+        license?: T;
+        licenseUrl?: T;
+        sourceUrl?: T;
+        changes?: T;
+      };
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -1724,6 +1805,15 @@ export interface SiteSetting {
    * The Google Maps address of the town; every mention of it in the footer links there.
    */
   mapsUrl?: string | null;
+  /**
+   * Where else the business has a page of its own: its Google Business Profile, LinkedIn, Facebook. Search engines read these as the same business. Leave empty until a profile exists.
+   */
+  profiles?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1871,6 +1961,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   locality?: T;
   region?: T;
   mapsUrl?: T;
+  profiles?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

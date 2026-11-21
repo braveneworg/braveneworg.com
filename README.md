@@ -117,6 +117,13 @@ is published on the live site the seed marks it published too, so a new database
 (both posts, since 2026-11-15). It does not expire the site's
 cache (it runs outside Next.js); restart the dev server after seeding.
 
+**Seeding the live database.** A new file in `src/seed/media/` is uploaded to the Blob store of the environment the
+seed runs in, and a shell is the development environment: from a checkout whose `.env` names the live database,
+`pnpm seed` writes the Media document to production and the file to this machine's `media/` folder, and the live site
+then links to a file its store does not have. Seed production with `VERCEL_ENV=production pnpm seed`, which uploads
+to the production store (it needs `BLOB_PROD_READ_WRITE_TOKEN` in `.env`), and afterwards ask the site for each new
+file: `/api/media?where[filename][contains]=<name>`, then open its `url`.
+
 **Keeping the seed current.** The seed is the record of the content, so an edit made in the admin that should survive
 the next re-seed is copied back into `src/seed/` (and a new upload into `src/seed/media/`, with its alt text in
 `src/seed/media.ts`). Values the seed does not know about are overwritten by the next `pnpm seed`.
@@ -289,22 +296,34 @@ variable by hand: connecting each store to its environment under its prefix crea
 
 ### Launch checklist
 
-Until launch, every response tells search engines to stay away, twice over: `src/app/(frontend)/layout.tsx` sets
-`robots: { index: false, follow: false }`, which renders `<meta name="robots" content="noindex, nofollow" />`, and
-`next.config.ts` sends an `X-Robots-Tag: noindex, nofollow` header on every response, so bots that never parse the HTML
-(image, feed and API fetches) get the same instruction. Deployed as it is, the site works but never appears in search
-results. To launch:
+The site is published but closed to search engines, and one constant holds it there: `SITE_INDEXABLE` in
+`src/lib/seo/indexing.ts`, which is `false`. While it is:
 
-1. Remove the `robots` block from the `metadata` in `src/app/(frontend)/layout.tsx`, and delete
-   `src/app/(frontend)/layout.spec.tsx`, whose two cases assert the noindex.
-2. Remove `ROBOTS_HEADER` and the `headers` entry from `next.config.ts`, and delete the `next.config headers` describe
-   block in `next.config.spec.ts`, whose two cases assert the header.
-3. Run the gates, commit, and deploy to Production.
-4. View the source of `/` and one other page on the production domain: no `<meta name="robots"` tag with `noindex`
-   should remain, and the response headers should carry no `X-Robots-Tag`.
-5. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+- `robots.txt` keeps every crawler out of every path (`Disallow: /`) and names no sitemap (`src/app/robots.ts`);
+- every page says `noindex, nofollow` in its robots tag (the `metadata` in `src/app/(frontend)/layout.tsx`);
+- every response carries `X-Robots-Tag: noindex, nofollow` (`next.config.ts`), so images, feeds and the API are
+  covered as well as the pages.
 
-`src/app/robots.ts` already allows crawling every public page, so it needs no change.
+Refusing the crawl as well as the index is the owner's decision (2026-11-21). Its price: a crawler that keeps out
+never reads a page's `noindex`, so a search engine may still list the bare address of a page another site links to,
+with no title or description. A link-preview crawler that obeys `robots.txt` is kept out too, so a shared link may
+show no card until the site is open.
+
+`src/lib/seo/indexing.spec.ts` pins the constant, and `e2e/search-result.spec.ts` reads the tag and the header off
+every sitemap route, and `robots.txt`, in whichever state the constant is in. To open the site:
+
+1. In a pull request of its own, set `SITE_INDEXABLE` to `true` and change the pin in `src/lib/seo/indexing.spec.ts`
+   to match. Nothing else changes: `robots.txt` then lets crawlers into every public page (not into `/admin`, `/api`
+   or `/styleguide`) and names the sitemap, the layout says `index, follow`, and the header is no longer sent. Update
+   the sentence about it in `AGENTS.md` ("Performance and accessibility budgets") and the paragraphs above.
+2. Merge it, which deploys to Production.
+3. On the production domain, `https://www.braveneworg.com/robots.txt` should read `Allow: /`. View the source of `/`
+   and one other page: the `<meta name="robots"` tag should read `index, follow`, and the response headers should
+   carry no `X-Robots-Tag` (`curl -sI https://www.braveneworg.com/`).
+4. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+
+A page that is one person's alone (the pay page, the login challenge), the 404 and the styleguide say `noindex` for
+themselves in either state.
 
 ## Decisions log
 

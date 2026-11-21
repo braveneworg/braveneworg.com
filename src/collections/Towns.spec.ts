@@ -28,6 +28,26 @@ describe('Towns collection', () => {
     });
   });
 
+  // What makes one town's page that town's: a heading and copy of its own, between the hero and the packages.
+  it("takes the town's own heading and copy", () => {
+    expect([fieldNamed('localHeading'), fieldNamed('localBody')]).toMatchObject([
+      { type: 'text' },
+      { type: 'richText' },
+    ]);
+  });
+
+  // The town first, then one of its neighbourhoods; the page lays out two and no more.
+  it('takes up to two photographs, each an upload with a caption that names the place', () => {
+    expect(fieldNamed('photos')).toMatchObject({
+      type: 'array',
+      maxRows: 2,
+      fields: [
+        { name: 'image', type: 'upload', relationTo: 'media', required: true },
+        { name: 'caption', type: 'text', required: true },
+      ],
+    });
+  });
+
   it('wires live preview and the Preview button', () => {
     expect([typeof Towns.admin?.livePreview?.url, typeof Towns.admin?.preview]).toEqual(['function', 'function']);
   });

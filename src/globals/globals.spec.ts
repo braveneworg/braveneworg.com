@@ -42,6 +42,7 @@ describe('global fields', () => {
       'locality',
       'region',
       'mapsUrl',
+      'profiles',
     ]);
   });
 

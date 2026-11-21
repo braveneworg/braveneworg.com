@@ -20,9 +20,20 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<'/blog/[slug]'>): Promise<Metadata> {
-  const { meta, title, excerpt, slug } = await loadDocument(PostsRepository, (await params).slug);
+  const { meta, title, excerpt, slug, publishedAt, updatedAt } = await loadDocument(
+    PostsRepository,
+    (await params).slug
+  );
 
-  return buildMetadata({ meta, title, description: excerpt, path: postPath(slug), type: 'article' });
+  return buildMetadata({
+    meta,
+    title,
+    description: excerpt,
+    path: postPath(slug),
+    type: 'article',
+    publishedTime: publishedAt,
+    modifiedTime: updatedAt || publishedAt,
+  });
 }
 
 export default async function PostPage({ params }: PageProps<'/blog/[slug]'>) {

@@ -188,11 +188,48 @@ const aboutLayout = ({ caseStudies, media }: SeedRefs): Layout => [
   auditBanner,
 ];
 
+/**
+ * The sentence under each page's title in a search result (the SEO tab's
+ * Description). Without one a page falls back to its hero's subheading,
+ * which is a line for the page and too short for a result. Each is drawn
+ * from the plan and from what the page itself says. `seed-data.spec.ts`
+ * holds every page to one.
+ */
+const DESCRIPTIONS = new Map<string, string>([
+  [
+    'home',
+    'Fast, mobile-first, accessible websites for Triangle service businesses, built by a senior engineer in Wake Forest, NC. Start with a website audit.',
+  ],
+  [
+    'services',
+    'A website audit, three website packages and a monthly Care Plan, each with what it includes, its starting price and how long it takes.',
+  ],
+  [
+    'work',
+    "Case studies from Brave New Org, LLC: a Triangle home renovation company, an independent record label and the founder's own site.",
+  ],
+  [
+    'about',
+    'Michaux Kelley, founder and principal engineer of Brave New Org, LLC: a senior engineer in Wake Forest, NC, building websites for local service businesses.',
+  ],
+  [
+    'audit',
+    "Send us your website. Within 2 business days of payment you get a 5-minute recorded video: what's slow, what's broken on a phone and what to fix first.",
+  ],
+  [
+    'contact',
+    'Tell Brave New Org, LLC what you need and how to reach you. Web design for local service businesses in Wake Forest and across the Triangle.',
+  ],
+  ['privacy', 'What information braveneworg.com collects, how Brave New Org, LLC uses it, and the choices you have.'],
+  ['terms', 'The terms that apply when you use braveneworg.com or buy a website audit from Brave New Org, LLC.'],
+]);
+
 export const buildPages = (refs: SeedRefs): PageSeed[] => {
   const page = (title: string, slug: string, layout: Layout): PageSeed => ({
     title,
     slug,
     layout,
+    meta: { description: DESCRIPTIONS.get(slug) },
     _status: 'published',
   });
 

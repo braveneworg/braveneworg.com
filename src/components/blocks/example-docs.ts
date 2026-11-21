@@ -18,9 +18,9 @@ export const exampleServices: Service[] = resolvePriceTokens(serviceSeeds, PLAN_
 }));
 
 // Media stays an id, as a depth-0 read leaves it: the examples draw no images.
-export const exampleCaseStudies: CaseStudy[] = buildCaseStudies({
-  media: new Map(mediaSeeds.map(({ filename }) => [filename, `example-${filename}`])),
-}).map((seed) => ({
+const exampleMedia = new Map(mediaSeeds.map(({ filename }) => [filename, `example-${filename}`]));
+
+export const exampleCaseStudies: CaseStudy[] = buildCaseStudies({ media: exampleMedia }).map((seed) => ({
   ...seed,
   ...STAMP,
   id: `example-${seed.slug}`,
@@ -28,6 +28,7 @@ export const exampleCaseStudies: CaseStudy[] = buildCaseStudies({
 
 export const exampleTowns: Town[] = buildTowns({
   caseStudies: new Map(exampleCaseStudies.map(({ slug, id }) => [slug, id])),
+  media: exampleMedia,
 }).map((seed) => ({ ...seed, ...STAMP, id: `example-${seed.slug}` }));
 
 export const exampleTestimonial: Testimonial = {

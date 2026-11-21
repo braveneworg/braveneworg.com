@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { RenderBlocks } from '@/components/blocks/render-blocks';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
@@ -9,8 +9,8 @@ import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(await loadDocument(PagesRepository, 'services'));
+export async function generateMetadata(_props: PageProps<'/services'>, parent: ResolvingMetadata): Promise<Metadata> {
+  return pageMetadata(await loadDocument(PagesRepository, 'services'), parent);
 }
 
 export default async function ServicesPage() {
