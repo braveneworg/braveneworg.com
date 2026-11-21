@@ -296,18 +296,27 @@ variable by hand: connecting each store to its environment under its prefix crea
 
 ### Launch checklist
 
-The code is launched: nothing in it tells a search engine to stay away. The `metadata` in
-`src/app/(frontend)/layout.tsx` sets `robots: { index: true, follow: true }`, and `next.config.ts` no longer sends the
-`X-Robots-Tag: noindex, nofollow` header it sent on every response before launch. `src/app/(frontend)/layout.spec.tsx`
-and the `next.config headers` block in `next.config.spec.ts` hold both. A page that is one person's alone (the pay page,
-the login challenge) and the styleguide still say `noindex` for themselves. What remains happens after the deploy:
+The site is published but closed to search engines, and one constant holds it there: `SITE_INDEXABLE` in
+`src/lib/seo/indexing.ts`, which is `false`. While it is, every page says `noindex, nofollow` in its robots tag (the
+`metadata` in `src/app/(frontend)/layout.tsx`) and every response carries `X-Robots-Tag: noindex, nofollow`
+(`next.config.ts`), so images, feeds and the API are covered as well as the pages. `src/lib/seo/indexing.spec.ts` pins
+the constant, and `e2e/search-result.spec.ts` reads the tag and the header off every sitemap route in whichever state
+the constant is in. To open the site:
 
-1. Deploy to Production.
-2. View the source of `/` and one other page on the production domain: the `<meta name="robots"` tag should read
+1. In a pull request of its own, set `SITE_INDEXABLE` to `true` and change the pin in `src/lib/seo/indexing.spec.ts`
+   to match. Nothing else changes: the layout then says `index, follow` and the header is no longer sent. Update the
+   sentence about it in `AGENTS.md` ("Performance and accessibility budgets") and the first paragraph here.
+2. Merge it, which deploys to Production.
+3. View the source of `/` and one other page on the production domain: the `<meta name="robots"` tag should read
    `index, follow`, and the response headers should carry no `X-Robots-Tag` (`curl -sI https://www.braveneworg.com/`).
-3. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
+4. Run the performance check below on the production domain. Lighthouse's SEO score should now be 1.
 
-`src/app/robots.ts` allows crawling every public page and keeps crawlers out of `/admin`, `/api` and `/styleguide`.
+A page that is one person's alone (the pay page, the login challenge), the 404 and the styleguide say `noindex` for
+themselves in either state.
+
+`src/app/robots.ts` allows crawling every public page and keeps crawlers out of `/admin`, `/api` and `/styleguide`. It
+is the same in both states: a crawler has to be let in to read a page's `noindex`, and one kept out by `robots.txt`
+can still list the bare address of a page another site links to.
 
 ## Decisions log
 
