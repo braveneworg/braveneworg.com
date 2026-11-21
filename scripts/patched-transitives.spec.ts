@@ -2,19 +2,36 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 
 /**
- * Payload 3.93.0 pulls in two packages at versions with open advisories, and
- * its own ranges do not reach the fix: `monaco-editor` (the admin code editor)
- * pins `dompurify` 3.4.15, and `@lexical/headless` asks for `happy-dom`
- * ^20.9.0, while the patches are 3.4.17 and 21.0.4. The `overrides` in
- * `pnpm-workspace.yaml` lift both; this spec fails if a lockfile regenerated
- * without them brings the old versions back.
+ * Transitive packages that have had advisories, each held at its first patched
+ * version. A lockfile regenerated or downgraded back onto a vulnerable version
+ * fails here.
+ *
+ * - `dompurify` and `happy-dom`: Payload's own ranges stop short of the fix
+ *   (`monaco-editor`, the admin code editor, pins dompurify 3.4.15, and
+ *   `@lexical/headless` asks for happy-dom ^20.9.0). The `overrides` in
+ *   `pnpm-workspace.yaml` lift both.
+ * - `mongoose`: `@payloadcms/db-mongodb` pins it exactly. 3.93.0 pinned
+ *   8.24.1, and 3.94.1 pins 8.24.7, the fix for the sanitizeFilter and
+ *   prototype advisories, so Payload's own upgrade lifts it.
+ * - `glob` and `minimatch`: were pulled in by `react-email` and by eslint's
+ *   `@eslint/config-array`. react-email 6.11.16 no longer uses glob at all,
+ *   and config-array 0.23.6 asks for minimatch ^11.0.5.
  */
 const LOCKFILE = path.join(import.meta.dirname, '..', 'pnpm-lock.yaml');
 
 const FIRST_PATCHED = {
   dompurify: '3.4.17',
+  glob: '14.0.2',
   'happy-dom': '21.0.4',
+  minimatch: '11.0.1',
+  mongoose: '8.24.7',
 } as const;
+
+/**
+ * Held to a floor but no longer in the tree, so "still finds" is not asked of
+ * them: glob left with react-email 6.11.16.
+ */
+const NO_LONGER_LOCKED: ReadonlySet<string> = new Set(['glob']);
 
 const parts = (version: string): number[] => version.split('.').map(Number);
 
@@ -47,7 +64,10 @@ describe('patched transitive dependencies', () => {
     expect(lockedVersions(lockfile, name).filter((version) => isBelow(version, floor))).toEqual([]);
   });
 
-  it.each(Object.keys(FIRST_PATCHED))('still finds %s in the lockfile', (name) => {
-    expect(lockedVersions(lockfile, name)).not.toEqual([]);
-  });
+  it.each(Object.keys(FIRST_PATCHED).filter((name) => !NO_LONGER_LOCKED.has(name)))(
+    'still finds %s in the lockfile',
+    (name) => {
+      expect(lockedVersions(lockfile, name)).not.toEqual([]);
+    }
+  );
 });

@@ -100,7 +100,7 @@ Versions track `package.json` — update this block when they change.
   deployment ships the previous one's stylesheet and every font is fetched
   twice. Keep it.
   See `docs/lessons/react-nextjs/a-cached-stylesheet-kept-the-last-deployments-font-urls.md`.
-- Payload CMS 3.93 (`payload` + `@payloadcms/*`, all pinned to the same
+- Payload CMS 3.94 (`payload` + `@payloadcms/*`, all pinned to the same
   exact version) installed into this Next app — admin at `/admin`, REST and
   GraphQL under `/api`, config in `src/payload.config.ts` (imported as
   `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich

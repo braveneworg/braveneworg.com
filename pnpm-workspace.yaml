@@ -24,7 +24,7 @@ allowBuilds:
   # resizing (Media `imageSizes`) and next/image optimisation both load it.
   sharp: true
   unrs-resolver: true
-# Payload 3.93.0's own ranges stop short of these advisory fixes:
+# Payload 3.94.1's own ranges stop short of these advisory fixes:
 # `monaco-editor` (the admin code editor) pins dompurify 3.4.15, and
 # `@lexical/headless` asks for happy-dom ^20.9.0. Each selector matches only
 # the vulnerable versions, so it goes inert once Payload catches up — then
