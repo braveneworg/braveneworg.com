@@ -26,19 +26,26 @@ A first attempt to measure the flake used `--repeat-each=8` on the promo
 code test. That measures nothing: every repeat redeems the same seeded code
 (`***REMOVED***`), so the repeats fail on each other.
 
+## The fix
+
+The admin logs in once per run. `e2e/global-setup.ts` calls `logInAdmin`
+before any worker starts and leaves the token in `E2E_ADMIN_TOKEN`; the
+workers inherit it, and `adminToken()` only reads it. Once per worker was
+considered and rejected: two workers starting together still log in side by
+side, and both flakes above were between workers.
+
 ## The rule
 
-- A flaky e2e test that reads the admin API after `adminToken` on a local,
-  multi-worker run is this race until a trace says otherwise. Look for a 200
-  login followed by a 403 in the trace's network log before suspecting the
-  change under test.
+- Never log the e2e admin in from a test. Take the run's token from
+  `adminToken()`; a spec that needs a login of its own (the login challenge)
+  logs in as nobody or checks the refusal, and never as the admin.
+  `scripts/e2e-config.spec.ts` pins the global setup.
 - Judge whether a change caused a flake by running the same probe against
-  `origin/main`, not by the diff alone.
+  `origin/main`, not by the diff alone. Look for a 200 followed by a 403 in
+  the trace's network log.
 - `--repeat-each` only measures a test that can run beside itself. One that
   redeems a fixed code, or names its records by `Date.now()`, collides with
   its own repeats; rerun the whole suite on a fresh database instead.
-- The fix belongs in `adminToken`, not in a retry: log in once per worker and
-  reuse the token, or give each worker its own admin user.
 
 ## Generalisation
 

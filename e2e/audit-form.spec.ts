@@ -26,7 +26,7 @@ test('an audit request travels from the form into the admin', async ({ page, req
     /^\/audit\/pay\/[a-f0-9]{64}$/
   );
 
-  const token = await adminToken(request);
+  const token = adminToken();
   const response = await request.get('/api/audit-requests', {
     params: { 'where[businessName][equals]': businessName },
     headers: { Authorization: `JWT ${token}` },
@@ -68,7 +68,7 @@ test('a promo code is applied, redeemed with the request and fixed on it', async
   await expect(page.getByRole('status')).toHaveText(/^Thanks, your request is in\. Pay \$\d+(\.\d\d)? to confirm it/);
   const payHref = await page.getByRole('link', { name: /^Pay \$[\d.]+ to confirm$/ }).getAttribute('href');
 
-  const token = await adminToken(request);
+  const token = adminToken();
   const response = await request.get('/api/audit-requests', {
     params: { 'where[businessName][equals]': businessName },
     headers: { Authorization: `JWT ${token}` },
