@@ -20,6 +20,8 @@ const AUDITS_FULL_SPEC = /audits-full\.spec\.ts$/;
 
 export default defineConfig({
   testDir: '.',
+  // One admin login for the run (`e2e/global-setup.ts`): two at once drop a session.
+  globalSetup: './global-setup.ts',
   // Parallel, with the number of workers left to Playwright: half the cores,
   // which is one on GitHub's two-core runner. A second worker was measured
   // there and bought nothing; the suite is bound by the processor, not by

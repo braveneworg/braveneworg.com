@@ -109,7 +109,7 @@ const violationsOn = async (page: Page): Promise<string[]> => {
 
 test.beforeAll(async ({ playwright, baseURL }) => {
   api = await playwright.request.newContext({ baseURL });
-  auth = { Authorization: `JWT ${await adminToken(api)}` };
+  auth = { Authorization: `JWT ${adminToken()}` };
   original = await capacity();
 });
 

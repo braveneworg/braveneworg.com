@@ -1,7 +1,5 @@
 import { type APIResponse, expect, test } from '@playwright/test';
 
-import { adminToken } from './admin';
-
 const LOGIN_MUTATION = 'mutation { loginUser(email: "nobody@example.com", password: "x") { token } }';
 
 const errorMessages = async (response: APIResponse): Promise<string[]> =>
@@ -10,12 +8,9 @@ const errorMessages = async (response: APIResponse): Promise<string[]> =>
 // Runs with Cloudflare's published Turnstile test keys, so the widget passes
 // on its own and the challenge form submits itself.
 test.describe('the admin login challenge', () => {
-  test('the login page is behind the challenge, and a solved challenge opens it', async ({ page, request }) => {
-    // With no admin yet (CI starts empty), Payload sends its login page on to
-    // "create first user", and whether one exists would depend on which test
-    // ran first.
-    await adminToken(request);
-
+  // With no admin yet (CI starts empty), Payload would send its login page on
+  // to "create first user"; global setup (`e2e/global-setup.ts`) has made one.
+  test('the login page is behind the challenge, and a solved challenge opens it', async ({ page }) => {
     await page.goto('/admin/login');
     await expect(page).toHaveURL(/\/login-challenge$/);
 

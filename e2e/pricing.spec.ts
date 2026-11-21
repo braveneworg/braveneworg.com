@@ -42,7 +42,7 @@ test('no sitemap route shows a price token in place of a price', async ({ reques
 });
 
 test('a price changed in Pricing changes on the page and in its search markup', async ({ page, request }) => {
-  const token = await adminToken(request);
+  const token = adminToken();
   const { growthSitePrice: original } = (await (await request.get('/api/globals/pricing')).json()) as PriceSettings;
 
   await savePrice(request, token, RAISED.setting);

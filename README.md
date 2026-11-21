@@ -48,7 +48,7 @@ site is invented; anything the owner has not supplied yet is a visible placehold
 | UI runtime   | [React 19](https://react.dev) — Server Components by default                                             |
 | Language     | [TypeScript 7](https://www.typescriptlang.org) in strict mode                                            |
 | Styling      | [Tailwind CSS v4](https://tailwindcss.com) via `@tailwindcss/postcss`, Blueprint tokens in `globals.css` |
-| CMS          | [Payload 3.93](https://payloadcms.com) in the same Next app — MongoDB, Lexical, Vercel Blob media, SEO   |
+| CMS          | [Payload 3.94](https://payloadcms.com) in the same Next app — MongoDB, Lexical, Vercel Blob media, SEO   |
 | Components   | Own primitives in `src/components/ui` — no component library                                             |
 | Icons        | [lucide-react](https://lucide.dev)                                                                       |
 | Content data | Payload Local API through cached, tagged repositories in `src/lib/repositories`                          |
@@ -338,7 +338,7 @@ themselves in either state.
   charge is the `auditPrice` setting; every cached read carries the `pricing` tag, so a saved price shows on the next
   load; and the seed never writes the six settings, which start at the business plan's prices (`PLAN_PRICES`), so a
   re-seed cannot undo a price change. `e2e/pricing.spec.ts` changes a price in the admin API and reads it off the page.
-- **Payload 3, not 4.** Payload 4 is in beta. Payload 3.93 installs into this repository's toolchain; there is no
+- **Payload 3, not 4.** Payload 4 is in beta. Payload 3.94 installs into this repository's toolchain; there is no
   `create-payload-app` scaffold.
 - **CSP and caching instead of static pages with ISR.** `src/proxy.ts` sends a strict, nonce-based
   Content-Security-Policy, and a nonce only works on a page rendered for its request, so every page renders per request.

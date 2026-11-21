@@ -31,6 +31,16 @@ describe('the Playwright config', () => {
     expect(config.workers).toBeUndefined();
   });
 
+  // Payload writes a session onto the user at every login, and two logins as
+  // the one e2e admin at the same moment overwrite each other's: one token
+  // then answers 403. CI's one worker never overlaps two; a laptop's several
+  // did (docs/lessons/testing/two-admin-logins-at-once-drop-a-session.md).
+  // Global setup logs in once, before any worker starts, and every test
+  // reads that token.
+  it('logs the admin in once, before any worker starts', () => {
+    expect(config.globalSetup).toBe('./global-setup.ts');
+  });
+
   // The e2e build has a measurement ID, so a first visit meets the analytics
   // consent banner, fixed over the foot of the screen. Every spec but the
   // banner's own runs as a visitor who already answered no: nothing loads
