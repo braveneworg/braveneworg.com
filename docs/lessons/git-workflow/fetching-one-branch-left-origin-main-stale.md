@@ -52,3 +52,17 @@ read this directory. The ref happened to be current
 (`git ls-remote origin main` matched), so nothing was lost, but only luck
 made it so. This category is loaded before the first git command of a
 session, the fetch included, not when the commit comes up.
+
+## A third time (2026-11-21)
+
+It happened again, the same way: `git fetch origin main`, then the worktree,
+then this directory. The ref was current once more, by luck once more. The
+note above asked for this category to be read before the first git command,
+and a note inside a lesson is read only by a session that has already
+opened the lesson, which is the step that was skipped. The command now
+stands in the "How to work" rule of the root `AGENTS.md`, which every
+session has read before it runs anything.
+
+A rule that guards a session's first step belongs in the file the session
+starts with. Written anywhere that is loaded on demand, it is read after
+the step it was meant to guard.

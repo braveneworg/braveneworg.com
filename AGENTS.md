@@ -22,7 +22,9 @@ never preload everything.
 
 - Every edit happens in a worktree branched off freshly-fetched `origin/main`
   (`.claude/worktrees/<type>-<name>`, branch renamed to `<type>/<name>`) —
-  never in the main checkout.
+  never in the main checkout. Fetch with `git fetch origin`, never
+  `git fetch origin main`, which can leave `origin/main` where it was.
+  See `docs/lessons/git-workflow/fetching-one-branch-left-origin-main-stale.md`.
 - TDD is non-negotiable: write the test first, watch it fail, then implement.
   Every feature and bug fix ships with tests.
 - Quality over speed. These guidelines are binding — when code can't comply,
