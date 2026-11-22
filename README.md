@@ -136,10 +136,10 @@ the next re-seed is copied back into `src/seed/` (and a new upload into `src/see
 
 Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 
-- **Pages** (Home, Services, Work, About, Request a website audit, Contact, Privacy Policy, Terms of Service). Each
-  page is a stack of blocks:
-  hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
-  table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
+- **Pages** (Home, Services, Work, About, Request a website audit, Request a quote, Contact, Privacy Policy, Terms of
+  Service). Each page is a stack of blocks:
+  hero, packages, quote band, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text,
+  comparison table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
   shows; leave it empty to use the page's own title and hero subheading.
 - **Links to other sites.** Type the full address (`https://…`) wherever a link is asked for: a button, the nav, the
   footer, or a link in text. A link to another site always opens in a new tab and ends in a small up-right arrow, and a
@@ -181,6 +181,16 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   note, which the requester never sees. A note reading `captcha: not verified (no-JS submit)` means the request came in
   without the captcha (usually JavaScript off); see the decisions log. A paid request holds an **audit slot** while its status is New or Contacted: set it to
   **Audit sent** when the video goes out (or to Won or Lost), or it goes on holding the slot.
+- **Quote requests** arrive from the form at `/quote`, newest first, titled by the person's name, with where the
+  visitor came from. Each one is also emailed to the **public email in Site settings**, with reply-to set to the
+  requester; if that email fails the request is still here. Nothing is sent to the requester: reply to every request
+  yourself, including the ones you turn down. Set the status as you go (New, Contacted, Quoted, Won, Lost, or Declined
+  for a request you turned down) and keep notes in the internal note, which the requester never sees. Nothing on the
+  site reads the status. A request that came without the captcha is refused, so every one here passed it.
+- **The quote band** is the navy band under the packages on Home and Services. Its sentence is yours to edit on the
+  page, in the block named Quote band: select words to make them bold. The two buttons and "or email us at" are fixed,
+  and the phone number and email in it are the ones in Site settings. The Request a quote page is reached from this
+  band; it is in neither the header nor the footer.
 - **Audit capacity** (under Globals) is how many paid audits you take on at once. **Limit** starts at 5; **Right now**
   reads the live count ("3 of 5 slots taken. Audits are open."). While every slot is taken the audit form is closed:
   no request is stored, no fee is taken, the audit page shows a waitlist form in place of the audit form, and every
@@ -332,6 +342,17 @@ themselves in either state.
 
 ## Decisions log
 
+- **A quote request from anyone, answered by hand.** The owner's decisions (2026-11-22). A visitor a package does not
+  fit says what they want at `/quote`: first and last name, email, an optional phone and existing website, and a
+  message of up to 1,500 words, counted as they type and never cut short. Anyone may send one, whatever they ask for;
+  the owner replies to every request, declines what is off the menu or takes it at their discretion, and the site
+  redirects no one. The request is stored first (**Quote requests**), then emailed to the public email in Site
+  settings, so no new variable is needed; a failed email is logged and the visitor is still thanked. The site sends the
+  requester nothing, and the copy promises "soon" and no reply time, since the owner has committed to none. A request
+  without the captcha is refused, as a contact message is. The way to the page is the quote band under the packages on
+  Home and Services; the page is in the sitemap and in neither the header nor the footer. Two things the owner was told
+  and accepted: nothing measures whether the quote form adds leads or takes them from the paid audit, and no reply
+  time is promised.
 - **Where a link opens is read from its address.** The owner asked (2026-11-21) for every link to another site to
   show that it opens in a new tab. A link to a web address on another host (an "outside link") always opens a new tab,
   ends in one up-right arrow, shows "Opens in a new tab" in a bubble under a pointer or on keyboard focus, and says so
@@ -511,8 +532,8 @@ themselves in either state.
   above.
 - **The privacy policy and the terms are standard prose, not an attorney's draft.** Written on 2026-11-16 at the
   owner's request (`src/seed/legal.ts`), naming the business "Brave New Org, LLC". The privacy policy was written
-  from what the code does: the audit form and a waitlist entry are stored, the contact form and the promo code
-  request are email only, the
+  from what the code does: the audit form, a quote request (since 2026-11-22) and a waitlist entry are stored, the
+  contact form and the promo code request are email only, the
   IP address is used and not kept, Stripe takes the card, and the site sets no cookie for a visitor. Google
   Analytics, added the same day, runs only for a visitor who allows it, and the policy says which cookies it sets and
   how to take the permission back. Four terms are
@@ -581,12 +602,12 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 
 ### Testing
 
-| Script                         | What it does                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm run test`                | Watch mode, dot reporter, quiet                                                               |
-| `pnpm run test:run`            | Single run                                                                                    |
-| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`                   |
-| `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit |
+| Script                         | What it does                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `pnpm run test`                | Watch mode, dot reporter, quiet                                                                      |
+| `pnpm run test:run`            | Single run                                                                                           |
+| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`                          |
+| `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit, quote |
 
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
 no Stripe key has to be real. `e2e/stripe.spec.ts` visits every sitemap route and fails if one asks a Stripe host for
@@ -704,7 +725,7 @@ src/
 ├── components/
 │   ├── ui/                 # Design-system primitives
 │   ├── blocks/             # One React component and one example per block
-│   └── layout/, forms/, …  # Header, footer, audit and contact forms, SEO, styleguide
+│   └── layout/, forms/, …  # Header, footer, audit, quote and contact forms, SEO, styleguide
 ├── emails/                 # React Email templates
 ├── lib/
 │   ├── actions/            # Server Actions
