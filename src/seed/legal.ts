@@ -22,7 +22,15 @@ import { siteSettingsSeed } from './site-settings';
 //   visitor is sent nothing;
 // - the visitor's IP keys the in-memory rate limiter and goes to Turnstile,
 //   and is never stored (`src/lib/client-ip.ts`);
-// - Stripe takes the card; the webhook writes ids, the amount and the date;
+// - an estimate and an invoice are stored (`Estimates`, `Invoices`): the
+//   client's name and email as the owner typed them, the line items, the
+//   dates, and for an invoice the promo code it took and its payment. Each
+//   has a page only the token in the emailed link opens, out of the sitemap
+//   and `noindex`. The client is emailed the document, and a receipt when
+//   an invoice is paid. The time spent on a line is the owner's own record
+//   and is never shown to anyone;
+// - Stripe takes the card, for an audit and for an invoice alike; the
+//   webhook writes ids, the amount and the date;
 // - the site sets no cookie for a visitor: the only two are the admin's
 //   (the login challenge pass and draft mode);
 // - Vercel Analytics loads only when the owner turns it on, hence "may";
@@ -79,8 +87,12 @@ export const privacyPolicy: LexicalContent = richText(
       'When audits are full and you join the waitlist, we collect your email address and, if you provide it, your phone number.',
     ],
     [
+      bold('Estimates and invoices. '),
+      'When we send you an estimate or an invoice, we keep the name and the email address it is addressed to, what it lists, what it comes to and when it was sent. For an invoice we also keep any promo code used on it, and when and how it was paid. Each has a page of its own on the Site, which opens only from the link in the email we send you: anyone you pass that link to can open it too. We ask search engines not to list these pages.',
+    ],
+    [
       bold('Payments. '),
-      'Audit fees are paid through Stripe, our payment processor. Stripe collects your card details and billing information directly. We never see or store your full card number. We receive confirmation that you paid, the amount, the date, and the reference numbers Stripe assigns to the payment.',
+      'Audit fees, and invoices you pay online, are paid through Stripe, our payment processor. Stripe collects your card details and billing information directly. We never see or store your full card number. We receive confirmation that you paid, the amount, the date, and the reference numbers Stripe assigns to the payment.',
     ],
     [
       bold('Client work. '),
@@ -162,7 +174,7 @@ export const privacyPolicy: LexicalContent = richText(
     ],
     [
       bold('MongoDB'),
-      ' hosts the database where audit requests, quote requests and waitlist entries are stored. ',
+      ' hosts the database where audit requests, quote requests, waitlist entries, estimates and invoices are stored. ',
       link('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
       '.',
     ]
@@ -184,7 +196,7 @@ export const privacyPolicy: LexicalContent = richText(
     'We do not use cookies for advertising. Google Analytics sets cookies only if you allow it, as described above: "_ga" and one whose name begins with "_ga_", which last up to two years. Your answer is remembered in your browser\'s local storage, not in a cookie, so that we do not ask again on every page. If we have asked, you can change your answer at any time with the "Cookie settings" link at the bottom of any page. If you withdraw your permission, we switch Google Analytics off and delete its cookies.'
   ),
   paragraph(
-    'Stripe and Cloudflare may set cookies or use similar technologies that are necessary for payment security, fraud prevention and telling people from bots when you pay for an audit or submit a form. You can block or delete cookies in your browser settings, but payment and some forms may not work without them.'
+    'Stripe and Cloudflare may set cookies or use similar technologies that are necessary for payment security, fraud prevention and telling people from bots when you pay for an audit or an invoice or submit a form. You can block or delete cookies in your browser settings, but payment and some forms may not work without them.'
   ),
   paragraph(
     'The Site does not respond to "Do Not Track" browser signals. It does not need one to leave you uncounted: Google Analytics runs only if you allow it, and we do not track you across other websites.'
@@ -192,7 +204,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'How long we keep your information'),
   paragraph(
-    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
+    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
   ),
   paragraph(
     'You may ask us to delete your information at any time, as described below. Information we delete may remain in backup copies for a limited time afterward.'
