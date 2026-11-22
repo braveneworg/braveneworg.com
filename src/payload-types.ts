@@ -79,6 +79,7 @@ export interface Config {
     'waitlist-entries': WaitlistEntry;
     estimates: Estimate;
     invoices: Invoice;
+    'document-numbers': DocumentNumber;
     'promo-codes': PromoCode;
     media: Media;
     users: User;
@@ -101,6 +102,7 @@ export interface Config {
     'waitlist-entries': WaitlistEntriesSelect<false> | WaitlistEntriesSelect<true>;
     estimates: EstimatesSelect<false> | EstimatesSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    'document-numbers': DocumentNumbersSelect<false> | DocumentNumbersSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -119,7 +121,6 @@ export interface Config {
     footer: Footer;
     pricing: Pricing;
     'audit-capacity': AuditCapacity;
-    'document-numbers': DocumentNumber;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -127,7 +128,6 @@ export interface Config {
     footer: FooterSelect<false> | FooterSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
     'audit-capacity': AuditCapacitySelect<false> | AuditCapacitySelect<true>;
-    'document-numbers': DocumentNumbersSelect<false> | DocumentNumbersSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1231,6 +1231,17 @@ export interface Invoice {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "document-numbers".
+ */
+export interface DocumentNumber {
+  id: string;
+  run: 'invoice' | 'estimate';
+  count: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Discounts off the website audit or off an invoice. A code is redeemed when an audit request is stored with it, when you send an invoice with it, or when a client enters it on an invoice. Any code that is switched on works on any invoice.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1363,6 +1374,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'invoices';
         value: string | Invoice;
+      } | null)
+    | ({
+        relationTo: 'document-numbers';
+        value: string | DocumentNumber;
       } | null)
     | ({
         relationTo: 'promo-codes';
@@ -1971,6 +1986,16 @@ export interface InvoicesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "document-numbers_select".
+ */
+export interface DocumentNumbersSelect<T extends boolean = true> {
+  run?: T;
+  count?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes_select".
  */
 export interface PromoCodesSelect<T extends boolean = true> {
@@ -2303,17 +2328,6 @@ export interface AuditCapacity {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "document-numbers".
- */
-export interface DocumentNumber {
-  id: string;
-  nextInvoice: number;
-  nextEstimate: number;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -2425,17 +2439,6 @@ export interface AuditCapacitySelect<T extends boolean = true> {
   standing?: T;
   heading?: T;
   message?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "document-numbers_select".
- */
-export interface DocumentNumbersSelect<T extends boolean = true> {
-  nextInvoice?: T;
-  nextEstimate?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

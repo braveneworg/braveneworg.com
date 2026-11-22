@@ -25,7 +25,6 @@ import {
   totalOf,
 } from '@/lib/invoicing';
 import { PAY_TOKEN_BYTES } from '@/lib/validation/audit-payment';
-import type { DocumentNumber } from '@/payload-types';
 
 /**
  * The fields an invoice and an estimate share, and the two rules about who
@@ -49,7 +48,10 @@ export const draftOnly: FieldWriteAccess = {
   update: ({ doc }) => ((doc as { status?: string } | undefined)?.status ?? 'draft') === 'draft',
 };
 
-export type DocumentKind = 'invoice' | 'estimate';
+/** The two kinds of document, each with a run of numbers of its own. */
+export const DOCUMENT_KINDS = ['invoice', 'estimate'] as const;
+
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /**
  * The actions panel that opens an invoice's or an estimate's form: send,
@@ -63,37 +65,23 @@ export const actionsField = (): UIField => ({
   admin: { components: { Field: '@/components/admin/document-actions#DocumentActions' } },
 });
 
-/** The global that holds the next number of each run. */
+/** The collection that holds how many numbers each run has given. */
 export const DOCUMENT_NUMBERS = 'document-numbers';
 
-/** The counter as it is read: a run nobody has taken a number from yet may not be stored. */
-type NumberRuns = Partial<Pick<DocumentNumber, 'nextInvoice' | 'nextEstimate'>>;
-
-/** A run: where its next number is read, how the one after is written, and how a number reads. */
-interface NumberRun {
-  next: (runs: NumberRuns) => number;
-  moved: (next: number) => NumberRuns;
-  write: (count: number) => string;
-}
-
-const INVOICE_RUN: NumberRun = {
-  next: ({ nextInvoice }) => nextInvoice ?? FIRST_NUMBER,
-  moved: (nextInvoice) => ({ nextInvoice }),
-  write: invoiceNumber,
-};
-
-const ESTIMATE_RUN: NumberRun = {
-  next: ({ nextEstimate }) => nextEstimate ?? FIRST_NUMBER,
-  moved: (nextEstimate) => ({ nextEstimate }),
-  write: estimateNumber,
-};
+const write = (kind: DocumentKind, count: number): string =>
+  kind === 'invoice' ? invoiceNumber(count) : estimateNumber(count);
 
 /**
- * Gives a new document the next number of its run and moves the run on. The
- * counter is stored, never worked out from the documents that exist, so a
- * deleted draft leaves a gap and no number is used twice. It is read and
- * written with the save's own request: where the database has transactions,
- * a save that fails gives its number back.
+ * Gives a new document the next number of its run. The run's count is moved
+ * on and read back in one step of the database (`$inc`, which Payload's
+ * adapter passes through), never read and then written: two drafts saved in
+ * the same moment would both read the same count and one save would fail on
+ * the number's unique index. The first number of a run creates its count.
+ *
+ * It is counted outside the save's own transaction, on purpose. Inside it,
+ * two saves in one moment collide on the run's document and one is thrown
+ * out. Outside it, a save that fails later has spent its number: a gap,
+ * which a run may have. A number given twice it may not.
  */
 const takeNumber =
   (kind: DocumentKind): FieldHook =>
@@ -102,13 +90,19 @@ const takeNumber =
       return value;
     }
 
-    const { next, moved, write } = kind === 'invoice' ? INVOICE_RUN : ESTIMATE_RUN;
-    const runs: NumberRuns = await req.payload.findGlobal({ slug: DOCUMENT_NUMBERS, overrideAccess: true, req });
-    const count = next(runs);
+    const run: unknown = await req.payload.db.updateOne({
+      collection: DOCUMENT_NUMBERS,
+      where: { run: { equals: kind } },
+      data: { count: { $inc: 1 } },
+      options: { upsert: true },
+    });
+    const count = typeof run === 'object' && run !== null && 'count' in run ? run.count : undefined;
 
-    await req.payload.updateGlobal({ slug: DOCUMENT_NUMBERS, data: moved(count + 1), overrideAccess: true, req });
+    if (typeof count !== 'number' || count < 1) {
+      throw new Error(`The ${kind} run gave no number`);
+    }
 
-    return write(count);
+    return write(kind, FIRST_NUMBER - 1 + count);
   };
 
 /** The invoice number or the estimate number: given when the draft is created, never changed. */

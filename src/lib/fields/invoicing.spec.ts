@@ -22,12 +22,11 @@ const hookArgs = (args: object): HookArgs => args as unknown as HookArgs;
 
 const req = {} as PayloadRequest;
 
-/** A stand-in for Payload: the counter global as one object, read and written as the hook does. */
-const payloadWith = (numbers: object) => {
-  const findGlobal = vi.fn().mockResolvedValue(numbers);
-  const updateGlobal = vi.fn().mockResolvedValue({});
+/** A stand-in for Payload's database: the run's count as it stands once this save has taken its number. */
+const payloadCounting = (count: unknown) => {
+  const updateOne = vi.fn().mockResolvedValue(count === undefined ? null : { count });
 
-  return { findGlobal, updateGlobal, req: { payload: { findGlobal, updateGlobal } } as unknown as PayloadRequest };
+  return { updateOne, req: { payload: { db: { updateOne } } } as unknown as PayloadRequest };
 };
 
 const hookOf = (hooks: FieldHook[] | undefined): FieldHook => {
@@ -89,61 +88,64 @@ describe('numberField', () => {
     });
   });
 
-  it('gives a new invoice the next invoice number and moves the run on', async () => {
-    const { req: request, updateGlobal } = payloadWith({ nextInvoice: 1004, nextEstimate: 1002 });
-    const number = await hookOf(numberField('invoice').hooks?.beforeChange)({
-      operation: 'create',
-      req: request,
-    } as HookArgs);
+  const numberOf = (kind: 'invoice' | 'estimate', request: PayloadRequest): unknown =>
+    hookOf(numberField(kind).hooks?.beforeChange)({ operation: 'create', req: request } as HookArgs);
 
-    expect({ number, written: updateGlobal.mock.calls[0]?.[0].data }).toEqual({
-      number: 'INV-1004',
-      written: { nextInvoice: 1005 },
-    });
+  // Both runs start at 1001: the first number a run gives is its count of one.
+  it('gives the first invoice INV-1001', async () => {
+    expect(await numberOf('invoice', payloadCounting(1).req)).toBe('INV-1001');
   });
 
-  it('gives a new estimate the next estimate number, on a run of its own', async () => {
-    const { req: request, updateGlobal } = payloadWith({ nextInvoice: 1004, nextEstimate: 1002 });
-    const number = await hookOf(numberField('estimate').hooks?.beforeChange)({
-      operation: 'create',
-      req: request,
-    } as HookArgs);
-
-    expect({ number, written: updateGlobal.mock.calls[0]?.[0].data }).toEqual({
-      number: 'EST-1002',
-      written: { nextEstimate: 1003 },
-    });
+  it('gives a new invoice the next number of the invoice run', async () => {
+    expect(await numberOf('invoice', payloadCounting(5).req)).toBe('INV-1005');
   });
 
-  it('starts each run at 1001 when no number has been given yet', async () => {
-    const { req: request } = payloadWith({});
-
-    expect(
-      await hookOf(numberField('invoice').hooks?.beforeChange)({ operation: 'create', req: request } as HookArgs)
-    ).toBe('INV-1001');
+  it('gives a new estimate the next number of a run of its own', async () => {
+    expect(await numberOf('estimate', payloadCounting(2).req)).toBe('EST-1002');
   });
 
-  // The counter is read and written inside the save's own transaction, and past the access rules.
-  it('reads and writes the counter as part of the save', async () => {
-    const { req: request, findGlobal, updateGlobal } = payloadWith({});
+  // Two drafts saved in the same moment must not be given one number. The count is moved on and read back in one
+  // step by the database, never read and then written, and the first number of a run creates its count.
+  it('takes its number from the run in one step of the database', async () => {
+    const { req: request, updateOne } = payloadCounting(5);
 
-    await hookOf(numberField('invoice').hooks?.beforeChange)({ operation: 'create', req: request } as HookArgs);
+    await numberOf('estimate', request);
 
-    expect([findGlobal.mock.calls[0]?.[0], updateGlobal.mock.calls[0]?.[0]]).toEqual([
-      { slug: 'document-numbers', overrideAccess: true, req: request },
-      { slug: 'document-numbers', data: { nextInvoice: 1002 }, overrideAccess: true, req: request },
+    expect(updateOne.mock.calls).toEqual([
+      [
+        {
+          collection: 'document-numbers',
+          where: { run: { equals: 'estimate' } },
+          data: { count: { $inc: 1 } },
+          options: { upsert: true },
+        },
+      ],
     ]);
   });
 
+  // Outside the save's own transaction, on purpose: two saves in one moment would otherwise collide on the run.
+  // A save that fails after this leaves a gap, which a number run may have; a number given twice it may not.
+  it('counts outside the save’s transaction', async () => {
+    const { req: request, updateOne } = payloadCounting(5);
+
+    await numberOf('invoice', request);
+
+    expect(updateOne.mock.calls[0]?.[0]).not.toHaveProperty('req');
+  });
+
+  it.each([undefined, 'five', 0])('fails the save rather than give a number when the run answers %j', async (count) => {
+    await expect(numberOf('invoice', payloadCounting(count).req)).rejects.toThrow('The invoice run gave no number');
+  });
+
   it('never changes the number of a stored document', async () => {
-    const { req: request, updateGlobal } = payloadWith({ nextInvoice: 1004 });
+    const { req: request, updateOne } = payloadCounting(4);
     const number = await hookOf(numberField('invoice').hooks?.beforeChange)({
       operation: 'update',
       value: 'INV-1001',
       req: request,
     } as HookArgs);
 
-    expect({ number, moved: updateGlobal.mock.calls.length }).toEqual({ number: 'INV-1001', moved: 0 });
+    expect({ number, counted: updateOne.mock.calls.length }).toEqual({ number: 'INV-1001', counted: 0 });
   });
 });
 
