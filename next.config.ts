@@ -1,7 +1,9 @@
 import { withPayload } from '@payloadcms/next/withPayload';
+import type { NextConfig } from 'next';
 
 import { blobOrigin, extraBlobOrigins } from './src/lib/blob-origin';
 import { blobToken } from './src/lib/blob-token';
+import { clientHintsForAdminOnly } from './src/lib/client-hint-headers';
 import { robotsHeaderRules } from './src/lib/seo/indexing';
 import { keyCacheOnDeployment, type WebpackConfigWithCache } from './src/lib/webpack-deployment-cache';
 
@@ -15,10 +17,10 @@ const mediaOrigins = [
   ...new Set([...(mediaOrigin ? [mediaOrigin] : []), ...extraBlobOrigins(process.env.EXTRA_MEDIA_BLOB_STORES)]),
 ];
 
-export default withPayload({
+const config = withPayload({
   // The robots header is the indexing switch's to give: `X-Robots-Tag: noindex, nofollow` on every path while
   // the site is closed to search engines, and no rule once it is open. `withPayload` keeps these rules and
-  // appends its own `/:path*` rule after them.
+  // appends its own `/:path*` rule after them; the export below narrows that one.
   headers: async () => robotsHeaderRules(),
   // `'use cache'` + `cacheTag` + `cacheLife` in `src/lib/repositories` need
   // Cache Components; the docs pair it with `partialPrefetching`.
@@ -75,3 +77,13 @@ export default withPayload({
     })),
   },
 });
+
+const nextConfig: NextConfig = {
+  ...config,
+  // `withPayload` asks every path for the colour-scheme client hint and marks it critical, for the admin's theme.
+  // A browser that did not send a critical hint drops the response and asks again, so every first visit to a page
+  // of the site fetched its document twice. Only the admin reads the hint, and only the admin asks for it.
+  headers: async () => clientHintsForAdminOnly((await config.headers?.()) ?? []),
+};
+
+export default nextConfig;
