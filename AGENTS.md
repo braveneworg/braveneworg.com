@@ -324,6 +324,16 @@ pnpm run format               # Prettier write (format:check = no write)
   copy and photographs of its own, never another town's with the name
   swapped.
   See `docs/lessons/tooling/a-burst-of-commons-searches-was-rate-limited.md`.
+- `withPayload` asks every path of the app for the colour-scheme client hint
+  and marks it critical (`Accept-CH`, `Vary`, `Critical-CH`), for the
+  admin's theme. A browser that did not send a critical hint drops the
+  response and asks again, so every first visit to a page fetched its
+  document twice. `next.config.ts` wraps the finished config in
+  `clientHintsForAdminOnly` (`src/lib/client-hint-headers.ts`), which moves
+  those headers to `/admin/:path*`. Keep the wrapper outside `withPayload`;
+  `e2e/first-visit.spec.ts` counts a first visit's document requests on
+  every sitemap route.
+  See `docs/lessons/payload/a-critical-client-hint-fetched-every-page-twice.md`.
 - Server actions write with the Local API and `overrideAccess: true` only for
   collections closed to the public (`audit-requests`), and log only through
   `payload.logger`.
