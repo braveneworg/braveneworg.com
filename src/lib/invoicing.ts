@@ -111,3 +111,31 @@ interface Owing {
 /** The amount owed on an unpaid invoice: its total, less the percent of the code it took. */
 export const invoiceAmountOwed = ({ lineItems, promo }: Owing): number =>
   amountOwed(totalOf(lineItems), storedPromo({ promo }));
+
+/**
+ * Where an invoice's payment stands, as the server answers it and the
+ * invoice page shows it.
+ *
+ * - `paid`: Stripe collected it or the owner recorded a payment, or Stripe
+ *   has the payment ahead of the webhook.
+ * - `processing`: Checkout finished but the money has not settled (a bank
+ *   debit).
+ * - `unpaid`: nothing has been paid.
+ * - `checkout`: unpaid, with the Checkout Session to pay through.
+ * - `cancelled`: the owner withdrew the invoice; nothing can be paid on it.
+ * - `unknown`: no sent invoice carries the token.
+ */
+export type InvoicePaymentState =
+  | { kind: 'paid' }
+  | { kind: 'processing' }
+  | { kind: 'unpaid' }
+  | { kind: 'checkout'; clientSecret: string }
+  | { kind: 'cancelled' }
+  | { kind: 'unknown' };
+
+/**
+ * What an invoice's checkout action answers: the payment state, or a refusal
+ * that says nothing about it (not verified, too many attempts, or Stripe or
+ * the database is down) with the words to show.
+ */
+export type InvoicePaymentAnswer = InvoicePaymentState | { kind: 'refused'; message: string };
