@@ -168,7 +168,8 @@ _Avoid_: Site email, support email, web email
 Where a form's messages are delivered. Each form has its own, except the
 waitlist, which shares the audit form's, and the quote form, whose
 notification address is the public email. None of the others is shown to
-visitors.
+visitors. Word that Stripe collected an invoice goes to the public email
+too.
 _Avoid_: Owner email, admin email, notify email
 
 ### Protection
@@ -222,9 +223,10 @@ to paid. A Paid Audit is an audit request whose payment state is paid.
 _Avoid_: payment status, standing, checkout status
 
 **Amount owed**:
-What a requester pays for an unpaid audit request: the audit price setting
-now, less the percent its promo code fixed at submission.
-_Avoid_: total, quote, charge
+What is still to be paid. For an unpaid audit request: the audit price
+setting now, less the percent its promo code fixed at submission. For an
+unpaid invoice: its total, less the percent of the code it took.
+_Avoid_: quote, charge, balance
 
 **Audit capacity**:
 How many Paid Audits the Owner will have in hand at once. Set by the Owner;
@@ -250,8 +252,12 @@ _Avoid_: signup, subscriber, reservation, queue position
 ### Promo codes
 
 **Promo code**:
-Seven letters a requester types on the audit form for a discount off the
-audit fee. Reusable, not tied to a person; the owner switches it on and off.
+Seven letters that take a percent off: off the audit fee, typed by a
+requester on the audit form, or off an invoice, typed by the Owner in the
+admin or by the client where they pay. Reusable, not tied to a person, and
+any active code works on either; the owner switches it on and off. An
+invoice takes one code at most: where the Owner has placed one, the client
+cannot enter another.
 _Avoid_: coupon, voucher, discount code
 
 **Ladder**:
@@ -260,9 +266,12 @@ last step the code stays at that percent. A flat code is a one-step ladder.
 _Avoid_: tiers, schedule, decay
 
 **Redemption**:
-An audit request taking a code when it is stored. It fixes that request's
-discount, paid or not. A code's redemptions are counted from the requests
-that hold it, so deleting a request frees its slot.
+An audit request or an invoice taking a code: a request when it is stored,
+an invoice when the Owner sends it with a code on it or when the client
+applies one. It fixes the discount, paid or not, and a code once taken is
+never swapped for another. A code's redemptions are counted from the
+requests and invoices that hold it, so deleting a request or cancelling an
+invoice frees its slot.
 _Avoid_: use, claim, application
 
 **Offered code**:
@@ -280,3 +289,95 @@ The Stripe object that carries a percent onto a Checkout Session. Four exist,
 one per percent, made by the site on first use. Stripe's word, never the
 site's: a visitor sees a promo code.
 _Avoid_: discount, promotion code
+
+### Invoicing
+
+**Client**:
+The person or business an estimate or an invoice is addressed to: a name
+the Owner types on the document, as it should read under "Bill to", and the
+email address the document is sent to. The site keeps no list of clients.
+_Avoid_: customer (Stripe's word), account, payer, recipient
+
+**Invoice**:
+A bill the Owner sends a client for agreed work: numbered, dated, with line
+items and a total the client owes by its due date. It is from the business,
+and names the Owner as the person to contact. Always payable, and fixed
+once it is sent. It is paid in full or not at all: a deposit is an invoice
+of its own. It becomes paid when Stripe collects it or when the Owner
+records a payment.
+_Avoid_: bill, statement, receipt, true invoice
+
+**Invoice number**, **Estimate number**:
+What the Owner and the client call a document by: `INV-1001` for an invoice,
+`EST-1001` for an estimate, each kind counting up on its own. The site gives
+it when the draft is created; it is never changed and never used again, so a
+deleted draft leaves a gap. An invoice made from an estimate has a number of
+its own and names the estimate it came from.
+_Avoid_: reference, ID, order number, document number
+
+**Cancelled**:
+A sent invoice or estimate the Owner has withdrawn, because it was wrong or
+is no longer wanted. Its page stays and says so, nothing can be paid on it,
+and its number is never used again. A sent document is corrected this way
+and no other: cancelled, then sent again as a new document with a new
+number. A paid invoice cannot be cancelled.
+_Avoid_: void, deleted, revised, credited, edited
+
+**Date sent**, **Date due**:
+The day the Owner first sent an invoice, which the site stamps and sending
+again never moves, and the day its total is owed by: seven days later,
+unless the Owner set another day before sending. An estimate has a date sent
+and no date due.
+_Avoid_: issue date, invoice date, terms, deadline
+
+**Overdue**:
+A sent invoice whose date due has passed unpaid. The admin says so and the
+invoice page still takes payment. The site sends no reminder and adds
+nothing to the total; chasing it is the Owner's.
+_Avoid_: late, past due, delinquent, in arrears
+
+**Recorded payment**:
+What the Owner enters on an invoice when its money arrived outside Stripe:
+the date and how it came, a check, a bank transfer or cash. It makes the
+invoice paid, and the invoice page stops asking for payment.
+_Avoid_: manual payment, offline payment, mark as paid, part payment
+
+**Receipt**:
+The email a client is sent when their invoice becomes paid, whether Stripe
+collected it or the Owner recorded it: the invoice number, the amount and
+the date. The Owner is told as well only when Stripe collected it, at the
+public email.
+_Avoid_: confirmation, paid notice, thank-you email
+
+**Estimate**:
+What the Owner expects a job to cost, sent to a client before the work is
+agreed: line items and a total, each marked as an estimate. Never payable:
+nothing is owed on it, it has no due date and it takes no promo code. Fixed
+once it is sent. The client reads it in the email or on a page of its own
+and says yes to the Owner, not to the site, which records no acceptance. The
+Owner then makes one or more invoices from it, a deposit and then the
+balance, and the estimate stays as it was sent.
+_Avoid_: quote, pro forma, draft invoice, invoice marked as estimate
+
+**Invoice page**:
+The page a client reaches from the email, where they read an invoice and
+pay it. Only the link the email carries opens it. The invoice number is
+shown there for the client to quote, and opens nothing.
+_Avoid_: pay page (the audit's), portal, lookup, invoice form
+
+**Line item**:
+One row of an invoice: what was done and what it costs. The Owner types the
+cost; it is never worked out from time.
+_Avoid_: row, entry, charge, task
+
+**Total**:
+The sum of the costs of an invoice's or an estimate's line items, before
+any promo code. It closes the list of line items. Where an invoice took a
+code, the discount and the amount owed follow it.
+_Avoid_: subtotal, grand total, sum, balance
+
+**Time spent**:
+The hours the Owner records against a line item, to two decimal places. The
+Owner's own record of what a fixed-price job took. The client is never shown
+it, so no invoice states or implies a rate.
+_Avoid_: billable hours, hours worked, rate, hourly
