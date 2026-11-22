@@ -244,6 +244,7 @@ describe('the measured source set', () => {
       'src/components/forms/promo-code-field.tsx',
       'src/components/forms/promo-code-request-form.tsx',
       'src/components/forms/quote-form.tsx',
+      'src/components/forms/stripe-loader.ts',
       'src/components/forms/turnstile.tsx',
       'src/components/forms/waitlist-form.tsx',
       'src/components/google-analytics.tsx',
