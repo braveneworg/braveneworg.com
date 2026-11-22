@@ -3,7 +3,7 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { sessionKind, type SettledKind } from '@/lib/checkout-session';
-import { type InvoiceView, invoiceView } from '@/lib/invoice-view';
+import { invoiceView } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type InvoicePaymentState, totalOf } from '@/lib/invoicing';
 import { storedPromo } from '@/lib/promo-code';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -29,8 +29,8 @@ export type InvoiceRecordOutcome = 'recorded' | 'already-recorded' | 'ignored' |
 /** Whether an invoice's card form is shut (`closed`), or Stripe has the money or is settling it (`collected`). */
 export type CheckoutClosure = 'closed' | 'collected';
 
-/** What the client's Apply came to: the invoice as it now reads, a code that is not valid, or an invoice that takes none. */
-export type PromoApplication = { kind: 'applied'; invoice: InvoiceView } | { kind: 'invalid' } | { kind: 'closed' };
+/** What the client's Apply came to: the code was taken, the code is not valid, or the invoice takes none. */
+export type PromoApplication = { kind: 'applied' } | { kind: 'invalid' } | { kind: 'closed' };
 
 /** One read of an invoice's payment: where it stands, and the session Stripe was asked about. */
 interface PaymentReading {
@@ -209,9 +209,10 @@ const applyPromo = async (token: string, input: string): Promise<PromoApplicatio
   }
 
   const { code, percent } = quote;
-  const updated = await InvoicesRepository.update(invoice.id, { promo: { code, percent } });
 
-  return { kind: 'applied', invoice: invoiceView(updated, new Date()) };
+  await InvoicesRepository.update(invoice.id, { promo: { code, percent } });
+
+  return { kind: 'applied' };
 };
 
 /** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */

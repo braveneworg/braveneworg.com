@@ -438,13 +438,9 @@ describe('InvoicePaymentService', () => {
       expect(InvoicesRepository.update).toHaveBeenCalledWith('i1', { promo: { code: 'TWKWTMC', percent: 20 } });
     });
 
-    it('answers with the invoice as it now reads: the code, and what is owed after it', async () => {
-      const answer = await InvoicePaymentService.applyPromo(TOKEN, 'TWKWTMC');
-
-      expect(answer).toMatchObject({
-        kind: 'applied',
-        invoice: { number: 'INV-1001', promo: { code: 'TWKWTMC', percent: 20 }, total: 1575.5, amountOwed: 1260.4 },
-      });
+    // The page is drawn again from the stored invoice, so the answer carries nothing but that the code was taken.
+    it('answers that the code was applied', async () => {
+      expect(await InvoicePaymentService.applyPromo(TOKEN, 'TWKWTMC')).toEqual({ kind: 'applied' });
     });
 
     // A card form already open would charge the full total.

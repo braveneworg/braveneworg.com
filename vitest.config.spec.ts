@@ -301,6 +301,7 @@ describe('the measured source set', () => {
       'src/lib/access/authenticatedOrPublished.ts',
       'src/lib/actions/apply-promo-code.ts',
       'src/lib/actions/audit-checkout.ts',
+      'src/lib/actions/invoice-payment.ts',
       'src/lib/actions/join-waitlist.ts',
       'src/lib/actions/pass-login-challenge.ts',
       'src/lib/actions/request-promo-code.ts',
