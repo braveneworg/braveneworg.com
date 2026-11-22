@@ -4,6 +4,7 @@ import type Stripe from 'stripe';
 
 import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
+import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { StripeService } from '@/lib/services/StripeService';
 import { PAID_CHECKOUT_EVENTS } from '@/lib/stripe-webhook-events';
 
@@ -26,9 +27,22 @@ const log = async (level: 'error' | 'warn', details: object, message: string): P
   }
 };
 
+/** The outcomes that mean the session named a document the site no longer has. */
+const ORPHANED: ReadonlySet<string> = new Set(['unknown-request', 'unknown-invoice']);
+
 /**
- * Stripe's one way into the site, and the only writer of an Audit Request's
- * payment. The body is read raw, because the signature covers the exact
+ * A session pays for an Audit Request or for an Invoice, and says which by
+ * the id its metadata carries (`SessionOwner` in `StripeService`). Each
+ * service checks its own id again and ignores a session that names nothing.
+ */
+const record = (session: Stripe.Checkout.Session, paidAt: string): Promise<string> =>
+  session.metadata?.invoiceId
+    ? InvoicePaymentService.recordCompletedSession(session, paidAt)
+    : AuditPaymentService.recordCompletedSession(session, paidAt);
+
+/**
+ * Stripe's one way into the site: the only writer of an Audit Request's
+ * payment, and the writer of an Invoice's when Stripe collects it. The body is read raw, because the signature covers the exact
  * bytes. 400 for anything Stripe did not sign (never retried); 500 when the
  * record fails (retried); 200 once handled or for an event not handled here.
  */
@@ -54,10 +68,14 @@ export async function POST(request: NextRequest) {
   try {
     const session = event.data.object as Stripe.Checkout.Session;
     const paidAt = new Date(event.created * MILLISECONDS).toISOString();
-    const outcome = await AuditPaymentService.recordCompletedSession(session, paidAt);
+    const outcome = await record(session, paidAt);
 
-    if (outcome === 'unknown-request') {
-      await log('warn', { eventId: event.id, checkoutSessionId: session.id }, 'Stripe paid a session no request owns');
+    if (ORPHANED.has(outcome)) {
+      await log(
+        'warn',
+        { eventId: event.id, checkoutSessionId: session.id },
+        'Stripe paid a session nothing here owns'
+      );
     }
 
     return Response.json({ received: true, outcome });
