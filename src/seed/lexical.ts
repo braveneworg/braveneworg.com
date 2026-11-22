@@ -8,6 +8,9 @@ export type LexicalContent = RichTextBlock['content'];
 /** The Lexical text-format bit for bold (`NodeFormat.IS_BOLD`). */
 const BOLD = 1;
 
+/** The Lexical text-format bit for italic (`NodeFormat.IS_ITALIC`). */
+const ITALIC = 2;
+
 /** The Lexical text-format bit for inline code (`NodeFormat.IS_CODE`). */
 const CODE = 16;
 
@@ -92,6 +95,9 @@ export const text = (value: string): TextNode => ({
 
 /** A bold run of text. */
 export const bold = (value: string): TextNode => ({ ...text(value), format: BOLD });
+
+/** An italic run of text. */
+export const italic = (value: string): TextNode => ({ ...text(value), format: ITALIC });
 
 /** A run of inline code: an element, an attribute, a CSS feature. */
 export const code = (value: string): TextNode => ({ ...text(value), format: CODE });

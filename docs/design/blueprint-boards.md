@@ -249,6 +249,11 @@ the pointer and for text on a navy band.
   offer (2026-11-10): each project is scoped from its published starting
   price, the payment schedule is agreed in the proposal, and instalments are
   available. The business plan's "Services and pricing" section says so.
+- **The towns stand above the packages on the home page.** The boards close
+  the page with them, after the reviews. The owner moved them up
+  (2026-11-21): straight under the stat strip, on the white, above the
+  packages' paper band and not inside it. The order is the home layout in
+  `src/seed/pages.ts`; the block itself is unchanged.
 - **A consent banner for analytics.** The boards have none. The owner chose
   opt-in consent for Google Analytics (2026-11-16), so a first visit is asked
   once: a white strip on top of the Call / Get-audit bar below `lg`, a card in

@@ -527,8 +527,9 @@ whether a fee applies, marked "Owner to set" in the plan), and every credential 
 package "Most chosen"; the plan does not say which, so a service's `highlight` field stays empty until it is true.
 
 Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
-screenshot in the home hero and on the case study, the About hero (LinkedIn and mkelley33.com links, the Fake Four
-screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
+screenshot in the home hero and on the case study, the About hero (its heading and the line under it, the LinkedIn
+and mkelley33.com links, the Fake Four screenshot), the six town pages (headline, intro, heading, copy, search title
+and description, mirrored on 2026-11-21), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
 (`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page

@@ -1,4 +1,4 @@
-import { bold, bulletList, code, heading, link, paragraph, paragraphs, richText, text } from './lexical';
+import { bold, bulletList, code, heading, italic, link, paragraph, paragraphs, richText, text } from './lexical';
 
 describe('paragraphs', () => {
   it('builds one Lexical paragraph per string, under a root node', () => {
@@ -66,6 +66,14 @@ describe('text and bold', () => {
 
   it('bold sets only the bold bit of the format', () => {
     expect(bold('Check:')).toMatchObject({ type: 'text', text: 'Check:', format: 1 });
+  });
+
+  it('italic sets only the italic bit of the format', () => {
+    expect(italic('the standard we design toward')).toMatchObject({
+      type: 'text',
+      text: 'the standard we design toward',
+      format: 2,
+    });
   });
 
   it('code sets only the code bit of the format', () => {

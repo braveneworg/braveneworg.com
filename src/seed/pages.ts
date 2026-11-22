@@ -72,6 +72,9 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
       { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: LOCATION.href },
     ],
   },
+  // The owner's place for the towns (2026-11-21): on the white under the
+  // stats, above the packages' paper band, not at the foot of the page.
+  { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
   {
     blockType: 'packagesGrid',
     // The owner's heading, as edited in the admin (mirrored 2026-11-10).
@@ -103,7 +106,6 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
   },
   { blockType: 'testimonials', heading: 'Reviews', testimonials: [] },
-  { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
   auditBanner,
 ];
 
@@ -160,13 +162,15 @@ const simplePage = (heading: string, subheading: string, ...body: string[]): Lay
 // The owner's About page, as edited in the admin: links to LinkedIn and to
 // mkelley33.com in place of the audit CTAs, the Fake Four work in progress in
 // the phone frame, and the headshot beside the bio. The placeholder only holds
-// the slot should the photo ever be removed in the admin.
+// the slot should the photo ever be removed in the admin. The heading and the
+// line under it are the owner's too (mirrored 2026-11-21); the live heading
+// stops at the name, and the seed adds ", LLC" as it does to every mention.
 const aboutLayout = ({ caseStudies, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
     eyebrow: EYEBROW,
-    heading: 'About',
-    subheading: 'A senior engineer in Wake Forest, NC',
+    heading: 'About Brave New Org, LLC',
+    subheading: 'Website application design and development by Michaux Kelley, senior engineer in Wake Forest, NC',
     primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
     secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
     image: idsFor(media, 'media', [FAKE_FOUR_SCREENSHOT])[0],

@@ -78,8 +78,17 @@ describe('Town page', () => {
     await expect(TownPage(propsFor('nowhere'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('is titled for web design in the town', async () => {
+  // The seeded towns carry the owner's search titles (mirrored 2026-11-21).
+  it("is titled with the town's own search title", async () => {
     vi.mocked(TownsRepository.findBySlug).mockResolvedValue(WAKE_FOREST ?? null);
+
+    expect((await generateMetadata(propsFor('wake-forest'))).title).toBe(
+      'Web Application Design and Development in Wake Forest, NC'
+    );
+  });
+
+  it('is titled for web design in the town when the town has no search title', async () => {
+    vi.mocked(TownsRepository.findBySlug).mockResolvedValue(WAKE_FOREST ? { ...WAKE_FOREST, meta: undefined } : null);
 
     expect((await generateMetadata(propsFor('wake-forest'))).title).toBe('Web design in Wake Forest');
   });
