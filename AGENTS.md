@@ -427,10 +427,13 @@ pnpm run format               # Prettier write (format:check = no write)
   is the one place that decides, from the address and
   `NEXT_PUBLIC_SERVER_URL`: a site path, an anchor, `tel:`, `mailto:` and a
   full address that names this site, with or without `www`, are inside.
-  Every link whose address an owner can enter is drawn by `AnyLink`
+  Every link whose address an owner enters as an address (a link field, a
+  website field, rich text) is drawn by `AnyLink`
   (`src/components/ui/any-link.tsx`) or by a primitive built on it
   (`Button`, `HeadingLink`, `LiveSiteLink`, `RichText`), never by a bare
-  `<a>` or `Link`, and never with a `target` of its own. The arrow's box
+  `<a>` or `Link`, and no link states a `target` of its own. A link whose
+  scheme or path is fixed in code (`PhoneLink`, a `mailto:`, a town's page)
+  cannot leave the site and stays a plain one. The arrow's box
   draws the "Opens in a new tab" bubble from CSS (`outside-tip`,
   `globals.css`) under a pointer that can hover and on keyboard focus; the
   link's hidden words say it to a screen reader and the box is

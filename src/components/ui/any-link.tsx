@@ -21,7 +21,7 @@ interface OutsideLinkMarkProps {
  * is hidden from a screen reader, so the message is heard once. `word-joined`
  * keeps the arrow on the line of the link's last word.
  */
-export const OutsideLinkMark = ({ arrowClassName }: OutsideLinkMarkProps) => (
+const OutsideLinkMark = ({ arrowClassName }: OutsideLinkMarkProps) => (
   <>
     <span className="sr-only"> (opens in a new tab)</span>
     <span aria-hidden="true" data-tip="Opens in a new tab" className="word-joined outside-tip">

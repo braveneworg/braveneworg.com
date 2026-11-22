@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
 
+import Link from 'next/link';
+
 import { Phone } from 'lucide-react';
 
 import { AnyLink } from '@/components/ui/any-link';
@@ -102,9 +104,9 @@ export const SiteFooter = ({
             <Place locality={locality} region={region} mapsUrl={mapsUrl} />
           </p>
           <p>
-            <AnyLink href={`mailto:${email}`} className={LINK}>
+            <a href={`mailto:${email}`} className={LINK}>
               {email}
-            </AnyLink>
+            </a>
           </p>
         </div>
         <div className="flex flex-col gap-1 md:gap-1.5">
@@ -114,9 +116,9 @@ export const SiteFooter = ({
             {towns.map(({ name, slug }, index) => (
               <Fragment key={slug}>
                 {separator(index)}
-                <AnyLink href={townPath(slug)} className={LINK}>
+                <Link href={townPath(slug)} className={LINK}>
                   {name}
-                </AnyLink>
+                </Link>
               </Fragment>
             ))}
             <span className="md:hidden">.</span>
@@ -127,7 +129,7 @@ export const SiteFooter = ({
           <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
             {/* Two lists in the admin, one here: where a link opens is read from its address (`AnyLink`). */}
             {[...links, ...externalLinks].map(({ label, href }) => (
-              <li key={href}>
+              <li key={`${label} ${href}`}>
                 <AnyLink href={href} className={LINK}>
                   {label}
                 </AnyLink>
