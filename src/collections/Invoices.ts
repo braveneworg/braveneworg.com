@@ -3,6 +3,7 @@ import type { CollectionConfig, FieldHook, TextFieldValidation, Where } from 'pa
 import { authenticated } from '@/lib/access/authenticated';
 import { authenticatedDrafts } from '@/lib/access/authenticatedDrafts';
 import {
+  actionsField,
   clientFields,
   dateSentField,
   draftOnly,
@@ -71,6 +72,7 @@ export const Invoices: CollectionConfig = {
     delete: authenticatedDrafts,
   },
   fields: [
+    actionsField(),
     numberField('invoice'),
     tokenField(),
     ...clientFields(),

@@ -11,6 +11,7 @@ import type {
   NumberFieldSingleValidation,
   SelectField,
   TextField,
+  UIField,
 } from 'payload';
 
 import {
@@ -49,6 +50,18 @@ export const draftOnly: FieldWriteAccess = {
 };
 
 export type DocumentKind = 'invoice' | 'estimate';
+
+/**
+ * The actions panel that opens an invoice's or an estimate's form: send,
+ * send again, cancel, duplicate, record a payment, make an invoice. A sent
+ * document is closed to the form around it, so the panel is how the owner
+ * changes one. The component reads which collection it stands in.
+ */
+export const actionsField = (): UIField => ({
+  name: 'actions',
+  type: 'ui',
+  admin: { components: { Field: '@/components/admin/document-actions#DocumentActions' } },
+});
 
 /** The global that holds the next number of each run. */
 export const DOCUMENT_NUMBERS = 'document-numbers';

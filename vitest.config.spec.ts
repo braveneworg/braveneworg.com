@@ -201,6 +201,7 @@ describe('the measured source set', () => {
       'src/collections/Towns.ts',
       'src/collections/Users.ts',
       'src/collections/WaitlistEntries.ts',
+      'src/components/admin/document-actions.tsx',
       'src/components/analytics.tsx',
       'src/components/blocks/case-study-teaser.example.ts',
       'src/components/blocks/case-study-teaser.tsx',

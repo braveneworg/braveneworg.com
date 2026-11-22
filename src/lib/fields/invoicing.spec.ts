@@ -1,6 +1,7 @@
 import type { ArrayField, FieldAccess, FieldHook, NumberField, PayloadRequest } from 'payload';
 
 import {
+  actionsField,
   clientFields,
   dateSentField,
   draftOnly,
@@ -61,6 +62,16 @@ describe('draftOnly', () => {
 
   it('lets the fields of a document that is not stored yet be filled in', () => {
     expect(draftOnly.update?.({ req } as AccessArgs)).toBe(true);
+  });
+});
+
+describe('actionsField', () => {
+  it('is a field with no data of its own, drawn by the actions panel', () => {
+    expect(actionsField()).toEqual({
+      name: 'actions',
+      type: 'ui',
+      admin: { components: { Field: '@/components/admin/document-actions#DocumentActions' } },
+    });
   });
 });
 

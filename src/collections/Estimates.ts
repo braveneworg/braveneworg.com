@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload';
 import { authenticated } from '@/lib/access/authenticated';
 import { authenticatedDrafts } from '@/lib/access/authenticatedDrafts';
 import {
+  actionsField,
   clientFields,
   dateSentField,
   fromField,
@@ -45,6 +46,7 @@ export const Estimates: CollectionConfig = {
     delete: authenticatedDrafts,
   },
   fields: [
+    actionsField(),
     numberField('estimate'),
     tokenField(),
     ...clientFields(),

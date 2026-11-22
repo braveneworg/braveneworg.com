@@ -55,6 +55,7 @@ describe('Estimates collection', () => {
   // Never payable: no date due, no promo code, no payment.
   it('holds what an invoice holds, less everything about paying', () => {
     expect(Estimates.fields.map((field) => ('name' in field ? field.name : ''))).toEqual([
+      'actions',
       'number',
       'token',
       'clientName',
@@ -79,6 +80,16 @@ describe('Estimates collection', () => {
         { label: 'Sent', value: 'sent' },
         { label: 'Cancelled', value: 'cancelled' },
       ],
+    });
+  });
+});
+
+describe('Estimates actions', () => {
+  // A sent document is closed to the form, so the panel's buttons are how the owner sends, cancels and so on.
+  it('opens the form with the actions panel, drawn by the site’s own component', () => {
+    expect(fieldNamed('actions')).toMatchObject({
+      type: 'ui',
+      admin: { components: { Field: '@/components/admin/document-actions#DocumentActions' } },
     });
   });
 });

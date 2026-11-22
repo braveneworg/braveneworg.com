@@ -1,0 +1,64 @@
+/*
+ * The actions panel of an invoice or an estimate in the Payload admin. The
+ * admin has no Tailwind: its own custom properties are used instead, so the
+ * panel follows the admin's light and dark themes.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.6);
+  margin-bottom: var(--base);
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(var(--base) * 0.5);
+}
+
+/* Payload's button carries a bottom margin of its own; a row sets its own gaps. */
+.row > button {
+  margin: 0;
+}
+
+.words {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.2);
+}
+
+.field > input,
+.field > select {
+  min-height: calc(var(--base) * 2);
+  padding: 0 calc(var(--base) * 0.6);
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+.result {
+  margin: 0;
+  padding: calc(var(--base) * 0.5) calc(var(--base) * 0.75);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-success-100);
+  color: var(--theme-success-750);
+  font-weight: 600;
+}
+
+.refusal {
+  composes: result;
+  background: var(--theme-error-100);
+  color: var(--theme-error-750);
+}

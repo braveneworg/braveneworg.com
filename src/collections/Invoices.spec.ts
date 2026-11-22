@@ -69,6 +69,7 @@ describe('Invoices collection', () => {
 
   it('holds its fields in the order the owner fills them in', () => {
     expect(Invoices.fields.map((field) => ('name' in field ? field.name : ''))).toEqual([
+      'actions',
       'number',
       'token',
       'clientName',
@@ -197,6 +198,16 @@ describe('Invoices estimate', () => {
       type: 'relationship',
       relationTo: 'estimates',
       access: serviceOnly,
+    });
+  });
+});
+
+describe('Invoices actions', () => {
+  // A sent document is closed to the form, so the panel's buttons are how the owner sends, cancels and so on.
+  it('opens the form with the actions panel, drawn by the site’s own component', () => {
+    expect(fieldNamed('actions')).toMatchObject({
+      type: 'ui',
+      admin: { components: { Field: '@/components/admin/document-actions#DocumentActions' } },
     });
   });
 });
