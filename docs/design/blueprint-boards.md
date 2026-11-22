@@ -136,11 +136,22 @@ the pointer and for text on a navy band.
   (`main-nav.tsx`); on a page outside the nav it fades in and out instead.
   The boards' nav has no hover or current-page state.
 - **The same ring glow behind the logo mark.** Owner addition (2026-11-08,
-  moved from behind the words to the mark 2026-11-10): the home page is
-  outside the nav, so there the glow rests centred behind the round mark in
-  the header, on every screen size; on every other page it fades in behind
-  the mark while the pointer or keyboard focus is on the logo link
-  (`brand-link.tsx`). The words stay clear of it.
+  moved from behind the words to the mark 2026-11-10): on the home page of
+  a phone, where the nav is behind the menu button, the glow rests centred
+  behind the round mark in the header. From `md` up the nav's Home link
+  holds it there (2026-11-21, below), and the mark is dark at rest. On every
+  page, at every width, it fades in behind the mark while the pointer or
+  keyboard focus is on the logo link (`brand-link.tsx`). The words stay
+  clear of it.
+- **Home is the first nav item.** Owner decision (2026-11-21), in the
+  header nav and the phone menu. The logo links home as before, and not
+  every visitor looks for the way home there. The link is the current page
+  on the home page alone (`isActivePath`), where it takes the ring glow
+  like any other item. That makes six items, the most the Header global
+  holds; the header stays on one row at 1280, with 95px to spare. From 768
+  to 799 the items stand 24px apart, not the boards' 28px: at 768 the six
+  were 6px too wide to share a row with the logo, and the header stood
+  three rows tall. The tablet board, at 834, keeps its 28px.
 - **A larger logo mark.** Owner request (2026-11-10): the boards draw the
   mark at 36px on a phone and 44px from md, where the shield's letters are
   about 5px. The vector mark (`public/imgs/bno.svg`) is 48px and 60px

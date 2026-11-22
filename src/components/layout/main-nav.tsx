@@ -64,7 +64,7 @@ const STATIC_GLOW = 'before:nav-glow before:absolute before:-inset-x-6 before:-i
  * The main nav, from `md` up. The current page's link sits over a ring glow;
  * under a pointer (or keyboard focus) the glow slides to the link in question
  * and slides back when the pointer leaves. On a page outside the nav, such as
- * the home page, it fades in under the pointer and out again. The server
+ * the audit page, it fades in under the pointer and out again. The server
  * HTML lights the current page without any script; once mounted, one moving
  * element takes over.
  */
@@ -122,7 +122,9 @@ export const MainNav = ({ navItems }: MainNavProps) => {
 
   return (
     <nav aria-label="Main" className="relative isolate hidden md:block">
-      <ul className="flex flex-wrap items-center gap-7" onPointerLeave={() => setHovered(null)}>
+      {/* The boards' gap is 28px. At 768, the first width that shows the nav, six items at that gap are 6px too
+          wide to stand beside the logo, and the header grew a third row. Below 800 the gap is 24px. */}
+      <ul className="flex flex-wrap items-center gap-6 min-[800px]:gap-7" onPointerLeave={() => setHovered(null)}>
         {navItems.map(({ label, href }) => {
           const active = href === activeHref;
 

@@ -21,9 +21,9 @@ interface SiteHeaderProps {
 
 /**
  * The navy band at the top of every page. On a phone: the logo (with the
- * ring glow behind the name on the home page), a filled Call button and the
- * menu. From `md` up: the logo, the main nav (with the ring glow under the
- * current page and the pointer), the number in an
+ * ring glow behind the mark on the home page), a filled Call button and the
+ * menu. From `md` up: the logo, the main nav, Home first (with the ring glow
+ * under the current page and the pointer), the number in an
  * outlined button and the audit CTA, which the button draws in the orange,
  * wrapping onto a second row where they do not fit on one.
  */

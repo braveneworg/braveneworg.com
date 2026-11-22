@@ -900,8 +900,10 @@ describe('global seeds', () => {
     expect(siteSettingsSeed.email).toBe('web@braveneworg.com');
   });
 
-  it('end the header nav with Contact', () => {
+  // Home comes first (owner decision, 2026-11-21): the logo links home too, but not every visitor looks for it there.
+  it('open the header nav with Home and end it with Contact', () => {
     expect((headerSeed.navItems ?? []).map(({ link }) => link)).toEqual([
+      { label: 'Home', href: '/' },
       { label: 'Services', href: '/services' },
       { label: 'Work', href: '/work' },
       { label: 'About', href: '/about' },

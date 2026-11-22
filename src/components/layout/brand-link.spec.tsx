@@ -51,12 +51,32 @@ describe('BrandLink', () => {
     expect(screen.getByText('Brave New Org')).toHaveClass('truncate');
   });
 
-  // The home page is outside the nav, so the nav shows no glow there; the
-  // mark takes its place and the rings rest centred behind it.
+  // Below md the nav is behind the menu button, so nothing in the header says
+  // "home" but the mark: the rings rest centred behind it.
   it('rests the ring glow behind the mark on the home page', () => {
     renderBrand('/');
 
     expect(glowBox()).toHaveClass('before:nav-glow', 'before:opacity-100');
+  });
+
+  // From md up the nav is on show and its Home link holds the glow; two
+  // glows side by side would say the same thing twice.
+  it('leaves the resting glow to the nav from md up on the home page', () => {
+    renderBrand('/');
+
+    expect(glowBox()).toHaveClass('md:before:opacity-0');
+  });
+
+  it('still lights the mark under the pointer and under focus on the home page', () => {
+    renderBrand('/');
+
+    expect(glowBox()).toHaveClass('group-hover:before:opacity-100', 'group-focus-visible:before:opacity-100');
+  });
+
+  it('leaves the resting glow to the nav on that first paint too', () => {
+    renderBrand('/index');
+
+    expect(glowBox()).toHaveClass('md:before:opacity-0');
   });
 
   // The same distance on every side of a round mark keeps the rings concentric with it.
