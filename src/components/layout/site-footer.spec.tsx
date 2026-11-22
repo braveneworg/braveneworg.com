@@ -35,6 +35,13 @@ const renderFooter = ({
 };
 
 describe('SiteFooter', () => {
+  // A printed page is the document alone: an invoice or an estimate a client keeps.
+  it('is left off a printed page', () => {
+    renderFooter();
+
+    expect(screen.getByRole('contentinfo')).toHaveClass('print:hidden');
+  });
+
   it('is the page footer landmark', () => {
     renderFooter();
 

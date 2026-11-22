@@ -96,9 +96,16 @@ describe('invoiceView', () => {
 
   it('shows each line item as what was done and what it costs', () => {
     expect(invoiceView(SENT, NOW).lineItems).toEqual([
-      { description: 'Launch Site, deposit', amount: 1200 },
-      { description: 'Online booking', amount: 375.5 },
+      { key: 'line-1', description: 'Launch Site, deposit', amount: 1200 },
+      { key: 'line-2', description: 'Online booking', amount: 375.5 },
     ]);
+  });
+
+  // Two lines may read alike, and the stored row's id stays in the database: a line is told apart by its place.
+  it('gives each line a key of its own, from its place in the list', () => {
+    const twice = { ...SENT, lineItems: [SENT.lineItems[0], SENT.lineItems[0]].filter((line) => line !== undefined) };
+
+    expect(invoiceView(twice, NOW).lineItems.map(({ key }) => key)).toEqual(['line-1', 'line-2']);
   });
 
   // The business plan: no hourly work on this brand. Nothing a client is shown states or implies a rate.
@@ -199,7 +206,7 @@ describe('estimateView', () => {
       status: 'sent',
       from: SENDER,
       clientName: 'Casey Client',
-      lineItems: [{ description: 'Launch Site', amount: 2400 }],
+      lineItems: [{ key: 'line-1', description: 'Launch Site', amount: 2400 }],
       total: 2400,
       dateSent: '2026-11-20T18:00:00.000Z',
     });

@@ -9,7 +9,7 @@ interface MobileActionBarProps {
 export const MobileActionBar = ({ phone }: MobileActionBarProps) => (
   <nav
     aria-label="Quick actions"
-    className="border-line fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2.5 border-t bg-white px-4 pt-3 pb-5 lg:hidden"
+    className="border-line fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2.5 border-t bg-white px-4 pt-3 pb-5 lg:hidden print:hidden"
   >
     <Button href={toTelHref(phone)} variant="secondary">
       Call

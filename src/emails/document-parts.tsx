@@ -1,6 +1,5 @@
-import { Children, type ReactNode } from 'react';
-
 import { Button, Column, Row, Section, Text } from '@react-email/components';
+import type { ReactNode } from 'react';
 
 import { formatUsdExact } from '@/lib/format-usd';
 import type { DocumentLine, Sender } from '@/lib/invoice-view';
@@ -99,19 +98,16 @@ interface LinesProps {
  */
 export const Lines = ({ lineItems, totalLabel, total, discount }: LinesProps) => (
   <Section style={{ margin: '0 0 20px', color: INK }}>
-    {/* Two lines may read alike, and a line has nothing of its own to key on: React keys them by their place. */}
-    {Children.toArray(
-      lineItems.map(({ description, amount }) => (
-        <Row style={RULE}>
-          <Column style={{ verticalAlign: 'top' }}>
-            <Text style={CELL}>{description}</Text>
-          </Column>
-          <Column style={AMOUNT}>
-            <Text style={CELL}>{formatUsdExact(amount)}</Text>
-          </Column>
-        </Row>
-      ))
-    )}
+    {lineItems.map(({ key, description, amount }) => (
+      <Row key={key} style={RULE}>
+        <Column style={{ verticalAlign: 'top' }}>
+          <Text style={CELL}>{description}</Text>
+        </Column>
+        <Column style={AMOUNT}>
+          <Text style={CELL}>{formatUsdExact(amount)}</Text>
+        </Column>
+      </Row>
+    ))}
     <Row style={{ borderTop: `2px solid ${INK}` }}>
       <Column>
         <Text style={discount ? { ...STRONG, padding: '12px 0 0' } : SUM_CELL}>{totalLabel}</Text>

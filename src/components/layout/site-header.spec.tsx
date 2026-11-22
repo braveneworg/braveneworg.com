@@ -14,6 +14,13 @@ const renderHeader = (): void => {
 };
 
 describe('SiteHeader', () => {
+  // A printed page is the document alone: an invoice or an estimate a client keeps.
+  it('is left off a printed page', () => {
+    renderHeader();
+
+    expect(screen.getByRole('banner')).toHaveClass('print:hidden');
+  });
+
   it('is a navy band', () => {
     renderHeader();
 

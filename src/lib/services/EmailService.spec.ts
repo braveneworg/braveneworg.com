@@ -278,7 +278,7 @@ const INVOICE = {
   status: 'sent' as const,
   from: SENDER,
   clientName: 'Casey Client',
-  lineItems: [{ description: 'Launch Site, deposit', amount: 1200 }],
+  lineItems: [{ key: 'line-1', description: 'Launch Site, deposit', amount: 1200 }],
   total: 1200,
   amountOwed: 1200,
   overdue: false,
@@ -291,7 +291,7 @@ const ESTIMATE = {
   status: 'sent' as const,
   from: SENDER,
   clientName: 'Casey Client',
-  lineItems: [{ description: 'Launch Site', amount: 2400 }],
+  lineItems: [{ key: 'line-1', description: 'Launch Site', amount: 2400 }],
   total: 2400,
   dateSent: '2026-11-20T18:00:00.000Z',
 };

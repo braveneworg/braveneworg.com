@@ -5,6 +5,13 @@ import { ConsentBanner } from './consent-banner';
 const banner = (): HTMLElement => screen.getByRole('region', { name: 'Analytics cookies' });
 
 describe('ConsentBanner', () => {
+  // A printed page is the document alone: an invoice or an estimate a client keeps.
+  it('is left off a printed page', () => {
+    render(<ConsentBanner onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(banner()).toHaveClass('print:hidden');
+  });
+
   it('asks in a labelled region, so it is found among the landmarks', () => {
     render(<ConsentBanner onChoose={vi.fn()} onDismiss={vi.fn()} />);
 

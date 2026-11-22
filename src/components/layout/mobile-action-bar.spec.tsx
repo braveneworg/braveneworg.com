@@ -3,6 +3,13 @@ import { render, screen } from '@testing-library/react';
 import { MobileActionBar } from './mobile-action-bar';
 
 describe('MobileActionBar', () => {
+  // A printed page is the document alone: an invoice or an estimate a client keeps.
+  it('is left off a printed page', () => {
+    render(<MobileActionBar phone="(919) 555-0100" />);
+
+    expect(screen.getByRole('navigation', { name: 'Quick actions' })).toHaveClass('print:hidden');
+  });
+
   it('offers a call action', () => {
     render(<MobileActionBar phone="(919) 555-0100" />);
 

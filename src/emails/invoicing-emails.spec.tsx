@@ -22,8 +22,8 @@ const INVOICE: InvoiceView = {
   from: FROM,
   clientName: 'Casey Client',
   lineItems: [
-    { description: 'Launch Site, deposit', amount: 1200 },
-    { description: 'Online booking', amount: 375.5 },
+    { key: 'line-1', description: 'Launch Site, deposit', amount: 1200 },
+    { key: 'line-2', description: 'Online booking', amount: 375.5 },
   ],
   total: 1575.5,
   amountOwed: 1575.5,
@@ -111,7 +111,7 @@ describe('EstimateEmail', () => {
     status: 'sent',
     from: FROM,
     clientName: 'Casey Client',
-    lineItems: [{ description: 'Launch Site', amount: 2400 }],
+    lineItems: [{ key: 'line-1', description: 'Launch Site', amount: 2400 }],
     total: 2400,
     dateSent: '2026-11-20T18:00:00.000Z',
   };

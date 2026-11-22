@@ -40,6 +40,8 @@ export const senderFrom = ({
 
 /** One line item as a client reads it: what was done and what it costs. */
 export interface DocumentLine {
+  /** Tells the line from its neighbours when it is drawn: its place in the list, since two lines may read alike. */
+  key: string;
   description: string;
   amount: number;
 }
@@ -125,7 +127,7 @@ const documentView = ({ number, from, clientName, lineItems, dateSent }: StoredD
   number: number ?? '',
   from: senderOf(from),
   clientName,
-  lineItems: lineItems.map(({ description, amount }) => ({ description, amount })),
+  lineItems: lineItems.map(({ description, amount }, index) => ({ key: `line-${index + 1}`, description, amount })),
   total: totalOf(lineItems),
   ...(dateSent ? { dateSent } : {}),
 });
