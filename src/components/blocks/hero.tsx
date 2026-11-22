@@ -1,3 +1,4 @@
+import { AnyLink } from '@/components/ui/any-link';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
@@ -63,12 +64,12 @@ const Opener = ({ location, eyebrow }: Pick<HeroBlock, 'location' | 'eyebrow'>) 
       className="text-orange-light text-13 mb-3.5 font-semibold tracking-[0.08em] uppercase md:mb-4.5 md:text-sm"
     >
       {place ? (
-        <a
+        <AnyLink
           href={place.href}
           className="decoration-ink-line underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
         >
           {place.label}
-        </a>
+        </AnyLink>
       ) : null}
       {place && eyebrow ? ' · ' : null}
       {eyebrow}

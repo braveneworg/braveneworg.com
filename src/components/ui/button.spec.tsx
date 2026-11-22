@@ -132,3 +132,49 @@ describe('Button', () => {
     expect(screen.getByRole('link', { name: 'Call' })).toHaveClass('w-full');
   });
 });
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow, wherever it is drawn.
+describe('Button to an outside link', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  const renderOutside = (): HTMLElement => {
+    render(
+      <Button href="https://www.linkedin.com/in/someone" variant="on-ink">
+        LinkedIn
+      </Button>
+    );
+
+    return screen.getByRole('link');
+  };
+
+  it('opens in a new tab', () => {
+    expect(renderOutside()).toHaveAttribute('target', '_blank');
+  });
+
+  it('tells a screen reader so after its label', () => {
+    renderOutside();
+
+    expect(screen.getByRole('link', { name: 'LinkedIn (opens in a new tab)' })).toBeInTheDocument();
+  });
+
+  it('ends in one up-right arrow', () => {
+    expect(renderOutside().querySelectorAll('svg.lucide-arrow-up-right')).toHaveLength(1);
+  });
+
+  it('keeps the look of the variant it was given', () => {
+    expect(renderOutside()).toHaveClass('border-ink-line', 'inline-flex');
+  });
+
+  it.each(['/services', 'https://braveneworg.com/audit', 'tel:+19195550100'])(
+    'leaves %j in this tab, with no arrow',
+    (href) => {
+      render(<Button href={href}>Label</Button>);
+
+      const link = screen.getByRole('link', { name: 'Label' });
+
+      expect([link.getAttribute('target'), link.querySelector('svg')]).toEqual([null, null]);
+    }
+  );
+});

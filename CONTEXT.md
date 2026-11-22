@@ -72,14 +72,23 @@ study's summary.
 _Avoid_: thumbnail, preview, desktop mockup, browser shot
 
 **Live site link**:
-The link from a phone or desktop screenshot to the site it pictures. It leaves
-this site, and shows the site's address as its text.
+The link from a phone or desktop screenshot to the site it pictures. An
+outside link that shows the site's address as its text.
 _Avoid_: attribution link, website link, visit link, external link
 
 **Case study link**:
 The link from a phone or desktop screenshot to the case study about the site
 it pictures. It exists only when that case study is published.
 _Avoid_: work link, proof link, read-more link
+
+### Links
+
+**Outside link**:
+A link to an address on another site. It opens in a new tab, so this site
+stays open behind it, and carries the up-right arrow to say so. A link to a
+phone number or an email address is not one, and neither is a full address
+that names this site.
+_Avoid_: external link, outbound link, offsite link
 
 ### Backups
 

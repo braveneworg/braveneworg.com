@@ -1,4 +1,4 @@
-import { bold, bulletList, code, heading, link, paragraph, paragraphs, richText, text } from './lexical';
+import { bold, bulletList, code, heading, italic, link, paragraph, paragraphs, richText, text } from './lexical';
 
 describe('paragraphs', () => {
   it('builds one Lexical paragraph per string, under a root node', () => {
@@ -68,25 +68,33 @@ describe('text and bold', () => {
     expect(bold('Check:')).toMatchObject({ type: 'text', text: 'Check:', format: 1 });
   });
 
+  it('italic sets only the italic bit of the format', () => {
+    expect(italic('the standard we design toward')).toMatchObject({
+      type: 'text',
+      text: 'the standard we design toward',
+      format: 2,
+    });
+  });
+
   it('code sets only the code bit of the format', () => {
     expect(code('<button>')).toMatchObject({ type: 'text', text: '<button>', format: 16 });
   });
 });
 
 describe('link', () => {
-  it('is a custom link to the URL, opening in the same tab, around plain text', () => {
+  it('is a custom link to the URL, around plain text', () => {
     expect(link('Request a website audit', '/audit')).toMatchObject({
       type: 'link',
-      fields: { linkType: 'custom', url: '/audit', newTab: false },
+      fields: { linkType: 'custom', url: '/audit' },
       children: [{ type: 'text', text: 'Request a website audit', format: 0 }],
     });
   });
 
-  it('opens in a new tab when asked to', () => {
-    expect(link('WebAIM Million', 'https://webaim.org/projects/million/', { newTab: true }).fields).toEqual({
+  // Where a link opens is read from its address when it is drawn (`isOutsideLink`), so the node says nothing of it.
+  it('stores an address and nothing about the tab it opens in', () => {
+    expect(link('WebAIM Million', 'https://webaim.org/projects/million/').fields).toEqual({
       linkType: 'custom',
       url: 'https://webaim.org/projects/million/',
-      newTab: true,
     });
   });
 });

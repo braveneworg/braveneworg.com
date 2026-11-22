@@ -1,6 +1,8 @@
-import { ArrowUpRight, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+
+import { AnyLink } from './any-link';
 
 interface LiveSiteLinkProps {
   /** The pictured site's full address, starting with `https://`. Anything else renders nothing. */
@@ -26,11 +28,12 @@ const hostnameOf = (website: string | null | undefined): string | null => {
 };
 
 /**
- * The live site link: from a phone or desktop screenshot to the site it pictures. It
- * shows the bare address, opens in a new tab so this page stays open behind
- * it, and says both to a screen reader. Search engines are asked not to
- * follow it (`nofollow`): an owner request while a pictured site is a staging
- * site, to be lifted when that changes.
+ * The live site link: from a phone or desktop screenshot to the site it
+ * pictures. An outside link that shows the bare address as its text, so it
+ * opens in a new tab, ends in the up-right arrow and says both to a screen
+ * reader, as every outside link does. Search engines are asked not to follow
+ * it (`nofollow`): an owner request while a pictured site is a staging site,
+ * to be lifted when that changes.
  */
 export function LiveSiteLink({ website, globe = false, className }: LiveSiteLinkProps) {
   const hostname = hostnameOf(website);
@@ -40,23 +43,22 @@ export function LiveSiteLink({ website, globe = false, className }: LiveSiteLink
   }
 
   return (
-    <a
+    <AnyLink
       href={website}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
+      nofollow
+      // The arrow of a caption: 16px beside the 15px address, spaced by the link's own gap.
+      arrowClassName="ml-0 size-4 align-middle"
       className={cn(
         'text-15 inline-flex min-h-6 items-center gap-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4',
         className
       )}
     >
       {globe ? <Globe aria-hidden="true" size={16} className="shrink-0" /> : null}
-      {/* One inline box, so the flex layout keeps the spaces around the screen-reader text. */}
+      {/* One inline box, so the flex layout keeps the space after the screen-reader text. */}
       <span>
         <span className="sr-only">Visit </span>
         {hostname}
-        <span className="sr-only"> (opens in a new tab)</span>
       </span>
-      <ArrowUpRight aria-hidden="true" size={16} className="shrink-0" />
-    </a>
+    </AnyLink>
   );
 }

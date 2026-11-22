@@ -296,3 +296,46 @@ describe('MainNav', () => {
     expect(positionOf(glow())).toEqual(['240px', '0px', '80px', '24px']);
   });
 });
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow, in the nav too.
+describe('MainNav with an outside link among its items', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  const renderWithOutside = (): void => {
+    vi.mocked(usePathname).mockReturnValue('/');
+    render(<MainNav navItems={[...NAV, { label: 'Portfolio', href: 'https://mkelley33.com' }]} />);
+  };
+
+  it('opens it in a new tab, closed by the arrow', () => {
+    renderWithOutside();
+
+    expect(opening(screen.getByRole('link', { name: 'Portfolio (opens in a new tab)' }))).toEqual([
+      '_blank',
+      'noopener',
+      1,
+    ]);
+  });
+
+  it('keeps the pages of this site in this tab', () => {
+    renderWithOutside();
+
+    expect(['Services', 'Work', 'About'].map((name) => opening(link(name)))).toEqual(
+      Array.from({ length: 3 }, () => [null, null, 0])
+    );
+  });
+
+  it('draws it like the links beside it', () => {
+    renderWithOutside();
+
+    expect(screen.getByRole('link', { name: /^Portfolio/ })).toHaveClass('font-medium', 'text-white');
+  });
+});

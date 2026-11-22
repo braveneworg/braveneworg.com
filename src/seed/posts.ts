@@ -89,10 +89,10 @@ const phonePost = (categories: SeedIds): PostSeed => ({
 /**
  * The second article, the owner's own: written and published in the admin on
  * 2026-11-15 and mirrored here from the live site, with no category, their
- * search title and description, and sources opening in a new tab. One change:
- * the live copy names the business without ", LLC" in the excerpt and the
- * second paragraph, and the source writes the legal name wherever it names
- * the business (`scripts/legal-name.spec.ts`), so both carry it here.
+ * search title and description, and its cited sources as outside links. One
+ * change: the live copy names the business without ", LLC" in the excerpt
+ * and the second paragraph, and the source writes the legal name wherever it
+ * names the business (`scripts/legal-name.spec.ts`), so both carry it here.
  */
 const ACCESSIBILITY_POST: PostSeed = {
   title: 'An Accessible Website Is One More Customers Can Use',
@@ -124,14 +124,13 @@ const ACCESSIBILITY_POST: PostSeed = {
       'About ',
       link(
         '1 in 4 U.S. adults',
-        'https://www.cdc.gov/ncbddd/disabilityandhealth/features/kf-adult-prevalence-disabilities.html',
-        { newTab: true }
+        'https://www.cdc.gov/ncbddd/disabilityandhealth/features/kf-adult-prevalence-disabilities.html'
       ),
       " reports having a disability. Among people 65 and older, it's about 2 in 5. If you run a plumbing, roofing, or renovation business in the Triangle, those are your customers, and often the ones who need help most urgently."
     ),
     paragraph(
       'Now look at what they find online. WebAIM tests the top one million home pages every year. In 2026, ',
-      link('95.9% had detectable accessibility failures', 'https://webaim.org/projects/million/', { newTab: true }),
+      link('95.9% had detectable accessibility failures', 'https://webaim.org/projects/million/'),
       ', averaging 56 errors per page. The most common problems are basic: text too faint to read (84% of pages), images with no description (53%), and form fields with no label (51%).'
     ),
     paragraph(
@@ -152,8 +151,7 @@ const ACCESSIBILITY_POST: PostSeed = {
       ' Plaintiffs filed ',
       link(
         '3,117 website accessibility lawsuits',
-        'https://www.adatitleiii.com/2026/03/federal-court-website-accessibility-lawsuit-filings-bounce-back-in-2025/',
-        { newTab: true }
+        'https://www.adatitleiii.com/2026/03/federal-court-website-accessibility-lawsuit-filings-bounce-back-in-2025/'
       ),
       " in federal court in 2025, up 27% from the year before. We're not lawyers and this isn't legal advice. But a site built to the standard from the start is a smaller target than one patched after a demand letter arrives."
     ),
@@ -216,7 +214,7 @@ const ACCESSIBILITY_POST: PostSeed = {
     ),
     paragraph(
       'If any of that goes badly, your customers are hitting the same wall. ',
-      link('Request a website audit', 'https://braveneworg.com/audit', { newTab: true }),
+      link('Request a website audit', 'https://braveneworg.com/audit'),
       " and we'll record a video walking through what we find on your site and what we'd fix first. Fast, mobile-first, accessible websites for Triangle service businesses are what we build."
     )
   ),

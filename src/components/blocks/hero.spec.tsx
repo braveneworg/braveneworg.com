@@ -325,8 +325,12 @@ describe('Hero', () => {
 
     const opener = screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling;
 
-    expect([opener?.textContent, screen.getByRole('link', { name: 'Wake Forest, NC' }).getAttribute('href')]).toEqual([
-      'Wake Forest, NC · Serving the Triangle, surrounding communities, and beyond',
+    // The location's map is an outside link, so a screen reader hears where it opens.
+    expect([
+      opener?.textContent,
+      screen.getByRole('link', { name: 'Wake Forest, NC (opens in a new tab)' }).getAttribute('href'),
+    ]).toEqual([
+      'Wake Forest, NC (opens in a new tab) · Serving the Triangle, surrounding communities, and beyond',
       heroExample.location?.href,
     ]);
   });
@@ -354,7 +358,11 @@ describe('Hero', () => {
 
   it('opens with the location alone when there is no eyebrow', () => {
     render(
-      <Hero blockType="hero" heading="Services" location={{ label: 'Wake Forest, NC', href: 'https://maps.example' }} />
+      <Hero
+        blockType="hero"
+        heading="Services"
+        location={{ label: 'Wake Forest, NC', href: '/web-design/wake-forest' }}
+      />
     );
 
     expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling).toHaveTextContent(
@@ -402,7 +410,7 @@ describe('Hero', () => {
   it('keeps the accent on a primary CTA that leads elsewhere', () => {
     render(<Hero blockType="hero" heading="About" primaryCta={{ label: 'Connect', href: 'https://example.com' }} />);
 
-    expect(screen.getByRole('link', { name: 'Connect' })).toHaveClass('bg-accent');
+    expect(screen.getByRole('link', { name: /^Connect/ })).toHaveClass('bg-accent');
   });
 
   it('outlines the secondary CTA on the band', () => {
@@ -534,5 +542,62 @@ describe('Hero', () => {
     );
 
     expect(screen.getByRole('img', { name: 'A phone showing a fast site' })).toBeInTheDocument();
+  });
+});
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow.
+describe('Hero with outside links', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  const MAP = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
+
+  it('opens the location’s map in a new tab, closed by the arrow', () => {
+    render(<Hero blockType="hero" heading="Services" location={{ label: 'Wake Forest, NC', href: MAP }} />);
+
+    expect(opening(screen.getByRole('link', { name: 'Wake Forest, NC (opens in a new tab)' }))).toEqual([
+      '_blank',
+      'noopener',
+      1,
+    ]);
+  });
+
+  it('keeps a location that is a page of this site in this tab', () => {
+    render(
+      <Hero
+        blockType="hero"
+        heading="Services"
+        location={{ label: 'Wake Forest, NC', href: '/web-design/wake-forest' }}
+      />
+    );
+
+    expect(opening(screen.getByRole('link', { name: 'Wake Forest, NC' }))).toEqual([null, null, 0]);
+  });
+
+  it('opens a call to action on another site in a new tab, closed by the arrow', () => {
+    render(
+      <Hero
+        blockType="hero"
+        heading="About"
+        primaryCta={{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/someone' }}
+        secondaryCta={{ label: 'Our work', href: '/work' }}
+      />
+    );
+
+    expect([
+      opening(screen.getByRole('link', { name: 'LinkedIn (opens in a new tab)' })),
+      opening(screen.getByRole('link', { name: 'Our work' })),
+    ]).toEqual([
+      ['_blank', 'noopener', 1],
+      [null, null, 0],
+    ]);
   });
 });

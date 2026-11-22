@@ -141,6 +141,10 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   hero, packages, case-study teaser, reviews, towns, process steps, FAQ, call-to-action banner, rich text, comparison
   table and stats. Add, remove and drag blocks to reorder them. The **SEO** tab sets the title and description Google
   shows; leave it empty to use the page's own title and hero subheading.
+- **Links to other sites.** Type the full address (`https://…`) wherever a link is asked for: a button, the nav, the
+  footer, or a link in text. A link to another site always opens in a new tab and ends in a small up-right arrow, and a
+  link to a page of this site never does; there is no "Open in new tab" box to tick. For a page of this site, type its
+  path (`/services`).
 - **Live preview.** On a page, case study, town or post, press **Live Preview** to see the draft beside the editor; it
   refreshes as you type. Changes save as a draft automatically and are not public until you press **Publish changes**.
   The **Preview** button opens the draft in its own tab, with a bar at the top to leave preview.
@@ -328,6 +332,14 @@ themselves in either state.
 
 ## Decisions log
 
+- **Where a link opens is read from its address.** The owner asked (2026-11-21) for every link to another site to
+  show that it opens in a new tab. A link to a web address on another host (an "outside link") always opens a new tab,
+  ends in one up-right arrow, shows "Opens in a new tab" in a bubble under a pointer or on keyboard focus, and says so
+  to a screen reader; no other link opens a new tab. The editor's "Open in new tab" box is gone from the rich text
+  link drawer, since it could only disagree with the rule, and what it stored on older links is left in the database
+  and not read. Outside links carry `rel="noopener"` and send the referrer (no `noreferrer`), so the sites linked can
+  see the visit came from here; the live site link alone keeps `nofollow`. An address typed as `http://` in rich text
+  is an outside link too. A touch screen gets the arrow without the bubble.
 - **Prices are set once, in Pricing, and copy names them by token.** The owner asked (2026-11-15) for one place to
   change the audit, package and Care Plan prices and have the content follow. The six numbers are fields on the
   **Pricing** global; copy holds a price token such as `{{auditPrice}}`, and the repositories write the current price
@@ -515,8 +527,9 @@ whether a fee applies, marked "Owner to set" in the plan), and every credential 
 package "Most chosen"; the plan does not say which, so a service's `highlight` field stays empty until it is true.
 
 Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
-screenshot in the home hero and on the case study, the About hero (LinkedIn and mkelley33.com links, the Fake Four
-screenshot), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
+screenshot in the home hero and on the case study, the About hero (its heading and the line under it, the LinkedIn
+and mkelley33.com links, the Fake Four screenshot), the six town pages (headline, intro, heading, copy, search title
+and description, mirrored on 2026-11-21), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
 (`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page

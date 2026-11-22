@@ -39,9 +39,6 @@ const { email, phone, locality, region } = siteSettingsSeed;
 
 const updated = paragraph(`Last updated: ${LEGAL_UPDATED}`);
 
-/** A provider's own policy, on its own site. */
-const external = (label: string, url: string): ReturnType<typeof link> => link(label, url, { newTab: true });
-
 /** How to reach the business, closing both documents. */
 const contactLine = paragraph(
   `Brave New Org, LLC, ${locality}, ${region}. Email: `,
@@ -130,35 +127,35 @@ export const privacyPolicy: LexicalContent = richText(
     'We share personal information with the service providers that help us run the Site and our business, and only as needed for them to do so:'
   ),
   bulletList(
-    [bold('Stripe'), ' processes payments. ', external('Stripe privacy policy', 'https://stripe.com/privacy'), '.'],
+    [bold('Stripe'), ' processes payments. ', link('Stripe privacy policy', 'https://stripe.com/privacy'), '.'],
     [
       bold('Cloudflare'),
       ' provides Turnstile, which checks that a form is being submitted by a person and not a bot. ',
-      external('Cloudflare privacy policy', 'https://www.cloudflare.com/privacypolicy/'),
+      link('Cloudflare privacy policy', 'https://www.cloudflare.com/privacypolicy/'),
       '.',
     ],
     [
       bold('Resend'),
       ' delivers the emails the Site sends, including your messages to us and our confirmations to you. ',
-      external('Resend privacy policy', 'https://resend.com/legal/privacy-policy'),
+      link('Resend privacy policy', 'https://resend.com/legal/privacy-policy'),
       '.',
     ],
     [
       bold('Vercel'),
       ' hosts the Site and provides the analytics described above. ',
-      external('Vercel privacy notice', 'https://vercel.com/legal/privacy-notice'),
+      link('Vercel privacy notice', 'https://vercel.com/legal/privacy-notice'),
       '.',
     ],
     [
       bold('Google'),
       ' provides Google Analytics, which runs only if you allow it. ',
-      external('Google privacy policy', 'https://policies.google.com/privacy'),
+      link('Google privacy policy', 'https://policies.google.com/privacy'),
       '.',
     ],
     [
       bold('MongoDB'),
       ' hosts the database where audit requests and waitlist entries are stored. ',
-      external('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
+      link('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
       '.',
     ]
   ),

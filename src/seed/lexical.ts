@@ -8,6 +8,9 @@ export type LexicalContent = RichTextBlock['content'];
 /** The Lexical text-format bit for bold (`NodeFormat.IS_BOLD`). */
 const BOLD = 1;
 
+/** The Lexical text-format bit for italic (`NodeFormat.IS_ITALIC`). */
+const ITALIC = 2;
+
 /** The Lexical text-format bit for inline code (`NodeFormat.IS_CODE`). */
 const CODE = 16;
 
@@ -28,7 +31,7 @@ type LinkNode = {
   format: '';
   indent: 0;
   version: 3;
-  fields: { linkType: 'custom'; url: string; newTab: boolean };
+  fields: { linkType: 'custom'; url: string };
   children: TextNode[];
 };
 
@@ -93,16 +96,20 @@ export const text = (value: string): TextNode => ({
 /** A bold run of text. */
 export const bold = (value: string): TextNode => ({ ...text(value), format: BOLD });
 
+/** An italic run of text. */
+export const italic = (value: string): TextNode => ({ ...text(value), format: ITALIC });
+
 /** A run of inline code: an element, an attribute, a CSS feature. */
 export const code = (value: string): TextNode => ({ ...text(value), format: CODE });
 
 /**
- * A link to a URL (a path on this site or an absolute address), opening in
- * the same tab unless `newTab` asks for a new one. Payload's link node
- * carries an id; this one is derived from the link so a re-run of the seed
- * builds the same document.
+ * A link to a URL (a path on this site or an absolute address). It says
+ * nothing of the tab it opens in: the address decides when the link is drawn
+ * (`isOutsideLink`), and an outside link opens a new one. Payload's link
+ * node carries an id; this one is derived from the link so a re-run of the
+ * seed builds the same document.
  */
-export const link = (label: string, url: string, { newTab = false }: { newTab?: boolean } = {}): LinkNode => ({
+export const link = (label: string, url: string): LinkNode => ({
   type: 'link',
   id: `${url} ${label}`
     .toLowerCase()
@@ -112,7 +119,7 @@ export const link = (label: string, url: string, { newTab = false }: { newTab?: 
   format: '',
   indent: 0,
   version: 3,
-  fields: { linkType: 'custom', url, newTab },
+  fields: { linkType: 'custom', url },
   children: [text(label)],
 });
 
