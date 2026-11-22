@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-21
+Last updated: 2026-11-22
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -421,7 +421,13 @@ pnpm run format               # Prettier write (format:check = no write)
   cards, feeds, JSON-LD, emails, the footer, the seed, the docs. The header's
   logo and brand alone stay "Brave New Org". `scripts/legal-name.spec.ts`
   fails on a mention in `src/` without it; the sender name in `EMAIL_FROM` is
-  the one stated exception (README decisions log).
+  the one stated exception (README decisions log). The rule is for copy
+  written here. What the owner writes in the admin is mirrored into the seed
+  word for word: never add ", LLC" to it (owner rule, 2026-11-22). Their
+  sentences that name the business without it are listed in that spec
+  (`OWNER_WORDING`), and a new one joins the list only when the live site
+  has it.
+  See `docs/lessons/payload/a-mirror-added-llc-to-the-owners-wording.md`.
 - Orange has two jobs and no other (owner's picks, 2026-11-19, rows 3e · 1
   and 3e · 2). The audit button: `Button` draws every link to the audit
   page as its `audit` variant, navy text on the orange, whatever variant it
