@@ -48,3 +48,23 @@ an element the test was not interested in.
 
 `findBy*` promises only that _some_ match exists, not that the match is the
 one the test means. Query for what distinguishes the final state.
+
+## The state in between (2026-11-22)
+
+`invoice-checkout.spec.tsx` asserted the other half of the same race: what
+is shown _while_ the answer is awaited ("Confirming your payment…"). The
+mocked action answered on a later tick, as the rule above asks, and the test
+then looked for the in-between state after an `await act(…)`. Whether the
+tick had fired by then varied: the pre-commit run failed once and passed on
+the retry, three full runs passed, and the hook's own command failed two
+runs in six.
+
+- A test of the state in between hands the component an answer that never
+  comes: `mockReturnValue(new Promise(() => undefined))`. A later tick is
+  for tests of what replaces that state.
+- When a hook's test run fails and the retry passes, do not go on. Run the
+  hook's own command (`pnpm exec vitest run --changed HEAD~1`) until it
+  fails again and read the name. A full `test:run` schedules the files
+  differently and may never show it.
+- Do not pipe a commit's output through `tail`: the failing test's name is
+  the first thing a short tail cuts off.

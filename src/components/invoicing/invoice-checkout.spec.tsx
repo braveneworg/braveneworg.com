@@ -107,6 +107,8 @@ describe('InvoiceCheckout', () => {
   describe('once Stripe says Checkout is complete', () => {
     // Nothing here writes a payment: the webhook does. The page asks the server what Stripe says.
     it('asks the server where the payment stands, and says it is confirming meanwhile', async () => {
+      // An answer that never comes: "meanwhile" must not depend on which tick a mocked answer lands on.
+      vi.mocked(invoicePaymentState).mockReturnValue(new Promise(() => undefined));
       renderCheckout(CHECKOUT);
       await complete();
 
