@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { AnyLink } from '@/components/ui/any-link';
 import { Badge } from '@/components/ui/badge';
 import { BrowserFrame } from '@/components/ui/browser-frame';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,10 @@ import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { paragraphs } from '@/seed/lexical';
+
+/** A link in running text, as the rich text draws one. */
+const TEXT_LINK =
+  'text-accent focus-visible:outline-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2';
 
 const Specimen = ({ name, children }: { name: string; children: ReactNode }) => (
   <div className="border-line flex flex-col gap-4 border-t pt-6">
@@ -58,6 +63,36 @@ export const PrimitiveGallery = () => (
         <Heading level={4} size="sm">
           <HeadingLink href="/services">On the paper band</HeadingLink>
         </Heading>
+      </div>
+    </Specimen>
+    {/* An outside link in each place it stands: running text, a heading, a button, a navy band, beside a link to this site. */}
+    <Specimen name="AnyLink">
+      <Text>
+        An outside link, such as{' '}
+        <AnyLink href="https://webaim.org/projects/million/" className={TEXT_LINK}>
+          the WebAIM Million
+        </AnyLink>
+        , opens in a new tab and ends in the up-right arrow. A link to{' '}
+        <AnyLink href="/services" className={TEXT_LINK}>
+          a page of this site
+        </AnyLink>{' '}
+        stays in this tab and carries no arrow.
+      </Text>
+      <Heading level={4} size="sm">
+        <HeadingLink href="https://webaim.org/projects/million/">A heading that leaves the site</HeadingLink>
+      </Heading>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button href="https://www.linkedin.com/" variant="secondary">
+          Outside button
+        </Button>
+        <div className="bg-ink rounded-lg px-6 py-4">
+          <AnyLink
+            href="https://www.google.com/maps"
+            className="text-orange-light text-13 font-semibold tracking-[0.08em] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            On a navy band
+          </AnyLink>
+        </div>
       </div>
     </Specimen>
     <Specimen name="Text">

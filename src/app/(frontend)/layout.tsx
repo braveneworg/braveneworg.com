@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import { Analytics } from '@/components/analytics';
 import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { MobileActionBar } from '@/components/layout/mobile-action-bar';
+import { OutsideLinkTips } from '@/components/layout/outside-link-tips';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
@@ -127,6 +128,9 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
           cookieSettings={googleAnalyticsId() !== undefined}
         />
         <MobileActionBar phone={settings.phone} />
+        {/* Every outside link shows its "Opens in a new tab" bubble by CSS. This is the one script behind them all:
+            Escape hides the open bubble, and one that would leave the screen is turned to where it fits. */}
+        <OutsideLinkTips />
         {/* Only while every audit slot is held: links to the audit page then open the waitlist instead. A layout
             is not rendered again on a client navigation, so an open tab keeps the answer it loaded with; the audit
             page and the form's action each ask for themselves. */}

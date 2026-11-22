@@ -1,9 +1,8 @@
 import { Fragment } from 'react';
 
-import Link from 'next/link';
-
 import { Phone } from 'lucide-react';
 
+import { AnyLink } from '@/components/ui/any-link';
 import { Container } from '@/components/ui/container';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { townPath } from '@/lib/routes';
@@ -52,9 +51,9 @@ interface PlaceProps {
 /** "Wake Forest, NC", linked to the map once the owner has set one. */
 const Place = ({ locality, region, mapsUrl }: PlaceProps) =>
   mapsUrl ? (
-    <a href={mapsUrl} className={LINK}>
+    <AnyLink href={mapsUrl} className={LINK}>
       {locality}, {region}
-    </a>
+    </AnyLink>
   ) : (
     <>
       {locality}, {region}
@@ -103,9 +102,9 @@ export const SiteFooter = ({
             <Place locality={locality} region={region} mapsUrl={mapsUrl} />
           </p>
           <p>
-            <a href={`mailto:${email}`} className={LINK}>
+            <AnyLink href={`mailto:${email}`} className={LINK}>
               {email}
-            </a>
+            </AnyLink>
           </p>
         </div>
         <div className="flex flex-col gap-1 md:gap-1.5">
@@ -115,9 +114,9 @@ export const SiteFooter = ({
             {towns.map(({ name, slug }, index) => (
               <Fragment key={slug}>
                 {separator(index)}
-                <Link href={townPath(slug)} className={LINK}>
+                <AnyLink href={townPath(slug)} className={LINK}>
                   {name}
-                </Link>
+                </AnyLink>
               </Fragment>
             ))}
             <span className="md:hidden">.</span>
@@ -126,18 +125,12 @@ export const SiteFooter = ({
         <nav aria-label="Footer" className="flex flex-col gap-1 md:gap-1.5">
           <p className={COLUMN_HEADING}>Company</p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-            {links.map(({ label, href }) => (
+            {/* Two lists in the admin, one here: where a link opens is read from its address (`AnyLink`). */}
+            {[...links, ...externalLinks].map(({ label, href }) => (
               <li key={href}>
-                <Link href={href} className={LINK}>
+                <AnyLink href={href} className={LINK}>
                   {label}
-                </Link>
-              </li>
-            ))}
-            {externalLinks.map(({ label, href }) => (
-              <li key={href}>
-                <a href={href} className={LINK}>
-                  {label}
-                </a>
+                </AnyLink>
               </li>
             ))}
             {cookieSettings ? (

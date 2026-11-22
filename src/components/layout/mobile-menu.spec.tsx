@@ -184,3 +184,42 @@ describe('MobileMenu', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow, in the menu too.
+describe('MobileMenu with an outside link among its items', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  const openWithOutside = async (): Promise<void> => {
+    vi.mocked(usePathname).mockReturnValue('/');
+    render(<MobileMenu navItems={[...NAV, { label: 'Portfolio', href: 'https://mkelley33.com' }]} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Menu' }));
+  };
+
+  it('opens it in a new tab, closed by the arrow', async () => {
+    await openWithOutside();
+
+    expect(opening(screen.getByRole('link', { name: 'Portfolio (opens in a new tab)' }))).toEqual([
+      '_blank',
+      'noopener',
+      1,
+    ]);
+  });
+
+  it('keeps the pages of this site in this tab', async () => {
+    await openWithOutside();
+
+    expect(['Services', 'Work'].map((name) => opening(screen.getByRole('link', { name })))).toEqual([
+      [null, null, 0],
+      [null, null, 0],
+    ]);
+  });
+});

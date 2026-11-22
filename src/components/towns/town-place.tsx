@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
 import { MediaImage } from '@/components/media-image';
+import { AnyLink } from '@/components/ui/any-link';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { RichText } from '@/components/ui/rich-text';
@@ -30,9 +31,9 @@ const populatedPhotos = (photos: Town['photos']): Photo[] =>
 /** A name, linked when there is a page to link it to. */
 const Linked = ({ href, children }: { href?: string | null; children: string }) =>
   href ? (
-    <a href={href} className={LINK}>
+    <AnyLink href={href} className={LINK}>
       {children}
-    </a>
+    </AnyLink>
   ) : (
     children
   );
