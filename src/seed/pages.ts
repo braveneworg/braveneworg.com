@@ -1,9 +1,10 @@
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
 import { priceToken } from '@/lib/price-tokens';
+import type { QuoteBandBlock } from '@/payload-types';
 
 import { privacyPolicy, termsOfService } from './legal';
-import { paragraphs } from './lexical';
+import { bold, paragraph, paragraphs, richText } from './lexical';
 import { idsFor, type SeedIds } from './refs';
 import { MAPS_URL, siteSettingsSeed } from './site-settings';
 
@@ -41,6 +42,25 @@ const auditBanner: Layout[number] = {
   body: "Within 2 business days of payment we'll send back a 5-minute recorded video: what's slow, what's broken on a phone, and what to fix first.",
   icon: 'video',
   cta: AUDIT_CTA,
+};
+
+/**
+ * The quote band (owner, 2026-11-22): flush under the packages on the home
+ * page and on the Services page, for a visitor none of them fits. The
+ * sentence is the owner's, "one of" added with their agreement, and the four
+ * words in bold are theirs to move in the admin. The band's buttons, its
+ * "or email us at" and the phone and email from Site settings are not held
+ * here: the band draws them.
+ */
+export const quoteBand: QuoteBandBlock = {
+  blockType: 'quoteBand',
+  sentence: richText(
+    paragraph(
+      "If one of the packages above doesn't fit your needs, ",
+      bold('tell us what you want'),
+      ' for your website by choosing one of the following ways to let us know:'
+    )
+  ),
 };
 
 /** "Wake Forest, NC", linked to the town's map. */
@@ -84,6 +104,7 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     note: `Every site can stay on a Care Plan: hosting, backups, monitoring and monthly changes from ${priceToken('carePlanEssentialPrice')}/mo.`,
     noteIcon: 'wrench',
   },
+  quoteBand,
   {
     // The sales conversation from the plan: audit, call, one-page proposal, deposit.
     blockType: 'processSteps',
@@ -131,6 +152,7 @@ const servicesLayout = ({ services, caseStudies, media }: SeedRefs): Layout => [
       'Every package is listed below with what it includes, its starting price and how long it takes. Each project is scoped for you from that price, and the payment schedule is agreed in your proposal. Financing is available.',
     services: idsFor(services, 'services', ALL_SERVICES),
   },
+  quoteBand,
   {
     blockType: 'faq',
     heading: 'Questions',
@@ -221,6 +243,12 @@ const DESCRIPTIONS = new Map<string, string>([
     'audit',
     "Send us your website. Within 2 business days of payment you get a 5-minute recorded video: what's slow, what's broken on a phone and what to fix first.",
   ],
+  // Written for the quote page (2026-11-22) from the plan's positioning: who the business builds for and where. It
+  // promises a reply and no time for one, since the owner has committed to none.
+  [
+    'quote',
+    'Tell Brave New Org, LLC what you want for your website, in your own words, and we will reply with a quote. For service businesses across the Triangle.',
+  ],
   [
     'contact',
     'Tell Brave New Org, LLC what you need and how to reach you. Web design for local service businesses in Wake Forest and across the Triangle.',
@@ -261,6 +289,10 @@ export const buildPages = (refs: SeedRefs): PageSeed[] => {
         `A website audit is ${priceToken('auditPrice')}.`
       )
     ),
+    // The route adds the quote form under the hero. The heading is the page's
+    // name and nothing stands under it (owner, 2026-11-22). The page is not
+    // in the header or the footer: the quote band leads to it.
+    page('Request a quote', 'quote', [{ blockType: 'hero', heading: 'Request a quote' }]),
     // The route adds the form and, from Site settings, the public email and
     // phone. No reply-time promise: the plan makes none for contact. The
     // location line and eyebrow are the owner's, with the short Maps link

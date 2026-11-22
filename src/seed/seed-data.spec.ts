@@ -85,6 +85,16 @@ const NCPS_DESKTOP = 'ncpsweb-desktop-2.webp';
 const MKELLEY33_DESKTOP = 'mkelley33-desktop-2.webp';
 const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
+/** The Lexical text-format bit for bold. */
+const BOLD = 1;
+
+/** The text runs of a one-paragraph rich text field, each with whether it is bold. */
+const textRuns = (content: LexicalContent): { text: string; bold: boolean }[] =>
+  ((content.root.children[0]?.children ?? []) as { text: string; format: number }[]).map(({ text, format }) => ({
+    text,
+    bold: format === BOLD,
+  }));
+
 const ids = (slugs: string[]): Map<string, string> => new Map(slugs.map((slug) => [slug, `${slug}-id`]));
 
 const mediaIds = (): Map<string, string> => ids(mediaSeeds.map(({ filename }) => filename));
@@ -530,13 +540,14 @@ describe('media seeds', () => {
 describe('page seeds', () => {
   const pages = buildPages(fakeRefs());
 
-  it('seed the home, services, work, about, audit, contact, privacy and terms pages', () => {
+  it('seed the home, services, work, about, audit, quote, contact, privacy and terms pages', () => {
     expect(pages.map(({ slug }) => slug)).toEqual([
       'home',
       'services',
       'work',
       'about',
       'audit',
+      'quote',
       'contact',
       'privacy',
       'terms',
@@ -553,6 +564,53 @@ describe('page seeds', () => {
       blocks: contact?.layout.map(({ blockType }) => blockType),
       promisesTime: /business day|hours/i.test(JSON.stringify(contact?.layout)),
     }).toEqual({ title: 'Contact', blocks: ['hero'], promisesTime: false });
+  });
+
+  // The quote page (owner, 2026-11-22): the route adds the form under the
+  // hero. The heading is the page's name and nothing stands under it.
+  it('head the quote page with its name and no line under it', () => {
+    const quote = pages.find(({ slug }) => slug === 'quote');
+
+    expect({ title: quote?.title, layout: quote?.layout }).toEqual({
+      title: 'Request a quote',
+      layout: [{ blockType: 'hero', heading: 'Request a quote' }],
+    });
+  });
+
+  // The copy promises "soon" and no more: the owner has committed to no reply time.
+  it('describe the quote page without a reply-time promise', () => {
+    const quote = pages.find(({ slug }) => slug === 'quote');
+
+    expect(/business day|hours|within/i.test(quote?.meta?.description ?? 'within')).toBe(false);
+  });
+
+  // The quote band (owner, 2026-11-22): flush under the packages on the home
+  // page and on the Services page, for a visitor none of them fits.
+  it.each(['home', 'services'])('set the quote band straight under the packages on the %s page', (slug) => {
+    const blocks = pages.find((page) => page.slug === slug)?.layout.map(({ blockType }) => blockType) ?? [];
+
+    expect(blocks[blocks.indexOf('packagesGrid') + 1]).toBe('quoteBand');
+  });
+
+  it('put the quote band on those two pages and no other', () => {
+    expect(
+      pages.filter(({ layout }) => layout.some(({ blockType }) => blockType === 'quoteBand')).map(({ slug }) => slug)
+    ).toEqual(['home', 'services']);
+  });
+
+  // The owner's sentence, "one of" added with their agreement, and the four words they set in bold.
+  it('lead every quote band with the owner’s sentence, "tell us what you want" in bold', () => {
+    const sentences = pages
+      .flatMap(({ layout }) => layout)
+      .flatMap((block) => (block.blockType === 'quoteBand' ? [textRuns(block.sentence)] : []));
+
+    expect(sentences).toEqual(
+      Array.from({ length: 2 }, () => [
+        { text: "If one of the packages above doesn't fit your needs, ", bold: false },
+        { text: 'tell us what you want', bold: true },
+        { text: ' for your website by choosing one of the following ways to let us know:', bold: false },
+      ])
+    );
   });
 
   // The About page: the owner's headshot beside the bio, seeded from
@@ -602,6 +660,7 @@ describe('page seeds', () => {
       'statRow',
       'townsServed',
       'packagesGrid',
+      'quoteBand',
       'processSteps',
       'caseStudyTeaser',
       'testimonials',
