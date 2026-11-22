@@ -50,21 +50,22 @@ const auditPage = (label: string): ReturnType<typeof link> => link(label, '/audi
 // not this business's work. The photographs are from Wikimedia Commons, each
 // credited in `media.ts`.
 //
-// Five things here are not as the live site has them, and a re-seed writes
+// Three things here are not as the live site has them, and a re-seed writes
 // them over it:
-// - The audit page is linked by its path. The live copy holds an internal
-//   link to the page, which `RichText` draws as a link to "#".
-// - Hykal Homes opens in a new tab, as the owner's unpublished draft of
-//   Raleigh has it and as every other business here does.
 // - Wake Forest's copy names the business with ", LLC", as every mention in
 //   the seed does (`scripts/legal-name.spec.ts`).
 // - Chapel Hill's search title has no space after it.
 // - The spaces around every link and every bold or italic run are ordinary
 //   ones. The editor left non-breaking spaces there, 43 of them.
 //
-// Chapel Hill's "We can't take credit for any of them." was typed between
-// two pairs of asterisks, which showed on the page. It is bold here and,
-// since the owner asked for the same on the live site (2026-11-21), there.
+// Three more differed when the copy was mirrored and no longer do. Two were
+// put right on the live site as well, at the owner's request (2026-11-21).
+// The audit page was an internal link in five towns' copy, which `RichText`
+// draws as a link to "#"; it is linked by its path, here and there. Chapel
+// Hill's "We can't take credit for any of them." was typed between two
+// pairs of asterisks, which showed on the page; it is bold. The third is
+// the owner's own: Hykal Homes opens in a new tab since they published
+// their draft of Raleigh.
 const TOWNS: TownCopy[] = [
   {
     name: 'Wake Forest',
