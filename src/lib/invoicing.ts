@@ -27,12 +27,18 @@ export type RecordedMethod = (typeof RECORDED_METHODS)[number];
 
 export type PaymentMethod = RecordedMethod | 'stripe';
 
-/** Each method as a receipt names it: "Paid by check". */
-export const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {
-  stripe: 'card',
-  check: 'check',
-  'bank-transfer': 'bank transfer',
-  cash: 'cash',
+/** How a receipt says an invoice was paid: "paid by check". Stripe takes more than cards, so it is "online". */
+export const paidHow = (method: PaymentMethod): string => {
+  switch (method) {
+    case 'stripe':
+      return 'online';
+    case 'check':
+      return 'by check';
+    case 'bank-transfer':
+      return 'by bank transfer';
+    case 'cash':
+      return 'in cash';
+  }
 };
 
 /** The first invoice is INV-1001 and the first estimate EST-1001: the owner had sent none before. */

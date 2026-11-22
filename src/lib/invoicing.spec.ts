@@ -6,6 +6,7 @@ import {
   invoiceNumber,
   isOverdue,
   isWholeCents,
+  paidHow,
   standingOf,
   totalOf,
 } from './invoicing';
@@ -124,5 +125,17 @@ describe('invoiceAmountOwed', () => {
   // Stripe rounds the discount to a cent, and the site's number has to match the receipt.
   it('rounds the discount to a cent as Stripe does', () => {
     expect(invoiceAmountOwed({ lineItems: [{ amount: 99.99 }], promo: { code: 'THKWTMC', percent: 33 } })).toBe(66.99);
+  });
+});
+
+describe('paidHow', () => {
+  // Stripe takes cards, wallets and bank debits, so its payments are "online" and never "by card".
+  it.each([
+    ['stripe', 'online'],
+    ['check', 'by check'],
+    ['bank-transfer', 'by bank transfer'],
+    ['cash', 'in cash'],
+  ] as const)('says a payment through %s was paid %s', (method, how) => {
+    expect(paidHow(method)).toBe(how);
   });
 });
