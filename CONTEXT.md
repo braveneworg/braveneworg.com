@@ -365,6 +365,13 @@ pay it. Only the link the email carries opens it. The invoice number is
 shown there for the client to quote, and opens nothing.
 _Avoid_: pay page (the audit's), portal, lookup, invoice form
 
+**Preview**:
+A draft drawn as the client will see it, for the Owner alone: the invoice
+page or the estimate's page, opened by a browser signed in to the admin,
+showing the document as it would be sent now. To anyone else a draft has no
+page at all.
+_Avoid_: draft link, test send, proof
+
 **Line item**:
 One row of an invoice: what was done and what it costs. The Owner types the
 cost; it is never worked out from time.

@@ -109,7 +109,8 @@ Versions track `package.json` — update this block when they change.
   text, Vercel Blob media storage (`@payloadcms/storage-vercel-blob`; uploads
   stay in `media/` on disk without the environment's token, which
   `src/lib/blob-token.ts` picks by `VERCEL_ENV`),
-  `@payloadcms/plugin-seo`. Payload v4 is beta and not
+  `@payloadcms/plugin-seo`, and `@payloadcms/ui` for the one component the
+  site adds to the admin (`src/components/admin/`). Payload v4 is beta and not
   used; never run `create-payload-app`. `src/app/(payload)/**`,
   `importMap.js` and `src/payload-types.ts` are generated
   (`pnpm generate:importmap`, `pnpm generate:types`): lint, Prettier and
@@ -402,6 +403,48 @@ pnpm run format               # Prettier write (format:check = no write)
   owner's decisions. `e2e/audits-full.spec.ts` closes audits for the
   whole site, so it runs in the `audits-full` Playwright project, after the
   main one; keep any spec that changes the limit there.
+- Invoices and estimates (CONTEXT.md, "Invoicing"; why here and not Stripe
+  Invoicing: `docs/adr/0003-invoicing-in-the-site-over-stripe-invoicing.md`)
+  are two collections closed to the public, `invoices` and `estimates`,
+  built from the fields in `src/lib/fields/invoicing.ts`. A document is
+  fixed once it is sent, and field access is what holds it: the owner's
+  fields are `draftOnly`, and everything sending, paying and cancelling write
+  is `serviceOnly`. Never loosen either to make a write go through; a sent
+  document is written only past the access rules, by `InvoicingService` (the
+  owner's actions) and `InvoicePaymentService` (the client's payment and the
+  webhook), which state every rule once and answer the owner in words. The
+  rules that are pure are in `src/lib/invoicing.ts` (statuses, total, date
+  due, overdue, which is worked out and never stored) and
+  `src/lib/business-day.ts` (days are counted in Wake Forest). What a client
+  is shown is a view (`src/lib/invoice-view.ts`): the pages and the emails
+  are drawn from one and from nothing else, and a view has no time spent, no
+  token, no id and no address in it. Sending writes one stamp
+  (`invoiceSending`) and the preview of a draft is drawn from the same stamp.
+  Sending writes first and emails after, so no client is sent a link to a
+  page that does not exist. An invoice has two writers of "paid", the
+  webhook and the owner's recorded payment: both go through
+  `InvoicePaymentService.closeCheckout` or its reading of Stripe first, and
+  the webhook never writes over an invoice that is no longer `sent`. The
+  webhook tells an invoice's session from an audit's by the id in its
+  metadata (`SessionOwner` in `StripeService`). A number comes from a run in
+  `document-numbers`, moved and read back in one step of the database
+  (`takeNumber`); never read a counter and then write it.
+  See `docs/lessons/payload/a-counter-read-then-written-gave-two-drafts-one-number.md`.
+  The pages are `/invoice/[token]` and `/estimate/[token]`, in no sitemap and
+  `noindex`; `DocumentPageService` answers what one shows, and a draft
+  answers 404 to all but a request signed in to the admin
+  (`isAdminSession`). The pay button is a `LeadForm`, so Turnstile is
+  verified by the lead gate before a Checkout Session is opened. The admin's
+  buttons (`DocumentActions`, a `ui` field) call one Server Action,
+  `runInvoicingAction`, which checks the session itself: a Server Action is
+  a public endpoint and the collections' access rules do not reach it. The
+  admin has no Tailwind; a component there is styled with a CSS module on
+  the admin's custom properties. After changing a custom admin component's
+  path, run `pnpm run generate:importmap`. Any active promo code works on any
+  invoice (the owner's choice; do not add a cap). A change to what an
+  invoice holds changes the privacy policy (`src/seed/legal.ts`) in the same
+  pull request. `e2e/invoice.spec.ts` holds the round trips and runs axe on
+  both pages, which the sitemap walk never reaches.
 - The admin login is behind a Turnstile challenge
   (`src/lib/login-challenge.ts`), enforced in two places. `src/proxy.ts`
   redirects the page, `/admin/login`, to `/login-challenge`. The login itself

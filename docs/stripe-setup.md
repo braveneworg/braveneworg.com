@@ -1,4 +1,4 @@
-# Stripe setup for the $250 audit fee
+# Stripe setup for the audit fee and invoices
 
 How payments work in this site and what to set up, in order, for local work,
 Preview and Production. Every audit costs $250; the amount is read from the
@@ -86,6 +86,25 @@ has been seeded, one is flagged **Offered on the site** for the "Request one"
 form, and those requests are emailed to `PROMO_NOTIFY_EMAIL`. README "Editing
 the site" has the detail; [Promo codes](#promo-codes) below says what the code
 does with Stripe.
+
+### To take an invoice's payment
+
+Nothing more is set up in Stripe. An invoice is paid with the same keys,
+through the same webhook endpoint and the same two events as the audit fee.
+
+1. **Send yourself one real invoice and pay it.** In `/admin`, write an
+   invoice for a small amount to your own address, send it, open the link in
+   the email and pay it with a real card. Within a few seconds the page should
+   read **Paid in full**, the invoice in the admin should read **Paid** with
+   the Stripe ids in its Payment group, you should be emailed "Paid: invoice
+   INV-…" at the public email in Site settings, and the receipt should arrive
+   at the address the invoice was sent to. Then refund the payment from the
+   dashboard.
+2. **A payment that arrives another way is not in Stripe at all.** A check, a
+   bank transfer or cash is recorded on the invoice in the admin, and Stripe
+   never hears of it.
+
+[Invoices](#invoices) below has the detail.
 
 ## How a payment flows
 
@@ -356,6 +375,44 @@ up in the Stripe dashboard for it; the code does the work.
 5. **Adding a percent.** A new ladder step with a percent no coupon exists for
    needs nothing in Stripe either; the coupon is made on first use.
 
+## Invoices
+
+An invoice is paid through the same Embedded Checkout as the audit fee, on
+the invoice's own page (`/invoice/<token>`). Why invoices are built here and
+not on Stripe Invoicing is in
+[`docs/adr/0003-invoicing-in-the-site-over-stripe-invoicing.md`](adr/0003-invoicing-in-the-site-over-stripe-invoicing.md).
+
+1. **The session.** The client presses **Pay** on the invoice page. The press
+   goes through the lead gate, so Turnstile is verified before anything is
+   asked of Stripe. `InvoicePaymentService.startCheckout` then opens one
+   Checkout Session with one line, **Invoice INV-…**, at the invoice's total.
+   A promo code the invoice took is applied as the coupon for its percent,
+   the same coupons the audit uses, so the receipt shows the total, the
+   discount and what was paid.
+2. **Whose payment it is.** The session's metadata carries `invoiceId` where
+   an audit's carries `auditRequestId`. The webhook reads which of the two is
+   there and hands the session to the service that owns the write
+   (`InvoicePaymentService.recordCompletedSession`). Nothing else tells an
+   invoice's payment from an audit's.
+3. **Never twice.** A paid invoice is given no session. Neither is one whose
+   remembered session Stripe already reports as paid or settling, which
+   covers the seconds before the webhook lands. A session that would charge
+   an amount the invoice no longer shows (a promo code was entered after the
+   card form was opened) is expired and replaced.
+4. **Two writers.** An invoice becomes paid when the webhook records a
+   payment, or when the owner records one that arrived outside Stripe.
+   Recording a payment and cancelling an invoice both expire the open session
+   first, and both refuse while Stripe has the money or is settling it.
+5. **When the two collide anyway.** If Stripe collects an invoice that was
+   already recorded as paid, or had been cancelled, the webhook writes
+   nothing over what the owner did. It logs the event, answers
+   `not-payable`, and emails the public email in Site settings a message
+   headed "Check invoice INV-…" that says what to refund.
+6. **The receipt.** The site emails the client its own receipt when an invoice
+   becomes paid, by either writer. It does not rely on Stripe's receipt
+   emails.
+7. **An estimate** is never payable and never reaches Stripe.
+
 ## What the owner sees
 
 - **Audit requests** in `/admin` carry a **Payment** column (Paid / Unpaid)
@@ -367,8 +424,14 @@ up in the Stripe dashboard for it; the code does the work.
   payment on purpose: a paid request is a video to record within two business
   days. An unpaid one sent no email and holds no audit slot; it shows only in
   the admin.
+- **Invoices** in `/admin` carry a **Status** column (Draft, Sent, Overdue,
+  Paid, Cancelled) and a read-only **Payment** group: how it was paid
+  (Stripe, check, bank transfer or cash), when, the amount, and the Stripe
+  ids when Stripe collected it. The **Promo** group holds the code the invoice
+  took and its percent.
 - Refunds are made in the Stripe dashboard. The site does not model them; the
-  internal note on the request is the place to record one.
+  internal note on the request is the place to record one. A refunded invoice
+  still reads Paid in the admin.
 - Changing the price: edit the **Website audit** price under **Pricing** in
   `/admin`. The next Checkout Session charges the new amount, and every page
   that names the audit's price by its token, `{{auditPrice}}`, shows it. A
@@ -381,6 +444,15 @@ up in the Stripe dashboard for it; the code does the work.
   never the document id. Anyone with it can pay for that audit and see that it
   is paid, nothing more. The actions that take it validate it with Zod and
   rate-limit by IP.
+- An invoice's token is the same kind of key, given when the draft is
+  created. Anyone with it can read that invoice and pay it. The invoice
+  number is shown on the page for the client to quote and opens nothing; a
+  draft's token answers 404 to everyone but a browser signed in to the admin.
+- The invoice page's pay button is refused without a Turnstile token, and its
+  promo code field is rate-limited on the promo limiter.
+- The admin's invoicing buttons call one Server Action, which checks for an
+  admin session itself: a Server Action can be posted to by anyone, and the
+  collections' access rules do not reach it.
 - The webhook verifies every event over the raw request body with
   `stripe.webhooks.constructEvent`; an unsigned or mis-signed request is a 400.
   The handler is idempotent: a request already paid is left alone when Stripe

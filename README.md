@@ -187,6 +187,40 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   yourself, including the ones you turn down. Set the status as you go (New, Contacted, Quoted, Won, Lost, or Declined
   for a request you turned down) and keep notes in the internal note, which the requester never sees. Nothing on the
   site reads the status. A request that came without the captcha is refused, so every one here passed it.
+- **Invoices** are bills for agreed work. **Create New**, type who it bills (the name as it should read under "Bill
+  to", and the email it goes to) and the line items: what was done and what it costs. **Time spent** on a line is your
+  own record of the hours; a client is never shown it, in the email or on the page. Save, and the draft gets its number
+  (`INV-1001`, counting up; a deleted draft leaves a gap, and no number is used twice). The **Preview** button opens
+  the invoice as the client will see it, which only you, signed in, can do while it is a draft. Then the panel at the
+  top of the form:
+  - **Send…** asks first, then emails the invoice to the client with a link to its page. From that moment it is
+    **fixed**: the form goes grey and nothing in it can be changed. It is due seven days after it is sent unless you
+    set **Date due** before sending. Your name, the business name, the phone and the email are copied onto it from
+    Site settings as they read then, so a later change there never alters a sent invoice; an invoice cannot be sent
+    until **Your name** is filled in there.
+  - **Send again…** emails the same invoice again, to the same address or one you correct. Use it when the panel says
+    the email failed: the invoice is sent and its page is live either way.
+  - **Record a payment…** is for money that arrived outside Stripe: a check, a bank transfer or cash, and the day it
+    came. It marks the invoice paid, stops its page asking for payment and emails the client a receipt. When a client
+    pays on the page, Stripe does all of that and you are emailed at the public email in Site settings. An invoice is
+    paid in full or not at all, so a deposit is an invoice of its own.
+  - **Cancel…** withdraws a sent invoice: its page stays and says so, nothing can be paid on it, and its number is
+    never used again. A paid invoice cannot be cancelled. To correct a sent invoice, cancel it, press **Duplicate as a
+    new draft**, fix the draft and send that: it has a number of its own.
+  - **Promo Code** on a draft is a code you place for the client: it is taken when you send, and the client is offered
+    no code field. Leave it empty and the client may enter one code where they pay.
+
+  The **Status** column reads Draft, Sent, Overdue, Paid or Cancelled. Overdue is a sent invoice whose date due has
+  passed: its page still takes payment, nothing is added to the total, and no reminder is sent. Chasing it is yours.
+  Only a draft can be deleted. Refunds are made in the Stripe dashboard. If you are ever emailed "Check invoice…",
+  Stripe collected an invoice in the same moment you recorded a payment on it or cancelled it: the email says what to
+  refund.
+
+- **Estimates** are what you expect a job to cost, sent before the work is agreed. They are written, previewed, sent,
+  sent again, cancelled and duplicated exactly as invoices are, under numbers of their own (`EST-1001`). Nothing is
+  owed on an estimate: it has no date due, takes no promo code and no payment, and its page says so. The client says
+  yes to you, not to the site. Then press **Make an invoice from it**: a draft invoice opens with the estimate's lines
+  and client, for you to edit down to the deposit, and again later for the balance. The estimate stays as it was sent.
 - **The quote band** is the navy band under the packages on Home and Services; on Services the add-ons follow it. Its sentence is yours to edit on the
   page, in the block named Quote band: select words to make them bold. The two buttons and "or email us at" are fixed,
   and the phone number and email in it are the ones in Site settings. The Request a quote page is reached from this
@@ -201,12 +235,14 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   first. Each new entry is also emailed to `AUDIT_NOTIFY_EMAIL`, with reply-to set to the visitor. Nothing is sent to
   the visitor, and nothing is sent when a slot opens: contact whoever you choose yourself, then set the entry to
   **Contacted**. The same email left again updates its Waiting entry instead of adding a second.
-- **Promo codes** take a percent off the website audit. Each code has a ladder (how many redemptions at what
+- **Promo codes** take a percent off the website audit or off an invoice. Any code that is switched on works on
+  either, the one the site offers included: the on/off switch is the only control. Each code has a ladder (how many redemptions at what
   percent; after the last step it stays there), an on/off switch, and an **Offered on the site** flag: the one flagged
   code is what the "Request one" form on `/audit` emails to anyone who asks, and flagging another unflags it. The
   **Standing** column reads the live count ("4 redemptions, step 2 of 3: 20% off next"). A code is redeemed when an
   audit request is stored with it, paid or not, and the request's **Promo** group fixes the discount; deleting an
-  unpaid request frees its slot. The fifty launch codes are listed in
+  unpaid request frees its slot. An invoice redeems one when you send it with a code placed on it, or when the client
+  enters one on its page; cancelling the invoice frees that slot. The fifty launch codes are listed in
   [`docs/promo-codes-tiered.md`](docs/promo-codes-tiered.md) and [`docs/promo-codes-flat.md`](docs/promo-codes-flat.md);
   the seed creates them once and never changes them. `pnpm list:promo-codes` prints every code that is switched on,
   with its standing, whether it is the offered one, and its note. Code requests are emailed to `PROMO_NOTIFY_EMAIL`
@@ -214,7 +250,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
   `CONTACT_NOTIFY_EMAIL` with reply-to set to the sender; that email is the only copy. The page lists the Site settings
   email and phone beside the form.
-- **Globals**: **Site settings** (business name, phone, the public email, town), **Header** (nav and the call to action),
+- **Globals**: **Site settings** (business name, your name for invoices and estimates, phone, the public email,
+  town), **Header** (nav and the call to action),
   **Footer** (links, outside links, the legal line), **Pricing** (the six price settings, then the add-ons) and
   **Audit capacity** (the limit, and the wording while audits are full).
 
@@ -342,6 +379,29 @@ themselves in either state.
 
 ## Decisions log
 
+- **Invoices and estimates are written, sent and paid on the site, not through Stripe Invoicing.** The owner's
+  decisions (2026-11-22), fifteen put and answered in one session, then a summary and eight defaults confirmed
+  before anything was built. Stripe Invoicing was put first and declined, for four things it cannot do: invoices
+  written in this admin, emails in the site's own shell, Turnstile in front of the pay button, and the site's promo
+  codes on an invoice ([ADR 0003](docs/adr/0003-invoicing-in-the-site-over-stripe-invoicing.md) has what that costs).
+  A document is a draft, then sent, then paid or cancelled; an estimate is never paid. It is fixed once sent, and
+  corrected only by cancelling it and sending a new one under a new number. An invoice is paid in full or not at all.
+  It becomes paid when Stripe collects it or when the owner records a payment that arrived another way, and the client
+  is emailed a receipt either way. Overdue is worked out from the date due and never stored; no reminder is sent and
+  nothing is added. The client's name and email are typed on the document: there is no client list. Time spent is the
+  owner's record and is never shown to a client, because the business plan has no hourly work on this brand. The
+  eight defaults: no tax line; no PDF, the page prints cleanly; Send asks first and a draft can be previewed as the
+  client will see it; Turnstile is verified when the pay button is pressed, before a Checkout Session is opened, and
+  Apply is rate-limited; payment is the embedded checkout on the invoice page; a draft has no public page, and the
+  pages are out of the sitemap and `noindex`; the privacy policy says what an invoice holds; both number runs start at
+  1001, the owner having sent no numbered invoice before. **One risk the owner accepted against the recommendation:**
+  any promo code that is switched on, the one the site hands to anyone included, takes its percent off any invoice.
+  The switch on a code is the only control; there is no cap and no "invoice codes only" flag. Calls made while
+  building, none of them asked: two collections with a number run each; duplicating a cancelled invoice carries over
+  a code the owner had placed but not one the client had entered; an invoice is made from a sent estimate only; a
+  recorded payment cannot be dated in the future; and when Stripe collects an invoice in the same moment the owner
+  records a payment on it or cancels it, the invoice is left as the owner made it and the owner is emailed what to
+  refund.
 - **A quote request from anyone, answered by hand.** The owner's decisions (2026-11-22). A visitor a package does not
   fit says what they want at `/quote`: first and last name, email, an optional phone and existing website, and a
   message of up to 1,500 words, counted as they type and never cut short. Anyone may send one, whatever they ask for;
@@ -602,12 +662,12 @@ Run them as separate commands, not piped — piping hides a non-zero exit from a
 
 ### Testing
 
-| Script                         | What it does                                                                                         |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `pnpm run test`                | Watch mode, dot reporter, quiet                                                                      |
-| `pnpm run test:run`            | Single run                                                                                           |
-| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`                          |
-| `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit, quote |
+| Script                         | What it does                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm run test`                | Watch mode, dot reporter, quiet                                                                                |
+| `pnpm run test:run`            | Single run                                                                                                     |
+| `pnpm run test:coverage:check` | Coverage plus the regression gate in `scripts/check-coverage-regression.ts`                                    |
+| `pnpm e2e`                     | Playwright against `pnpm start`: axe and the fold on every sitemap route, keyboard nav, audit, quote, invoices |
 
 The e2e run sets any `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` so the thank-you shows the pay button; it never presses it, so
 no Stripe key has to be real. `e2e/stripe.spec.ts` visits every sitemap route and fails if one asks a Stripe host for
@@ -625,6 +685,12 @@ Playwright project of its own, `audits-full`, which starts only after the main o
 (`scripts/e2e-config.spec.ts` pins it). To run it alone: `pnpm e2e --project audits-full --no-deps`. That run meets a
 server with an empty rate limit, so it is no substitute for the whole suite: every form shares one limit per address,
 which is why each test in that spec submits from an address of its own.
+
+`e2e/invoice.spec.ts` drives the admin's own screens: it signs a browser in with the run's token as Payload's cookie,
+sends an invoice and an estimate from the actions panel, and reads each at its token as a visitor. The invoice and
+estimate pages are in no sitemap, so that spec runs axe on them itself. It never presses Pay, and the run has no Resend
+key in CI, so the panel there says the email failed; the spec takes either answer, since the document is sent both
+ways. It saves several drafts at once, which is what holds the number runs to one number a draft.
 
 The eyebrow check (`e2e/eyebrow-contrast.spec.ts`) measures the hero's orange eyebrow on every sitemap route, on a phone
 and on a laptop: its colour against the lightest pixel painted behind it. axe cannot do this, because the band's glow
