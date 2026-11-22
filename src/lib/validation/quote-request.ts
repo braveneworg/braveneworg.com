@@ -26,6 +26,13 @@ const TOO_MANY_WORDS = `Shorten this to ${QUOTE_MESSAGE_MAX_WORDS.toLocaleString
 /** How many words a text holds: its runs of non-whitespace. The form's counter and the schema count alike. */
 export const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
+/**
+ * A form post carries a textarea's line breaks as CR LF, and the browser-side
+ * check reads them as LF. Every break becomes one LF, so both checks measure
+ * the same text, and the admin and the owner's email show what was typed.
+ */
+const toLineFeeds = (text: string): string => text.replace(/\r\n?/g, '\n');
+
 /** One schema for the browser-side check and the server action. */
 export const quoteRequestSchema = z.object({
   firstName: requiredText('Enter your first name.', NAME_MAX),
@@ -33,10 +40,15 @@ export const quoteRequestSchema = z.object({
   phone: optionalText(40),
   email: emailField,
   website: optionalWebsite('Enter a website address, like example.com, or leave this empty.'),
-  message: requiredText('Tell us what you want for your website.', MESSAGE_MAX_CHARACTERS).refine(
-    (value) => countWords(value) <= QUOTE_MESSAGE_MAX_WORDS,
-    TOO_MANY_WORDS
-  ),
+  message: z
+    .string()
+    .transform(toLineFeeds)
+    .pipe(
+      requiredText('Tell us what you want for your website.', MESSAGE_MAX_CHARACTERS).refine(
+        (value) => countWords(value) <= QUOTE_MESSAGE_MAX_WORDS,
+        TOO_MANY_WORDS
+      )
+    ),
   ...leadFormFields,
   ...leadSourceFields,
 });

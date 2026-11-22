@@ -83,6 +83,18 @@ describe('quoteRequestSchema', () => {
     });
   });
 
+  // A form post carries a textarea's line breaks as CR LF; the browser-side check sees them as LF. One form for
+  // both, so the two checks measure the same text and the admin and the email show what was typed.
+  it('keeps a line break as one character, however the form post carried it', () => {
+    expect(parse({ message: 'A new site.\r\n\r\nAnd a logo.\rSoon.' }).data?.message).toBe(
+      'A new site.\n\nAnd a logo.\nSoon.'
+    );
+  });
+
+  it('measures the ceiling after that, so the browser and the server agree on a message at the limit', () => {
+    expect(parse({ message: `${'x'.repeat(9_999)}\r\n${'x'.repeat(10_000)}` }).success).toBe(true);
+  });
+
   // Decision: 1,500 words. The form counts as the visitor types and never blocks; this is what refuses.
   it('takes a message of 1,500 words', () => {
     expect(parse({ message: words(QUOTE_MESSAGE_MAX_WORDS) }).success).toBe(true);
