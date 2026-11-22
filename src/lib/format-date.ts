@@ -1,8 +1,9 @@
-// The business is in Wake Forest; dates read in its time zone wherever the
-// server runs.
+/** The business is in Wake Forest; dates read in its time zone wherever the server runs. */
+export const BUSINESS_TIME_ZONE = 'America/New_York';
+
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'long',
-  timeZone: 'America/New_York',
+  timeZone: BUSINESS_TIME_ZONE,
 });
 
 /** `"2026-11-05T15:00:00.000Z"` → `"November 5, 2026"`. */
