@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { InvoicePaymentState } from '@/lib/invoicing';
+import { type InvoicePaymentState, RECORDED_METHODS } from '@/lib/invoicing';
 import { payTokenSchema } from '@/lib/validation/audit-payment';
 import { type FormState, leadFormFields } from '@/lib/validation/form-fields';
 
@@ -39,3 +39,46 @@ export const INVOICE_PAY_FIELDS = [] as const;
 export interface InvoicePayState extends FormState<never> {
   payment?: InvoicePaymentState;
 }
+
+/** A document id as the database gives it: 24 hex characters. A string only, so no query can stand in for one. */
+const documentIdSchema = z.string().regex(/^[a-f0-9]{24}$/, 'Not a document id.');
+
+const documentKindSchema = z.enum(['invoice', 'estimate']);
+
+/** An address the owner corrects on sending again. Empty is "the one it has". */
+const correctedEmailSchema = z
+  .string()
+  .trim()
+  .max(320)
+  .optional()
+  .transform((value) => value || undefined)
+  .pipe(z.email().optional());
+
+/**
+ * What the owner may ask of an invoice or an estimate from the admin, one
+ * shape per action. The Server Action parses everything it is posted with
+ * this before it does anything: a payment by Stripe is not among the methods,
+ * since that one is the webhook's to record.
+ */
+export const invoicingActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('send'), kind: documentKindSchema, id: documentIdSchema }),
+  z.object({
+    action: z.literal('send-again'),
+    kind: documentKindSchema,
+    id: documentIdSchema,
+    email: correctedEmailSchema,
+  }),
+  z.object({ action: z.literal('cancel'), kind: documentKindSchema, id: documentIdSchema }),
+  z.object({ action: z.literal('duplicate'), kind: documentKindSchema, id: documentIdSchema }),
+  z.object({
+    action: z.literal('record-payment'),
+    id: documentIdSchema,
+    method: z.enum(RECORDED_METHODS),
+    /** The day the money arrived, `YYYY-MM-DD`. */
+    day: z.iso.date(),
+  }),
+  z.object({ action: z.literal('invoice-from-estimate'), id: documentIdSchema }),
+]);
+
+export type InvoicingActionInput = z.input<typeof invoicingActionSchema>;
+export type InvoicingAction = z.output<typeof invoicingActionSchema>;
