@@ -1,4 +1,11 @@
-import type { CollectionAfterChangeHook, CollectionConfig, FieldHook, TextFieldValidation, Where } from 'payload';
+import type {
+  CollectionAfterChangeHook,
+  CollectionConfig,
+  FieldHook,
+  Payload,
+  TextFieldValidation,
+  Where,
+} from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 import { isPromoCode, type Ladder, normalisePromoCode, percentAfter, stepOf } from '@/lib/promo-code';
@@ -10,8 +17,31 @@ const normaliseCode: FieldHook = ({ value }) => (typeof value === 'string' ? nor
 
 const validateCode: TextFieldValidation = (value) => (typeof value === 'string' && isPromoCode(value)) || WRONG_SHAPE;
 
-/** The one definition of a Redemption: an audit request stored with the code. The repository counts with it too. */
+/** A Redemption by an audit request: one stored with the code, paid or not. */
 export const redemptionsOf = (code: string): Where => ({ 'promo.code': { equals: code } });
+
+/**
+ * A Redemption by an invoice: one that holds the code and was not cancelled,
+ * so cancelling an invoice frees its slot. A draft never holds one: the code
+ * the owner placed is taken when the invoice is sent.
+ */
+export const invoiceRedemptionsOf = (code: string): Where => ({
+  and: [{ 'promo.code': { equals: code } }, { status: { not_equals: 'cancelled' } }],
+});
+
+/**
+ * How many Redemptions a code has had: the one count, from the audit
+ * requests and the invoices that hold it. Derived, never stored. The
+ * standing below and the repository both ask it.
+ */
+export const countRedemptions = async (payload: Pick<Payload, 'count'>, code: string): Promise<number> => {
+  const [requests, invoices] = await Promise.all([
+    payload.count({ collection: 'audit-requests', where: redemptionsOf(code), overrideAccess: true }),
+    payload.count({ collection: 'invoices', where: invoiceRedemptionsOf(code), overrideAccess: true }),
+  ]);
+
+  return requests.totalDocs + invoices.totalDocs;
+};
 
 /** A read that sets this on its context skips the standing's count: the site's own reads, which count on their own. */
 export const SKIP_STANDING = 'skipStanding';
@@ -26,9 +56,10 @@ interface StandingData {
 
 /**
  * "4 redemptions, step 2 of 3: 20% off next": where the code is on its
- * ladder, from a live count of the audit requests that hold it. Derived,
- * never stored, so deleting an unpaid request frees its slot. One count per
- * code shown in the admin; the repository's reads skip it.
+ * ladder, from a live count of the audit requests and invoices that hold it.
+ * Derived, never stored, so deleting an unpaid request or cancelling an
+ * invoice frees its slot. One count per code shown in the admin; the
+ * repository's reads skip it.
  */
 const readStanding: FieldHook = async ({ data, req, context }) => {
   const { code, ladder } = (data ?? {}) as StandingData;
@@ -37,11 +68,7 @@ const readStanding: FieldHook = async ({ data, req, context }) => {
     return '';
   }
 
-  const { totalDocs: redemptions } = await req.payload.count({
-    collection: 'audit-requests',
-    where: redemptionsOf(code),
-    overrideAccess: true,
-  });
+  const redemptions = await countRedemptions(req.payload, code);
   const noun = redemptions === 1 ? 'redemption' : 'redemptions';
   const step = ladder.length > 1 ? `, step ${stepOf(ladder, redemptions)} of ${ladder.length}` : '';
 
@@ -68,8 +95,8 @@ const sweepOffered: CollectionAfterChangeHook = async ({ doc, context, req }) =>
 };
 
 /**
- * The promo codes a requester may enter on the audit form for a discount off
- * the audit fee (a Promo Code in CONTEXT.md). Closed to everyone without an
+ * The promo codes that take a percent off the audit fee or off an invoice (a
+ * Promo Code in CONTEXT.md). Closed to everyone without an
  * admin session: the site reads them through the Local API. The fifty
  * seeded codes are launch copy; the owner adds, switches off and offers
  * codes here.
@@ -80,7 +107,8 @@ export const PromoCodes: CollectionConfig = {
   admin: {
     useAsTitle: 'code',
     defaultColumns: ['code', 'active', 'offered', 'standing', 'note'],
-    description: 'Discounts off the website audit. A code is redeemed when an audit request is stored with it.',
+    description:
+      'Discounts off the website audit or off an invoice. A code is redeemed when an audit request is stored with it, when you send an invoice with it, or when a client enters it on an invoice. Any code that is switched on works on any invoice.',
   },
   defaultSort: 'code',
   access: {
@@ -124,7 +152,7 @@ export const PromoCodes: CollectionConfig = {
       defaultValue: true,
       admin: {
         position: 'sidebar',
-        description: 'Off ends the code. Requests that already hold it keep their discount.',
+        description: 'Off ends the code. Requests and invoices that already hold it keep their discount.',
       },
     },
     {
