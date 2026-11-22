@@ -7,11 +7,16 @@ import { Resend } from 'resend';
 import { AuditPaidEmail } from '@/emails/audit-paid';
 import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
+import { EstimateEmail } from '@/emails/estimate';
+import { InvoiceEmail } from '@/emails/invoice';
+import { InvoicePaidOwnerEmail, type PaymentConflict } from '@/emails/invoice-paid-owner';
+import { InvoiceReceiptEmail } from '@/emails/invoice-receipt';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
 import { QuoteOwnerEmail } from '@/emails/quote-owner';
 import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
 import { fullName } from '@/lib/full-name';
+import type { EstimateView, InvoiceView } from '@/lib/invoice-view';
 import { storedPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
@@ -153,7 +158,81 @@ const sendWaitlistEntry = async (
     react: createElement(WaitlistOwnerEmail, { email, phone, repeat }),
   });
 
+interface DocumentDelivery {
+  /** The client's address, as typed on the document. */
+  to: string;
+  /** The document's page, by its token. */
+  url: string;
+}
+
+/**
+ * Sends an invoice to its client: when the owner sends it, and again
+ * unchanged when they send it again. A reply goes to the public email the
+ * invoice is from.
+ */
+const sendInvoice = async (invoice: InvoiceView, { to, url }: DocumentDelivery): Promise<void> =>
+  send({
+    to,
+    replyTo: invoice.from.email,
+    subject: `Invoice ${invoice.number} from ${invoice.from.businessName}`,
+    react: createElement(InvoiceEmail, { invoice, url }),
+  });
+
+/** Sends an estimate to its client, as an invoice is sent. */
+const sendEstimate = async (estimate: EstimateView, { to, url }: DocumentDelivery): Promise<void> =>
+  send({
+    to,
+    replyTo: estimate.from.email,
+    subject: `Estimate ${estimate.number} from ${estimate.from.businessName}`,
+    react: createElement(EstimateEmail, { estimate, url }),
+  });
+
+/** The Receipt: to the client, when their invoice becomes paid, by Stripe or by a payment the owner recorded. */
+const sendInvoiceReceipt = async (invoice: InvoiceView, { to, url }: DocumentDelivery): Promise<void> =>
+  send({
+    to,
+    replyTo: invoice.from.email,
+    subject: `Receipt for invoice ${invoice.number}`,
+    react: createElement(InvoiceReceiptEmail, { invoice, url }),
+  });
+
+interface InvoicePaidNotice {
+  /** The public email from Site settings, where word of a Stripe payment goes. */
+  to: string;
+  /** The client's address. */
+  replyTo: string;
+  /** What Stripe collected, in US dollars. */
+  amount: number;
+  /** ISO 8601, from the webhook event. */
+  paidAt: string;
+  /** Set when the invoice was already paid or cancelled, and so was left as it was. */
+  conflict?: PaymentConflict;
+}
+
+/**
+ * Tells the owner Stripe collected an invoice. The address is the caller's
+ * to give, as for a quote request. A payment the owner recorded sends them
+ * nothing. With a conflict, the same email warns that the money arrived for
+ * an invoice that was no longer payable.
+ */
+const sendInvoicePaidNotice = async (
+  invoice: InvoiceView,
+  { to, replyTo, amount, paidAt, conflict }: InvoicePaidNotice
+): Promise<void> =>
+  send({
+    to,
+    replyTo,
+    subject: conflict
+      ? `Check invoice ${invoice.number}: Stripe collected a payment`
+      : `Paid: invoice ${invoice.number}`,
+    react: createElement(InvoicePaidOwnerEmail, { invoice, amount, paidAt, conflict }),
+  });
+
 export const EmailService = {
+  sendInvoice,
+  sendEstimate,
+  sendInvoiceReceipt,
+  sendInvoicePaidNotice,
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,
