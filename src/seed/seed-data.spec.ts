@@ -224,6 +224,32 @@ describe('town seeds', () => {
           ?.join(' ') ?? ''
     );
 
+  /** The Lexical text-format bit for bold. */
+  const BOLD = 1;
+
+  interface TownNode {
+    type: string;
+    format?: number | string;
+    fields?: { url: string; newTab: boolean };
+    children?: TownNode[];
+  }
+
+  /** Every node of a town's own copy, parents before children. */
+  const townNodes = (body: unknown): TownNode[] => {
+    const walk = (node: TownNode): TownNode[] => [node, ...(node.children ?? []).flatMap(walk)];
+
+    return (((body as LexicalContent | undefined)?.root.children ?? []) as TownNode[]).flatMap(walk);
+  };
+
+  /** Where each link in a town's own copy goes, and whether it opens a new tab. */
+  const linksOf = (body: unknown): { url: string; newTab: boolean }[] =>
+    townNodes(body)
+      .filter(({ type }) => type === 'link')
+      .map(({ fields }) => ({ url: fields?.url ?? '', newTab: fields?.newTab ?? false }));
+
+  /** The runs of text in a town's own copy. */
+  const runsOf = (body: unknown): TownNode[] => townNodes(body).filter(({ type }) => type === 'text');
+
   const photosOf = (slug: string): { image: unknown; caption: string }[] =>
     towns.find((town) => town.slug === slug)?.photos ?? [];
 
@@ -247,11 +273,43 @@ describe('town seeds', () => {
     expect(towns.every(({ headline }) => headline.includes(' service businesses '))).toBe(true);
   });
 
-  // Six pages that differ by the town's name alone read to a search engine as one page six times. The intro is
-  // also each page's description in a search result.
+  // The owner's headlines (mirrored 2026-11-21): two of the six offer applications as well.
+  it("head every town with the owner's headline", () => {
+    expect(towns.map(({ headline }) => headline)).toEqual([
+      'Websites that bring Wake Forest service businesses more calls.',
+      'Websites that bring Raleigh service businesses more calls.',
+      'Websites that bring Durham service businesses more calls.',
+      'Websites that bring Cary service businesses more calls.',
+      'Websites and applications that bring Apex service businesses more calls.',
+      'Websites and applications that bring Chapel Hill service businesses more calls.',
+    ]);
+  });
+
+  // Six pages that differ by the town's name alone read to a search engine as one page six times. The intro
+  // was each page's description in a search result until the owner wrote every town one of its own
+  // (2026-11-21), so the intro is held to naming its town and no longer to a result's length.
   it('introduce every town in a sentence of its own that names it', () => {
+    expect(towns.filter(({ name, intro }) => !intro?.includes(name)).map(({ slug }) => slug)).toEqual([]);
+  });
+
+  it('give every town a search title and a description of its own that name it', () => {
+    const named = towns.filter(
+      ({ name, meta }) => (meta?.title ?? '').includes(name) && (meta?.description ?? '').includes(name)
+    );
+
+    expect({
+      named: named.length,
+      titles: new Set(towns.map(({ meta }) => meta?.title)).size,
+      descriptions: new Set(towns.map(({ meta }) => meta?.description)).size,
+    }).toEqual({ named: towns.length, titles: towns.length, descriptions: towns.length });
+  });
+
+  // A title or a description is one line in a result: a space at either end is a slip of the keyboard.
+  it('keep every search title and description trimmed', () => {
     expect(
-      towns.filter(({ name, intro }) => !intro?.includes(name) || intro.length < 70 || intro.length > 160)
+      towns
+        .flatMap(({ meta }) => [meta?.title ?? '', meta?.description ?? ''])
+        .filter((value) => value !== value.trim())
     ).toEqual([]);
   });
 
@@ -277,6 +335,47 @@ describe('town seeds', () => {
     const all = towns.flatMap(({ localBody }) => paragraphsOf(localBody));
 
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  // The owner's copy (mirrored 2026-11-21) points to local businesses whose websites do it well, and says
+  // of each town's that they are someone else's work.
+  it("open every other business's website in a new tab", () => {
+    const outside = towns.flatMap(({ localBody }) => linksOf(localBody)).filter(({ url }) => !url.startsWith('/'));
+
+    expect({
+      count: outside.length,
+      sameTab: outside.filter(({ newTab }) => !newTab).map(({ url }) => url),
+      insecure: outside.filter(({ url }) => !url.startsWith('https://')).map(({ url }) => url),
+    }).toEqual({ count: 17, sameTab: [], insecure: [] });
+  });
+
+  // The live copy linked the audit page as an internal link, which the site draws as a link to "#"; the seed
+  // writes the page's path, which it draws as a link to the page.
+  it('link the audit page by its path, in the same tab, from every town but Durham', () => {
+    expect(
+      towns.map(({ slug, localBody }) => ({
+        slug,
+        audit: linksOf(localBody).filter(({ url }) => url.startsWith('/')),
+      }))
+    ).toEqual([
+      { slug: 'wake-forest', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'raleigh', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'durham', audit: [] },
+      { slug: 'cary', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'apex', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'chapel-hill', audit: [{ url: '/audit', newTab: false }] },
+    ]);
+  });
+
+  it("say in bold, once in every town's copy, that those websites are not this business's work", () => {
+    expect(towns.map(({ localBody }) => runsOf(localBody).filter(({ format }) => format === BOLD).length)).toEqual([
+      1, 1, 1, 1, 1, 1,
+    ]);
+  });
+
+  // Asterisks typed for bold in the editor stay asterisks on the page.
+  it('leave no Markdown in the copy', () => {
+    expect(towns.flatMap(({ localBody }) => paragraphsOf(localBody)).filter((text) => text.includes('**'))).toEqual([]);
   });
 
   it.each(TOWNS.map((name) => ({ name, slug: name.toLowerCase().replace(' ', '-') })))(
@@ -525,15 +624,17 @@ describe('page seeds', () => {
 
   // The owner's About hero, as edited in the admin: the eyebrow and state
   // added, links to LinkedIn and mkelley33.com in place of the audit CTAs, and
-  // the Fake Four work in progress in the phone frame.
+  // the Fake Four work in progress in the phone frame. The heading and the
+  // line under it are the owner's too (mirrored 2026-11-21); the heading
+  // carries ", LLC" here, as every mention in the seed does.
   it('dress the about hero as the owner did', () => {
     const about = pages.find(({ slug }) => slug === 'about')?.layout[0];
 
     expect(about).toEqual({
       blockType: 'hero',
       eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
-      heading: 'About',
-      subheading: 'A senior engineer in Wake Forest, NC',
+      heading: 'About Brave New Org, LLC',
+      subheading: 'Website application design and development by Michaux Kelley, senior engineer in Wake Forest, NC',
       primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
       secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
       image: `${FAKE_FOUR_SCREENSHOT}-id`,

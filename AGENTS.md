@@ -302,12 +302,18 @@ pnpm run format               # Prettier write (format:check = no write)
   first publish on and a production re-seed can never rewrite or unpublish
   one. A post is written as a draft until the owner publishes it on the live
   site, and as published from then on, so a new database matches the site.
-  Three kinds of copy are not in the plan and were written at the owner's
+  Two kinds of copy are not in the plan and were written at the owner's
   request for search (2026-11-19), each drawn from the plan and from public
-  record: every page's search description (`pages.ts`), who each package is
-  for and its search title (`services.ts`), and each town's intro, copy and
-  photographs (`towns.ts`). `seed-data.spec.ts` holds them apart: no two
-  towns share a paragraph or an intro.
+  record: every page's search description (`pages.ts`), and who each package
+  is for and its search title (`services.ts`). Each town's headline, intro,
+  copy and search title and description (`towns.ts`) are the owner's own,
+  written in the admin and mirrored 2026-11-21; its photographs were chosen
+  for it. `seed-data.spec.ts` holds the towns apart: no two share a
+  paragraph, an intro, a search title or a description.
+  A link from seeded rich text to a page of this site is the page's path
+  (`link('…', '/audit')`), never the editor's internal link: `RichText` has
+  no `internalDocToHref`, so an internal link is drawn as a link to "#".
+  See `docs/lessons/payload/an-internal-link-in-rich-text-went-nowhere.md`.
 - A town page (`/web-design/[town]`) opens with what is the town's own:
   its heading and copy beside a photograph of the town, with one of a
   neighborhood laid over its corner (`town-place.tsx`). A photograph that
