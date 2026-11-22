@@ -1,5 +1,7 @@
+import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
 import { hasLocalMatch } from 'next/dist/shared/lib/match-local-pattern';
 import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
+import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 
 import type { NextConfig } from 'next';
 
@@ -128,6 +130,56 @@ describe('next.config headers', () => {
   it('sends the robots header the site’s indexing switch asks for, and no other', async () => {
     expect(await robotsRules()).toEqual(robotsHeaderRules());
   });
+});
+
+/**
+ * Whether a header rule's `source` covers `path`, by the matcher Next.js builds for it (`buildCustomRoute` in
+ * `next/dist/server/lib/router-utils/filesystem.js`). Without the regex modifier `/:path*` does not match `/`.
+ */
+const covers = (source: string, path: string): boolean =>
+  getPathMatch(source, { strict: true, removeUnnamedParams: true, regexModifier: (regex) => modifyRouteRegex(regex) })(
+    path
+  ) !== false;
+
+/** The response headers the config's rules give `path`. */
+const headersFor = async (path: string): Promise<Record<string, string>> => {
+  const { headers } = await loadConfig('');
+  const rules = (await headers?.()) ?? [];
+
+  return Object.fromEntries(
+    rules
+      .filter(({ source }) => covers(source, path))
+      .flatMap((rule) => rule.headers.map(({ key, value }) => [key.toLowerCase(), value]))
+  );
+};
+
+// `withPayload` asks every path of the site for the colour-scheme client hint and calls it critical, for the
+// admin's theme. A browser that gets `Critical-CH` for a hint it did not send drops the response and asks again:
+// every first visit to a page of the site fetched its document twice, and waited for the server twice.
+describe('next.config client hints', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['/', '/services', '/web-design/wake-forest', '/audit', '/api/pages', '/administrator'])(
+    'asks %s for no client hint',
+    async (path) => {
+      const { 'accept-ch': acceptCh, 'critical-ch': criticalCh, vary } = await headersFor(path);
+
+      expect({ acceptCh, criticalCh, vary }).toEqual({});
+    }
+  );
+
+  it.each(['/admin', '/admin/login', '/admin/collections/pages'])(
+    'still asks %s for the colour scheme',
+    async (path) => {
+      expect(await headersFor(path)).toMatchObject({
+        'accept-ch': 'Sec-CH-Prefers-Color-Scheme',
+        'critical-ch': 'Sec-CH-Prefers-Color-Scheme',
+        vary: 'Sec-CH-Prefers-Color-Scheme',
+      });
+    }
+  );
 });
 
 describe('next.config output file tracing', () => {
