@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { LiveSiteLink } from './live-site-link';
 
 describe('LiveSiteLink', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
   it('links the site a phone screenshot pictures', () => {
     render(<LiveSiteLink website="https://ncpsweb.com" />);
 
@@ -31,15 +35,13 @@ describe('LiveSiteLink', () => {
 
   const relOf = (link: HTMLElement): string[] => link.getAttribute('rel')?.split(' ') ?? [];
 
-  it('opens in a new tab without handing the site a reference to this one', () => {
+  // Owner decision (2026-11-21): `noopener` on every outside link, and the referrer is sent.
+  it('opens in a new tab and hands the site no way back to this one', () => {
     render(<LiveSiteLink website="https://ncpsweb.com" />);
 
     const link = screen.getByRole('link');
 
-    expect([link.getAttribute('target'), relOf(link)]).toEqual([
-      '_blank',
-      expect.arrayContaining(['noopener', 'noreferrer']),
-    ]);
+    expect([link.getAttribute('target'), relOf(link)]).toEqual(['_blank', ['noopener', 'nofollow']]);
   });
 
   // Owner request (2026-11-10), while one pictured site is a staging site:
@@ -50,18 +52,37 @@ describe('LiveSiteLink', () => {
     expect(relOf(screen.getByRole('link'))).toContain('nofollow');
   });
 
-  it('marks the new tab with an arrow that is decoration to a screen reader', () => {
+  it('marks the new tab with the up-right arrow, which is decoration to a screen reader', () => {
     render(<LiveSiteLink website="https://ncpsweb.com" />);
 
-    expect(screen.getByRole('link').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('link').querySelector('svg.lucide-arrow-up-right')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  // The link is a flex container for its arrow: the words stay one inline box
-  // so the spaces around the screen-reader text survive.
+  // The arrow keeps the 16px it had before the bubble came: it stands beside a caption, not inside a sentence.
+  it('keeps its arrow at the caption’s size', () => {
+    render(<LiveSiteLink website="https://ncpsweb.com" />);
+
+    expect(screen.getByRole('link').querySelector('svg')).toHaveClass('size-4');
+  });
+
+  it('says "Opens in a new tab" in a bubble over the arrow', () => {
+    render(<LiveSiteLink website="https://ncpsweb.com" />);
+
+    expect(screen.getByRole('link').querySelector('.outside-tip')).toHaveAttribute('data-tip', 'Opens in a new tab');
+  });
+
+  // The link is a flex container for its arrow: the words it shows and the
+  // words it only speaks stay one inline box, so the space between them survives.
   it('keeps its words in one box beside the arrow', () => {
     render(<LiveSiteLink website="https://ncpsweb.com" />);
 
-    expect(screen.getByText('ncpsweb.com').textContent).toBe('Visit ncpsweb.com (opens in a new tab)');
+    expect(screen.getByText('ncpsweb.com').textContent).toBe('Visit ncpsweb.com');
+  });
+
+  it('reads as one sentence, with nothing said twice', () => {
+    render(<LiveSiteLink website="https://ncpsweb.com" />);
+
+    expect(screen.getByRole('link').textContent).toBe('Visit ncpsweb.com (opens in a new tab)');
   });
 
   it('takes the colours of the band it stands on', () => {

@@ -1,6 +1,6 @@
 import { draftMode } from 'next/headers';
 
-import { render, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 
 import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { getNonce } from '@/lib/nonce';
@@ -100,6 +100,8 @@ describe('FrontendLayout', () => {
     // Off unless a test turns it on: the CI job sets a placeholder ID for the e2e build.
     vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
+    // The site's own address: what tells an outside link from a link to this site.
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
   });
 
   afterEach(() => {
@@ -128,6 +130,18 @@ describe('FrontendLayout', () => {
       turnstileSiteKey: '1x00000000000000000000AA',
       nonce: 'n0nce',
     });
+  });
+
+  // The outside links' bubble shows by CSS; one script on the page hides the open one on Escape (WCAG 1.4.13).
+  it('lets Escape hide the bubble of an outside link on any page', async () => {
+    const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+    const [{ link: outside } = { link: { label: '' } }] = footerSeed.externalLinks ?? [];
+    const link = within(getByRole('contentinfo')).getByRole('link', { name: `${outside.label} (opens in a new tab)` });
+
+    link.focus();
+    fireEvent.keyDown(link, { key: 'Escape' });
+
+    expect(link.querySelector('[data-tip]')).toHaveAttribute('data-tip-dismissed');
   });
 
   // React treats <html> as a singleton and applies its props to the document

@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { AnyLink } from '@/components/ui/any-link';
 import { isActivePath } from '@/lib/active-path';
 import { cn } from '@/lib/utils';
 
@@ -98,7 +98,7 @@ export const MobileMenu = ({ navItems }: MobileMenuProps) => {
 
               return (
                 <li key={href}>
-                  <Link
+                  <AnyLink
                     href={href}
                     aria-current={active ? 'page' : undefined}
                     onClick={close}
@@ -113,7 +113,7 @@ export const MobileMenu = ({ navItems }: MobileMenuProps) => {
                     >
                       {label}
                     </span>
-                  </Link>
+                  </AnyLink>
                 </li>
               );
             })}

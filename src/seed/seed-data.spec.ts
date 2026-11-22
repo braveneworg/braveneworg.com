@@ -847,7 +847,7 @@ describe('post seeds', () => {
     text?: string;
     format?: number | string;
     tag?: string;
-    fields?: { url?: string; newTab?: boolean };
+    fields?: { linkType?: string; url?: string };
     children?: LexicalNode[];
   }
 
@@ -996,20 +996,21 @@ describe('post seeds', () => {
       });
     });
 
-    it('cites its three sources, then links the audit page, each in a new tab', () => {
+    // No link states a tab: the three sources are outside links and open a new one, the audit page is this site.
+    it('cites its three sources, then links the audit page, by address alone', () => {
       const links = nodesOf(accessibility.content).filter(({ type }) => type === 'link');
 
-      expect(links.map(({ fields }) => fields)).toMatchObject([
+      expect(links.map(({ fields }) => fields)).toEqual([
         {
+          linkType: 'custom',
           url: 'https://www.cdc.gov/ncbddd/disabilityandhealth/features/kf-adult-prevalence-disabilities.html',
-          newTab: true,
         },
-        { url: 'https://webaim.org/projects/million/', newTab: true },
+        { linkType: 'custom', url: 'https://webaim.org/projects/million/' },
         {
+          linkType: 'custom',
           url: 'https://www.adatitleiii.com/2026/03/federal-court-website-accessibility-lawsuit-filings-bounce-back-in-2025/',
-          newTab: true,
         },
-        { url: 'https://braveneworg.com/audit', newTab: true },
+        { linkType: 'custom', url: 'https://braveneworg.com/audit' },
       ]);
     });
 

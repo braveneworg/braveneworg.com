@@ -17,7 +17,8 @@ describe('StatRow', () => {
       'to load on a phone',
       'WCAG 2.2 accessible, every page',
       'monitored, backed up, patched',
-      'found in Google Maps',
+      // An outside link: a screen reader hears where it opens.
+      'found in Google Maps (opens in a new tab)',
     ]);
   });
 
@@ -49,7 +50,7 @@ describe('StatRow', () => {
   it('links a label that has an address', () => {
     render(<StatRow {...statRowExample} />);
 
-    expect(screen.getByRole('link', { name: 'found in Google Maps' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^found in Google Maps/ })).toHaveAttribute(
       'href',
       statRowExample.stats[3]?.href
     );
@@ -71,5 +72,35 @@ describe('StatRow', () => {
     render(<StatRow blockType="statRow" stats={[{ value: '3', label: 'weeks' }]} />);
 
     expect(screen.getByRole('definition').parentElement?.querySelector('svg')).toBeNull();
+  });
+});
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow.
+describe('StatRow with a linked label', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  it('opens a label’s outside link in a new tab, closed by the arrow', () => {
+    render(<StatRow {...statRowExample} />);
+
+    expect(opening(screen.getByRole('link', { name: 'found in Google Maps (opens in a new tab)' }))).toEqual([
+      '_blank',
+      'noopener',
+      1,
+    ]);
+  });
+
+  it('keeps a label linked to a page of this site in this tab', () => {
+    render(<StatRow blockType="statRow" stats={[{ value: '3', label: 'packages', href: '/services' }]} />);
+
+    expect(opening(screen.getByRole('link', { name: 'packages' }))).toEqual([null, null, 0]);
   });
 });

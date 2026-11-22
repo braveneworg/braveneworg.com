@@ -1,6 +1,6 @@
 import type { Field, NamedGroupField, TextField, TextFieldSingleValidation } from 'payload';
 
-import { linkField, validateHref, validateWebsite } from './link';
+import { linkField, richTextLinkFields, validateHref, validateWebsite } from './link';
 
 type ValidateOptions = Parameters<TextFieldSingleValidation>[1];
 
@@ -68,5 +68,30 @@ describe('linkField', () => {
     const label = subField(field, 'label') as TextField;
 
     expect({ name: field.name, required: label.required }).toEqual({ name: 'secondaryCta', required: false });
+  });
+});
+
+// Owner decision (2026-11-21): an outside link always opens in a new tab and a link to this site never does, so
+// the editor's "Open in new tab" box would be a choice that changes nothing.
+describe('richTextLinkFields', () => {
+  const defaultFields = [
+    { name: 'text', type: 'text' },
+    { name: 'linkType', type: 'radio', options: [] },
+    { name: 'url', type: 'text' },
+    { name: 'doc', type: 'relationship', relationTo: 'pages' },
+    { name: 'newTab', type: 'checkbox' },
+  ] as Parameters<typeof richTextLinkFields>[0]['defaultFields'];
+
+  const names = (): (string | undefined)[] =>
+    richTextLinkFields({ defaultFields, config: {} as never }).map((field) =>
+      'name' in field ? field.name : undefined
+    );
+
+  it('takes "Open in new tab" out of the rich text link drawer', () => {
+    expect(names()).not.toContain('newTab');
+  });
+
+  it('keeps every other field the drawer has, in order', () => {
+    expect(names()).toEqual(['text', 'linkType', 'url', 'doc']);
   });
 });

@@ -154,6 +154,17 @@ the pointer and for text on a navy band.
   band; the deeper accent under the pointer), underlined only under the
   pointer, and closed by an arrow that stays beside the heading's last word
   (`heading-link.tsx`).
+- **An outside link ends in an up-right arrow and says where it opens.**
+  Owner rule (2026-11-21). The boards draw a link that leaves the site like
+  one that stays. Every link to another site, in the copy, a button, a
+  heading, the nav, the footer or a photograph's credit, opens in a new tab
+  and ends in one up-right arrow. Under a pointer, after a short wait, and
+  on keyboard focus at once, a bubble over the arrow reads "Opens in a new
+  tab": white, navy text at 13px, a hairline, the lifted shadow, its right
+  edge on the arrow. A screen reader hears the same after the link's words.
+  A heading that is an outside link takes this arrow in place of the right
+  one, and a touch screen shows the arrow alone. The bubble is not orange:
+  orange has two jobs (`any-link.tsx`, `outside-tip` in `globals.css`).
 - **Inner-page heroes end on the angled edge too**, at 72px from md up where
   the landing hero's wedge is 110px; the boards draw the home page only.
 - **The About headshot overlaps the hero.** Owner request (2026-11-08): the

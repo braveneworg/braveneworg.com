@@ -1,3 +1,4 @@
+import type { LexicalRichTextAdapter } from '@payloadcms/richtext-lexical';
 import type { VercelBlobStorageOptions } from '@payloadcms/storage-vercel-blob';
 import type { Config, EmailAdapter, SanitizedConfig } from 'payload';
 
@@ -66,5 +67,34 @@ describe('payload config email', () => {
 
   it('sends with that adapter', () => {
     expect(config?.email).toBe(emailAdapter);
+  });
+});
+
+// Owner decision (2026-11-21): where a link opens is read from its address, so the editor no longer asks.
+describe('payload config rich text editor', () => {
+  /** The names of the fields the link drawer shows, from the editor the config built. */
+  const linkDrawerFields = (): (string | undefined)[] => {
+    const editor = config?.editor as LexicalRichTextAdapter | undefined;
+    const drawer = editor?.editorConfig.resolvedFeatureMap
+      .get('link')
+      ?.generateSchemaMap?.({} as never)
+      ?.get('fields');
+    const fields = drawer !== undefined && 'fields' in drawer ? drawer.fields : [];
+
+    return fields.map((field) => ('name' in field ? field.name : undefined));
+  };
+
+  // The whole drawer, so a lookup that found nothing cannot pass for a drawer without the box.
+  it('shows the link drawer without its "Open in new tab" box', () => {
+    expect(linkDrawerFields()).toEqual(['text', 'linkType', 'url', 'doc']);
+  });
+
+  // The link feature is restated, not the feature list: the editor keeps every default feature.
+  it('keeps the editor’s other features', () => {
+    const editor = config?.editor as LexicalRichTextAdapter | undefined;
+
+    expect([...(editor?.editorConfig.resolvedFeatureMap.keys() ?? [])]).toEqual(
+      expect.arrayContaining(['bold', 'heading', 'link', 'unorderedList', 'upload'])
+    );
   });
 });
