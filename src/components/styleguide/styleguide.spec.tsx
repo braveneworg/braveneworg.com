@@ -54,6 +54,7 @@ describe('Styleguide', () => {
       'Button',
       'Heading',
       'HeadingLink',
+      'AnyLink',
       'Text',
       'Badge',
       'Card',

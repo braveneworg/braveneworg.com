@@ -82,19 +82,19 @@ describe('text and bold', () => {
 });
 
 describe('link', () => {
-  it('is a custom link to the URL, opening in the same tab, around plain text', () => {
+  it('is a custom link to the URL, around plain text', () => {
     expect(link('Request a website audit', '/audit')).toMatchObject({
       type: 'link',
-      fields: { linkType: 'custom', url: '/audit', newTab: false },
+      fields: { linkType: 'custom', url: '/audit' },
       children: [{ type: 'text', text: 'Request a website audit', format: 0 }],
     });
   });
 
-  it('opens in a new tab when asked to', () => {
-    expect(link('WebAIM Million', 'https://webaim.org/projects/million/', { newTab: true }).fields).toEqual({
+  // Where a link opens is read from its address when it is drawn (`isOutsideLink`), so the node says nothing of it.
+  it('stores an address and nothing about the tab it opens in', () => {
+    expect(link('WebAIM Million', 'https://webaim.org/projects/million/').fields).toEqual({
       linkType: 'custom',
       url: 'https://webaim.org/projects/million/',
-      newTab: true,
     });
   });
 });

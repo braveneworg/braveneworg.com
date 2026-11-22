@@ -6,7 +6,7 @@ interface LexicalNode {
   type: string;
   text?: string;
   tag?: string;
-  fields?: { url?: string; newTab?: boolean };
+  fields?: { url?: string };
   children?: LexicalNode[];
 }
 

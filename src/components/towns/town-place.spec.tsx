@@ -96,7 +96,7 @@ describe('TownPlace', () => {
   it('credits the photographer, linked to where the photograph came from', () => {
     render(<TownPlace town={WAKE_FOREST} />);
 
-    expect(within(figures()[0] as HTMLElement).getByRole('link', { name: 'Rysnap1024' })).toHaveAttribute(
+    expect(within(figures()[0] as HTMLElement).getByRole('link', { name: /^Rysnap1024/ })).toHaveAttribute(
       'href',
       'https://commons.wikimedia.org/wiki/File:Wake_forest_nc_downtown.jpg'
     );
@@ -105,16 +105,19 @@ describe('TownPlace', () => {
   it('names the licence, linked to its terms', () => {
     render(<TownPlace town={WAKE_FOREST} />);
 
-    expect(within(figures()[0] as HTMLElement).getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
+    expect(within(figures()[0] as HTMLElement).getByRole('link', { name: /^CC BY-SA 4\.0/ })).toHaveAttribute(
       'href',
       'https://creativecommons.org/licenses/by-sa/4.0/'
     );
   });
 
+  // Each linked name is followed by the words a screen reader hears for an outside link.
   it('says what was changed', () => {
     render(<TownPlace town={WAKE_FOREST} />);
 
-    expect(figures()[0]).toHaveTextContent('Photo: Rysnap1024, CC BY-SA 4.0, resized.');
+    expect(figures()[0]).toHaveTextContent(
+      'Photo: Rysnap1024 (opens in a new tab), CC BY-SA 4.0 (opens in a new tab), resized.'
+    );
   });
 
   it("prints no credit under one of the business's own images", () => {
@@ -152,5 +155,33 @@ describe('TownPlace', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow.
+describe('TownPlace with a credited photograph', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  it('opens the photographer’s page and the licence in a new tab, each closed by the arrow', () => {
+    render(<TownPlace town={WAKE_FOREST} />);
+
+    const credit = within(figures()[0] as HTMLElement);
+
+    expect([
+      opening(credit.getByRole('link', { name: 'Rysnap1024 (opens in a new tab)' })),
+      opening(credit.getByRole('link', { name: 'CC BY-SA 4.0 (opens in a new tab)' })),
+    ]).toEqual([
+      ['_blank', 'noopener', 1],
+      ['_blank', 'noopener', 1],
+    ]);
   });
 });

@@ -2,9 +2,9 @@
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { AnyLink } from '@/components/ui/any-link';
 import { isActivePath } from '@/lib/active-path';
 import { cn } from '@/lib/utils';
 
@@ -134,7 +134,7 @@ export const MainNav = ({ navItems }: MainNavProps) => {
               }}
               className={cn(active && !mounted && STATIC_GLOW)}
             >
-              <Link
+              <AnyLink
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 onPointerEnter={() => setHovered(href)}
@@ -143,7 +143,7 @@ export const MainNav = ({ navItems }: MainNavProps) => {
                 className="font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 {label}
-              </Link>
+              </AnyLink>
             </li>
           );
         })}

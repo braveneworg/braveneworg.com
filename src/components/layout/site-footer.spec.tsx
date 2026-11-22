@@ -89,17 +89,18 @@ describe('SiteFooter', () => {
   it('links every mention of the town to its map', () => {
     renderFooter();
 
-    expect(screen.getAllByRole('link', { name: 'Wake Forest, NC' }).map((link) => link.getAttribute('href'))).toEqual([
-      MAPS,
-      MAPS,
-    ]);
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Wake Forest, NC (opens in a new tab)' })
+        .map((link) => link.getAttribute('href'))
+    ).toEqual([MAPS, MAPS]);
   });
 
   it('names the town in plain text until a map is set', () => {
     renderFooter({ mapsUrl: null });
 
     expect([
-      screen.queryByRole('link', { name: 'Wake Forest, NC' }),
+      screen.queryByRole('link', { name: /^Wake Forest, NC/ }),
       screen.getByRole('contentinfo').textContent,
     ]).toEqual([null, expect.stringContaining('Wake Forest, NC')]);
   });
@@ -139,7 +140,9 @@ describe('SiteFooter', () => {
     renderFooter();
 
     expect(
-      within(screen.getByRole('navigation', { name: 'Footer' })).getByRole('link', { name: 'mkelley33.com' })
+      within(screen.getByRole('navigation', { name: 'Footer' })).getByRole('link', {
+        name: 'mkelley33.com (opens in a new tab)',
+      })
     ).toHaveAttribute('href', 'https://mkelley33.com');
   });
 
@@ -178,5 +181,72 @@ describe('SiteFooter', () => {
     renderFooter();
 
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Brave New Org, LLC');
+  });
+});
+
+/** What a link shows of where it opens: its target, its `rel`, how many up-right arrows. */
+const opening = (anchor: HTMLElement): (string | number | null)[] => [
+  anchor.getAttribute('target'),
+  anchor.getAttribute('rel'),
+  anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
+];
+
+// Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow.
+describe('SiteFooter with outside links', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  it('opens every mention of the town’s map in a new tab, closed by the arrow', () => {
+    renderFooter();
+
+    expect(screen.getAllByRole('link', { name: 'Wake Forest, NC (opens in a new tab)' }).map(opening)).toEqual([
+      ['_blank', 'noopener', 1],
+      ['_blank', 'noopener', 1],
+    ]);
+  });
+
+  it('opens the outside sites among the company links the same way', () => {
+    renderFooter();
+
+    expect(opening(screen.getByRole('link', { name: 'mkelley33.com (opens in a new tab)' }))).toEqual([
+      '_blank',
+      'noopener',
+      1,
+    ]);
+  });
+
+  it('keeps the links to this site, the number and the email in this tab', () => {
+    renderFooter();
+
+    expect(
+      ['Services', 'Wake Forest', '(919) 555-0100', 'hello@example.com'].map((name) =>
+        opening(screen.getByRole('link', { name }))
+      )
+    ).toEqual(Array.from({ length: 4 }, () => [null, null, 0]));
+  });
+
+  // The two lists are the owner's grouping in the admin; where a link opens is read from its address.
+  it('reads where a link opens from its address, not from the list it was entered in', () => {
+    render(
+      <SiteFooter
+        links={[{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/someone' }]}
+        externalLinks={[{ label: 'Our audit', href: 'https://braveneworg.com/audit' }]}
+        towns={[]}
+        legal="Brave New Org, LLC"
+        phone="(919) 555-0100"
+        email="hello@example.com"
+        locality="Wake Forest"
+        region="NC"
+      />
+    );
+
+    expect([
+      opening(screen.getByRole('link', { name: 'LinkedIn (opens in a new tab)' })),
+      opening(screen.getByRole('link', { name: 'Our audit' })),
+    ]).toEqual([
+      ['_blank', 'noopener', 1],
+      [null, null, 0],
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import type { LinkFeatureServerProps } from '@payloadcms/richtext-lexical';
 import type { NamedGroupField, TextFieldSingleValidation } from 'payload';
 
 // Site paths, secure URLs, phone and email links, and in-page anchors. Plain
@@ -35,3 +36,18 @@ export const linkField = ({ name = 'link', required = true }: LinkFieldOptions =
     { name: 'href', type: 'text', required, validate: validateHref },
   ],
 });
+
+type LinkDrawerFields = Extract<NonNullable<LinkFeatureServerProps['fields']>, (...args: never[]) => unknown>;
+
+/** The box the rich text link drawer shows as "Open in new tab". */
+const NEW_TAB_FIELD = 'newTab';
+
+/**
+ * The fields of the rich text editor's link drawer, without "Open in new
+ * tab". Where a link opens is read from its address (`isOutsideLink`): an
+ * outside link always opens a new tab and a link to this site never does, so
+ * the box would be a choice that changes nothing. What it stored on links
+ * written before stays in the database, unread.
+ */
+export const richTextLinkFields: LinkDrawerFields = ({ defaultFields }) =>
+  defaultFields.filter(({ name }) => name !== NEW_TAB_FIELD);

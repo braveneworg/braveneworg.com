@@ -1,10 +1,10 @@
-import Link from 'next/link';
-
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 
 import { isAuditPath } from '@/lib/audit-cta';
 import { cn } from '@/lib/utils';
+
+import { AnyLink } from './any-link';
 
 /**
  * Every button in the design is set in the text face with 6px corners and a
@@ -43,14 +43,16 @@ export const buttonVariants = cva(
 
 type Variants = VariantProps<typeof buttonVariants>;
 
-type LinkButtonProps = Variants & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
+// Where a link opens is `AnyLink`'s to decide, from its address: a button takes no `target` and no `rel`.
+type LinkButtonProps = Variants & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'rel' | 'target'> & { href: string };
 type NativeButtonProps = Variants & ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined };
 
 export type ButtonProps = LinkButtonProps | NativeButtonProps;
 
 /**
- * One look for every call to action. With an `href` it is a link (a
- * client-side `next/link` for site paths); without one it is a `<button>`,
+ * One look for every call to action. With an `href` it is a link, drawn by
+ * `AnyLink`: through the router for a site path, in a new tab and closed by
+ * the up-right arrow for an outside link. Without one it is a `<button>`,
  * `type="button"` unless told otherwise. A link to the audit page is the
  * `audit` button wherever it stands and whatever variant it was given, so
  * every way into the audit looks the same.
@@ -60,14 +62,10 @@ export function Button(props: ButtonProps) {
     const { variant, size, className, href, children, ...rest } = props;
     const classes = cn(buttonVariants({ variant: isAuditPath(href) ? 'audit' : variant, size }), className);
 
-    return href.startsWith('/') ? (
-      <Link href={href} className={classes} {...rest}>
+    return (
+      <AnyLink href={href} className={classes} {...rest}>
         {children}
-      </Link>
-    ) : (
-      <a href={href} className={classes} {...rest}>
-        {children}
-      </a>
+      </AnyLink>
     );
   }
 

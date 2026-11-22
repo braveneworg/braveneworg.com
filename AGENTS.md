@@ -429,6 +429,30 @@ pnpm run format               # Prettier write (format:check = no write)
   links. `e2e/heading-links.spec.ts` holds every sitemap route to it, on a
   phone.
   See `docs/lessons/react-nextjs/an-icon-after-a-heading-wrapped-onto-a-line-of-its-own.md`.
+- An outside link, a link to a web address on another site, always opens in
+  a new tab and ends in one up-right arrow, and no other link opens a new
+  tab (owner rule, 2026-11-21). `isOutsideLink` (`src/lib/outside-link.ts`)
+  is the one place that decides, from the address and
+  `NEXT_PUBLIC_SERVER_URL`: a site path, an anchor, `tel:`, `mailto:` and a
+  full address that names this site, with or without `www`, are inside.
+  Every link whose address an owner enters as an address (a link field, a
+  website field, rich text) is drawn by `AnyLink`
+  (`src/components/ui/any-link.tsx`) or by a primitive built on it
+  (`Button`, `HeadingLink`, `LiveSiteLink`, `RichText`), never by a bare
+  `<a>` or `Link`, and no link states a `target` of its own. A link whose
+  scheme or path is fixed in code (`PhoneLink`, a `mailto:`, a town's page)
+  cannot leave the site and stays a plain one. The arrow's box
+  draws the "Opens in a new tab" bubble from CSS (`outside-tip`,
+  `globals.css`) under a pointer that can hover and on keyboard focus; the
+  link's hidden words say it to a screen reader and the box is
+  `aria-hidden`, so it is heard once. `OutsideLinkTips`, mounted once by the
+  layout, hides the open bubble on Escape and turns one that would leave the
+  screen. `rel` is `noopener` alone, with `nofollow` on the live site link
+  only; the referrer is sent, which is why `react/jsx-no-target-blank`
+  allows it. The rich text link drawer has no "Open in new tab" box
+  (`richTextLinkFields`), and a `newTab` stored before is not read. Orange
+  is not used here. `e2e/outside-links.spec.ts` holds every sitemap route to
+  it.
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means

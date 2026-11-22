@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { mongooseAdapter } from '@payloadcms/db-mongodb';
 import { seoPlugin } from '@payloadcms/plugin-seo';
-import { lexicalEditor } from '@payloadcms/richtext-lexical';
+import { lexicalEditor, LinkFeature } from '@payloadcms/richtext-lexical';
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
@@ -26,6 +26,7 @@ import { Header } from '@/globals/Header';
 import { Pricing } from '@/globals/Pricing';
 import { SiteSettings } from '@/globals/SiteSettings';
 import { blobToken } from '@/lib/blob-token';
+import { richTextLinkFields } from '@/lib/fields/link';
 import { seoFields } from '@/lib/fields/seo';
 import { payloadEmail } from '@/lib/payload-email';
 
@@ -56,7 +57,11 @@ export default buildConfig({
     Users,
   ],
   globals: [SiteSettings, Header, Footer, Pricing, AuditCapacity],
-  editor: lexicalEditor(),
+  // Every default feature. The link is restated to take "Open in new tab" out of its drawer; of two features
+  // with one key Payload keeps the last.
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [...defaultFeatures, LinkFeature({ fields: richTextLinkFields })],
+  }),
   db: mongooseAdapter({ url: process.env.DATABASE_URL ?? '' }),
   // Resend, from the admin address. Without a key Payload logs its emails.
   email: payloadEmail(process.env),

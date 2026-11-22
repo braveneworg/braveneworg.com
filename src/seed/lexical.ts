@@ -31,7 +31,7 @@ type LinkNode = {
   format: '';
   indent: 0;
   version: 3;
-  fields: { linkType: 'custom'; url: string; newTab: boolean };
+  fields: { linkType: 'custom'; url: string };
   children: TextNode[];
 };
 
@@ -103,12 +103,13 @@ export const italic = (value: string): TextNode => ({ ...text(value), format: IT
 export const code = (value: string): TextNode => ({ ...text(value), format: CODE });
 
 /**
- * A link to a URL (a path on this site or an absolute address), opening in
- * the same tab unless `newTab` asks for a new one. Payload's link node
- * carries an id; this one is derived from the link so a re-run of the seed
- * builds the same document.
+ * A link to a URL (a path on this site or an absolute address). It says
+ * nothing of the tab it opens in: the address decides when the link is drawn
+ * (`isOutsideLink`), and an outside link opens a new one. Payload's link
+ * node carries an id; this one is derived from the link so a re-run of the
+ * seed builds the same document.
  */
-export const link = (label: string, url: string, { newTab = false }: { newTab?: boolean } = {}): LinkNode => ({
+export const link = (label: string, url: string): LinkNode => ({
   type: 'link',
   id: `${url} ${label}`
     .toLowerCase()
@@ -118,7 +119,7 @@ export const link = (label: string, url: string, { newTab = false }: { newTab?: 
   format: '',
   indent: 0,
   version: 3,
-  fields: { linkType: 'custom', url, newTab },
+  fields: { linkType: 'custom', url },
   children: [text(label)],
 });
 

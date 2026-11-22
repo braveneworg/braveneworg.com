@@ -1,3 +1,4 @@
+import { AnyLink } from '@/components/ui/any-link';
 import { BlockIcon } from '@/components/ui/block-icon';
 import { Container } from '@/components/ui/container';
 import type { StatRowBlock } from '@/payload-types';
@@ -24,9 +25,9 @@ export const StatRow = ({ stats }: StatRowBlock) => (
           >
             <dt className="text-muted text-13 md:text-15">
               {href ? (
-                <a href={href} className={LINK}>
+                <AnyLink href={href} className={LINK}>
                   {label}
-                </a>
+                </AnyLink>
               ) : (
                 label
               )}

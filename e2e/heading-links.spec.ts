@@ -27,7 +27,10 @@ const headingLinkFaults = (page: Page, accent: string): Promise<{ found: number;
   page.evaluate(async (blue) => {
     await document.fonts.ready;
 
-    /** The box of the last letter the link shows: the end of the heading's last word. */
+    /**
+     * The box of the last letter the link shows: the end of the heading's last word. A heading that is an
+     * outside link ends in words only a screen reader hears; they are not shown, so they are not the last word.
+     */
     const lastLetterBox = (link: HTMLAnchorElement): DOMRect | null => {
       const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
       const texts: Node[] = [];
@@ -36,7 +39,9 @@ const headingLinkFaults = (page: Page, accent: string): Promise<{ found: number;
         texts.push(walker.currentNode);
       }
 
-      const lastText = texts.findLast(({ textContent }) => Boolean(textContent?.trim()));
+      const lastText = texts.findLast(
+        ({ textContent, parentElement }) => Boolean(textContent?.trim()) && !parentElement?.closest('.sr-only')
+      );
 
       if (lastText === undefined) {
         return null;

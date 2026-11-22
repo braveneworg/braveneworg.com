@@ -49,7 +49,7 @@ describe('HeadingLink', () => {
   });
 
   it('ends with an arrow that says the heading goes somewhere', () => {
-    expect(renderHeadingLink().lastElementChild?.querySelector('svg.lucide-arrow-right')).not.toBeNull();
+    expect(renderHeadingLink().lastElementChild?.querySelectorAll('svg.lucide-arrow-right')).toHaveLength(1);
   });
 
   it('hides the arrow from a screen reader', () => {
@@ -79,5 +79,53 @@ describe('HeadingLink', () => {
     );
 
     expect(screen.getByRole('link')).toHaveClass('transition-colors', 'text-accent');
+  });
+});
+
+// Owner rule (2026-11-21): a heading that is an outside link ends in the up-right arrow in place of the right one.
+describe('HeadingLink to an outside link', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
+  });
+
+  const renderOutside = (): HTMLElement => {
+    render(
+      <Heading level={3} size="sm">
+        <HeadingLink href="https://webaim.org/projects/million/">The WebAIM Million</HeadingLink>
+      </Heading>
+    );
+
+    return screen.getByRole('link');
+  };
+
+  it('opens in a new tab', () => {
+    expect(renderOutside()).toHaveAttribute('target', '_blank');
+  });
+
+  it('ends in the up-right arrow', () => {
+    expect(renderOutside().lastElementChild?.querySelectorAll('svg.lucide-arrow-up-right')).toHaveLength(1);
+  });
+
+  // No link ever shows two arrows.
+  it('shows that arrow alone', () => {
+    expect(renderOutside().querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('sizes the arrow as it does the one it stands in for', () => {
+    expect(renderOutside().querySelector('svg')).toHaveClass('size-[0.8em]', 'ml-[0.3em]', 'stroke-[2.5]');
+  });
+
+  it('tells a screen reader it opens in a new tab', () => {
+    renderOutside();
+
+    expect(screen.getByRole('link', { name: 'The WebAIM Million (opens in a new tab)' })).toBeInTheDocument();
+  });
+
+  it('is drawn like every heading link', () => {
+    expect(renderOutside()).toHaveClass('text-accent', 'hover:underline');
+  });
+
+  it('keeps the arrow on the line of the last word', () => {
+    expect(renderOutside().lastElementChild).toHaveClass('word-joined');
   });
 });
