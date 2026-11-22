@@ -163,13 +163,14 @@ const simplePage = (heading: string, subheading: string, ...body: string[]): Lay
 // mkelley33.com in place of the audit CTAs, the Fake Four work in progress in
 // the phone frame, and the headshot beside the bio. The placeholder only holds
 // the slot should the photo ever be removed in the admin. The heading and the
-// line under it are the owner's too (mirrored 2026-11-21); the live heading
-// stops at the name, and the seed adds ", LLC" as it does to every mention.
+// line under it are the owner's too (mirrored 2026-11-21). The heading stops
+// at the name, as the owner wrote it: the seed adds no ", LLC" to wording
+// that is the owner's own (2026-11-22; `scripts/legal-name.spec.ts`).
 const aboutLayout = ({ caseStudies, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
     eyebrow: EYEBROW,
-    heading: 'About Brave New Org, LLC',
+    heading: 'About Brave New Org',
     subheading: 'Website application design and development by Michaux Kelley, senior engineer in Wake Forest, NC',
     primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
     secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },

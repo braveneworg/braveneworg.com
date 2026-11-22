@@ -89,16 +89,16 @@ const phonePost = (categories: SeedIds): PostSeed => ({
 /**
  * The second article, the owner's own: written and published in the admin on
  * 2026-11-15 and mirrored here from the live site, with no category, their
- * search title and description, and its cited sources as outside links. One
- * change: the live copy names the business without ", LLC" in the excerpt
- * and the second paragraph, and the source writes the legal name wherever it
- * names the business (`scripts/legal-name.spec.ts`), so both carry it here.
+ * search title and description, and its cited sources as outside links. The
+ * excerpt and the second paragraph name the business without ", LLC", as the
+ * owner wrote them: the seed adds none to wording that is the owner's own
+ * (2026-11-22; `scripts/legal-name.spec.ts`).
  */
 const ACCESSIBILITY_POST: PostSeed = {
   title: 'An Accessible Website Is One More Customers Can Use',
   slug: 'an-accessible-website-is-one-more-customers-can-use',
   excerpt:
-    "Most business owners hear \"accessibility\" and think of a legal checkbox. We think of a phone that rings more often.\nAn accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org, LLC we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours.",
+    "Most business owners hear \"accessibility\" and think of a legal checkbox. We think of a phone that rings more often.\nAn accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours.",
   // Noon UTC, as the owner dated it, so the date reads as the 15th in Wake Forest's time zone.
   publishedAt: '2026-11-15T12:00:00.000Z',
   categories: [],
@@ -116,7 +116,7 @@ const ACCESSIBILITY_POST: PostSeed = {
       'Most business owners hear "accessibility" and think of a legal checkbox. We think of a phone that rings more often.'
     ),
     paragraph(
-      "An accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org, LLC we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours."
+      "An accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours."
     ),
 
     heading('h2', "The customers you can't see leaving"),

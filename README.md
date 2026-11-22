@@ -504,6 +504,11 @@ themselves in either state.
   `scripts/legal-name.spec.ts` scans `src/` for a mention without it. The one exception is the sender name in
   `EMAIL_FROM`: Resend documents `Name <address>` and nothing about a comma in the name, so it stays "Brave New Org"
   until a test send proves the longer form is accepted.
+- **The owner's own wording is mirrored as it stands.** The owner's decision (2026-11-22): the seed adds no ", LLC" to
+  a sentence the owner wrote in the admin. Three name the business without it: the About page's heading, a sentence
+  of the accessibility article (and its excerpt), and the opening of Wake Forest's copy. The spec lists them
+  (`OWNER_WORDING`) and lets them through in `src/seed/` only; everything written in this repository keeps the rule
+  above.
 - **The privacy policy and the terms are standard prose, not an attorney's draft.** Written on 2026-11-16 at the
   owner's request (`src/seed/legal.ts`), naming the business "Brave New Org, LLC". The privacy policy was written
   from what the code does: the audit form and a waitlist entry are stored, the contact form and the promo code
