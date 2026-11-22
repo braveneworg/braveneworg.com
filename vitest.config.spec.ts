@@ -378,6 +378,7 @@ describe('the measured source set', () => {
       'src/lib/seo/rss.ts',
       'src/lib/services/AuditCapacityService.ts',
       'src/lib/services/AuditPaymentService.ts',
+      'src/lib/services/DocumentPageService.ts',
       'src/lib/services/EmailService.ts',
       'src/lib/services/InvoicePaymentService.ts',
       'src/lib/services/InvoicingService.ts',
