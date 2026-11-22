@@ -178,12 +178,12 @@ describe('AuditPaymentService', () => {
       await AuditPaymentService.startCheckout(TOKEN);
 
       expect(StripeService.createCheckoutSession).toHaveBeenCalledWith({
-        auditRequestId: 'a1',
+        owner: { auditRequestId: 'a1' },
         email: 'pat@example.com',
-        businessName: 'North Carolina Pro Services',
-        websiteUrl: 'https://ncpsweb.com',
         amount: 250,
         returnUrl: `https://www.braveneworg.com/audit/pay/${TOKEN}`,
+        line: { name: 'Website Audit', description: 'A recorded video review of https://ncpsweb.com' },
+        paymentDescription: 'Website audit for North Carolina Pro Services',
       });
     });
 

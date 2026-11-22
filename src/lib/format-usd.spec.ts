@@ -1,4 +1,4 @@
-import { formatUsd } from './format-usd';
+import { formatUsd, formatUsdExact } from './format-usd';
 
 describe('formatUsd', () => {
   it('writes a whole-dollar price without cents, as the site does', () => {
@@ -11,5 +11,12 @@ describe('formatUsd', () => {
 
   it('groups thousands', () => {
     expect(formatUsd(4500)).toBe('$4,500');
+  });
+});
+
+describe('formatUsdExact', () => {
+  // A column of costs reads as a column only when every one shows its cents.
+  it('always writes the cents, as an invoice does', () => {
+    expect([formatUsdExact(1200), formatUsdExact(375.5), formatUsdExact(0)]).toEqual(['$1,200.00', '$375.50', '$0.00']);
   });
 });

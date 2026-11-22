@@ -6,6 +6,8 @@ export const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Fo
 
 export const siteSettingsSeed: Omit<SiteSetting, 'id'> = {
   businessName: 'Brave New Org, LLC',
+  // The founder, as the About page names them: who an invoice or an estimate gives as the person to contact.
+  ownerName: 'Michaux Kelley',
   // The layout's own sentence, so the structured data and the meta description agree.
   description: SITE_DESCRIPTION,
   // The owner's business line, as entered in Site settings.

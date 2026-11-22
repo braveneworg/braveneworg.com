@@ -4,15 +4,20 @@ import type Stripe from 'stripe';
 
 import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
+import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { StripeService } from '@/lib/services/StripeService';
 
 import { POST } from './route';
 
 vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { recordCompletedSession: vi.fn() } }));
+vi.mock('@/lib/services/InvoicePaymentService', () => ({
+  InvoicePaymentService: { recordCompletedSession: vi.fn() },
+}));
 vi.mock('@/lib/services/StripeService', () => ({ StripeService: { constructEvent: vi.fn() } }));
 
 const SESSION = { id: 'cs_1', payment_status: 'paid', metadata: { auditRequestId: 'a1' } };
+const INVOICE_SESSION = { id: 'cs_9', payment_status: 'paid', metadata: { invoiceId: 'i1' } };
 const event = (type: string, object: object = SESSION): Stripe.Event =>
   ({ id: 'evt_1', type, created: 1_794_000_000, data: { object } }) as unknown as Stripe.Event;
 const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
@@ -33,6 +38,7 @@ describe('POST /api/stripe/webhook', () => {
     >);
     vi.mocked(StripeService.constructEvent).mockReturnValue(event('checkout.session.completed'));
     vi.mocked(AuditPaymentService.recordCompletedSession).mockResolvedValue('recorded');
+    vi.mocked(InvoicePaymentService.recordCompletedSession).mockResolvedValue('recorded');
   });
 
   it('verifies the raw body against the signature header', async () => {
@@ -101,5 +107,55 @@ describe('POST /api/stripe/webhook', () => {
       status: 200,
       warned: { eventId: 'evt_1', checkoutSessionId: 'cs_1' },
     });
+  });
+
+  // A session pays for an audit request or for an invoice, and says which by the id its metadata carries.
+  describe('for a session that pays for an invoice', () => {
+    beforeEach(() => {
+      vi.mocked(StripeService.constructEvent).mockReturnValue(event('checkout.session.completed', INVOICE_SESSION));
+    });
+
+    it('records it on the invoice, dated from the event, and not on an audit request', async () => {
+      await post();
+
+      expect({
+        invoice: vi.mocked(InvoicePaymentService.recordCompletedSession).mock.calls[0],
+        audit: vi.mocked(AuditPaymentService.recordCompletedSession).mock.calls.length,
+      }).toEqual({ invoice: [INVOICE_SESSION, '2026-11-06T21:20:00.000Z'], audit: 0 });
+    });
+
+    it('answers with what the record came to', async () => {
+      vi.mocked(InvoicePaymentService.recordCompletedSession).mockResolvedValue('not-payable');
+
+      expect(await (await post()).json()).toEqual({ received: true, outcome: 'not-payable' });
+    });
+
+    it('warns about a session whose invoice is gone, and still acknowledges it', async () => {
+      vi.mocked(InvoicePaymentService.recordCompletedSession).mockResolvedValue('unknown-invoice');
+
+      expect({ status: (await post()).status, warned: logger.warn.mock.calls[0] }).toEqual({
+        status: 200,
+        warned: [{ eventId: 'evt_1', checkoutSessionId: 'cs_9' }, 'Stripe paid a session nothing here owns'],
+      });
+    });
+
+    it('answers 500 and logs when recording fails, so Stripe retries', async () => {
+      vi.mocked(InvoicePaymentService.recordCompletedSession).mockRejectedValue(new Error('Mongo: down'));
+
+      expect((await post()).status).toBe(500);
+    });
+  });
+
+  it('leaves a session with no metadata at all to the audit path, which ignores it', async () => {
+    vi.mocked(StripeService.constructEvent).mockReturnValue(
+      event('checkout.session.completed', { id: 'cs_2', payment_status: 'paid', metadata: null })
+    );
+
+    await post();
+
+    expect({
+      audit: vi.mocked(AuditPaymentService.recordCompletedSession).mock.calls.length,
+      invoice: vi.mocked(InvoicePaymentService.recordCompletedSession).mock.calls.length,
+    }).toEqual({ audit: 1, invoice: 0 });
   });
 });

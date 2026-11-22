@@ -3,38 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
-import type { Stripe } from '@stripe/stripe-js';
-// The `/pure` entry, never the bare package: importing `@stripe/stripe-js`
-// adds Stripe's script to the page as a side effect, and this module is
-// evaluated on every page of the site, not only where it renders. Stripe.js
-// sets two cookies as soon as it runs, so it is asked for with the payment
-// form and not before.
-import { loadStripe } from '@stripe/stripe-js/pure';
 
 import { auditPaymentState, startAuditCheckout } from '@/lib/actions/audit-checkout';
 import type { PaymentAnswer, PaymentState } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
 
 import { AuditsFull } from './audits-full';
+import { stripeFor } from './stripe-loader';
 import type { WaitlistPrefill } from './waitlist-form';
-
-/**
- * One Stripe.js load per publishable key, as Stripe asks: never inside
- * render. Called only once there is a payment form to show.
- */
-const stripeLoads = new Map<string, Promise<Stripe | null>>();
-const stripeFor = (publishableKey: string): Promise<Stripe | null> => {
-  const existing = stripeLoads.get(publishableKey);
-
-  if (existing) {
-    return existing;
-  }
-
-  const load = loadStripe(publishableKey);
-  stripeLoads.set(publishableKey, load);
-
-  return load;
-};
 
 /** What is on screen: a payment state the server answered, or one of the three things only the browser knows. */
 type View =

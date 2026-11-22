@@ -11,6 +11,9 @@ import sharp from 'sharp';
 import { AuditRequests } from '@/collections/AuditRequests';
 import { CaseStudies } from '@/collections/CaseStudies';
 import { Categories } from '@/collections/Categories';
+import { DocumentNumbers } from '@/collections/DocumentNumbers';
+import { Estimates } from '@/collections/Estimates';
+import { Invoices } from '@/collections/Invoices';
 import { Media } from '@/collections/Media';
 import { Pages } from '@/collections/Pages';
 import { Posts } from '@/collections/Posts';
@@ -54,6 +57,9 @@ export default buildConfig({
     AuditRequests,
     QuoteRequests,
     WaitlistEntries,
+    Estimates,
+    Invoices,
+    DocumentNumbers,
     PromoCodes,
     Media,
     Users,

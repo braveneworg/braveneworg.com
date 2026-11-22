@@ -81,7 +81,7 @@ export const SiteFooter = ({
   contactNote,
   cookieSettings = false,
 }: SiteFooterProps) => (
-  <footer className="text-13 text-muted bg-paper border-line md:text-15 mt-7 border-t pt-7 pb-28 md:mt-16 md:pt-10 lg:pb-12">
+  <footer className="text-13 text-muted bg-paper border-line md:text-15 mt-7 border-t pt-7 pb-28 md:mt-16 md:pt-10 lg:pb-12 print:hidden">
     <Container className="flex flex-col gap-5 md:gap-8">
       <div className="border-line flex flex-col gap-1 border-b pb-4.5 md:flex-row md:flex-wrap md:items-baseline md:gap-x-8 md:gap-y-3 md:pb-8">
         {/* One inline box, so the flex layout keeps the space between the icon and the number. */}

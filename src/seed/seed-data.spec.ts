@@ -929,6 +929,11 @@ describe('global seeds', () => {
     });
   });
 
+  // The name an invoice gives as the person to contact: the founder, as the About page already names them.
+  it('name the owner, for invoices and estimates', () => {
+    expect(siteSettingsSeed.ownerName).toBe('Michaux Kelley');
+  });
+
   // The owner's decision (2026-11-11): the name carries ", LLC" everywhere but
   // the header brand.
   it('describe the business under its legal name', () => {

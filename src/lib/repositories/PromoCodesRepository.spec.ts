@@ -50,21 +50,37 @@ describe('PromoCodesRepository.findActiveByCode', () => {
 });
 
 describe('PromoCodesRepository.countRedemptions', () => {
-  // Derived from the requests that hold the code, never stored, so deleting
-  // an unpaid request frees its slot on the ladder.
-  it('counts the audit requests that hold the code', async () => {
-    const count = vi.fn<(options: object) => Promise<{ totalDocs: number }>>(async () => ({ totalDocs: 4 }));
+  const count = vi.fn(async ({ collection }: { collection: string }) => ({
+    totalDocs: collection === 'invoices' ? 2 : 4,
+  }));
+
+  beforeEach(() => {
     vi.mocked(getPayloadClient).mockResolvedValue({ count } as unknown as Payload);
+  });
 
-    const redemptions = await PromoCodesRepository.countRedemptions('EAKWTMC');
+  // Derived from the requests and invoices that hold the code, never stored, so deleting an unpaid request or
+  // cancelling an invoice frees its slot on the ladder.
+  it('adds the audit requests and the invoices that hold the code', async () => {
+    expect(await PromoCodesRepository.countRedemptions('EAKWTMC')).toBe(6);
+  });
 
-    expect({ redemptions, query: count.mock.calls[0]?.[0] }).toEqual({
-      redemptions: 4,
-      query: {
-        collection: 'audit-requests',
-        where: { 'promo.code': { equals: 'EAKWTMC' } },
-        overrideAccess: true,
-      },
+  it('counts the audit requests that hold the code', async () => {
+    await PromoCodesRepository.countRedemptions('EAKWTMC');
+
+    expect(count).toHaveBeenCalledWith({
+      collection: 'audit-requests',
+      where: { 'promo.code': { equals: 'EAKWTMC' } },
+      overrideAccess: true,
+    });
+  });
+
+  it('counts the invoices that hold the code and were not cancelled', async () => {
+    await PromoCodesRepository.countRedemptions('EAKWTMC');
+
+    expect(count).toHaveBeenCalledWith({
+      collection: 'invoices',
+      where: { and: [{ 'promo.code': { equals: 'EAKWTMC' } }, { status: { not_equals: 'cancelled' } }] },
+      overrideAccess: true,
     });
   });
 });

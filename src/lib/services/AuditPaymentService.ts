@@ -3,6 +3,7 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
+import { sessionKind, type SettledKind } from '@/lib/checkout-session';
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -33,18 +34,6 @@ const price = async (): Promise<number> => {
   }
 
   return auditPrice;
-};
-
-/** Where a request's fee stands before anything is opened or refused. */
-type SettledKind = 'paid' | 'processing' | 'unpaid';
-
-/** Stripe's view of a remembered session, read only; the webhook is the one writer. */
-const sessionKind = (session: Stripe.Checkout.Session): SettledKind => {
-  if (session.payment_status === 'paid') {
-    return 'paid';
-  }
-
-  return session.status === 'complete' ? 'processing' : 'unpaid';
 };
 
 /** One read of a request's payment: the request, where its fee stands, and the session Stripe was asked about. */
@@ -90,13 +79,13 @@ const sessionPromo = async (request: AuditRequest): Promise<SessionPromo | undef
 
 const openSession = async (request: AuditRequest, payToken: string): Promise<Stripe.Checkout.Session> => {
   const session = await StripeService.createCheckoutSession({
-    auditRequestId: request.id,
+    owner: { auditRequestId: request.id },
     email: request.email,
-    businessName: request.businessName,
-    websiteUrl: request.websiteUrl,
     amount: await price(),
     returnUrl: absoluteUrl(auditPayPath(payToken)),
     promo: await sessionPromo(request),
+    line: { name: 'Website Audit', description: `A recorded video review of ${request.websiteUrl}` },
+    paymentDescription: `Website audit for ${request.businessName}`,
   });
 
   await AuditRequestsRepository.saveCheckoutSession(request.id, session.id);

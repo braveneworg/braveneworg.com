@@ -2,7 +2,9 @@ import {
   auditPayPath,
   caseStudyPath,
   DEDICATED_PAGE_SLUGS,
+  estimatePath,
   HOME_SLUG,
+  invoicePath,
   pagePath,
   postPath,
   servicePath,
@@ -40,5 +42,12 @@ describe('routes', () => {
 describe('auditPayPath', () => {
   it('keys the pay page by the pay token', () => {
     expect(auditPayPath('abc')).toBe('/audit/pay/abc');
+  });
+});
+
+describe('invoicePath and estimatePath', () => {
+  // Only the link the email carries opens a document's page: the token, never the number or the id.
+  it('key each document’s page by its token', () => {
+    expect([invoicePath('abc'), estimatePath('def')]).toEqual(['/invoice/abc', '/estimate/def']);
   });
 });

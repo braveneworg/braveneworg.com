@@ -154,7 +154,9 @@ describe('the privacy policy', () => {
 
   it('says waitlist entries are stored, where, and for how long', () => {
     expect([
-      text.includes('hosts the database where audit requests, quote requests and waitlist entries are stored.'),
+      text.includes(
+        'hosts the database where audit requests, quote requests, waitlist entries, estimates and invoices are stored.'
+      ),
       text.includes(
         'We keep waitlist entries for as long as we need them to contact you about an audit and for our records.'
       ),
@@ -165,6 +167,35 @@ describe('the privacy policy', () => {
     expect(text).toContain(
       'follow up with you about a request you made, a promo code you asked for or a waitlist you joined;'
     );
+  });
+
+  // An estimate or an invoice is stored (`Estimates`, `Invoices`) and has a page that only the emailed link
+  // opens, so the policy says what one holds, who can open its page and how long it is kept. The time spent is the
+  // owner's own record of their work and is not information about the client.
+  it('says what an estimate or an invoice holds', () => {
+    expect(text).toContain(
+      'Estimates and invoices. When we send you an estimate or an invoice, we keep the name and the email address it is addressed to, what it lists, what it comes to and when it was sent. For an invoice we also keep any promo code used on it, and when and how it was paid.'
+    );
+  });
+
+  it('says who can open the page of an estimate or an invoice', () => {
+    expect(text).toContain(
+      'Each has a page of its own on the Site, which opens only from the link in the email we send you: anyone you pass that link to can open it too. We ask search engines not to list these pages.'
+    );
+  });
+
+  it('says how long estimates and invoices are kept', () => {
+    expect(text).toContain(
+      'We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require.'
+    );
+  });
+
+  it('says an invoice paid online is paid through Stripe, as an audit fee is', () => {
+    expect(text).toContain('Audit fees, and invoices you pay online, are paid through Stripe, our payment processor.');
+  });
+
+  it('says Stripe and Cloudflare may set cookies where an invoice is paid, as where an audit is', () => {
+    expect(text).toContain('when you pay for an audit or an invoice or submit a form');
   });
 
   it('says card details go to Stripe and never to the business', () => {

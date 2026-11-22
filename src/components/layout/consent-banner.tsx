@@ -75,7 +75,7 @@ export const ConsentBanner = ({ reopened = false, onChoose, onDismiss }: Consent
       tabIndex={-1}
       aria-label="Analytics cookies"
       data-consent-banner
-      className="border-line text-13 text-muted focus-visible:outline-accent lg:shadow-lift fixed inset-x-0 bottom-20 z-30 flex flex-col gap-3 border-t bg-white px-4 py-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 md:flex-row md:items-center md:gap-6 md:px-6 md:text-sm lg:inset-x-auto lg:bottom-4 lg:left-4 lg:max-w-sm lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-lg lg:border lg:p-5"
+      className="border-line text-13 text-muted focus-visible:outline-accent lg:shadow-lift fixed inset-x-0 bottom-20 z-30 flex flex-col gap-3 border-t bg-white px-4 py-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 md:flex-row md:items-center md:gap-6 md:px-6 md:text-sm lg:inset-x-auto lg:bottom-4 lg:left-4 lg:max-w-sm lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-lg lg:border lg:p-5 print:hidden"
     >
       <p>
         <span className="text-ink font-bold">May we count your visit?</span> Google Analytics shows us which pages get

@@ -26,3 +26,9 @@ export const postPath = (slug: string): string => `/blog/${slug}`;
 
 /** The pay page for one Audit Request, keyed by its pay token (never its id). */
 export const auditPayPath = (payToken: string): string => `/audit/pay/${payToken}`;
+
+/** The page a client reads and pays an invoice on, keyed by the invoice's token (never its number or its id). */
+export const invoicePath = (token: string): string => `/invoice/${token}`;
+
+/** The page a client reads an estimate on, keyed by the estimate's token. */
+export const estimatePath = (token: string): string => `/estimate/${token}`;

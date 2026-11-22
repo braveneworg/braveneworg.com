@@ -2,7 +2,7 @@ import type { ArrayField, CheckboxField, CollectionAfterChangeHook, Field, Field
 
 import { authenticated } from '@/lib/access/authenticated';
 
-import { PromoCodes, redemptionsOf, SKIP_STANDING } from './PromoCodes';
+import { invoiceRedemptionsOf, PromoCodes, redemptionsOf, SKIP_STANDING } from './PromoCodes';
 
 const fieldNamed = (name: string): Field | undefined =>
   PromoCodes.fields.find((field) => 'name' in field && field.name === name);
@@ -120,8 +120,15 @@ describe('PromoCodes standing', () => {
   };
   const context: { skipStanding?: boolean } = {};
 
+  /** Three audit requests and one invoice hold the code, unless a test says otherwise. */
+  const holding = (requests: number, invoices: number): void => {
+    count.mockImplementation(async ({ collection }: { collection: string }) => ({
+      totalDocs: collection === 'invoices' ? invoices : requests,
+    }));
+  };
+
   beforeEach(() => {
-    count.mockResolvedValue({ totalDocs: 4 });
+    holding(3, 1);
     context.skipStanding = false;
   });
 
@@ -145,6 +152,17 @@ describe('PromoCodes standing', () => {
     });
   });
 
+  // An invoice takes a code too: when the owner sends it with one, or when the client enters one.
+  it('counts the invoices that hold the code and were not cancelled, past the access rules', async () => {
+    await read({ code: 'EAKWTMC', ladder: TIERED });
+
+    expect(count).toHaveBeenCalledWith({
+      collection: 'invoices',
+      where: { and: [{ 'promo.code': { equals: 'EAKWTMC' } }, { status: { not_equals: 'cancelled' } }] },
+      overrideAccess: true,
+    });
+  });
+
   it('says how many redemptions, the step, and the percent the next one gets', async () => {
     expect(await read({ code: 'EAKWTMC', ladder: TIERED })).toBe('4 redemptions, step 2 of 3: 20% off next');
   });
@@ -156,7 +174,7 @@ describe('PromoCodes standing', () => {
   });
 
   it('counts one redemption in the singular', async () => {
-    count.mockResolvedValue({ totalDocs: 1 });
+    holding(0, 1);
 
     expect(await read({ code: 'FFKWTMC', ladder: [{ redemptions: 1, percent: 50 }] })).toBe(
       '1 redemption: 50% off next'
@@ -187,6 +205,13 @@ describe('PromoCodes standing', () => {
 
   it('defines a redemption as an audit request holding the code', () => {
     expect(redemptionsOf('EAKWTMC')).toEqual({ 'promo.code': { equals: 'EAKWTMC' } });
+  });
+
+  // Cancelling an invoice frees its slot. A draft never holds a code: it is taken when the invoice is sent.
+  it('defines a redemption as an invoice holding the code, unless it was cancelled', () => {
+    expect(invoiceRedemptionsOf('EAKWTMC')).toEqual({
+      and: [{ 'promo.code': { equals: 'EAKWTMC' } }, { status: { not_equals: 'cancelled' } }],
+    });
   });
 });
 

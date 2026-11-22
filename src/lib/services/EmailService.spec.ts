@@ -265,3 +265,148 @@ describe('EmailService.sendWaitlistEntry', () => {
     );
   });
 });
+
+const SENDER = {
+  businessName: 'Brave New Org, LLC',
+  ownerName: 'Pat Owner',
+  phone: '(919) 555-0100',
+  email: 'web@example.com',
+};
+
+const INVOICE = {
+  number: 'INV-1001',
+  status: 'sent' as const,
+  from: SENDER,
+  clientName: 'Casey Client',
+  lineItems: [{ key: 'line-1', description: 'Launch Site, deposit', amount: 1200 }],
+  total: 1200,
+  amountOwed: 1200,
+  overdue: false,
+  dateSent: '2026-11-22T20:00:00.000Z',
+  dateDue: '2026-11-29T12:00:00.000Z',
+};
+
+const ESTIMATE = {
+  number: 'EST-1003',
+  status: 'sent' as const,
+  from: SENDER,
+  clientName: 'Casey Client',
+  lineItems: [{ key: 'line-1', description: 'Launch Site', amount: 2400 }],
+  total: 2400,
+  dateSent: '2026-11-20T18:00:00.000Z',
+};
+
+const INVOICE_URL = `https://www.example.com/invoice/${'a'.repeat(64)}`;
+
+describe('EmailService invoicing', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', '');
+    send.mockResolvedValue({ data: { id: 'email-6' }, error: null });
+  });
+
+  // The client's address is typed on the document, and a reply reaches the owner at the public email the
+  // document was sent with.
+  it('sends an invoice to its client, replying to the address the invoice is from', async () => {
+    await EmailService.sendInvoice(INVOICE, { to: 'casey@example.com', url: INVOICE_URL });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'casey@example.com',
+      replyTo: 'web@example.com',
+      subject: 'Invoice INV-1001 from Brave New Org, LLC',
+    });
+  });
+
+  it('hands the invoice template the invoice and the link to its page', async () => {
+    await EmailService.sendInvoice(INVOICE, { to: 'casey@example.com', url: INVOICE_URL });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual({ invoice: INVOICE, url: INVOICE_URL });
+  });
+
+  it('sends an estimate to its client, replying to the address the estimate is from', async () => {
+    await EmailService.sendEstimate(ESTIMATE, { to: 'casey@example.com', url: 'https://www.example.com/estimate/b' });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'casey@example.com',
+      replyTo: 'web@example.com',
+      subject: 'Estimate EST-1003 from Brave New Org, LLC',
+    });
+  });
+
+  it('hands the estimate template the estimate and the link to its page', async () => {
+    await EmailService.sendEstimate(ESTIMATE, { to: 'casey@example.com', url: 'https://www.example.com/estimate/b' });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual({
+      estimate: ESTIMATE,
+      url: 'https://www.example.com/estimate/b',
+    });
+  });
+
+  it('sends the client a receipt when their invoice becomes paid', async () => {
+    await EmailService.sendInvoiceReceipt(INVOICE, { to: 'casey@example.com', url: INVOICE_URL });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'casey@example.com',
+      replyTo: 'web@example.com',
+      subject: 'Receipt for invoice INV-1001',
+    });
+  });
+
+  // Decision: word that Stripe collected an invoice goes to the public email in Site settings, which the caller
+  // hands over. No variable names the address.
+  it('tells the owner Stripe collected an invoice, at the address it is given, replying to the client', async () => {
+    await EmailService.sendInvoicePaidNotice(INVOICE, {
+      to: 'web@example.com',
+      replyTo: 'casey@example.com',
+      amount: 1200,
+      paidAt: '2026-11-27T21:30:00.000Z',
+    });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      to: 'web@example.com',
+      replyTo: 'casey@example.com',
+      subject: 'Paid: invoice INV-1001',
+    });
+  });
+
+  it('hands the owner’s template the invoice, the amount and when', async () => {
+    await EmailService.sendInvoicePaidNotice(INVOICE, {
+      to: 'web@example.com',
+      replyTo: 'casey@example.com',
+      amount: 1200,
+      paidAt: '2026-11-27T21:30:00.000Z',
+    });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual({
+      invoice: INVOICE,
+      amount: 1200,
+      paidAt: '2026-11-27T21:30:00.000Z',
+      conflict: undefined,
+    });
+  });
+
+  // Stripe collected an invoice that was already paid or cancelled: the subject has to stand out from a plain "Paid".
+  it('heads the notice differently when the invoice was no longer payable', async () => {
+    await EmailService.sendInvoicePaidNotice(INVOICE, {
+      to: 'web@example.com',
+      replyTo: 'casey@example.com',
+      amount: 1200,
+      paidAt: '2026-11-27T21:30:00.000Z',
+      conflict: 'cancelled',
+    });
+
+    expect({
+      subject: send.mock.calls[0]?.[0].subject,
+      conflict: send.mock.calls[0]?.[0].react.props.conflict,
+    }).toEqual({ subject: 'Check invoice INV-1001: Stripe collected a payment', conflict: 'cancelled' });
+  });
+
+  it('throws what Resend reports, for the caller to say so', async () => {
+    send.mockResolvedValue({ data: null, error: { message: 'domain not verified' } });
+
+    await expect(EmailService.sendInvoice(INVOICE, { to: 'casey@example.com', url: INVOICE_URL })).rejects.toThrow(
+      'Resend: domain not verified'
+    );
+  });
+});
