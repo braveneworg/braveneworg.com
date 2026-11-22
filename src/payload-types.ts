@@ -75,6 +75,7 @@ export interface Config {
     posts: Post;
     categories: Category;
     'audit-requests': AuditRequest;
+    'quote-requests': QuoteRequest;
     'waitlist-entries': WaitlistEntry;
     'promo-codes': PromoCode;
     media: Media;
@@ -94,6 +95,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'audit-requests': AuditRequestsSelect<false> | AuditRequestsSelect<true>;
+    'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     'waitlist-entries': WaitlistEntriesSelect<false> | WaitlistEntriesSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -163,6 +165,7 @@ export interface Page {
   layout: (
     | HeroBlock
     | PackagesGridBlock
+    | QuoteBandBlock
     | CaseStudyTeaserBlock
     | TestimonialsBlock
     | TownsServedBlock
@@ -540,6 +543,33 @@ export interface Service {
   };
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBandBlock".
+ */
+export interface QuoteBandBlock {
+  /**
+   * The sentence that leads the band. Select words to make them bold. The "Request a quote" and "Call" buttons and "or email us at" follow it, with the phone and email from Site settings.
+   */
+  sentence: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'quoteBand';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -998,6 +1028,46 @@ export interface AuditRequest {
   createdAt: string;
 }
 /**
+ * What visitors asked for through the quote form. Nothing is sent to them automatically: reply to each one yourself, then move its status on.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: string;
+  firstName: string;
+  lastName: string;
+  /**
+   * The first and last name together. Written when the request is saved.
+   */
+  fullName?: string | null;
+  email: string;
+  phone?: string | null;
+  website?: string | null;
+  message: string;
+  /**
+   * Where the request came from.
+   */
+  source?: {
+    utm_source?: string | null;
+    utm_medium?: string | null;
+    utm_campaign?: string | null;
+    utm_term?: string | null;
+    utm_content?: string | null;
+    referrer?: string | null;
+  };
+  /**
+   * Where the request stands. Declined is a request you turned down; Lost is one you quoted and did not win.
+   */
+  status: 'new' | 'contacted' | 'quoted' | 'won' | 'lost' | 'declined';
+  /**
+   * Never shown to the requester.
+   */
+  internalNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * People who asked to hear when an audit slot opens. Nothing is sent to them automatically: contact them yourself, then set the entry to Contacted.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1133,6 +1203,10 @@ export interface PayloadLockedDocument {
         value: string | AuditRequest;
       } | null)
     | ({
+        relationTo: 'quote-requests';
+        value: string | QuoteRequest;
+      } | null)
+    | ({
         relationTo: 'waitlist-entries';
         value: string | WaitlistEntry;
       } | null)
@@ -1202,6 +1276,7 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         hero?: T | HeroBlockSelect<T>;
         packagesGrid?: T | PackagesGridBlockSelect<T>;
+        quoteBand?: T | QuoteBandBlockSelect<T>;
         caseStudyTeaser?: T | CaseStudyTeaserBlockSelect<T>;
         testimonials?: T | TestimonialsBlockSelect<T>;
         townsServed?: T | TownsServedBlockSelect<T>;
@@ -1273,6 +1348,15 @@ export interface PackagesGridBlockSelect<T extends boolean = true> {
         label?: T;
         href?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBandBlock_select".
+ */
+export interface QuoteBandBlockSelect<T extends boolean = true> {
+  sentence?: T;
   id?: T;
   blockName?: T;
 }
@@ -1605,6 +1689,33 @@ export interface AuditRequestsSelect<T extends boolean = true> {
         amount?: T;
       };
   paymentState?: T;
+  status?: T;
+  internalNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  firstName?: T;
+  lastName?: T;
+  fullName?: T;
+  email?: T;
+  phone?: T;
+  website?: T;
+  message?: T;
+  source?:
+    | T
+    | {
+        utm_source?: T;
+        utm_medium?: T;
+        utm_campaign?: T;
+        utm_term?: T;
+        utm_content?: T;
+        referrer?: T;
+      };
   status?: T;
   internalNote?: T;
   updatedAt?: T;

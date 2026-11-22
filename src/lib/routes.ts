@@ -5,7 +5,14 @@ export const HOME_SLUG = 'home';
  * `pages` documents rendered by a route of their own (`/`, `/services`, …)
  * rather than by `[slug]`. `[slug]` 404s on these so no page has two URLs.
  */
-export const DEDICATED_PAGE_SLUGS: ReadonlySet<string> = new Set([HOME_SLUG, 'services', 'work', 'audit', 'contact']);
+export const DEDICATED_PAGE_SLUGS: ReadonlySet<string> = new Set([
+  HOME_SLUG,
+  'services',
+  'work',
+  'audit',
+  'quote',
+  'contact',
+]);
 
 export const pagePath = (slug: string): string => (slug === HOME_SLUG ? '/' : `/${slug}`);
 

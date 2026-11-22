@@ -143,6 +143,52 @@ describe('EmailService.sendContactMessage', () => {
   });
 });
 
+const QUOTE = {
+  firstName: 'Pat',
+  lastName: 'Owner',
+  email: 'pat@example.com',
+  phone: '(919) 555-0100',
+  website: 'https://ncpsweb.com',
+  message: 'A booking page for my salon, with online payments.',
+};
+
+describe('EmailService.sendQuoteRequest', () => {
+  beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_placeholder');
+    vi.stubEnv('EMAIL_FROM', 'Brave New Org <audits@example.com>');
+    vi.stubEnv('AUDIT_NOTIFY_EMAIL', '');
+    vi.stubEnv('CONTACT_NOTIFY_EMAIL', '');
+    send.mockResolvedValue({ data: { id: 'email-5' }, error: null });
+  });
+
+  // Decision: a quote request is delivered to the public email from Site
+  // settings, which the action hands over. No variable names the address.
+  it('sends the request to the address it is given, replying to the requester', async () => {
+    await EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Brave New Org <audits@example.com>',
+      to: 'web@example.com',
+      replyTo: 'pat@example.com',
+      subject: 'New quote request from Pat Owner',
+    });
+  });
+
+  it('hands the template every field the requester sent', async () => {
+    await EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' });
+
+    expect(send.mock.calls[0]?.[0].react.props).toEqual(QUOTE);
+  });
+
+  it('throws what Resend reports, for the action to log', async () => {
+    send.mockResolvedValue({ data: null, error: { message: 'domain not verified' } });
+
+    await expect(EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' })).rejects.toThrow(
+      'Resend: domain not verified'
+    );
+  });
+});
+
 const OFFERED = { code: 'EAKWTMC', percent: 33, tiered: true };
 
 describe('EmailService promo codes', () => {

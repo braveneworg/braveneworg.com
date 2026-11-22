@@ -32,7 +32,7 @@ describe('sitemap', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://braveneworg.test');
     vi.mocked(PagesRepository.list).mockResolvedValue(
-      ['home', 'services', 'about', 'audit', 'contact', 'work', 'privacy'].map(pageDoc)
+      ['home', 'services', 'about', 'audit', 'contact', 'work', 'privacy', 'quote'].map(pageDoc)
     );
     vi.mocked(ServicesRepository.list).mockResolvedValue([{ ...exampleServices[0], updatedAt: '' } as never]);
     vi.mocked(CaseStudiesRepository.list).mockResolvedValue(exampleCaseStudies);
@@ -46,6 +46,7 @@ describe('sitemap', () => {
       'https://braveneworg.test/services',
       'https://braveneworg.test/work',
       'https://braveneworg.test/audit',
+      'https://braveneworg.test/quote',
       'https://braveneworg.test/contact',
       'https://braveneworg.test/blog',
       'https://braveneworg.test/about',

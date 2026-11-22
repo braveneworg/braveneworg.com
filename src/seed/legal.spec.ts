@@ -131,9 +131,30 @@ describe('the privacy policy', () => {
     );
   });
 
+  // The quote form stores what it collects (`QuoteRequests`) with where the
+  // visitor came from, so the policy names every field, where a request is
+  // kept and for how long.
+  it('says what a quote request holds, the phone and the existing website only if given', () => {
+    expect(text).toContain(
+      'Quote requests. When you request a quote, we collect your first and last name, your email address and what you tell us you want, and, if you provide them, your phone number and the address of your existing website.'
+    );
+  });
+
+  it('says a quote request records how the visitor found the site, as an audit request does', () => {
+    expect(text).toContain(
+      'How you found us. When you submit an audit request or a quote request, we record the page that referred you to the Site and any campaign tags (UTM parameters) in the link you followed.'
+    );
+  });
+
+  it('says how long a quote request is kept', () => {
+    expect(text).toContain(
+      'We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records.'
+    );
+  });
+
   it('says waitlist entries are stored, where, and for how long', () => {
     expect([
-      text.includes('hosts the database where audit requests and waitlist entries are stored.'),
+      text.includes('hosts the database where audit requests, quote requests and waitlist entries are stored.'),
       text.includes(
         'We keep waitlist entries for as long as we need them to contact you about an audit and for our records.'
       ),

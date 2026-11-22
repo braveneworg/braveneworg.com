@@ -13,6 +13,10 @@ import { siteSettingsSeed } from './site-settings';
 //
 // - the audit form is stored (`AuditRequests`), with the UTM tags and the
 //   referrer; the contact form and the promo code request are email only;
+// - a quote request is stored (`QuoteRequests`), with the UTM tags and the
+//   referrer: first and last name, email, what the visitor wants, and an
+//   optional phone number and existing website. The owner is emailed at the
+//   public email; the requester is sent nothing;
 // - a waitlist entry is stored (`WaitlistEntries`): an email address and an
 //   optional phone number, and nothing else. The owner is emailed; the
 //   visitor is sent nothing;
@@ -33,7 +37,7 @@ import { siteSettingsSeed } from './site-settings';
 // project costs what its proposal says.
 
 /** The day both documents were last changed. Move it with any change to their substance. */
-export const LEGAL_UPDATED = 'November 18, 2026';
+export const LEGAL_UPDATED = 'November 22, 2026';
 
 const { email, phone, locality, region } = siteSettingsSeed;
 
@@ -60,6 +64,10 @@ export const privacyPolicy: LexicalContent = richText(
     [
       bold('Audit requests. '),
       'When you request a website audit, we collect your business name, your website address, your name and your email address, and, if you provide them, your phone number, a message and a promo code.',
+    ],
+    [
+      bold('Quote requests. '),
+      'When you request a quote, we collect your first and last name, your email address and what you tell us you want, and, if you provide them, your phone number and the address of your existing website.',
     ],
     [
       bold('Contact messages. '),
@@ -94,7 +102,7 @@ export const privacyPolicy: LexicalContent = richText(
     ],
     [
       bold('How you found us. '),
-      'When you submit an audit request, we record the page that referred you to the Site and any campaign tags (UTM parameters) in the link you followed.',
+      'When you submit an audit request or a quote request, we record the page that referred you to the Site and any campaign tags (UTM parameters) in the link you followed.',
     ],
     [
       bold('Usage statistics. '),
@@ -154,7 +162,7 @@ export const privacyPolicy: LexicalContent = richText(
     ],
     [
       bold('MongoDB'),
-      ' hosts the database where audit requests and waitlist entries are stored. ',
+      ' hosts the database where audit requests, quote requests and waitlist entries are stored. ',
       link('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
       '.',
     ]
@@ -184,7 +192,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'How long we keep your information'),
   paragraph(
-    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
+    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
   ),
   paragraph(
     'You may ask us to delete your information at any time, as described below. Information we delete may remain in backup copies for a limited time afterward.'

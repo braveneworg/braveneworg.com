@@ -8,6 +8,7 @@ import { Hero } from './hero/config';
 import { PackagesGrid } from './packagesGrid/config';
 import { ProcessSteps } from './processSteps/config';
 import { Profile } from './profile/config';
+import { QuoteBand } from './quoteBand/config';
 import { RichText } from './richText/config';
 import { StatRow } from './statRow/config';
 import { TestimonialsBlock } from './testimonials/config';
@@ -17,6 +18,7 @@ import { TownsServed } from './townsServed/config';
 export const layoutBlocks: Block[] = [
   Hero,
   PackagesGrid,
+  QuoteBand,
   CaseStudyTeaser,
   TestimonialsBlock,
   TownsServed,

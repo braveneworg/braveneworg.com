@@ -277,6 +277,24 @@ pnpm run format               # Prettier write (format:check = no write)
   its own. Every form starts from `FORM_IDLE`, so what a form's state adds
   to `FormState` is optional.
   See `docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`.
+- A quote request (`/quote`, `QuoteForm`, `submitQuoteRequest`) is a lead
+  form like the others, for a visitor a package does not fit. It is stored
+  first, in `quote-requests` (closed to the public, titled by `fullName`,
+  which a field hook writes from the two names), then emailed to the public
+  email from Site settings: no variable names that address. A failed email
+  is logged and the visitor is still thanked; an unverified request is
+  refused. The requester is sent nothing: the owner replies to every request
+  by hand, and the copy promises "soon" and no time. Nothing on the site
+  reads a request's status. The message is counted in words (`countWords`,
+  1,500 at most, with a 20,000-character ceiling): the form's counter never
+  blocks typing or pasting, and the schema refuses the send. What every
+  lead form shares beyond the gate is in `src/lib/validation/form-fields.ts`
+  (`optionalWebsite`, `requiredWebsite`, `leadSourceFields`), the admin's
+  `source` group in `sourceField` (`src/lib/fields/source.ts`), and the line
+  that offers the email and phone after an error in `OtherChannels`. A
+  change to what the quote form collects changes the privacy policy
+  (`src/seed/legal.ts`) in the same pull request. `e2e/quote.spec.ts` holds
+  the round trip.
 - Generated files are never edited or annotated: `src/payload-types.ts`
   (`pnpm run generate:types` after any collection or block change),
   `src/app/(payload)/**` and `importMap.js` (`pnpm run generate:importmap`).
@@ -470,6 +488,20 @@ pnpm run format               # Prettier write (format:check = no write)
   (`richTextLinkFields`), and a `newTab` stored before is not read. Orange
   is not used here. `e2e/outside-links.spec.ts` holds every sitemap route to
   it.
+- The quote band (`quoteBand`, `quote-band.tsx`) stands flush under the
+  packages on the home page and on Services: the hero's navy, glow and
+  rings, straight edges, no heading. On Services the route draws the
+  add-ons after the packages; a quote band straight after the packages
+  keeps its place and the add-ons follow it (`addOnsAt`). Its block holds the owner's sentence
+  alone, in an editor that offers bold and nothing else. The white "Request
+  a quote" button, the outlined Call button behind its `orange-light`
+  handset and "or email us at" are fixed in code, and the phone and the
+  public email are read from Site settings when the band is drawn
+  (`SiteQuoteBand`). A block that needs a global takes it the same way: an
+  async wrapper in `render-blocks`, and a plain component for the
+  styleguide and the spec. The band is not on the boards
+  (`docs/design/blueprint-boards.md`). The quote page is in neither the
+  header nor the footer; the band is the way to it.
 - Every block and every primitive has an example and a spec. Block examples
   live in `src/components/blocks/<name>.example.ts`, shared by the spec and
   `/styleguide` (development only, a 404 in production). Adding a block means

@@ -15,6 +15,7 @@ import { Media } from '@/collections/Media';
 import { Pages } from '@/collections/Pages';
 import { Posts } from '@/collections/Posts';
 import { PromoCodes } from '@/collections/PromoCodes';
+import { QuoteRequests } from '@/collections/QuoteRequests';
 import { Services } from '@/collections/Services';
 import { Testimonials } from '@/collections/Testimonials';
 import { Towns } from '@/collections/Towns';
@@ -51,6 +52,7 @@ export default buildConfig({
     Posts,
     Categories,
     AuditRequests,
+    QuoteRequests,
     WaitlistEntries,
     PromoCodes,
     Media,

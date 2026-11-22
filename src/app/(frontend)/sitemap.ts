@@ -18,7 +18,7 @@ import { absoluteUrl } from '@/lib/seo/metadata';
 
 // The `pages` documents with a route of their own, in the order the sitemap
 // lists them. `/` is the home page.
-const DEDICATED_SLUGS = [HOME_SLUG, 'services', 'work', 'audit', 'contact'];
+const DEDICATED_SLUGS = [HOME_SLUG, 'services', 'work', 'audit', 'quote', 'contact'];
 
 // The list of posts: a route with no document behind it.
 const BLOG_PATH = '/blog';

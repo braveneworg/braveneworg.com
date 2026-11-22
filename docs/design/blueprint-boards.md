@@ -266,6 +266,23 @@ the pointer and for text on a navy band.
   (2026-11-21): straight under the stat strip, on the white, above the
   packages' paper band and not inside it. The order is the home layout in
   `src/seed/pages.ts`; the block itself is unchanged.
+- **A quote band under the packages.** The boards draw none. Owner decision
+  (2026-11-22): on the home page and on Services, a navy band stands flush
+  under the packages' paper band, with no white between them, for a visitor
+  none of the packages fits (`quote-band.tsx`). On Services the add-ons
+  follow the band, so it is flush under the packages there too. It is made of the boards' own
+  parts: the hero's navy with `band-glow` and `band-rings`, the rings centred
+  at the right as in the hero. Its edges are straight: no wedge, no
+  spotlight and no heading. The owner's sentence leads it, at a readable
+  measure, then the "Request a quote" button in the action bar's Call
+  colours, white with navy text, the outlined Call button, and "or email us
+  at" with the public email. On a phone the two buttons are stacked at full
+  width with the email under them; from `md` up the three share a row. The
+  Call button leads with an orange handset, a mark, so orange keeps its two
+  jobs: the owner chose it over a solid orange button. The handset is
+  `orange-light`, the orange that reads on a navy band. The quote page
+  itself (`/quote`) is the contact page's shape: a hero that is its name
+  alone, then the form, whose "Send request" button is the accent blue.
 - **A consent banner for analytics.** The boards have none. The owner chose
   opt-in consent for Google Analytics (2026-11-16), so a first visit is asked
   once: a white strip on top of the Call / Get-audit bar below `lg`, a card in

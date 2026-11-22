@@ -2,12 +2,12 @@
 
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { PhoneLink } from '@/components/ui/phone-link';
 import { Textarea } from '@/components/ui/textarea';
 import { sendContactMessage } from '@/lib/actions/send-contact-message';
 import { contactMessageSchema } from '@/lib/validation/contact-message';
 
 import { LeadForm, LeadFormThanks } from './lead-form';
+import { OtherChannels } from './other-channels';
 
 interface ContactFormProps {
   turnstileSiteKey: string;
@@ -17,8 +17,6 @@ interface ContactFormProps {
   /** The phone number as displayed, offered the same way. */
   phone: string;
 }
-
-const ALERT_LINK = 'underline underline-offset-4 hover:decoration-current';
 
 /**
  * The contact form, built on `LeadForm`. The email is the only delivery, so
@@ -33,15 +31,7 @@ export const ContactForm = ({ turnstileSiteKey, nonce, email, phone }: ContactFo
     nonce={nonce}
     className="max-w-xl gap-6"
     submit={{ label: 'Send message', size: 'lg' }}
-    errorHelp={
-      <>
-        You can also email{' '}
-        <a href={`mailto:${email}`} className={ALERT_LINK}>
-          {email}
-        </a>{' '}
-        or call <PhoneLink phone={phone} className={ALERT_LINK} />.
-      </>
-    }
+    errorHelp={<OtherChannels email={email} phone={phone} />}
     thanks={() => <LeadFormThanks className="p-6">Thanks. We&apos;ll reply by email.</LeadFormThanks>}
   >
     {({ register, errors }) => (

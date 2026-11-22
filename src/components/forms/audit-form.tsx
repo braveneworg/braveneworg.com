@@ -11,7 +11,8 @@ import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
 import type { AuditCheckoutSettings } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
 import { auditPayPath } from '@/lib/routes';
-import { type AuditFormState, auditRequestSchema, type AuditSource } from '@/lib/validation/audit-request';
+import { type AuditFormState, auditRequestSchema } from '@/lib/validation/audit-request';
+import type { LeadSource } from '@/lib/validation/form-fields';
 
 import { AuditCheckout, type WhenFull } from './audit-checkout';
 import { AuditsFull } from './audits-full';
@@ -21,7 +22,7 @@ import { PromoCodeRequestForm } from './promo-code-request-form';
 
 interface AuditFormProps {
   /** UTM parameters and referrer, filled in on the server by the audit page. */
-  source: AuditSource;
+  source: LeadSource;
   turnstileSiteKey: string;
   nonce?: string;
   checkout?: AuditCheckoutSettings;

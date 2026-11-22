@@ -132,9 +132,24 @@ A note from a visitor who wants to talk: who they are, how to reach them, and
 why they are writing. Delivered to the owner's inbox and kept nowhere else.
 _Avoid_: Contact request, inquiry, enquiry, contact submission
 
+**Quote request**:
+A lead saying, in the visitor's own words, what they want for their website:
+who they are, how to reach them, their existing website if they have one, and
+what they want. Anyone may send one, whatever they ask for and whether or not
+a package would fit them. Kept as a record the Owner works through in the
+admin, and emailed to the Owner. The Owner replies to every one, including
+those the Owner declines; the site itself sends the requester nothing.
+_Avoid_: quote, estimate request, custom request, inquiry, proposal request
+
+**Quote band**:
+The navy band under a list of packages that offers the visitor a package
+does not fit three ways to say what they want: the quote form, a call, and
+the public email. It has no heading.
+_Avoid_: quote section, quote banner, custom band, quote CTA
+
 **Requester**:
-The visitor who sent an audit request, a contact message, a code request or
-a waitlist entry. Not yet a client.
+The visitor who sent an audit request, a quote request, a contact message, a
+code request or a waitlist entry. Not yet a client.
 _Avoid_: Sender, lead, user, customer
 
 **Owner**:
@@ -144,21 +159,24 @@ _Avoid_: Admin, operator
 ### Addresses
 
 **Public email**:
-The one address the site shows visitors to write to, in the footer and on the
-contact page. Owner-editable in Site settings.
+The one address the site shows visitors to write to, in the footer, on the
+contact page and beside the Request a quote button. Owner-editable in Site
+settings. Quote requests are delivered to it too.
 _Avoid_: Site email, support email, web email
 
 **Notification address**:
 Where a form's messages are delivered. Each form has its own, except the
-waitlist, which shares the audit form's. None of them is shown to visitors.
+waitlist, which shares the audit form's, and the quote form, whose
+notification address is the public email. None of the others is shown to
+visitors.
 _Avoid_: Owner email, admin email, notify email
 
 ### Protection
 
 **Verified**:
 A form submission Cloudflare Turnstile confirmed came from a person. An
-audit request is kept, flagged, when unverified; a contact message, a code
-request and a waitlist entry are refused.
+audit request is kept, flagged, when unverified; a quote request, a contact
+message, a code request and a waitlist entry are refused.
 _Avoid_: Captcha passed, human, legit
 
 **Lead gate**:
@@ -172,7 +190,8 @@ _Avoid_: Spam filter, abuse check, validation pipeline
 **Unverified policy**:
 A form's decision about a submission that carried no Turnstile token
 (JavaScript off): keep it, flagged, or refuse it. The audit form keeps; the
-contact form, the request-a-code form and the waitlist form refuse.
+quote form, the contact form, the request-a-code form and the waitlist form
+refuse.
 _Avoid_: No-JS mode, fallback, captcha bypass
 
 ### Header

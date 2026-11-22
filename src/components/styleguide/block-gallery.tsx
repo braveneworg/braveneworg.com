@@ -16,6 +16,8 @@ import { ProcessSteps } from '@/components/blocks/process-steps';
 import { processStepsExample } from '@/components/blocks/process-steps.example';
 import { Profile } from '@/components/blocks/profile';
 import { profileExample } from '@/components/blocks/profile.example';
+import { QuoteBand } from '@/components/blocks/quote-band';
+import { quoteBandContact, quoteBandExample } from '@/components/blocks/quote-band.example';
 import { RichTextContent } from '@/components/blocks/rich-text';
 import { richTextExample } from '@/components/blocks/rich-text.example';
 import { StatRow } from '@/components/blocks/stat-row';
@@ -31,6 +33,7 @@ import { Heading } from '@/components/ui/heading';
 const BLOCKS: { slug: string; preview: ReactNode }[] = [
   { slug: 'hero', preview: <Hero {...heroExample} /> },
   { slug: 'packagesGrid', preview: <PackagesGrid {...packagesGridExample} /> },
+  { slug: 'quoteBand', preview: <QuoteBand {...quoteBandExample} {...quoteBandContact} /> },
   { slug: 'caseStudyTeaser', preview: <CaseStudyTeaser {...caseStudyTeaserExample} /> },
   { slug: 'testimonials', preview: <Testimonials {...testimonialsExample} /> },
   { slug: 'townsServed', preview: <TownsServed {...townsServedExample} /> },

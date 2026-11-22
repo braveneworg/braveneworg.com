@@ -2,15 +2,58 @@ import { render, screen } from '@testing-library/react';
 import type { ResolvingMetadata } from 'next';
 
 import { exampleServices } from '@/components/blocks/example-docs';
+import { faqExample } from '@/components/blocks/faq.example';
+import { quoteBandExample } from '@/components/blocks/quote-band.example';
 import { PLAN_PRICES } from '@/lib/price-tokens';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
+import type { Page } from '@/payload-types';
 import { pricingSeed } from '@/seed/pricing';
 
 import ServicesPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/repositories/PagesRepository', () => ({ PagesRepository: { findBySlug: vi.fn() } }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
+
+// The quote band reads Site settings before it draws, which a browser-side render cannot wait for: the stand-in
+// draws the same band with fixed details. `site-quote-band.spec.tsx` holds the read.
+vi.mock('@/components/blocks/site-quote-band', async () => {
+  const { QuoteBand } = await import('@/components/blocks/quote-band');
+
+  return {
+    SiteQuoteBand: (block: Parameters<typeof QuoteBand>[0]) => (
+      <QuoteBand {...block} phone="(919) 555-0100" email="web@example.com" />
+    ),
+  };
+});
+
+/** The page's named bands, top to bottom. */
+const bands = (): (string | null)[] =>
+  screen.getAllByRole('region').map((region) => {
+    const labelledBy = region.getAttribute('aria-labelledby');
+
+    return (
+      region.getAttribute('aria-label') ??
+      (labelledBy ? document.getElementById(labelledBy) : null)?.textContent ??
+      null
+    );
+  });
+
+type Block = Page['layout'][number];
+
+const HERO: Block = { id: 'b1', blockType: 'hero', heading: 'Services' };
+const PACKAGES: Block = { id: 'b2', blockType: 'packagesGrid', heading: 'Packages', services: exampleServices };
+const QUOTE_BAND: Block = { ...quoteBandExample, id: 'b3' };
+const QUESTIONS: Block = { ...faqExample, id: 'b4' };
+
+const servicesPage = (layout: Page['layout']): Page => ({
+  id: 'p2',
+  slug: 'services',
+  title: 'Services',
+  layout,
+  updatedAt: '',
+  createdAt: '',
+});
 
 // What Next hands `generateMetadata`: the route's props, then the metadata
 // the segments above resolved, the site card in it.
@@ -63,6 +106,24 @@ describe('Services page', () => {
       'Packages',
       'Add-ons',
     ]);
+  });
+
+  // Owner decision (2026-11-22): the quote band is flush under the packages'
+  // paper band on this page too, so the add-ons follow the band.
+  it('keeps a quote band flush under the packages, with the add-ons after it', async () => {
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValueOnce(servicesPage([HERO, PACKAGES, QUOTE_BAND, QUESTIONS]));
+
+    render(await ServicesPage());
+
+    expect(bands()).toEqual(['Packages', 'Request a quote', 'Add-ons', faqExample.heading]);
+  });
+
+  it('leaves the add-ons right after the packages when the quote band stands elsewhere', async () => {
+    vi.mocked(PagesRepository.findBySlug).mockResolvedValueOnce(servicesPage([HERO, PACKAGES, QUESTIONS, QUOTE_BAND]));
+
+    render(await ServicesPage());
+
+    expect(bands()).toEqual(['Packages', 'Add-ons', faqExample.heading, 'Request a quote']);
   });
 
   it('closes the page with the add-ons when the layout has no packages block', async () => {

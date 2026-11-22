@@ -10,11 +10,24 @@ import { heroExample } from './hero.example';
 import { packagesGridExample } from './packages-grid.example';
 import { processStepsExample } from './process-steps.example';
 import { profileExample } from './profile.example';
+import { quoteBandExample } from './quote-band.example';
 import { RenderBlocks } from './render-blocks';
 import { richTextExample } from './rich-text.example';
 import { statRowExample } from './stat-row.example';
 import { testimonialsExample } from './testimonials.example';
 import { townsServedExample } from './towns-served.example';
+
+// The quote band reads Site settings before it draws, which a browser-side render cannot wait for: the stand-in
+// draws the same band with fixed details. `site-quote-band.spec.tsx` holds the read.
+vi.mock('./site-quote-band', async () => {
+  const { QuoteBand } = await import('./quote-band');
+
+  return {
+    SiteQuoteBand: (block: Parameters<typeof QuoteBand>[0]) => (
+      <QuoteBand {...block} phone="(919) 555-0100" email="web@example.com" />
+    ),
+  };
+});
 
 const withId = <TBlock extends object>(block: TBlock, id: string): TBlock & { id: string } => ({ ...block, id });
 
@@ -31,6 +44,7 @@ const LAYOUT: Page['layout'] = [
   withId(comparisonTableExample, 'b10'),
   withId(statRowExample, 'b11'),
   withId(profileExample, 'b12'),
+  withId(quoteBandExample, 'b13'),
 ];
 
 describe('RenderBlocks', () => {
@@ -46,6 +60,12 @@ describe('RenderBlocks', () => {
       'Questions',
       'Send us your website.',
     ]);
+  });
+
+  it('renders the quote band, which has no heading of its own', () => {
+    render(<RenderBlocks blocks={LAYOUT} />);
+
+    expect(screen.getByRole('link', { name: 'Request a quote' })).toHaveAttribute('href', '/quote');
   });
 
   it('renders the hero as the page h1', () => {

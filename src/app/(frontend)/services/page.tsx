@@ -8,10 +8,27 @@ import { getNonce } from '@/lib/nonce';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
 import { pageMetadata } from '@/lib/seo/page-metadata';
+import type { Page } from '@/payload-types';
 
 export async function generateMetadata(_props: PageProps<'/services'>, parent: ResolvingMetadata): Promise<Metadata> {
   return pageMetadata(await loadDocument(PagesRepository, 'services'), parent);
 }
+
+/**
+ * Where the add-ons go in the layout: right after the packages. A quote
+ * band straight after the packages stays flush under their paper band
+ * (owner, 2026-11-22), so the add-ons follow the band. With no packages
+ * block in the layout, they close the page.
+ */
+const addOnsAt = (layout: Page['layout']): number => {
+  const packagesAt = layout.findIndex(({ blockType }) => blockType === 'packagesGrid');
+
+  if (packagesAt === -1) {
+    return layout.length;
+  }
+
+  return layout[packagesAt + 1]?.blockType === 'quoteBand' ? packagesAt + 2 : packagesAt + 1;
+};
 
 export default async function ServicesPage() {
   const [page, pricing, nonce] = await Promise.all([
@@ -20,10 +37,7 @@ export default async function ServicesPage() {
     getNonce(),
   ]);
 
-  // The add-ons sit right after the packages; with no packages block in the
-  // layout, they close the page.
-  const packagesAt = page.layout.findIndex(({ blockType }) => blockType === 'packagesGrid');
-  const splitAt = packagesAt === -1 ? page.layout.length : packagesAt + 1;
+  const splitAt = addOnsAt(page.layout);
 
   return (
     <>
