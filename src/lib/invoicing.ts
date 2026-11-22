@@ -86,7 +86,7 @@ interface Standing {
 
 /** Whether a sent invoice's date due has passed unpaid. Worked out, never stored. */
 export const isOverdue = ({ status, dateDue }: Standing, now: Date | string): boolean =>
-  status === 'sent' && Boolean(dateDue) && businessDay(now) > businessDay(dateDue ?? now);
+  status === 'sent' && typeof dateDue === 'string' && dateDue !== '' && businessDay(now) > businessDay(dateDue);
 
 const STATUS_NAMES: Record<InvoiceStatus, string> = {
   draft: 'Draft',

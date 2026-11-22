@@ -109,6 +109,14 @@ describe('Estimates preview', () => {
     expect(preview({ token: 'b'.repeat(64) })).toBe(`https://www.example.com/estimate/${'b'.repeat(64)}`);
   });
 
+  it('opens a path on the same site when no server URL is set', () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', undefined);
+
+    const preview = Estimates.admin?.preview as (doc: Record<string, unknown>) => string | null;
+
+    expect(preview({ token: 'b'.repeat(64) })).toBe(`/estimate/${'b'.repeat(64)}`);
+  });
+
   it('has nothing to open before the draft is first saved', () => {
     const preview = Estimates.admin?.preview as (doc: Record<string, unknown>) => string | null;
 

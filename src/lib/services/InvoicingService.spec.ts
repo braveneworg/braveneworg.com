@@ -429,6 +429,19 @@ describe('InvoicingService', () => {
       expect(vi.mocked(InvoicesRepository.create).mock.calls[0]?.[0].estimate).toBe('e1');
     });
 
+    it('carries over no code and no estimate for an invoice that had neither', async () => {
+      invoiceIs(CANCELLED);
+
+      await InvoicingService.duplicateInvoice('i1');
+
+      expect(Object.keys(vi.mocked(InvoicesRepository.create).mock.calls[0]?.[0] ?? {})).toEqual([
+        'status',
+        'clientName',
+        'clientEmail',
+        'lineItems',
+      ]);
+    });
+
     it.each([
       ['a draft', DRAFT],
       ['a sent invoice', SENT],
@@ -643,6 +656,15 @@ describe('InvoicingService', () => {
         written: vi.mocked(EstimatesRepository.update).mock.calls[0],
         to: vi.mocked(EmailService.sendEstimate).mock.calls[0]?.[1].to,
       }).toEqual({ written: ['e1', { clientEmail: 'casey@example.org' }], to: 'casey@example.org' });
+    });
+
+    it('says so when the email fails', async () => {
+      vi.mocked(EmailService.sendEstimate).mockRejectedValue(new Error('Resend: down'));
+
+      expect(await InvoicingService.sendEstimateAgain('e1')).toEqual({
+        ok: false,
+        message: 'The email to casey@example.com failed. EST-1003 is unchanged: try again.',
+      });
     });
 
     it.each([

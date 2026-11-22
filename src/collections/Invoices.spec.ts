@@ -145,6 +145,12 @@ describe('Invoices promo code', () => {
     expect((normalise as FieldHook)({ value: 'tw-kwt mc' } as Parameters<FieldHook>[0])).toBe('TWKWTMC');
   });
 
+  it('leaves an empty field empty', () => {
+    const [normalise] = promoCode().hooks?.beforeValidate ?? [];
+
+    expect((normalise as FieldHook)({ value: undefined } as Parameters<FieldHook>[0])).toBeUndefined();
+  });
+
   it.each(['', null, undefined, 'TWKWTMC'])('takes %j: no code, or one shaped like a code', (value) => {
     expect(validate(value)).toBe(true);
   });
@@ -226,6 +232,14 @@ describe('Invoices preview', () => {
     const preview = Invoices.admin?.preview as (doc: Record<string, unknown>) => string | null;
 
     expect(preview({ token: 'a'.repeat(64) })).toBe(`https://www.example.com/invoice/${'a'.repeat(64)}`);
+  });
+
+  it('opens a path on the same site when no server URL is set', () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', undefined);
+
+    const preview = Invoices.admin?.preview as (doc: Record<string, unknown>) => string | null;
+
+    expect(preview({ token: 'a'.repeat(64) })).toBe(`/invoice/${'a'.repeat(64)}`);
   });
 
   it('has nothing to open before the draft is first saved', () => {
