@@ -187,7 +187,7 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   yourself, including the ones you turn down. Set the status as you go (New, Contacted, Quoted, Won, Lost, or Declined
   for a request you turned down) and keep notes in the internal note, which the requester never sees. Nothing on the
   site reads the status. A request that came without the captcha is refused, so every one here passed it.
-- **The quote band** is the navy band under the packages on Home and Services. Its sentence is yours to edit on the
+- **The quote band** is the navy band under the packages on Home and Services; on Services the add-ons follow it. Its sentence is yours to edit on the
   page, in the block named Quote band: select words to make them bold. The two buttons and "or email us at" are fixed,
   and the phone number and email in it are the ones in Site settings. The Request a quote page is reached from this
   band; it is in neither the header nor the footer.

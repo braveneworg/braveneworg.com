@@ -160,7 +160,7 @@ _Avoid_: Admin, operator
 
 **Public email**:
 The one address the site shows visitors to write to, in the footer, on the
-contact page and beside the Request a Quote button. Owner-editable in Site
+contact page and beside the Request a quote button. Owner-editable in Site
 settings. Quote requests are delivered to it too.
 _Avoid_: Site email, support email, web email
 

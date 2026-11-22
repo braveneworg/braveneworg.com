@@ -37,18 +37,24 @@ for (const path of ['/', '/services']) {
   });
 }
 
-// The band is flush under the packages' paper band: no white between them.
-test('the quote band starts where the packages end', async ({ page }) => {
-  await page.goto('/services');
+// The band is flush under the packages' paper band: no white between them. On Services the add-ons, which the route
+// draws after the packages, follow the band.
+for (const path of ['/', '/services']) {
+  test(`the quote band on ${path} starts where the packages end`, async ({ page }) => {
+    await page.goto(path);
 
-  const gap = await page.getByRole('region', { name: 'Request a quote' }).evaluate((band) => {
-    const packages = band.previousElementSibling;
+    const above = await page.getByRole('region', { name: 'Request a quote' }).evaluate((band) => {
+      const packages = band.previousElementSibling;
 
-    return packages ? band.getBoundingClientRect().top - packages.getBoundingClientRect().bottom : Number.NaN;
+      return {
+        paper: packages?.classList.contains('bg-paper') ?? false,
+        gap: packages ? band.getBoundingClientRect().top - packages.getBoundingClientRect().bottom : Number.NaN,
+      };
+    });
+
+    expect(above).toEqual({ paper: true, gap: 0 });
   });
-
-  expect(gap).toBe(0);
-});
+}
 
 // Runs with Cloudflare's published Turnstile test keys, which always pass, so the round trip needs no real captcha.
 test('a quote request travels from the form into the admin', async ({ page, request }) => {

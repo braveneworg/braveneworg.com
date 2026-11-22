@@ -269,7 +269,8 @@ the pointer and for text on a navy band.
 - **A quote band under the packages.** The boards draw none. Owner decision
   (2026-11-22): on the home page and on Services, a navy band stands flush
   under the packages' paper band, with no white between them, for a visitor
-  none of the packages fits (`quote-band.tsx`). It is made of the boards' own
+  none of the packages fits (`quote-band.tsx`). On Services the add-ons
+  follow the band, so it is flush under the packages there too. It is made of the boards' own
   parts: the hero's navy with `band-glow` and `band-rings`, the rings centred
   at the right as in the hero. Its edges are straight: no wedge, no
   spotlight and no heading. The owner's sentence leads it, at a readable

@@ -490,7 +490,9 @@ pnpm run format               # Prettier write (format:check = no write)
   it.
 - The quote band (`quoteBand`, `quote-band.tsx`) stands flush under the
   packages on the home page and on Services: the hero's navy, glow and
-  rings, straight edges, no heading. Its block holds the owner's sentence
+  rings, straight edges, no heading. On Services the route draws the
+  add-ons after the packages; a quote band straight after the packages
+  keeps its place and the add-ons follow it (`addOnsAt`). Its block holds the owner's sentence
   alone, in an editor that offers bold and nothing else. The white "Request
   a quote" button, the outlined Call button behind its `orange-light`
   handset and "or email us at" are fixed in code, and the phone and the
