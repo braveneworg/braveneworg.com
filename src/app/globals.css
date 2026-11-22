@@ -182,13 +182,19 @@
  * link's hidden words instead. One look on every ground: white, navy text at
  * 13px, a hairline, the lift shadow.
  *
- * It shows after 300ms under a pointer, and only where there is one that can
- * hover, so a tap never leaves a bubble behind; on keyboard focus it shows at
- * once. It touches the arrow's box, so the pointer can move onto it without
- * leaving the link (WCAG 1.4.13). `OutsideLinkTips` hides it on Escape
- * (`data-tip-dismissed`) and turns it to the side or below where it would
- * leave the screen (`data-tip-side`, `data-tip-below`). The fade is 120ms;
- * the reduced-motion rule below removes it and leaves the delay.
+ * It shows after 300ms under a pointer, and only where the pointer is a fine
+ * one that can hover, so a tap never leaves a bubble behind; on keyboard
+ * focus it shows at once. It touches the arrow's box, so the pointer can
+ * move onto it without leaving the link (WCAG 1.4.13). `OutsideLinkTips`
+ * hides it on Escape (`data-tip-dismissed`) and turns it to the side or
+ * below where it would leave the screen (`data-tip-side`, `data-tip-below`).
+ *
+ * It fades in over 120ms and goes at once: the transition is on the rules
+ * that show it, so a pointer that leaves and comes straight back never
+ * meets a bubble held half faded for the wait. The reduced-motion rule
+ * below removes the fade and leaves the wait. The three rules that show and
+ * hide it weigh the same, so their order here decides: focus after the
+ * pointer, Escape last.
  */
 @utility outside-tip {
   position: relative;
@@ -215,9 +221,6 @@
     letter-spacing: normal;
     text-transform: none;
     white-space: nowrap;
-    transition:
-      opacity 120ms ease-out,
-      visibility 0s linear 120ms;
   }
 
   &[data-tip-side='start']::after {
@@ -230,18 +233,20 @@
     bottom: auto;
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     a:hover &::after {
       visibility: visible;
       opacity: 1;
-      transition-delay: 300ms;
+      transition:
+        opacity 120ms ease-out 300ms,
+        visibility 0s linear 300ms;
     }
   }
 
   a:focus-visible &::after {
     visibility: visible;
     opacity: 1;
-    transition-delay: 0s;
+    transition: opacity 120ms ease-out;
   }
 
   a &[data-tip-dismissed]::after {

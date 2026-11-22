@@ -8,6 +8,10 @@ import { OutsideLinkTips } from './outside-link-tips';
 const BUBBLE = { width: '140px', height: '28px' };
 const HEADER_BOTTOM = 70;
 
+/** The frosted strip that hangs under the header: its `::after`, 16px tall, a pixel below the hairline. */
+const STRIP = { height: '16px', marginTop: '1px' };
+const STRIP_DEPTH = 17;
+
 interface Where {
   /** The right edge of the arrow's box, from the left of the screen. */
   right: number;
@@ -70,7 +74,9 @@ const stand = (name: string, where: Where): void => standAt(markOf(name), box(wh
 
 /** How many times a bubble's size has been read. */
 const bubbleMeasurements = (): number =>
-  vi.mocked(globalThis.getComputedStyle).mock.calls.filter(([, pseudo]) => pseudo === '::after').length;
+  vi
+    .mocked(globalThis.getComputedStyle)
+    .mock.calls.filter(([element, pseudo]) => pseudo === '::after' && element.tagName !== 'HEADER').length;
 
 const dismissed = (name: string): boolean => markOf(name).hasAttribute('data-tip-dismissed');
 
@@ -80,9 +86,13 @@ describe('OutsideLinkTips', () => {
     // Only the bubble's size is made up; every other style is the environment's own, which the queries read.
     const computedStyle = globalThis.getComputedStyle.bind(globalThis);
 
-    vi.spyOn(globalThis, 'getComputedStyle').mockImplementation((element, pseudo) =>
-      pseudo === '::after' ? (BUBBLE as CSSStyleDeclaration) : computedStyle(element, pseudo)
-    );
+    vi.spyOn(globalThis, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      if (pseudo !== '::after') {
+        return computedStyle(element, pseudo);
+      }
+
+      return (element.tagName === 'HEADER' ? STRIP : BUBBLE) as CSSStyleDeclaration;
+    });
   });
 
   afterEach(() => {
@@ -247,6 +257,23 @@ describe('OutsideLinkTips', () => {
       fireEvent.pointerOver(linkTo('One'));
 
       expect(markOf('One').hasAttribute('data-tip-below')).toBe(true);
+    });
+
+    // The strip is the header's and is painted over the page: a bubble that rose into it would show through it blurred.
+    it('hangs it below the arrow when it would rise into the frosted strip under the header', () => {
+      renderPage();
+      stand('One', { right: 640, top: HEADER_BOTTOM + STRIP_DEPTH + 20 });
+      fireEvent.pointerOver(linkTo('One'));
+
+      expect(markOf('One').hasAttribute('data-tip-below')).toBe(true);
+    });
+
+    it('hangs it above the arrow once it clears the strip', () => {
+      renderPage();
+      stand('One', { right: 640, top: HEADER_BOTTOM + STRIP_DEPTH + 28 });
+      fireEvent.pointerOver(linkTo('One'));
+
+      expect(markOf('One').hasAttribute('data-tip-below')).toBe(false);
     });
 
     it('lets a bubble in the header rise to the top of the screen', () => {

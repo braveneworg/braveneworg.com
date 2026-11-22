@@ -9,15 +9,25 @@ const MARK = '[data-tip]';
 const markOf = (target: EventTarget | null): HTMLElement | null =>
   target instanceof Element ? (target.closest('a')?.querySelector<HTMLElement>(MARK) ?? null) : null;
 
+/** A length the browser has resolved to pixels, or nothing where there is no such box. */
+const pixels = (length: string): number => Number.parseFloat(length) || 0;
+
 /**
  * How far down the screen a bubble may rise to. The header is pinned over
- * the page, so a bubble in the page stops at the header's foot; one in the
- * header itself stops at the top of the screen.
+ * the page, and its frosted strip (its `::after`) hangs below its foot, so
+ * a bubble in the page stops under the strip; one in the header itself
+ * stops at the top of the screen.
  */
 const ceilingFor = (mark: HTMLElement): number => {
   const header = document.querySelector('header');
 
-  return header === null || header.contains(mark) ? 0 : header.getBoundingClientRect().bottom;
+  if (header === null || header.contains(mark)) {
+    return 0;
+  }
+
+  const { height, marginTop } = globalThis.getComputedStyle(header, '::after');
+
+  return header.getBoundingClientRect().bottom + pixels(marginTop) + pixels(height);
 };
 
 /**
@@ -56,7 +66,8 @@ export const OutsideLinkTips = () => {
   useEffect(() => {
     let hovered: HTMLElement | null = null;
 
-    const focused = (): HTMLElement | null => markOf(document.activeElement);
+    // The link the keyboard is on. Focus a press of the mouse left behind shows no bubble, so it is not counted.
+    const focused = (): HTMLElement | null => markOf(document.querySelector('a:focus-visible'));
 
     const onPointerOver = ({ target }: PointerEvent): void => {
       const mark = markOf(target);

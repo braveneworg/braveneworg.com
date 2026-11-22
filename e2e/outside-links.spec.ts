@@ -11,6 +11,9 @@ const ROUTE_BUDGET_MS = 30_000;
 /** The bubble waits 300ms under a pointer and fades in over 120ms. */
 const SHOWN = { timeout: 2000 };
 
+/** Longer than the bubble's whole fade: a bubble that was closing has closed. */
+const SETTLED_MS = 400;
+
 /** A page whose copy cites other sites: the privacy policy links each provider's own policy. */
 const PAGE_WITH_OUTSIDE_LINKS = '/privacy';
 
@@ -127,6 +130,8 @@ interface Bubble {
   showing: boolean;
   /** The bubble is fully drawn, its fade over. */
   shown: boolean;
+  /** How long the bubble waits before it begins to show, as the stylesheet states it for the link's present state. */
+  wait: string;
   /** The bubble's box lies inside the screen. */
   onScreen: boolean;
   /** Nothing is painted over the bubble's middle: the link itself is what a pointer meets there. */
@@ -143,7 +148,7 @@ const bubbleOf = (link: Locator): Promise<Bubble> =>
       throw new Error('the link has no arrow box to hang a bubble on');
     }
 
-    const { visibility, opacity, width, height } = getComputedStyle(mark, '::after');
+    const { visibility, opacity, width, height, transitionDelay } = getComputedStyle(mark, '::after');
     const box = mark.getBoundingClientRect();
     const [wide, tall] = [Number.parseFloat(width), Number.parseFloat(height)];
     const side = mark.getAttribute('data-tip-side');
@@ -155,6 +160,7 @@ const bubbleOf = (link: Locator): Promise<Bubble> =>
     return {
       showing: visibility === 'visible',
       shown: visibility === 'visible' && opacity === '1',
+      wait: transitionDelay,
       onScreen: left >= 0 && top >= 0 && left + wide <= innerWidth && top + tall <= innerHeight,
       onTop: middle !== null && anchor.contains(middle),
       side,
@@ -215,11 +221,12 @@ test.describe('the bubble', () => {
 
     await link.hover();
 
-    // Under a pointer the bubble waits: it has not begun to show when the pointer has only just arrived.
-    const onArrival = await bubbleOf(link);
+    // Under a pointer the bubble waits 300ms. The wait is read from the style, not timed: a slow machine
+    // cannot be late for it.
+    const { wait } = await bubbleOf(link);
 
     await expect.poll(() => bubbleOf(link), SHOWN).toMatchObject({ shown: true, onScreen: true, onTop: true });
-    expect([atRest.showing, onArrival.showing]).toEqual([false, false]);
+    expect([atRest.showing, wait]).toEqual([false, '0.3s, 0.3s']);
   });
 
   test('hides again when the pointer leaves', async ({ page }) => {
@@ -234,8 +241,9 @@ test.describe('the bubble', () => {
     await expect.poll(() => bubbleOf(link), SHOWN).toMatchObject({ showing: false });
   });
 
-  // The bubble is drawn from CSS, and a browser reads CSS content into a link's name unless told not to. With
-  // the bubble showing, the name is still the link's words and the hidden ones: the message is heard once.
+  // The bubble is CSS content, and CSS content counts toward a link's accessible name unless it is hidden from
+  // it. Without `aria-hidden` on the arrow's box the name computed here ends "… Opens in a new tab". With it,
+  // the name is the link's words and the hidden ones: the message is heard once.
   test('is never read to a screen reader, which hears the link’s hidden words instead', async ({ page }) => {
     await page.goto(PAGE_WITH_OUTSIDE_LINKS);
 
@@ -261,6 +269,8 @@ test.describe('the bubble', () => {
 
     // From the arrow up into the bubble that hangs above it.
     await page.mouse.move((arrow?.x ?? 0) + (arrow?.width ?? 0) / 2, (arrow?.y ?? 0) - 10, { steps: 5 });
+    // A bubble the pointer had left would be gone by now.
+    await page.waitForTimeout(SETTLED_MS);
 
     expect(await bubbleOf(link)).toMatchObject({ shown: true });
   });
@@ -279,7 +289,7 @@ test.describe('the bubble', () => {
     await page.keyboard.press('Tab');
     await expect(link).toBeFocused();
 
-    // No wait on focus: the bubble is already on its way in when the key comes back.
+    // No wait on focus: the bubble has begun to show by the time the key comes back.
     const onFocus = await bubbleOf(link);
 
     await expect.poll(() => bubbleOf(link), SHOWN).toMatchObject({ shown: true, onScreen: true, onTop: true });
@@ -291,7 +301,7 @@ test.describe('the bubble', () => {
     await page.keyboard.press('Tab');
 
     await expect.poll(() => bubbleOf(link), SHOWN).toMatchObject({ shown: true });
-    expect([onFocus.showing, afterEscape.showing]).toEqual([true, false]);
+    expect([onFocus.showing, onFocus.wait, afterEscape.showing]).toEqual([true, '0s', false]);
   });
 
   // WCAG 1.4.13: what shows on hover can be dismissed without moving the pointer.
@@ -352,11 +362,13 @@ test.describe('the bubble', () => {
       .toMatchObject({ shown: true, side: 'start', onScreen: true, onTop: true });
   });
 
-  test('hangs below the arrow where it would rise behind the pinned header', async ({ page }) => {
+  // The header's frosted strip hangs 17px below its foot and is painted over the page. A link 30px under the
+  // foot has room for its bubble above the strip's top edge but not below its bottom one.
+  test('hangs below the arrow where it would rise behind the pinned header or its frosted strip', async ({ page }) => {
     await page.goto(PAGE_WITH_OUTSIDE_LINKS);
 
     const headerFoot = await page.locator('header').evaluate((header) => header.getBoundingClientRect().bottom);
-    const link = await standCopyAt(page, 400, headerFoot + 4);
+    const link = await standCopyAt(page, 400, headerFoot + 30);
 
     await link.hover();
 
