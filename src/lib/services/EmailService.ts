@@ -9,11 +9,14 @@ import { AuditPaidOwnerEmail } from '@/emails/audit-paid-owner';
 import { ContactOwnerEmail } from '@/emails/contact-owner';
 import { PromoCodeEmail } from '@/emails/promo-code';
 import { PromoCodeRequestedEmail } from '@/emails/promo-code-requested';
+import { QuoteOwnerEmail } from '@/emails/quote-owner';
 import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
+import { fullName } from '@/lib/full-name';
 import { storedPromo } from '@/lib/promo-code';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
+import type { QuoteEmailRequest } from '@/lib/validation/quote-request';
 
 const required = (value: string | undefined, name: string): string => {
   if (!value) {
@@ -51,6 +54,28 @@ const sendContactMessage = async (message: ContactMessage): Promise<void> =>
     replyTo: message.email,
     subject: `New contact message from ${message.name}`,
     react: createElement(ContactOwnerEmail, message),
+  });
+
+interface QuoteRequestOptions {
+  /** The public email from Site settings, where quote requests are delivered. */
+  to: string;
+}
+
+/**
+ * Tells the owner what a visitor asked for; replying goes to them. The
+ * address is the caller's to give: quote requests go to the public email in
+ * Site settings, and no variable names it. The request is stored before
+ * this is sent, and the requester is sent nothing.
+ */
+const sendQuoteRequest = async (
+  { firstName, lastName, email, phone, website, message }: QuoteEmailRequest,
+  { to }: QuoteRequestOptions
+): Promise<void> =>
+  send({
+    to,
+    replyTo: email,
+    subject: `New quote request from ${fullName({ firstName, lastName })}`,
+    react: createElement(QuoteOwnerEmail, { firstName, lastName, email, phone, website, message }),
   });
 
 interface PaidOptions {
@@ -132,6 +157,7 @@ export const EmailService = {
   sendRequesterPaidConfirmation,
   sendOwnerPaidNotification,
   sendContactMessage,
+  sendQuoteRequest,
   sendPromoCode,
   sendPromoCodeRequested,
   sendWaitlistEntry,

@@ -33,7 +33,7 @@ describe('routes', () => {
   });
 
   it('names the pages documents that have a route of their own', () => {
-    expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'audit', 'contact']);
+    expect([...DEDICATED_PAGE_SLUGS]).toEqual(['home', 'services', 'work', 'audit', 'quote', 'contact']);
   });
 });
 
