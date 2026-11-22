@@ -90,13 +90,13 @@ const sessionPromo = async (request: AuditRequest): Promise<SessionPromo | undef
 
 const openSession = async (request: AuditRequest, payToken: string): Promise<Stripe.Checkout.Session> => {
   const session = await StripeService.createCheckoutSession({
-    auditRequestId: request.id,
+    owner: { auditRequestId: request.id },
     email: request.email,
-    businessName: request.businessName,
-    websiteUrl: request.websiteUrl,
     amount: await price(),
     returnUrl: absoluteUrl(auditPayPath(payToken)),
     promo: await sessionPromo(request),
+    line: { name: 'Website Audit', description: `A recorded video review of ${request.websiteUrl}` },
+    paymentDescription: `Website audit for ${request.businessName}`,
   });
 
   await AuditRequestsRepository.saveCheckoutSession(request.id, session.id);

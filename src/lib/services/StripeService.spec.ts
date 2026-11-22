@@ -4,6 +4,7 @@ import { StripeService } from './StripeService';
 
 const create = vi.fn();
 const retrieve = vi.fn();
+const expire = vi.fn();
 const constructEvent = vi.fn();
 const retrieveCoupon = vi.fn();
 const createCoupon = vi.fn();
@@ -12,7 +13,7 @@ const createCoupon = vi.fn();
 vi.mock('stripe', () => ({
   default: vi.fn(
     class {
-      checkout = { sessions: { create, retrieve } };
+      checkout = { sessions: { create, retrieve, expire } };
       coupons = { retrieve: retrieveCoupon, create: createCoupon };
       webhooks = { constructEvent };
     }
@@ -23,12 +24,12 @@ vi.mock('stripe', () => ({
 const stripeError = (code: string): Error => Object.assign(new Error(code), { code });
 
 const INPUT = {
-  auditRequestId: 'a1',
+  owner: { auditRequestId: 'a1' },
   email: 'pat@example.com',
-  businessName: 'North Carolina Pro Services',
-  websiteUrl: 'https://ncpsweb.com',
   amount: 250,
   returnUrl: 'https://www.braveneworg.com/audit/pay/abc',
+  line: { name: 'Website Audit', description: 'A recorded video review of https://ncpsweb.com' },
+  paymentDescription: 'Website audit for North Carolina Pro Services',
 };
 
 describe('StripeService', () => {
@@ -37,6 +38,7 @@ describe('StripeService', () => {
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_placeholder');
     create.mockResolvedValue({ id: 'cs_test_1', client_secret: 'cs_test_1_secret' });
     retrieve.mockResolvedValue({ id: 'cs_test_1', status: 'open' });
+    expire.mockResolvedValue({ id: 'cs_test_1', status: 'expired' });
     constructEvent.mockReturnValue({ id: 'evt_1', type: 'checkout.session.completed' });
     retrieveCoupon.mockResolvedValue({ id: 'audit-33-off', percent_off: 33 });
     createCoupon.mockResolvedValue({ id: 'audit-33-off', percent_off: 33 });
@@ -92,7 +94,7 @@ describe('StripeService', () => {
       });
     });
 
-    it('ties the session and its payment to the request, for the webhook', async () => {
+    it('ties the session and its payment to the audit request it pays for, for the webhook', async () => {
       await StripeService.createCheckoutSession(INPUT);
 
       expect(create.mock.calls[0]?.[0]).toMatchObject({
@@ -105,12 +107,27 @@ describe('StripeService', () => {
       });
     });
 
-    it('names the site in the line item so the Stripe receipt reads well', async () => {
-      await StripeService.createCheckoutSession(INPUT);
+    // The webhook tells an invoice's session from an audit's by which of the two ids the metadata carries.
+    it('ties the session and its payment to the invoice it pays for, for the webhook', async () => {
+      await StripeService.createCheckoutSession({ ...INPUT, owner: { invoiceId: 'i1' } });
 
-      expect(create.mock.calls[0]?.[0].line_items[0].price_data.product_data.description).toBe(
-        'A recorded video review of https://ncpsweb.com'
-      );
+      expect(create.mock.calls[0]?.[0]).toMatchObject({
+        client_reference_id: 'i1',
+        metadata: { invoiceId: 'i1' },
+        payment_intent_data: { metadata: { invoiceId: 'i1' } },
+      });
+    });
+
+    it('names the line as the caller words it, so the Stripe receipt reads well', async () => {
+      await StripeService.createCheckoutSession({
+        ...INPUT,
+        line: { name: 'Invoice INV-1001', description: 'From Brave New Org, LLC to Pat Client' },
+      });
+
+      expect(create.mock.calls[0]?.[0].line_items[0].price_data.product_data).toEqual({
+        name: 'Invoice INV-1001',
+        description: 'From Brave New Org, LLC to Pat Client',
+      });
     });
 
     // Decision: the line stays at full price and the coupon takes the percent,
@@ -196,6 +213,20 @@ describe('StripeService', () => {
       await StripeService.retrieveCheckoutSession('cs_test_1');
 
       expect(retrieve).toHaveBeenCalledWith('cs_test_1');
+    });
+  });
+
+  describe('expireCheckoutSession', () => {
+    // An open session is a card form that can still take money: it is closed before an invoice is cancelled,
+    // paid by hand or given a new amount.
+    it('expires the session by id', async () => {
+      await StripeService.expireCheckoutSession('cs_test_1');
+
+      expect(expire).toHaveBeenCalledWith('cs_test_1');
+    });
+
+    it('returns the session as Stripe left it', async () => {
+      expect(await StripeService.expireCheckoutSession('cs_test_1')).toMatchObject({ status: 'expired' });
     });
   });
 
