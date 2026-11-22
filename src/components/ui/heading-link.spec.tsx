@@ -49,7 +49,7 @@ describe('HeadingLink', () => {
   });
 
   it('ends with an arrow that says the heading goes somewhere', () => {
-    expect(renderHeadingLink().lastElementChild?.querySelector('svg.lucide-arrow-right')).not.toBeNull();
+    expect(renderHeadingLink().lastElementChild?.querySelectorAll('svg.lucide-arrow-right')).toHaveLength(1);
   });
 
   it('hides the arrow from a screen reader', () => {
@@ -103,7 +103,7 @@ describe('HeadingLink to an outside link', () => {
   });
 
   it('ends in the up-right arrow', () => {
-    expect(renderOutside().lastElementChild?.querySelector('svg.lucide-arrow-up-right')).not.toBeNull();
+    expect(renderOutside().lastElementChild?.querySelectorAll('svg.lucide-arrow-up-right')).toHaveLength(1);
   });
 
   // No link ever shows two arrows.

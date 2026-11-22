@@ -46,7 +46,7 @@ describe('AnyLink', () => {
     });
 
     it('ends in the up-right arrow', () => {
-      expect(renderOutside().lastElementChild?.querySelector('svg.lucide-arrow-up-right')).not.toBeNull();
+      expect(renderOutside().lastElementChild?.querySelectorAll('svg.lucide-arrow-up-right')).toHaveLength(1);
     });
 
     it('shows one arrow and no more', () => {

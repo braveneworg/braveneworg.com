@@ -84,12 +84,9 @@ describe('payload config rich text editor', () => {
     return fields.map((field) => ('name' in field ? field.name : undefined));
   };
 
-  it('offers no "Open in new tab" box in the link drawer', () => {
-    expect(linkDrawerFields()).not.toContain('newTab');
-  });
-
-  it('keeps the rest of the link drawer', () => {
-    expect(linkDrawerFields()).toEqual(expect.arrayContaining(['text', 'linkType', 'url']));
+  // The whole drawer, so a lookup that found nothing cannot pass for a drawer without the box.
+  it('shows the link drawer without its "Open in new tab" box', () => {
+    expect(linkDrawerFields()).toEqual(['text', 'linkType', 'url', 'doc']);
   });
 
   // The link feature is restated, not the feature list: the editor keeps every default feature.
