@@ -165,6 +165,7 @@ export interface Page {
   layout: (
     | HeroBlock
     | PackagesGridBlock
+    | QuoteBandBlock
     | CaseStudyTeaserBlock
     | TestimonialsBlock
     | TownsServedBlock
@@ -542,6 +543,33 @@ export interface Service {
   };
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBandBlock".
+ */
+export interface QuoteBandBlock {
+  /**
+   * The sentence that leads the band. Select words to make them bold. The "Request a quote" and "Call" buttons and "or email us at" follow it, with the phone and email from Site settings.
+   */
+  sentence: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'quoteBand';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1248,6 +1276,7 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         hero?: T | HeroBlockSelect<T>;
         packagesGrid?: T | PackagesGridBlockSelect<T>;
+        quoteBand?: T | QuoteBandBlockSelect<T>;
         caseStudyTeaser?: T | CaseStudyTeaserBlockSelect<T>;
         testimonials?: T | TestimonialsBlockSelect<T>;
         townsServed?: T | TownsServedBlockSelect<T>;
@@ -1319,6 +1348,15 @@ export interface PackagesGridBlockSelect<T extends boolean = true> {
         label?: T;
         href?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBandBlock_select".
+ */
+export interface QuoteBandBlockSelect<T extends boolean = true> {
+  sentence?: T;
   id?: T;
   blockName?: T;
 }

@@ -11,6 +11,7 @@ import { PackagesGrid } from './packages-grid';
 import { ProcessSteps } from './process-steps';
 import { Profile } from './profile';
 import { RichTextContent } from './rich-text';
+import { SiteQuoteBand } from './site-quote-band';
 import { StatRow } from './stat-row';
 import { Testimonials } from './testimonials';
 import { TownsServed } from './towns-served';
@@ -25,7 +26,7 @@ interface Placement {
   next?: LayoutBlock;
 }
 
-/** Blocks that show other documents: services, case studies, towns, quotes. */
+/** Blocks that show other documents: services, case studies, towns, quotes, and Site settings in the quote band. */
 const renderEmbeddingBlock = (block: LayoutBlock, placement: Placement): ReactNode => {
   switch (block.blockType) {
     case 'hero':
@@ -33,6 +34,8 @@ const renderEmbeddingBlock = (block: LayoutBlock, placement: Placement): ReactNo
       return <Hero {...block} landing={placement.landing} overlapped={placement.next?.blockType === 'profile'} />;
     case 'packagesGrid':
       return <PackagesGrid {...block} />;
+    case 'quoteBand':
+      return <SiteQuoteBand {...block} />;
     case 'caseStudyTeaser':
       return <CaseStudyTeaser {...block} />;
     case 'testimonials':

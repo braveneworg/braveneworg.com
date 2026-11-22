@@ -7,6 +7,7 @@ describe('layoutBlocks', () => {
     expect(layoutBlocks.map(({ slug }) => slug)).toEqual([
       'hero',
       'packagesGrid',
+      'quoteBand',
       'caseStudyTeaser',
       'testimonials',
       'townsServed',
@@ -26,6 +27,7 @@ describe('layoutBlocks', () => {
     expect(layoutBlocks.map(({ interfaceName }) => interfaceName)).toEqual([
       'HeroBlock',
       'PackagesGridBlock',
+      'QuoteBandBlock',
       'CaseStudyTeaserBlock',
       'TestimonialsBlock',
       'TownsServedBlock',
@@ -84,6 +86,11 @@ describe('layoutBlocks', () => {
 
   it('lets the packages grid close with a note and a glyph before it', () => {
     expect(fieldNames('packagesGrid')).toEqual(expect.arrayContaining(['note', 'noteIcon']));
+  });
+
+  // The band's buttons, its "or email us at" and the email and phone from Site settings are not the block's to hold.
+  it('lets the quote band hold its sentence and nothing else', () => {
+    expect(fieldNames('quoteBand')).toEqual(['sentence']);
   });
 
   const stepFields = (slug: string, array: string): string[] => {
