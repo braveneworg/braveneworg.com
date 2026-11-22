@@ -311,8 +311,9 @@ pnpm run format               # Prettier write (format:check = no write)
   for it. `seed-data.spec.ts` holds the towns apart: no two share a
   paragraph, an intro, a search title or a description.
   A link from seeded rich text to a page of this site is the page's path
-  (`link('…', '/audit')`), never the editor's internal link: `RichText` has
-  no `internalDocToHref`, so an internal link is drawn as a link to "#".
+  (`link('…', '/audit')`), never the editor's internal link: `RichText`
+  resolves no document to an address (`hrefOf`), so an internal link is
+  drawn as a link to "#".
   See `docs/lessons/payload/an-internal-link-in-rich-text-went-nowhere.md`.
 - A town page (`/web-design/[town]`) opens with what is the town's own:
   its heading and copy beside a photograph of the town, with one of a

@@ -23,12 +23,16 @@ dump held a link node with no `url`:
 
 ## Why
 
-`RichText` (`src/components/ui/rich-text.tsx`) hands Payload's default
-converters to the Lexical renderer. The default link converter builds the
-address of an internal link by calling `internalDocToHref`, and this site
-passes none: the document a link names says nothing of where its page lives,
-so Payload cannot guess. Without the function the converter logs an error on
-the server and writes `#`.
+When the pages were written, `RichText` (`src/components/ui/rich-text.tsx`)
+handed Payload's default converters to the Lexical renderer. The default
+link converter builds the address of an internal link by calling
+`internalDocToHref`, and this site passed none: the document a link names
+says nothing of where its page lives, so Payload cannot guess. Without the
+function the converter logs an error on the server and writes `#`.
+
+The site has drawn links with a converter of its own since (`hrefOf`, in
+the same file, from the outside-links work merged the same day). It says
+the same thing in plain sight: an internal link leads to `#`.
 
 Every seeded link is a custom one with a path (`link('…', '/audit')`), so no
 spec, no styleguide example and no e2e route had ever rendered an internal
@@ -39,7 +43,7 @@ link. The editor offers both kinds side by side.
 - A link from rich text to a page of this site is the page's path, as a
   custom link. The seed writes it that way (`link`, `src/seed/lexical.ts`),
   and a mirror of the live database turns an internal link into one.
-- Until `RichText` is given an `internalDocToHref` (the routes are in
+- Until `hrefOf` resolves a document to its address (the routes are in
   `src/lib/routes.ts`; the linked document must be populated for its slug,
   which is a matter of the repository's `depth` and of its cache tags), an
   internal link in the admin is a dead link on the page. Say so when handing

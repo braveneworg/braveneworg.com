@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { formatDate } from '@/lib/format-date';
 import { formatUsd } from '@/lib/format-usd';
+import { isOutsideLink } from '@/lib/outside-link';
 import { PLAN_PRICES, resolvePriceTokens } from '@/lib/price-tokens';
 
 import { buildCaseStudies } from './case-studies';
@@ -230,7 +231,7 @@ describe('town seeds', () => {
   interface TownNode {
     type: string;
     format?: number | string;
-    fields?: { url: string; newTab: boolean };
+    fields?: { linkType?: string; url?: string };
     children?: TownNode[];
   }
 
@@ -241,11 +242,11 @@ describe('town seeds', () => {
     return (((body as LexicalContent | undefined)?.root.children ?? []) as TownNode[]).flatMap(walk);
   };
 
-  /** Where each link in a town's own copy goes, and whether it opens a new tab. */
-  const linksOf = (body: unknown): { url: string; newTab: boolean }[] =>
+  /** Everything each link in a town's own copy states: its kind and its address. */
+  const linksOf = (body: unknown): { linkType?: string; url: string }[] =>
     townNodes(body)
       .filter(({ type }) => type === 'link')
-      .map(({ fields }) => ({ url: fields?.url ?? '', newTab: fields?.newTab ?? false }));
+      .map(({ fields }) => ({ ...fields, url: fields?.url ?? '' }));
 
   /** The runs of text in a town's own copy. */
   const runsOf = (body: unknown): TownNode[] => townNodes(body).filter(({ type }) => type === 'text');
@@ -338,32 +339,33 @@ describe('town seeds', () => {
   });
 
   // The owner's copy (mirrored 2026-11-21) points to local businesses whose websites do it well, and says
-  // of each town's that they are someone else's work.
-  it("open every other business's website in a new tab", () => {
-    const outside = towns.flatMap(({ localBody }) => linksOf(localBody)).filter(({ url }) => !url.startsWith('/'));
+  // of each town's that they are someone else's work. An outside link opens a new tab because of where it
+  // goes (`isOutsideLink`), so the node states the address and nothing about a tab.
+  it("name seventeen other businesses' websites, each by a secure address and nothing more", () => {
+    const outside = towns.flatMap(({ localBody }) => linksOf(localBody)).filter(({ url }) => isOutsideLink(url));
 
     expect({
       count: outside.length,
-      sameTab: outside.filter(({ newTab }) => !newTab).map(({ url }) => url),
-      insecure: outside.filter(({ url }) => !url.startsWith('https://')).map(({ url }) => url),
-    }).toEqual({ count: 17, sameTab: [], insecure: [] });
+      insecure: outside.filter(({ url }) => !url.startsWith('https://')),
+      statingMore: outside.filter((fields) => Object.keys(fields).length !== 2 || fields.linkType !== 'custom'),
+    }).toEqual({ count: 17, insecure: [], statingMore: [] });
   });
 
   // The live copy linked the audit page as an internal link, which the site draws as a link to "#"; the seed
   // writes the page's path, which it draws as a link to the page.
-  it('link the audit page by its path, in the same tab, from every town but Durham', () => {
+  it('link the audit page by its path from every town but Durham', () => {
     expect(
       towns.map(({ slug, localBody }) => ({
         slug,
-        audit: linksOf(localBody).filter(({ url }) => url.startsWith('/')),
+        audit: linksOf(localBody).filter(({ url }) => !isOutsideLink(url)),
       }))
     ).toEqual([
-      { slug: 'wake-forest', audit: [{ url: '/audit', newTab: false }] },
-      { slug: 'raleigh', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'wake-forest', audit: [{ linkType: 'custom', url: '/audit' }] },
+      { slug: 'raleigh', audit: [{ linkType: 'custom', url: '/audit' }] },
       { slug: 'durham', audit: [] },
-      { slug: 'cary', audit: [{ url: '/audit', newTab: false }] },
-      { slug: 'apex', audit: [{ url: '/audit', newTab: false }] },
-      { slug: 'chapel-hill', audit: [{ url: '/audit', newTab: false }] },
+      { slug: 'cary', audit: [{ linkType: 'custom', url: '/audit' }] },
+      { slug: 'apex', audit: [{ linkType: 'custom', url: '/audit' }] },
+      { slug: 'chapel-hill', audit: [{ linkType: 'custom', url: '/audit' }] },
     ]);
   });
 

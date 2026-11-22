@@ -30,9 +30,6 @@ interface TownCopy {
   photos: [TownPhoto, TownPhoto];
 }
 
-/** Another business's website, named in a town's copy: it opens in a new tab. */
-const site = (label: string, url: string): ReturnType<typeof link> => link(label, url, { newTab: true });
-
 /** The audit page, linked from a town's copy. */
 const auditPage = (label: string): ReturnType<typeof link> => link(label, '/audit');
 
@@ -58,14 +55,17 @@ const auditPage = (label: string): ReturnType<typeof link> => link(label, '/audi
 // - The spaces around every link and every bold or italic run are ordinary
 //   ones. The editor left non-breaking spaces there, 43 of them.
 //
-// Three more differed when the copy was mirrored and no longer do. Two were
-// put right on the live site as well, at the owner's request (2026-11-21).
-// The audit page was an internal link in five towns' copy, which `RichText`
-// draws as a link to "#"; it is linked by its path, here and there. Chapel
-// Hill's "We can't take credit for any of them." was typed between two
-// pairs of asterisks, which showed on the page; it is bold. The third is
-// the owner's own: Hykal Homes opens in a new tab since they published
-// their draft of Raleigh.
+// Two more differed when the copy was mirrored and were put right on the
+// live site as well, at the owner's request (2026-11-21). The audit page
+// was an internal link in five towns' copy, which `RichText` draws as a link
+// to "#"; it is linked by its path, here and there. Chapel Hill's "We can't
+// take credit for any of them." was typed between two pairs of asterisks,
+// which showed on the page; it is bold.
+//
+// The seventeen links to other businesses' websites state an address and
+// nothing else. The live nodes still hold the editor's old "Open in new
+// tab" answer, which nothing reads: an outside link opens a new tab because
+// of where it goes (`isOutsideLink`).
 const TOWNS: TownCopy[] = [
   {
     name: 'Wake Forest',
@@ -81,11 +81,11 @@ const TOWNS: TownCopy[] = [
       ),
       paragraph(
         'The local standard for websites is already high. ',
-        site('Longleaf Dentistry', 'https://www.longleafdentistry.com/'),
+        link('Longleaf Dentistry', 'https://www.longleafdentistry.com/'),
         ' opens with one photo of the office, one line and one button to schedule online, and nothing else gets in the way. ',
-        site('Joy of Orthodontics', 'https://joyoforthodontics.com/'),
+        link('Joy of Orthodontics', 'https://joyoforthodontics.com/'),
         ' puts its review count right under a smiling face, so trust arrives before the scroll. ',
-        site('Page 158 Books', 'https://www.page158books.com/'),
+        link('Page 158 Books', 'https://www.page158books.com/'),
         ' leads with events, hours and a phone number, which is what a neighbor wants from a bookstore. ',
         bold("We didn't build any of these."),
         " We're glad they're here, and they're the mark we aim for and hold ourselves to on every Wake Forest website we deliver."
@@ -119,9 +119,9 @@ const TOWNS: TownCopy[] = [
         'Raleigh homeowners have choices. From North Hills to Five Points to the neighborhoods inside the Beltline, most of them compare two or three companies on a phone before they call anyone. A Raleigh business website has a few seconds to say what you do, where you do it and how to book.'
       ),
       paragraph(
-        site('Comfort Monster Heating & Air', 'https://comfortmonster.com/'),
+        link('Comfort Monster Heating & Air', 'https://comfortmonster.com/'),
         ' gets that first screen right: a headline that says who they are and where they work, with a Book Now button directly underneath. ',
-        site('Hykal Homes', 'https://www.hykalhomes.com/'),
+        link('Hykal Homes', 'https://www.hykalhomes.com/'),
         ' does the same for design-build with one calm sentence and an invitation to talk. ',
         bold('Neither is our work'),
         '. Both ',
@@ -157,11 +157,11 @@ const TOWNS: TownCopy[] = [
         'Durham rewards businesses that say plainly what they do. From Ninth Street to Brightleaf Square to Hope Valley, people here look past polish for proof. A Durham website should work the same way: quick to load, direct, and full of real work.'
       ),
       paragraph(
-        site('BuildSense', 'https://www.buildsense.com/'),
+        link('BuildSense', 'https://www.buildsense.com/'),
         ' states its business in a single headline and lets a photograph of a finished house do the rest. ',
-        site('Bright Leaf Landscaping', 'https://www.brightleaflandscaping.com/'),
+        link('Bright Leaf Landscaping', 'https://www.brightleaflandscaping.com/'),
         ' keeps its phone number and a contact button at the very top of the page, where a thumb can reach them, and it loads fast on a phone. ',
-        site('Trinity Design/Build', 'https://www.trinitydesignbuild.com/'),
+        link('Trinity Design/Build', 'https://www.trinitydesignbuild.com/'),
         ' leads with photographs of its own projects. ',
         bold('These sites belong to those businesses and the people who made them; we had no part in building them.'),
         ' We point to them because ',
@@ -195,11 +195,11 @@ const TOWNS: TownCopy[] = [
         'Cary runs on referrals and reputation. A neighbor in Preston or MacGregor Downs recommends a remodeler, and the next thing that happens is a search and a tap. What loads on that phone, on Chatham Street or anywhere else in town, decides whether the call gets made.'
       ),
       paragraph(
-        site('Noble Renovation', 'https://www.noblerenovation.com/'),
+        link('Noble Renovation', 'https://www.noblerenovation.com/'),
         " is the strongest example we've found in the Triangle. Its headline names the service and the towns it covers, two buttons sit right below, and when we tested it the main content appeared in about a second on a simulated mid-range phone. ",
-        site('Sam General Landscaping', 'https://samgenerallandscaping.com/'),
+        link('Sam General Landscaping', 'https://samgenerallandscaping.com/'),
         ' pairs a free-estimate button with a call button and its Google rating, so the next step is never in doubt. ',
-        site('Bost Custom Homes', 'https://www.bosthomes.com/'),
+        link('Bost Custom Homes', 'https://www.bosthomes.com/'),
         ' shows how restraint can sell at the high end. ',
         bold('We admire all three and built none of them.'),
         " They're the ",
@@ -235,11 +235,11 @@ const TOWNS: TownCopy[] = [
         'Apex calls itself the Peak of Good Living, and Salem Street on a Saturday makes the case. The businesses here are small, busy and well loved, and their websites should save customers time, not spend it.'
       ),
       paragraph(
-        site('Wake Remodeling', 'https://wakeremodeling.com/'),
+        link('Wake Remodeling', 'https://wakeremodeling.com/'),
         ', right on North Salem Street, is the one we point people to. A phone number across the top, a headline that names the towns served, one button to request a consultation, a Google rating beside it, and a pricing page in the menu. It was also one of the fastest sites we tested in the Triangle. ',
-        site('The Provincial', 'https://www.theprovincialapex.com/'),
+        link('The Provincial', 'https://www.theprovincialapex.com/'),
         ' takes the opposite approach, quiet and nearly empty, and loads nearly as quickly. ',
-        site('Apex Outfitter', 'https://www.apexoutfitter.com/'),
+        link('Apex Outfitter', 'https://www.apexoutfitter.com/'),
         ' greets you with the shop floor and a button for directions. ',
         bold('None of these are ours.'),
         ' ',
@@ -273,11 +273,11 @@ const TOWNS: TownCopy[] = [
         "Chapel Hill customers read closely. Along Franklin Street, in Southern Village and Meadowmont, and over the line in Carrboro, people expect a business to be thoughtful, and they notice when its website isn't."
       ),
       paragraph(
-        site('Will Johnson Building Company', 'https://www.willjohnsonbuilding.com/'),
+        link('Will Johnson Building Company', 'https://www.willjohnsonbuilding.com/'),
         ' opens with a single photograph and an invitation to start a project, and it has a page that says exactly where it builds. It was among the fastest sites we tested. ',
-        site('Lantern', 'https://www.lanternrestaurant.com/'),
+        link('Lantern', 'https://www.lanternrestaurant.com/'),
         ' fits everything a diner needs onto one screen: the food, the hours, the phone number and a way to reserve. ',
-        site('Flyleaf Books', 'https://www.flyleafbooks.com/'),
+        link('Flyleaf Books', 'https://www.flyleafbooks.com/'),
         " puts its events calendar and store hours first, because that's what its readers come for. ",
         bold("We can't take credit for any of them."),
         ' We can say ',
