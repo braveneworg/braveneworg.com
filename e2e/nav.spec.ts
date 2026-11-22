@@ -203,7 +203,8 @@ test.describe('header on a phone', () => {
       '/contact',
     ]) {
       await page.goto(path);
-      await expect(page.getByRole('link', { name: 'Call (919) 434-7561' })).toBeVisible();
+      // The header's own link: the quote band under the packages dials the same number.
+      await expect(page.getByRole('banner').getByRole('link', { name: 'Call (919) 434-7561' })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Quick actions' })).toBeVisible();
     }
   });
