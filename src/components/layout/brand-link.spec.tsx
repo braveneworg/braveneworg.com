@@ -4,9 +4,9 @@ import { render, screen } from '@testing-library/react';
 
 import { BrandLink } from './brand-link';
 
-const renderBrand = (pathname: string): HTMLElement => {
+const renderBrand = (pathname: string, homeInNav = false): HTMLElement => {
   vi.mocked(usePathname).mockReturnValue(pathname);
-  render(<BrandLink />);
+  render(<BrandLink homeInNav={homeInNav} />);
 
   return screen.getByRole('link', { name: 'Brave New Org home' });
 };
@@ -51,12 +51,40 @@ describe('BrandLink', () => {
     expect(screen.getByText('Brave New Org')).toHaveClass('truncate');
   });
 
-  // The home page is outside the nav, so the nav shows no glow there; the
-  // mark takes its place and the rings rest centred behind it.
+  // Below md the nav is behind the menu button, so nothing in the header says
+  // "home" but the mark: the rings rest centred behind it.
   it('rests the ring glow behind the mark on the home page', () => {
     renderBrand('/');
 
     expect(glowBox()).toHaveClass('before:nav-glow', 'before:opacity-100');
+  });
+
+  // The nav's items are the owner's to edit. While none of them is a Home
+  // link, the home page is outside the nav and the mark is all that says so.
+  it('rests lit at every width on the home page while the nav has no Home link', () => {
+    renderBrand('/');
+
+    expect(glowBox()).not.toHaveClass('md:before:opacity-0');
+  });
+
+  // With a Home link in the nav, the nav is on show from md up and that link
+  // holds the glow; two glows side by side would say the same thing twice.
+  it('leaves the resting glow to the nav from md up when the nav has a Home link', () => {
+    renderBrand('/', true);
+
+    expect(glowBox()).toHaveClass('before:opacity-100', 'md:before:opacity-0');
+  });
+
+  it('still lights the mark under the pointer and under focus on the home page', () => {
+    renderBrand('/', true);
+
+    expect(glowBox()).toHaveClass('group-hover:before:opacity-100', 'group-focus-visible:before:opacity-100');
+  });
+
+  it('leaves the resting glow to the nav on that first paint too', () => {
+    renderBrand('/index', true);
+
+    expect(glowBox()).toHaveClass('md:before:opacity-0');
   });
 
   // The same distance on every side of a round mark keeps the rings concentric with it.

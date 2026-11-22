@@ -94,6 +94,17 @@ describe('MainNav', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('hidden', 'md:block');
   });
 
+  // At 768, the first width that shows the nav, six items at the boards' 28px gap are 6px too wide to stand
+  // beside the logo. Below 800 the gap is 24px; from 800 up it is the boards'.
+  it('closes the gap between items below 800 so the nav stays beside the logo', () => {
+    renderNav('/');
+
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('ul')).toHaveClass(
+      'gap-6',
+      'min-[800px]:gap-7'
+    );
+  });
+
   it('names the current page for assistive technology', () => {
     renderNav('/work');
 
@@ -212,15 +223,15 @@ describe('MainNav', () => {
     expect(positionOf(glow())).toEqual(['120px', '0px', '80px', '24px']);
   });
 
-  // The home page is not in the nav, so nothing is lit until the pointer arrives.
+  // The audit page is the header's button, not a nav item, so nothing is lit until the pointer arrives.
   it('shows no glow on a page outside the nav', () => {
-    renderNav('/');
+    renderNav('/audit');
 
     expect(glow()).toHaveClass('opacity-0');
   });
 
   it('appears under the pointer on a page outside the nav', async () => {
-    const user = renderNav('/');
+    const user = renderNav('/audit');
 
     await user.hover(link('About'));
 
@@ -253,7 +264,7 @@ describe('MainNav', () => {
   });
 
   it('fades out when the pointer leaves on a page outside the nav', async () => {
-    const user = renderNav('/');
+    const user = renderNav('/audit');
 
     await user.hover(link('About'));
     await user.unhover(link('About'));
@@ -294,6 +305,44 @@ describe('MainNav', () => {
     fireEvent.blur(link('Services'));
 
     expect(positionOf(glow())).toEqual(['240px', '0px', '80px', '24px']);
+  });
+});
+
+// Owner decision (2026-11-21): Home is the first nav item. Every path is nested under `/`, so the link must be
+// current on the home page alone, and on `/index`, the name production renders the home page under.
+describe('MainNav with Home among its items', () => {
+  const WITH_HOME = [{ label: 'Home', href: '/' }, ...NAV];
+
+  const currentAt = (pathname: string): (string | null)[] => {
+    vi.mocked(usePathname).mockReturnValue(pathname);
+    render(<MainNav navItems={WITH_HOME} />);
+
+    return ['Home', 'Services', 'Work', 'About'].map((name) => link(name).getAttribute('aria-current'));
+  };
+
+  it('names Home as the current page on the home page', () => {
+    expect(currentAt('/')).toEqual(['page', null, null, null]);
+  });
+
+  it('names Home as current on the first paint in production', () => {
+    expect(currentAt('/index')).toEqual(['page', null, null, null]);
+  });
+
+  it('leaves Home unlit on every page below it', () => {
+    expect(currentAt('/work/north-carolina-pro-services')).toEqual([null, null, 'page', null]);
+  });
+
+  it('draws the glow behind Home in the server HTML of the home page', () => {
+    vi.mocked(usePathname).mockReturnValue('/index');
+
+    const html = renderToStaticMarkup(<MainNav navItems={WITH_HOME} />);
+
+    expect([...html.matchAll(/<li[^>]*>/g)].map(([tag]) => tag.includes('before:nav-glow'))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

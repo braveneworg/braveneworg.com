@@ -19,18 +19,38 @@ import { cn } from '@/lib/utils';
 const GLOW =
   'relative isolate -my-0.5 shrink-0 before:nav-glow before:absolute before:-inset-6 before:-z-10 before:transition-opacity before:duration-300 before:ease-[cubic-bezier(0.32,0.72,0,1)] md:-my-2.5';
 
-/* Lit at rest on the home page; lit under the pointer, or keyboard focus, on the link anywhere else. */
+/* Lit under the pointer, or keyboard focus, on any part of the link. */
+const UNDER_POINTER = 'group-hover:before:opacity-100 group-focus-visible:before:opacity-100';
+
+/* Every page but home: dark at rest. */
+const ON_HOVER = `before:opacity-0 ${UNDER_POINTER}`;
+
+/* The home page: lit at rest. */
 const LIT = 'before:opacity-100';
-const ON_HOVER = 'before:opacity-0 group-hover:before:opacity-100 group-focus-visible:before:opacity-100';
+
+/*
+ * The home page while the nav holds a Home link: lit at rest below md, where
+ * the nav is behind the menu button. From md up that link holds the glow, so
+ * the mark goes dark at rest and lights under the pointer as on any other page.
+ */
+const LIT_BELOW_NAV = `${LIT} md:before:opacity-0 ${UNDER_POINTER}`;
+
+interface BrandLinkProps {
+  /** Whether the nav has a link to the home page of its own. Its items are the owner's to edit. */
+  homeInNav: boolean;
+}
 
 /**
- * The logo mark and the name, linked home. The home page is outside the nav,
- * so the nav shows no glow there; instead the ring glow rests behind the
- * mark. On every other page it appears behind the mark while the pointer or
- * keyboard focus is on the link. The server HTML lights it without any script.
+ * The logo mark and the name, linked home. On the home page the ring glow
+ * rests behind the mark, unless the nav has a Home link: from md up that link
+ * is lit instead, and the mark rests lit only on a phone, where the nav is
+ * out of sight. On every other page the glow appears behind the mark while
+ * the pointer or keyboard focus is on the link. The server HTML lights it
+ * without any script.
  */
-export const BrandLink = () => {
+export const BrandLink = ({ homeInNav }: BrandLinkProps) => {
   const home = isActivePath(usePathname(), '/');
+  const atRestOnHome = homeInNav ? LIT_BELOW_NAV : LIT;
 
   return (
     <Link
@@ -39,7 +59,7 @@ export const BrandLink = () => {
       aria-current={home ? 'page' : undefined}
       className="group font-display md:text-22 flex min-w-0 items-center gap-2.5 text-lg font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:gap-3"
     >
-      <span className={cn(GLOW, home ? LIT : ON_HOVER)}>
+      <span className={cn(GLOW, home ? atRestOnHome : ON_HOVER)}>
         {/* The mark carries its own round ink ground and border ring. Next serves an `.svg` src as-is, outside the optimiser. */}
         <Image src="/imgs/bno.svg" alt="" width={60} height={60} priority className="block size-12 md:size-15" />
       </span>

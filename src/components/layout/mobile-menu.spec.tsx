@@ -94,7 +94,7 @@ describe('MobileMenu', () => {
   });
 
   it('lights nothing on a page outside the nav', async () => {
-    const user = renderMenu('/');
+    const user = renderMenu('/audit');
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
 
@@ -191,6 +191,46 @@ const opening = (anchor: HTMLElement): (string | number | null)[] => [
   anchor.getAttribute('rel'),
   anchor.querySelectorAll('svg.lucide-arrow-up-right').length,
 ];
+
+// Owner decision (2026-11-21): Home is the first nav item. Every path is nested under `/`, so the link must be
+// current on the home page alone, and on `/index`, the name production renders the home page under.
+describe('MobileMenu with Home among its items', () => {
+  const openAt = async (pathname: string): Promise<HTMLElement[]> => {
+    vi.mocked(usePathname).mockReturnValue(pathname);
+    render(<MobileMenu navItems={[{ label: 'Home', href: '/' }, ...NAV]} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Menu' }));
+
+    return screen.getAllByRole('link');
+  };
+
+  const current = (links: HTMLElement[]): (string | null)[] => links.map((link) => link.getAttribute('aria-current'));
+
+  it('lists Home first', async () => {
+    expect((await openAt('/services')).map((link) => link.textContent)).toEqual(['Home', 'Services', 'Work']);
+  });
+
+  it('names Home as the current page on the home page', async () => {
+    expect(current(await openAt('/'))).toEqual(['page', null, null]);
+  });
+
+  it('names Home as current on the first paint in production', async () => {
+    expect(current(await openAt('/index'))).toEqual(['page', null, null]);
+  });
+
+  it('leaves Home unlit on every page below it', async () => {
+    expect(current(await openAt('/work/north-carolina-pro-services'))).toEqual([null, null, 'page']);
+  });
+
+  it('lights Home with the ring glow behind its label on the home page', async () => {
+    await openAt('/');
+
+    expect(
+      [screen.getByText('Home'), screen.getByText('Services')].map((label) =>
+        label.className.includes('before:nav-glow')
+      )
+    ).toEqual([true, false]);
+  });
+});
 
 // Owner rule (2026-11-21): an outside link opens in a new tab and ends in the up-right arrow, in the menu too.
 describe('MobileMenu with an outside link among its items', () => {
