@@ -72,6 +72,9 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
       { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: LOCATION.href },
     ],
   },
+  // The owner's place for the towns (2026-11-21): on the white under the
+  // stats, above the packages' paper band, not at the foot of the page.
+  { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
   {
     blockType: 'packagesGrid',
     // The owner's heading, as edited in the admin (mirrored 2026-11-10).
@@ -103,7 +106,6 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     caseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
   },
   { blockType: 'testimonials', heading: 'Reviews', testimonials: [] },
-  { blockType: 'townsServed', heading: 'Towns we serve', towns: idsFor(towns, 'towns', ALL_TOWNS) },
   auditBanner,
 ];
 

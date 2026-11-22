@@ -482,18 +482,20 @@ describe('page seeds', () => {
     });
   });
 
-  // The home page in the design's order, with the how-it-works strip the
-  // owner chose from round two, and reviews only once a client has given one
-  // (the block renders nothing until then).
-  it('lay the home page out as the design does', () => {
+  // The home page in the design's order, but for the towns, which the owner
+  // moved up from the foot of the page to the white above the packages' paper
+  // band (2026-11-21). The how-it-works strip is the owner's pick from round
+  // two, and reviews show only once a client has given one (the block renders
+  // nothing until then).
+  it('lay the home page out as the design does, with the towns above the packages', () => {
     expect(pages.find(({ slug }) => slug === 'home')?.layout.map(({ blockType }) => blockType)).toEqual([
       'hero',
       'statRow',
+      'townsServed',
       'packagesGrid',
       'processSteps',
       'caseStudyTeaser',
       'testimonials',
-      'townsServed',
       'ctaBanner',
     ]);
   });
