@@ -104,6 +104,19 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Brave New Org home' })).toHaveAttribute('href', '/');
   });
 
+  // The mark's glow rests at every width on the home page until the nav holds a Home link of its own; from then
+  // on that link is lit from md up and the mark rests dark there. The setup's pathname is the home page.
+  it.each([
+    ['no Home link', NAV, false],
+    ['a Home link', [{ label: 'Home', href: '/' }, ...NAV], true],
+  ])('tells the logo that the nav has %s', (_, navItems, restsDarkFromMd) => {
+    render(<SiteHeader navItems={navItems} cta={{ label: 'Request a website audit', href: '/audit' }} phone="" />);
+
+    const glowBox = screen.getByRole('link', { name: 'Brave New Org home' }).querySelector('img')?.parentElement;
+
+    expect(glowBox?.classList.contains('md:before:opacity-0')).toBe(restsDarkFromMd);
+  });
+
   // The vector mark carries its own ring; `BrandLink`'s spec covers the rest.
   it('draws the vector logo in the brand link', () => {
     renderHeader();

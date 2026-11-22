@@ -136,13 +136,14 @@ the pointer and for text on a navy band.
   (`main-nav.tsx`); on a page outside the nav it fades in and out instead.
   The boards' nav has no hover or current-page state.
 - **The same ring glow behind the logo mark.** Owner addition (2026-11-08,
-  moved from behind the words to the mark 2026-11-10): on the home page of
-  a phone, where the nav is behind the menu button, the glow rests centred
-  behind the round mark in the header. From `md` up the nav's Home link
-  holds it there (2026-11-21, below), and the mark is dark at rest. On every
-  page, at every width, it fades in behind the mark while the pointer or
-  keyboard focus is on the logo link (`brand-link.tsx`). The words stay
-  clear of it.
+  moved from behind the words to the mark 2026-11-10): on the home page the
+  glow rests centred behind the round mark in the header. While the nav has
+  a Home link (2026-11-21, below) that is so on a phone only, where the nav
+  is behind the menu button: from `md` up the Home link holds the glow and
+  the mark is dark at rest. A nav without a Home link leaves the mark lit at
+  every width. On every page, at every width, the glow fades in behind the
+  mark while the pointer or keyboard focus is on the logo link
+  (`brand-link.tsx`). The words stay clear of it.
 - **Home is the first nav item.** Owner decision (2026-11-21), in the
   header nav and the phone menu. The logo links home as before, and not
   every visitor looks for the way home there. The link is the current page
