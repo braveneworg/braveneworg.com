@@ -1,0 +1,17 @@
+import type Stripe from 'stripe';
+
+/**
+ * Where a payment stands before anything is opened or refused: paid,
+ * finished at Checkout with the money still on its way (a bank debit), or
+ * not paid. The audit's fee and an invoice are both read this way.
+ */
+export type SettledKind = 'paid' | 'processing' | 'unpaid';
+
+/** Stripe's view of a Checkout Session, read only. Recording a payment is the webhook's. */
+export const sessionKind = (session: Stripe.Checkout.Session): SettledKind => {
+  if (session.payment_status === 'paid') {
+    return 'paid';
+  }
+
+  return session.status === 'complete' ? 'processing' : 'unpaid';
+};
