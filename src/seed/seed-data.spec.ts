@@ -369,6 +369,14 @@ describe('town seeds', () => {
     ]);
   });
 
+  // The owner's sentence names the business without ", LLC". The seed wrote it with one until the owner
+  // ruled that their own wording is mirrored as it stands (2026-11-22).
+  it("open Wake Forest's copy with the name as the owner wrote it", () => {
+    const wakeForest = towns.find(({ slug }) => slug === 'wake-forest');
+
+    expect(paragraphsOf(wakeForest?.localBody)[0]).toContain('"Brave New Org is based in Wake Forest, so this is');
+  });
+
   it("say in bold, once in every town's copy, that those websites are not this business's work", () => {
     expect(towns.map(({ localBody }) => runsOf(localBody).filter(({ format }) => format === BOLD).length)).toEqual([
       1, 1, 1, 1, 1, 1,
@@ -627,15 +635,16 @@ describe('page seeds', () => {
   // The owner's About hero, as edited in the admin: the eyebrow and state
   // added, links to LinkedIn and mkelley33.com in place of the audit CTAs, and
   // the Fake Four work in progress in the phone frame. The heading and the
-  // line under it are the owner's too (mirrored 2026-11-21); the heading
-  // carries ", LLC" here, as every mention in the seed does.
+  // line under it are the owner's too (mirrored 2026-11-21), and the heading
+  // stops at the name as theirs does: the seed adds no ", LLC" to wording
+  // that is the owner's own (2026-11-22).
   it('dress the about hero as the owner did', () => {
     const about = pages.find(({ slug }) => slug === 'about')?.layout[0];
 
     expect(about).toEqual({
       blockType: 'hero',
       eyebrow: 'Serving the Triangle, surrounding communities, and beyond',
-      heading: 'About Brave New Org, LLC',
+      heading: 'About Brave New Org',
       subheading: 'Website application design and development by Michaux Kelley, senior engineer in Wake Forest, NC',
       primaryCta: { label: 'Connect with me on LinkedIn', href: 'https://www.linkedin.com/in/mkelley33/' },
       secondaryCta: { label: 'Visit my technical blog and website', href: 'https://mkelley33.com' },
@@ -1087,6 +1096,16 @@ describe('post seeds', () => {
         categories: [],
         heroImage: undefined,
       });
+    });
+
+    // Their sentence, in the excerpt and again in the article, names the business without ", LLC", and the
+    // seed adds none to wording that is the owner's own (2026-11-22).
+    it('names the business as the owner wrote it, in the excerpt and in the article', () => {
+      expect(
+        [accessibility.excerpt, textOf(accessibility.content)].map((copy) =>
+          copy.includes(' At Brave New Org we build our own site, ')
+        )
+      ).toEqual([true, true]);
     });
 
     it('opens with the excerpt’s first line', () => {

@@ -47,10 +47,8 @@ const auditPage = (label: string): ReturnType<typeof link> => link(label, '/audi
 // not this business's work. The photographs are from Wikimedia Commons, each
 // credited in `media.ts`.
 //
-// Three things here are not as the live site has them, and a re-seed writes
-// them over it:
-// - Wake Forest's copy names the business with ", LLC", as every mention in
-//   the seed does (`scripts/legal-name.spec.ts`).
+// Two things here are not as the owner typed them, and a re-seed writes them
+// over the live site:
 // - Chapel Hill's search title has no space after it.
 // - The spaces around every link and every bold or italic run are ordinary
 //   ones. The editor left non-breaking spaces there, 43 of them.
@@ -66,6 +64,11 @@ const auditPage = (label: string): ReturnType<typeof link> => link(label, '/audi
 // nothing else. The live nodes still hold the editor's old "Open in new
 // tab" answer, which nothing reads: an outside link opens a new tab because
 // of where it goes (`isOutsideLink`).
+//
+// Wake Forest's copy names the business without ", LLC", as the owner wrote
+// it. The seed carried the legal name there from 2026-11-21 until the owner
+// ruled that their own wording is mirrored as it stands (2026-11-22;
+// `scripts/legal-name.spec.ts`).
 const TOWNS: TownCopy[] = [
   {
     name: 'Wake Forest',
@@ -77,7 +80,7 @@ const TOWNS: TownCopy[] = [
     localHeading: 'Web design in Wake Forest, NC',
     localBody: richText(
       paragraph(
-        'Brave New Org, LLC is based in Wake Forest, so this is the town we know best: the shops along South White Street, the practices off Rogers Road, the trades working out of Heritage and along Capital Boulevard. We endeavor to build fast, mobile-first websites for the service businesses here, the kind that turn a search on a phone into a call.'
+        'Brave New Org is based in Wake Forest, so this is the town we know best: the shops along South White Street, the practices off Rogers Road, the trades working out of Heritage and along Capital Boulevard. We endeavor to build fast, mobile-first websites for the service businesses here, the kind that turn a search on a phone into a call.'
       ),
       paragraph(
         'The local standard for websites is already high. ',
