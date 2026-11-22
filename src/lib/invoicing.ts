@@ -89,9 +89,12 @@ const STATUS_NAMES: Record<InvoiceStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** A status as the admin names it. A document that is not stored yet is a draft. */
+export const statusName = (status: InvoiceStatus | null | undefined): string => STATUS_NAMES[status ?? 'draft'];
+
 /** Where a document stands, as the admin's list says it: its status, or Overdue. */
 export const standingOf = (document: Standing, now: Date | string): string =>
-  isOverdue(document, now) ? 'Overdue' : STATUS_NAMES[document.status ?? 'draft'];
+  isOverdue(document, now) ? 'Overdue' : statusName(document.status);
 
 /** As much of an invoice as the amount owed reads. */
 interface Owing {

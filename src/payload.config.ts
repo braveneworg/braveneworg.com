@@ -11,6 +11,8 @@ import sharp from 'sharp';
 import { AuditRequests } from '@/collections/AuditRequests';
 import { CaseStudies } from '@/collections/CaseStudies';
 import { Categories } from '@/collections/Categories';
+import { Estimates } from '@/collections/Estimates';
+import { Invoices } from '@/collections/Invoices';
 import { Media } from '@/collections/Media';
 import { Pages } from '@/collections/Pages';
 import { Posts } from '@/collections/Posts';
@@ -22,6 +24,7 @@ import { Towns } from '@/collections/Towns';
 import { Users } from '@/collections/Users';
 import { WaitlistEntries } from '@/collections/WaitlistEntries';
 import { AuditCapacity } from '@/globals/AuditCapacity';
+import { DocumentNumbers } from '@/globals/DocumentNumbers';
 import { Footer } from '@/globals/Footer';
 import { Header } from '@/globals/Header';
 import { Pricing } from '@/globals/Pricing';
@@ -54,11 +57,13 @@ export default buildConfig({
     AuditRequests,
     QuoteRequests,
     WaitlistEntries,
+    Estimates,
+    Invoices,
     PromoCodes,
     Media,
     Users,
   ],
-  globals: [SiteSettings, Header, Footer, Pricing, AuditCapacity],
+  globals: [SiteSettings, Header, Footer, Pricing, AuditCapacity, DocumentNumbers],
   // Every default feature. The link is restated to take "Open in new tab" out of its drawer; of two features
   // with one key Payload keeps the last.
   editor: lexicalEditor({

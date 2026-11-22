@@ -15,6 +15,15 @@ export const SiteSettings: GlobalConfig = {
   fields: [
     { name: 'businessName', type: 'text', required: true },
     {
+      name: 'ownerName',
+      type: 'text',
+      label: 'Your name',
+      admin: {
+        description:
+          'Your own name. An invoice or an estimate is from the business and names you as the person to contact, so one cannot be sent until this is filled in. Like everything here, it is public.',
+      },
+    },
+    {
       name: 'description',
       type: 'textarea',
       required: true,

@@ -36,6 +36,7 @@ describe('global fields', () => {
   it('site settings hold the business details used on every page', () => {
     expect(namesOf(SiteSettings.fields)).toEqual([
       'businessName',
+      'ownerName',
       'description',
       'phone',
       'email',
@@ -44,6 +45,14 @@ describe('global fields', () => {
       'mapsUrl',
       'profiles',
     ]);
+  });
+
+  // An invoice is from the business and names the owner as the person to contact. Not required, so the
+  // setting can be saved before it is filled in; sending a document asks for it.
+  it('site settings take the owner’s own name, for invoices and estimates', () => {
+    const ownerName = SiteSettings.fields.find((field) => 'name' in field && field.name === 'ownerName');
+
+    expect(ownerName).toMatchObject({ type: 'text', label: 'Your name' });
   });
 
   // "Found in Google Maps" and every mention of the town link to the map.

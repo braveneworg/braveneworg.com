@@ -77,6 +77,8 @@ export interface Config {
     'audit-requests': AuditRequest;
     'quote-requests': QuoteRequest;
     'waitlist-entries': WaitlistEntry;
+    estimates: Estimate;
+    invoices: Invoice;
     'promo-codes': PromoCode;
     media: Media;
     users: User;
@@ -97,6 +99,8 @@ export interface Config {
     'audit-requests': AuditRequestsSelect<false> | AuditRequestsSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     'waitlist-entries': WaitlistEntriesSelect<false> | WaitlistEntriesSelect<true>;
+    estimates: EstimatesSelect<false> | EstimatesSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -115,6 +119,7 @@ export interface Config {
     footer: Footer;
     pricing: Pricing;
     'audit-capacity': AuditCapacity;
+    'document-numbers': DocumentNumber;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -122,6 +127,7 @@ export interface Config {
     footer: FooterSelect<false> | FooterSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
     'audit-capacity': AuditCapacitySelect<false> | AuditCapacitySelect<true>;
+    'document-numbers': DocumentNumbersSelect<false> | DocumentNumbersSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1085,7 +1091,147 @@ export interface WaitlistEntry {
   createdAt: string;
 }
 /**
- * Discounts off the website audit. A code is redeemed when an audit request is stored with it.
+ * What you expect a job to cost, sent before the work is agreed. Nothing is owed on an estimate. Once the client says yes, make one or more invoices from it: a deposit, then the balance.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "estimates".
+ */
+export interface Estimate {
+  id: string;
+  /**
+   * Given when the draft is first saved. Never changed and never used again.
+   */
+  number?: string | null;
+  token?: string | null;
+  /**
+   * The person or business, as it should read on the document.
+   */
+  clientName: string;
+  /**
+   * Where the document is sent.
+   */
+  clientEmail: string;
+  lineItems: {
+    description: string;
+    /**
+     * US dollars, no symbol or commas.
+     */
+    amount: number;
+    /**
+     * Hours, for your own record. The client is never shown it.
+     */
+    timeSpent?: number | null;
+    id?: string | null;
+  }[];
+  status: 'draft' | 'sent' | 'cancelled';
+  standing?: string | null;
+  /**
+   * US dollars: the costs of the line items, added.
+   */
+  total?: number | null;
+  dateSent?: string | null;
+  /**
+   * Copied from Site settings when the document is sent.
+   */
+  from?: {
+    businessName?: string | null;
+    ownerName?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Bills for agreed work. Save a draft, preview it, then send it: a sent invoice cannot be edited, only cancelled and sent again under a new number. It is paid in full or not at all, so a deposit is an invoice of its own.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: string;
+  /**
+   * Given when the draft is first saved. Never changed and never used again.
+   */
+  number?: string | null;
+  token?: string | null;
+  /**
+   * The person or business, as it should read on the document.
+   */
+  clientName: string;
+  /**
+   * Where the document is sent.
+   */
+  clientEmail: string;
+  lineItems: {
+    description: string;
+    /**
+     * US dollars, no symbol or commas.
+     */
+    amount: number;
+    /**
+     * Hours, for your own record. The client is never shown it.
+     */
+    timeSpent?: number | null;
+    id?: string | null;
+  }[];
+  /**
+   * Leave empty for seven days after the invoice is sent.
+   */
+  dateDue?: string | null;
+  /**
+   * Optional. A code you place here is taken when the invoice is sent, and the client is offered no code field. Leave empty to let the client enter one where they pay.
+   */
+  promoCode?: string | null;
+  status: 'draft' | 'sent' | 'paid' | 'cancelled';
+  standing?: string | null;
+  /**
+   * US dollars: the costs of the line items, added.
+   */
+  total?: number | null;
+  dateSent?: string | null;
+  /**
+   * The estimate this invoice was made from.
+   */
+  estimate?: (string | null) | Estimate;
+  /**
+   * The promo code the invoice took: when you sent it with one, or when the client entered one. Fixed then.
+   */
+  promo?: {
+    code?: string | null;
+    /**
+     * Percent off the total.
+     */
+    percent?: number | null;
+  };
+  /**
+   * Written when Stripe collects the invoice or when you record a payment.
+   */
+  payment?: {
+    method?: ('stripe' | 'check' | 'bank-transfer' | 'cash') | null;
+    paidAt?: string | null;
+    /**
+     * US dollars.
+     */
+    amount?: number | null;
+    checkoutSessionId?: string | null;
+    paymentIntentId?: string | null;
+    customerId?: string | null;
+  };
+  /**
+   * Copied from Site settings when the document is sent.
+   */
+  from?: {
+    businessName?: string | null;
+    ownerName?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Discounts off the website audit or off an invoice. A code is redeemed when an audit request is stored with it, when you send an invoice with it, or when a client enters it on an invoice. Any code that is switched on works on any invoice.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes".
@@ -1105,7 +1251,7 @@ export interface PromoCode {
     id?: string | null;
   }[];
   /**
-   * Off ends the code. Requests that already hold it keep their discount.
+   * Off ends the code. Requests and invoices that already hold it keep their discount.
    */
   active?: boolean | null;
   /**
@@ -1209,6 +1355,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'waitlist-entries';
         value: string | WaitlistEntry;
+      } | null)
+    | ({
+        relationTo: 'estimates';
+        value: string | Estimate;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: string | Invoice;
       } | null)
     | ({
         relationTo: 'promo-codes';
@@ -1734,6 +1888,89 @@ export interface WaitlistEntriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "estimates_select".
+ */
+export interface EstimatesSelect<T extends boolean = true> {
+  number?: T;
+  token?: T;
+  clientName?: T;
+  clientEmail?: T;
+  lineItems?:
+    | T
+    | {
+        description?: T;
+        amount?: T;
+        timeSpent?: T;
+        id?: T;
+      };
+  status?: T;
+  standing?: T;
+  total?: T;
+  dateSent?: T;
+  from?:
+    | T
+    | {
+        businessName?: T;
+        ownerName?: T;
+        phone?: T;
+        email?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  number?: T;
+  token?: T;
+  clientName?: T;
+  clientEmail?: T;
+  lineItems?:
+    | T
+    | {
+        description?: T;
+        amount?: T;
+        timeSpent?: T;
+        id?: T;
+      };
+  dateDue?: T;
+  promoCode?: T;
+  status?: T;
+  standing?: T;
+  total?: T;
+  dateSent?: T;
+  estimate?: T;
+  promo?:
+    | T
+    | {
+        code?: T;
+        percent?: T;
+      };
+  payment?:
+    | T
+    | {
+        method?: T;
+        paidAt?: T;
+        amount?: T;
+        checkoutSessionId?: T;
+        paymentIntentId?: T;
+        customerId?: T;
+      };
+  from?:
+    | T
+    | {
+        businessName?: T;
+        ownerName?: T;
+        phone?: T;
+        email?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes_select".
  */
 export interface PromoCodesSelect<T extends boolean = true> {
@@ -1895,6 +2132,10 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface SiteSetting {
   id: string;
   businessName: string;
+  /**
+   * Your own name. An invoice or an estimate is from the business and names you as the person to contact, so one cannot be sent until this is filled in. Like everything here, it is public.
+   */
+  ownerName?: string | null;
   /**
    * One sentence about the business, used by search engines.
    */
@@ -2062,10 +2303,22 @@ export interface AuditCapacity {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "document-numbers".
+ */
+export interface DocumentNumber {
+  id: string;
+  nextInvoice: number;
+  nextEstimate: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   businessName?: T;
+  ownerName?: T;
   description?: T;
   phone?: T;
   email?: T;
@@ -2172,6 +2425,17 @@ export interface AuditCapacitySelect<T extends boolean = true> {
   standing?: T;
   heading?: T;
   message?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "document-numbers_select".
+ */
+export interface DocumentNumbersSelect<T extends boolean = true> {
+  nextInvoice?: T;
+  nextEstimate?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
