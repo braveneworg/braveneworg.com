@@ -274,8 +274,8 @@ const warnNotPayable = async (
 };
 
 /** Whether this very session is what paid the invoice: Stripe sending its event again. */
-const paidBy = (invoice: Invoice, session: Stripe.Checkout.Session): boolean =>
-  invoice.status === 'paid' && invoice.payment?.checkoutSessionId === session.id;
+const paidBy = ({ status, payment }: Invoice, session: Stripe.Checkout.Session): boolean =>
+  status === 'paid' && payment?.method === 'stripe' && payment.checkoutSessionId === session.id;
 
 /**
  * The webhook's write: one of the two that turn an invoice paid, the other

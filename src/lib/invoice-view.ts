@@ -8,7 +8,7 @@ import {
   totalOf,
 } from '@/lib/invoicing';
 import { type StoredPromo, storedPromo } from '@/lib/promo-code';
-import type { Estimate, Invoice } from '@/payload-types';
+import type { Estimate, Invoice, SiteSetting } from '@/payload-types';
 
 /**
  * What a client is shown of an invoice or an estimate, and what sending one
@@ -24,6 +24,19 @@ export interface Sender {
   phone: string;
   email: string;
 }
+
+/** Who a document sent now is from, as Site settings read. The owner's name is empty until it is filled in there. */
+export const senderFrom = ({
+  businessName,
+  ownerName,
+  phone,
+  email,
+}: Pick<SiteSetting, 'businessName' | 'ownerName' | 'phone' | 'email'>): Sender => ({
+  businessName,
+  ownerName: ownerName ?? '',
+  phone,
+  email,
+});
 
 /** One line item as a client reads it: what was done and what it costs. */
 export interface DocumentLine {

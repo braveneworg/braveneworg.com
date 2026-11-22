@@ -1,6 +1,6 @@
 import type { Estimate, Invoice } from '@/payload-types';
 
-import { estimateSending, estimateView, invoiceSending, invoiceView } from './invoice-view';
+import { estimateSending, estimateView, invoiceSending, invoiceView, senderFrom } from './invoice-view';
 
 const SENDER = {
   businessName: 'Brave New Org, LLC',
@@ -207,5 +207,27 @@ describe('estimateView', () => {
 
   it('never carries the time spent', () => {
     expect(JSON.stringify(estimateView(ESTIMATE))).not.toContain('timeSpent');
+  });
+});
+
+describe('senderFrom', () => {
+  const SETTINGS = {
+    id: 's1',
+    businessName: 'Brave New Org, LLC',
+    ownerName: 'Pat Owner',
+    description: 'Websites for local service businesses.',
+    phone: '(919) 555-0100',
+    email: 'web@example.com',
+    locality: 'Wake Forest',
+    region: 'NC',
+  };
+
+  // The business name, then the owner's name, then the phone and the public email.
+  it('reads who a document is from out of Site settings, and nothing else', () => {
+    expect(senderFrom(SETTINGS)).toEqual(SENDER);
+  });
+
+  it('leaves the owner’s name empty until the owner has filled it in', () => {
+    expect(senderFrom({ ...SETTINGS, ownerName: null }).ownerName).toBe('');
   });
 });

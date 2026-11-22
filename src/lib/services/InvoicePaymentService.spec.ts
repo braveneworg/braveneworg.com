@@ -567,6 +567,13 @@ describe('InvoicePaymentService', () => {
       });
     });
 
+    // The owner recorded a check on an invoice that still remembers a card form, which had already expired.
+    it('never takes a payment the owner recorded for Stripe’s own, whatever session the invoice remembers', async () => {
+      find({ ...PAID_BY_CHECK, payment: { ...PAID_BY_CHECK.payment, checkoutSessionId: 'cs_1' } });
+
+      expect(await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('not-payable');
+    });
+
     it('leaves a cancelled invoice cancelled, and warns the owner', async () => {
       find(CANCELLED);
 
