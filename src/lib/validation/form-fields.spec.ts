@@ -7,7 +7,9 @@ import {
   FORM_IDLE,
   HONEYPOT_FIELD,
   honeypotField,
+  leadSourceFields,
   optionalText,
+  optionalWebsite,
   requiredText,
   turnstileTokenField,
 } from './form-fields';
@@ -46,6 +48,46 @@ describe('emailField', () => {
       'pat@example.com',
       'Enter an email address, like you@example.com.',
     ]);
+  });
+});
+
+describe('optionalWebsite', () => {
+  const field = optionalWebsite('Enter a website address.');
+
+  it('turns blank into undefined', () => {
+    expect([field.parse(''), field.parse('   '), field.parse(undefined)]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it.each([
+    ['ncpsweb.com', 'https://ncpsweb.com'],
+    ['http://ncpsweb.com', 'https://ncpsweb.com'],
+    ['  www.ncpsweb.com/about  ', 'https://www.ncpsweb.com/about'],
+  ])('normalises %j to https, as the audit form does', (typed, normalised) => {
+    expect(field.parse(typed)).toBe(normalised);
+  });
+
+  it.each(['not a website', 'localhost', 'ftp://ncpsweb.com', 'javascript:alert(1)'])(
+    'refuses %j with the given message',
+    (typed) => {
+      expect(field.safeParse(typed).error?.issues.map(({ message }) => message)).toEqual(['Enter a website address.']);
+    }
+  );
+});
+
+describe('leadSourceFields', () => {
+  const schema = z.object(leadSourceFields);
+
+  it('keeps the UTM parameters and the referrer, and drops what is blank', () => {
+    expect(
+      schema.parse({ utm_source: 'google', utm_medium: ' cpc ', utm_campaign: '', referrer: 'https://google.com/' })
+    ).toEqual({ utm_source: 'google', utm_medium: 'cpc', utm_campaign: undefined, referrer: 'https://google.com/' });
+  });
+
+  it('bounds each value, so a crafted link cannot store a novel', () => {
+    expect([
+      schema.safeParse({ utm_term: 'x'.repeat(201) }).success,
+      schema.safeParse({ referrer: 'x'.repeat(501) }).success,
+    ]).toEqual([false, false]);
   });
 });
 

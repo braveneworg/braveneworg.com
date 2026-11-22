@@ -26,6 +26,66 @@ export const optionalText = (max: number): z.ZodType<string | undefined, string 
     .optional()
     .transform((value) => value || undefined);
 
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const PLAIN_HTTP = /^http:/i;
+
+/**
+ * `"ncpsweb.com"` → `"https://ncpsweb.com"`. Adds a missing scheme, upgrades
+ * `http:`, and refuses anything that is not a public web address.
+ */
+export const toHttpsUrl = (value: string): string | null => {
+  const withScheme = HAS_SCHEME.test(value) ? value.replace(PLAIN_HTTP, 'https:') : `https://${value}`;
+
+  if (!URL.canParse(withScheme)) {
+    return null;
+  }
+
+  const url = new URL(withScheme);
+
+  if (url.protocol !== 'https:' || !url.hostname.includes('.')) {
+    return null;
+  }
+
+  return url.pathname === '/' && !url.search && !url.hash ? url.origin : url.toString();
+};
+
+/** A website address the visitor must give, normalised by `toHttpsUrl`. */
+export const requiredWebsite = (message: string): z.ZodType<string, string> =>
+  z
+    .string()
+    .trim()
+    .transform((value, context) => {
+      const url = toHttpsUrl(value);
+
+      if (url === null) {
+        context.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+
+      return url;
+    });
+
+/** A website address the visitor may leave out. One that is given is normalised as a required one is. */
+export const optionalWebsite = (message: string): z.ZodType<string | undefined, string | undefined> =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, context) => {
+      if (!value) {
+        return undefined;
+      }
+
+      const url = toHttpsUrl(value);
+
+      if (url === null) {
+        context.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+
+      return url;
+    });
+
 export const emailField = z
   .string()
   .trim()
@@ -42,6 +102,23 @@ export const leadFormFields = {
   [HONEYPOT_FIELD]: honeypotField,
   [TURNSTILE_TOKEN_FIELD]: turnstileTokenField,
 };
+
+/**
+ * Where a lead came from: the UTM parameters of the landing URL and the
+ * referrer, which the form's page puts in hidden fields. A form that keeps
+ * them spreads these into its schema.
+ */
+export const leadSourceFields = {
+  utm_source: optionalText(200),
+  utm_medium: optionalText(200),
+  utm_campaign: optionalText(200),
+  utm_term: optionalText(200),
+  utm_content: optionalText(200),
+  referrer: optionalText(500),
+};
+
+/** UTM parameters and referrer, as a form's page passes them to the form. */
+export type LeadSource = Partial<Record<keyof typeof leadSourceFields, string>>;
 
 /** What a lead form's Server Action returns to the form. */
 export interface FormState<TField extends string> {

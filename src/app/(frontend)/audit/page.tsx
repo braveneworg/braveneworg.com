@@ -8,7 +8,7 @@ import { AuditsFull } from '@/components/forms/audits-full';
 import { PageJsonLd } from '@/components/seo/page-json-ld';
 import { Container } from '@/components/ui/container';
 import { auditCheckoutSettings } from '@/lib/audit-checkout-settings';
-import { auditSource } from '@/lib/audit-source';
+import { leadSource } from '@/lib/lead-source';
 import { loadDocument } from '@/lib/load-document';
 import { getNonce } from '@/lib/nonce';
 import { PagesRepository } from '@/lib/repositories/PagesRepository';
@@ -51,7 +51,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
           />
         ) : (
           <AuditForm
-            source={auditSource(query, requestHeaders.get('referer'))}
+            source={leadSource(query, requestHeaders.get('referer'))}
             turnstileSiteKey={turnstileSiteKey()}
             nonce={nonce}
             checkout={checkout}

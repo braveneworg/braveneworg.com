@@ -2,9 +2,8 @@ import type { CollectionConfig, FieldHook } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
 import { isPaid } from '@/lib/audit-payment';
+import { sourceField } from '@/lib/fields/source';
 import { revalidateAuditCapacityAfterChange, revalidateAuditCapacityAfterDelete } from '@/lib/hooks/revalidate';
-
-const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
 
 /** The list view cannot show a group's subfield, so this virtual field reads the payment for the owner. */
 const readPaymentState: FieldHook = ({ data }) => (isPaid(data) ? 'Paid' : 'Unpaid');
@@ -45,15 +44,7 @@ export const AuditRequests: CollectionConfig = {
     { name: 'email', type: 'email', required: true },
     { name: 'phone', type: 'text' },
     { name: 'message', type: 'textarea' },
-    {
-      name: 'source',
-      type: 'group',
-      admin: { description: 'Where the request came from.' },
-      fields: [
-        ...UTM_FIELDS.map((name) => ({ name, type: 'text' as const, admin: { readOnly: true } })),
-        { name: 'referrer', type: 'text', admin: { readOnly: true } },
-      ],
-    },
+    sourceField(),
     {
       name: 'payment',
       type: 'group',
