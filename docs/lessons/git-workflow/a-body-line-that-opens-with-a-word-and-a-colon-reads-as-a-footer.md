@@ -54,3 +54,26 @@ not get as far as commit-msg.
 A format that is parsed by shape gives meaning to text that only happens to
 have the shape. Where a line is wrapped is then part of what the message
 says, and it is decided by whatever did the wrapping.
+
+## Again (2026-11-23)
+
+The check above was run, and it printed the fault:
+
+```
+2:gained: mongodump takes the whole database, and a round trip on a
+```
+
+The commit was made all the same, with the warning this lesson describes,
+because the check and the `git commit` were sent together and the commit did
+not wait for anyone to read the check. The commit was not pushed, so
+`git reset --soft HEAD~1` took it back with its files still staged, and it
+was made again with the sentence split before the colon.
+
+- The check is a step of its own. Read what it printed, then commit. A
+  check whose output nobody reads before the next command is not a check.
+- Make its clean result visible: end the check with an `echo` of a line
+  that says what silence above it means, so "printed nothing" and "was not
+  looked at" cannot be confused.
+- An unpushed commit with a bad message is put right with
+  `git reset --soft HEAD~1` and a new `git commit`, never with an amend:
+  the staged set is kept, and the hooks run on it again.
