@@ -1,11 +1,11 @@
 import type { Metadata, ResolvingMetadata } from 'next';
 
 import { Hero } from '@/components/blocks/hero';
+import { PostByline } from '@/components/blog/post-byline';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { HeadingLink } from '@/components/ui/heading-link';
 import { Text } from '@/components/ui/text';
-import { formatDate } from '@/lib/format-date';
 import { PostsRepository } from '@/lib/repositories/PostsRepository';
 import { postPath } from '@/lib/routes';
 import { absoluteUrl, buildMetadata, parentCard } from '@/lib/seo/metadata';
@@ -36,11 +36,9 @@ export default async function BlogPage() {
       <Container className="pt-9 md:pt-18">
         {posts.length > 0 ? (
           <ol className="divide-line border-line flex max-w-3xl flex-col divide-y border-y">
-            {posts.map(({ id, title, slug, excerpt, publishedAt }) => (
+            {posts.map(({ id, title, slug, excerpt, publishedAt, author }) => (
               <li key={id} className="flex flex-col gap-2 py-6">
-                <time dateTime={publishedAt} className="text-muted text-sm">
-                  {formatDate(publishedAt)}
-                </time>
+                <PostByline publishedAt={publishedAt} author={author} />
                 <Heading size="sm">
                   <HeadingLink href={postPath(slug)}>{title}</HeadingLink>
                 </Heading>

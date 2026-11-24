@@ -110,7 +110,8 @@ describe('article', () => {
       dateModified: '2026-11-06T10:00:00.000Z',
       url: 'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
       mainEntityOfPage: 'https://braveneworg.test/blog/why-your-site-loses-customers-on-a-phone',
-      author: { '@id': 'https://braveneworg.test/#business' },
+      // The person the page names under the date; the business publishes it.
+      author: { '@type': 'Person', name: 'Sample Writer' },
       publisher: { '@id': 'https://braveneworg.test/#business' },
     });
   });

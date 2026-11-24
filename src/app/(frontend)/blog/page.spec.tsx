@@ -136,6 +136,21 @@ describe('Blog page', () => {
     expect(screen.getByText('November 5, 2026')).toHaveAttribute('datetime', '2026-11-05T15:00:00.000Z');
   });
 
+  it('names who wrote each post beneath its date', async () => {
+    vi.mocked(PostsRepository.list).mockResolvedValue(examplePosts);
+
+    render(await BlogPage());
+
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((item) => [...item.querySelectorAll('time, time + p')].map((line) => line.textContent))
+    ).toEqual([
+      ['November 5, 2026', 'by Sample Writer'],
+      ['October 1, 2026', 'by Second Writer'],
+    ]);
+  });
+
   it('says so when there are no posts yet', async () => {
     vi.mocked(PostsRepository.list).mockResolvedValue([]);
 
