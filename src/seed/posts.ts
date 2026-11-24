@@ -9,7 +9,7 @@ export type PostSeed = RequiredDataFromCollectionSlug<'posts'>;
 
 const FOR_OWNERS = 'for-owners';
 
-/** Who both articles are by (owner, 2026-11-23). The admin's field takes any other name for a later one. */
+/** Who all four articles are by (owner, 2026-11-23). The admin's field takes any other name for a later one. */
 const OWNER = 'Michaux Kelley';
 
 /** The first article: what the owner approved on 2026-11-11 and published on the live site, unchanged, on 2026-11-15. */
@@ -94,9 +94,11 @@ const phonePost = (categories: SeedIds): PostSeed => ({
  * The second article, the owner's own: written and published in the admin on
  * 2026-11-15 and mirrored here from the live site, with no category, their
  * search title and description, and its cited sources as outside links. The
- * excerpt and the second paragraph name the business without ", LLC", as the
- * owner wrote them: the seed adds none to wording that is the owner's own
- * (2026-11-22; `scripts/legal-name.spec.ts`).
+ * excerpt names the business without ", LLC", as the owner wrote it: the
+ * seed adds none to wording that is the owner's own (2026-11-22;
+ * `scripts/legal-name.spec.ts`). The article opened with the excerpt's two
+ * paragraphs until the owner took them out of it on 2026-11-23: the page
+ * prints the excerpt above the article.
  */
 const ACCESSIBILITY_POST: PostSeed = {
   title: 'An Accessible Website Is One More Customers Can Use',
@@ -117,13 +119,6 @@ const ACCESSIBILITY_POST: PostSeed = {
   },
   _status: 'published',
   content: richText(
-    paragraph(
-      'Most business owners hear "accessibility" and think of a legal checkbox. We think of a phone that rings more often.'
-    ),
-    paragraph(
-      "An accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours."
-    ),
-
     heading('h2', "The customers you can't see leaving"),
     paragraph(
       'About ',
@@ -226,13 +221,243 @@ const ACCESSIBILITY_POST: PostSeed = {
 };
 
 /**
+ * The third article, the owner's own: written in the admin, dated
+ * 2026-11-22, published on 2026-11-23 and mirrored here from the live site
+ * the same day, copied by a script, not retyped. No category, no hero
+ * image, their search title and description as they typed them. One thing
+ * is not as it is stored there: the spaces beside every link and every bold
+ * run are ordinary ones, where the editor left non-breaking spaces (7 here,
+ * 22 in the fourth article), as in the towns' copy.
+ */
+const MAINTENANCE_POST: PostSeed = {
+  title: "Your Website Isn't Finished at Launch: Why Updates and Backups Matter",
+  slug: 'your-website-isnt-finished-at-launch-why-updates-and-backups-matter',
+  excerpt:
+    'Launching a website feels like the finish line. It is closer to the starting line. From the day your site goes live, the software it runs on starts to age, and new security flaws are discovered in that software all the time. A site that was solid at launch can become an easy target a year later without anyone touching it.\n\nAt Brave New Org, we treat maintenance as part of the job, not an optional extra. Two habits do most of the work: fixing vulnerabilities quickly and keeping reliable backups. Here is why both matter and how we handle them for you.',
+  author: OWNER,
+  publishedAt: '2026-11-22T12:00:00.000Z',
+  categories: [],
+  meta: {
+    title: 'Your Website at Launch: Why Updates and Backups Matter',
+    description:
+      'Launching a website feels like the finish line. From the day your site goes live, the software it runs on ages, and new security flaws surface',
+  },
+  _status: 'published',
+  content: richText(
+    heading('h2', 'Outdated software is an open door'),
+    paragraph(
+      'Modern websites are assembled from hundreds of open-source building blocks called dependencies: the framework, the image tools, the form handlers, and the libraries those libraries rely on. That is a strength. Your site stands on code that thousands of other projects use and test every day.'
+    ),
+    paragraph(
+      'The catch is what happens when a flaw is found in one of those packages. The flaw is announced publicly so that everyone can fix it, and attackers read the same announcements. They run automated scans across the internet looking for sites still on the vulnerable version. They are not singling out your business. They are looking for anyone who has not updated.'
+    ),
+    paragraph(
+      'A compromised site can leak customer data, serve spam or malware to your visitors, get flagged by browsers and search engines, or go offline entirely. Cleaning up afterward costs far more, in money and in trust, than staying current would have.'
+    ),
+
+    heading('h2', 'How we use Dependabot to stay ahead'),
+    paragraph(
+      'We keep the sites we maintain on GitHub and turn on ',
+      link(
+        'Dependabot',
+        'https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-security-updates'
+      ),
+      ", GitHub's automated dependency tool. It does three jobs for us:"
+    ),
+    bulletList(
+      [
+        bold('It watches.'),
+        ' Dependabot checks the packages your site uses against known vulnerabilities and alerts us when one of them is affected.',
+      ],
+      [
+        bold('It proposes the fix.'),
+        ' For a vulnerable package, it opens a pull request, which is a ready-made change that moves your site to a patched version.',
+      ],
+      [
+        bold('It keeps things current.'),
+        ' On a regular schedule it also proposes routine version updates, even when no vulnerability is known, so your site never drifts far behind.',
+      ]
+    ),
+    paragraph(
+      'We review those updates and roll them out. Because they arrive as small, frequent changes, each one is easy to check and low risk to ship. That is the difference between a quick patch this week and a painful overhaul after two years of neglect.'
+    ),
+    paragraph(
+      'It also shortens the gap between a flaw being announced and your site being protected. That gap is exactly what attackers count on.'
+    ),
+
+    heading('h2', 'Backups: the safety net for the bad day'),
+    paragraph(
+      'No amount of patching makes a site invulnerable, and attacks are not the only threat. Servers fail. Hosting providers have outages. Someone deletes the wrong folder. An update misbehaves. So we do not only work to prevent the bad day. We plan for it.'
+    ),
+    paragraph('We make regular backups of three things:'),
+    bulletList(
+      [bold('Your media.'), ' The images, video, audio, and documents you have uploaded.'],
+      [bold('Your data.'), ' The database behind the site: your content, customer records, orders, and settings.'],
+      [bold('Your website itself.'), ' The code and configuration needed to rebuild it and get it running again.']
+    ),
+    paragraph(
+      'With all three, we can restore your site to a recent, known-good state instead of starting over. Whether the cause is an attack or an ordinary failure, you are not left without a website.'
+    ),
+
+    heading('h2', 'What this means for you'),
+    paragraph(
+      'You should not have to think about any of this. Updates and backups are quiet work, and when they are done well, nothing happens: no breach, no lost orders, no frantic morning spent wondering where your site went. That uneventfulness is the product.'
+    ),
+    paragraph(
+      'Prevention and recovery work as a pair. Frequent updates make a compromise far less likely. Regular backups make sure that if something does go wrong, it is a setback measured in hours, not the end of your online presence.'
+    ),
+    paragraph(
+      'If your site has not been updated since it launched, or you are not sure a recent backup exists, get in touch. We are happy to take a look and tell you where you stand.'
+    )
+  ),
+};
+
+/**
+ * The fourth article, the owner's own, dated and published on 2026-11-23
+ * and mirrored the same way. It links the audit page by its full address,
+ * as the owner typed it.
+ */
+const LOCAL_SEARCH_POST: PostSeed = {
+  title: 'How We Get Your Business Found in Local Search and Beyond',
+  slug: 'how-we-get-your-business-found-in-local-search-and-beyond',
+  excerpt:
+    'A website only earns its keep when the people looking for you can find it. Someone in Wake Forest types "emergency plumber near me" at 9 p.m. and calls one of the first three businesses they see. If you aren\'t one of them, the quality of your website never comes into it.\n\nAt Brave New Org, search visibility is part of how we build and maintain every customer site. This post walks through what we do, in the order we do it, and why each step matters to your phone ringing.',
+  author: OWNER,
+  publishedAt: '2026-11-23T12:00:00.000Z',
+  categories: [],
+  meta: {
+    title: 'How We Get Your Business Found in Local Search and Beyond',
+    description:
+      'A website only earns its keep when the people looking for you can find it. Local SEO helps that happen.',
+  },
+  _status: 'published',
+  content: richText(
+    heading('h2', 'First, a site search engines can read'),
+    paragraph("Local tactics don't help a site Google can't crawl or understand, so we start with the groundwork."),
+    bulletList(
+      [
+        bold('Every public page is open to indexing.'),
+        ' We submit a sitemap through Google Search Console and confirm your pages are in Google\'s index. One stray "noindex" setting can hide an entire site, so we check for it at every launch.',
+      ],
+      [
+        bold('Each page says what it is.'),
+        ' Every page gets its own title and description, written in plain words: what you do and where you do it.',
+      ],
+      [
+        bold('Your business details are machine-readable.'),
+        ' We add structured data, a small block of code that gives search engines your name, phone number, hours, and service area without making them guess.',
+      ],
+      [
+        bold('Pages load fast on a phone.'),
+        " Local searches often happen in a truck or a parking lot. We build to Google's ",
+        link('Core Web Vitals', 'https://web.dev/articles/defining-core-web-vitals-thresholds'),
+        ' targets, which means your main content shows up within 2.5 seconds.',
+      ],
+      [
+        bold('The structure is clean.'),
+        ' Proper headings, real links, and described images make a site easier for screen readers and for search engines. Accessibility work and SEO work overlap more than most people expect.',
+      ]
+    ),
+
+    heading('h2', 'Then, the local signals'),
+    paragraph(
+      'Google says local results come down to ',
+      link('three things', 'https://support.google.com/business/answer/7091?hl=en'),
+      ": relevance, distance, and prominence. We can't move your shop closer to the customer. We can work on the other two."
+    ),
+    bulletList(
+      [
+        bold('Google Business Profile.'),
+        ' This is the listing that appears in Google Maps and in the box of three businesses above the regular results. We help you claim it, verify it, and fill in every field: category, services, hours (holiday hours too), service area, and photos of real work.',
+      ],
+      [
+        bold('The same details everywhere.'),
+        " Your name, address, and phone number should match exactly on your website, your Business Profile, and listings like Bing Places, Apple Maps, and Yelp. Mismatches make search engines less sure they're looking at one business.",
+      ],
+      [
+        bold('Reviews.'),
+        " Review count and rating both feed into prominence. We set you up with a direct review link you can text to a customer after a job, and we encourage you to reply to every review. We never buy reviews or trade discounts for them, because that breaks Google's rules and can get a profile suspended.",
+      ],
+      [
+        bold('Pages for what you do and where.'),
+        " A page for each service, and for the towns you serve when you have something specific to say about them. We don't copy one page thirty times and swap the town name. Google's spam policies cover exactly that.",
+      ]
+    ),
+
+    heading('h2', 'Content that answers what customers ask'),
+    paragraph(
+      'People type questions into search, not business names. "How much does it cost to replace a water heater?" "Do I need a permit to build a deck in Wake County?" The business that answers well gets the visit, and often the call.'
+    ),
+    paragraph(
+      "You already answer these questions on the phone every week. We help you turn those answers into pages and posts, written from your own experience and illustrated with photos of your own jobs. That's the kind of content Google's guidance asks for, and it's the kind a competitor can't copy."
+    ),
+
+    heading('h2', 'Beyond the map'),
+    paragraph("Local search is where most service businesses win customers, but it isn't the only place people look."),
+    bulletList(
+      [
+        bold('Other search engines.'),
+        " We submit your site to Bing Webmaster Tools as well as Google. It takes a few minutes, and Bing's index feeds several other search tools.",
+      ],
+      [
+        bold('AI answers.'),
+        " More searches now end in an AI-written summary. Google's ",
+        link(
+          'guidance for site owners',
+          'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide'
+        ),
+        ' says these features run on the same ranking systems as regular search, need no special files or markup, and draw on Business Profiles for local results. So we don\'t sell "AI optimization" as a separate product. The groundwork above is the optimization.',
+      ],
+      [
+        bold('Links and mentions.'),
+        " Prominence depends partly on who links to you. We help you find the honest ones: your chamber of commerce, suppliers and manufacturers you're certified with, trade associations, and local news. We don't buy links.",
+      ]
+    ),
+
+    heading('h2', "Knowing whether it's working"),
+    paragraph('Rankings matter only if they turn into calls, so we set up measurement at launch.'),
+    bulletList(
+      [
+        bold('Google Search Console'),
+        ' shows which searches bring up your site, which pages are indexed, and any problems Google ran into.',
+      ],
+      [
+        bold('Google Analytics'),
+        ' shows how many visitors arrive from search and what they do next. We track the actions that count for your business, such as a quote request or a tap on your phone number.',
+      ],
+      [
+        bold('Your Business Profile'),
+        ' reports how many people called or asked for directions straight from the listing.',
+      ]
+    ),
+    paragraph('Together these tell you which pages earn their place and which need work.'),
+
+    heading('h2', 'What to expect'),
+    paragraph(
+      'Search visibility builds over time. A new site can take a few weeks to be indexed and a few months to settle into its rankings. Reviews and links add up job by job.'
+    ),
+    paragraph(
+      'Nobody can promise you the top spot. Google is blunt about it: "There\'s no way to request or pay for a better local ranking on Google." What we can promise is the work described here, done properly and kept up.'
+    ),
+    paragraph(
+      'Want to know where your site stands today? ',
+      link('Request a website audit', 'https://www.braveneworg.com/audit'),
+      " and we'll show you what search engines see when they look at your business."
+    )
+  ),
+};
+
+/**
  * Launch copy, not seeded content: the seed writes a post once and never
  * updates it, so the admin owns every article from its first publish on
- * (`CONTEXT.md`, "Launch copy"). Both posts are published on the live site,
- * so a new database starts with them published too. A post the owner has not
- * published yet is written here as a draft, for them to date and publish.
+ * (`CONTEXT.md`, "Launch copy"). All four posts are published on the live
+ * site, so a new database starts with them published too, in the order of
+ * their dates. A post the owner has not published yet is written here as a
+ * draft, for them to date and publish.
  */
 export const buildPosts = ({ categories }: { categories: SeedIds }): PostSeed[] => [
   phonePost(categories),
   ACCESSIBILITY_POST,
+  MAINTENANCE_POST,
+  LOCAL_SEARCH_POST,
 ];

@@ -89,7 +89,7 @@ describe('runSeed', () => {
       towns: 6,
       pages: 9,
       categories: 1,
-      posts: 2,
+      posts: 4,
       'promo-codes': 50,
       'global:site-settings': 1,
       'global:header': 1,
@@ -209,7 +209,7 @@ describe('runSeed', () => {
       towns: 6,
       pages: 9,
       categories: categorySeeds.length,
-      posts: 2,
+      posts: 4,
       'promo-codes': 50,
       globals: 4,
     });
@@ -225,13 +225,18 @@ describe('runSeed', () => {
       store.set('posts', [{ ...(first as StoredDoc), ...change }, ...rest]);
     };
 
-    // The owner published both posts on the live site, so a new database starts with them published too.
-    it('creates both posts published, as the owner published them', async () => {
+    // The owner published all four posts on the live site, so a new database starts with them published too.
+    it('creates every post published, as the owner published them', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
 
-      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['published', 'published']);
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual([
+        'published',
+        'published',
+        'published',
+        'published',
+      ]);
     });
 
     // A post the owner unpublished or edited stays as the admin has it: the seed only ever creates.
@@ -242,7 +247,12 @@ describe('runSeed', () => {
       editFirstPost(store, { _status: 'draft' });
       await runSeed(payload);
 
-      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual(['draft', 'published']);
+      expect(store.get('posts')?.map(({ _status }) => _status)).toEqual([
+        'draft',
+        'published',
+        'published',
+        'published',
+      ]);
     });
 
     it('files the first post under the seeded category', async () => {

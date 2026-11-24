@@ -86,10 +86,11 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
   {
     blockType: 'statRow',
     stats: [
-      { value: '< 2s', label: 'to load on a phone', icon: 'zap' },
-      { value: 'AA', label: 'WCAG 2.2 accessible, every page', icon: 'person-standing' },
-      { value: '24/7', label: 'monitored, backed up, patched', icon: 'shield-check' },
-      { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: LOCATION.href },
+      // The first value and the four labels are the owner's, as edited in the admin (mirrored 2026-11-23).
+      { value: '<2 s', label: 'Less than 2 seconds to load on a phone', icon: 'zap' },
+      { value: 'AA', label: 'WCAG AA 2.2 every page accessible to every customer', icon: 'person-standing' },
+      { value: '24/7', label: 'Monitored, backed up, patched', icon: 'shield-check' },
+      { value: 'Local', label: 'Found in Google Maps', icon: 'map-pin', href: LOCATION.href },
     ],
   },
   // The owner's place for the towns (2026-11-21): on the white under the

@@ -726,13 +726,15 @@ describe('page seeds', () => {
     });
   });
 
-  it('state the four outcomes as the design words them, each under its icon', () => {
+  // The values and the icons are the design's. The words under them are the owner's, as edited in the admin
+  // (mirrored 2026-11-23).
+  it('state the four outcomes in the owner’s words, each under its icon', () => {
     expect(homeBlock('statRow')).toMatchObject({
       stats: [
-        { value: '< 2s', label: 'to load on a phone', icon: 'zap' },
-        { value: 'AA', label: 'WCAG 2.2 accessible, every page', icon: 'person-standing' },
-        { value: '24/7', label: 'monitored, backed up, patched', icon: 'shield-check' },
-        { value: 'Local', label: 'found in Google Maps', icon: 'map-pin', href: MAPS_URL },
+        { value: '<2 s', label: 'Less than 2 seconds to load on a phone', icon: 'zap' },
+        { value: 'AA', label: 'WCAG AA 2.2 every page accessible to every customer', icon: 'person-standing' },
+        { value: '24/7', label: 'Monitored, backed up, patched', icon: 'shield-check' },
+        { value: 'Local', label: 'Found in Google Maps', icon: 'map-pin', href: MAPS_URL },
       ],
     });
   });
@@ -1061,12 +1063,20 @@ describe('post seeds', () => {
     expect(posts.map(({ slug }) => slug)).toEqual([
       'why-your-website-loses-customers-on-a-phone',
       'an-accessible-website-is-one-more-customers-can-use',
+      'your-website-isnt-finished-at-launch-why-updates-and-backups-matter',
+      'how-we-get-your-business-found-in-local-search-and-beyond',
     ]);
   });
 
-  // Owner, 2026-11-23: every article says who wrote it, and both of these are theirs.
-  it('name the owner as the writer of both articles', () => {
-    expect(posts.map(({ author }) => author)).toEqual(['Michaux Kelley', 'Michaux Kelley']);
+  // Owner, 2026-11-23: every article says who wrote it. The live site stores no name on any of the four,
+  // so each reads as the owner's, and the seed says the same.
+  it('name the owner as the writer of every article', () => {
+    expect(posts.map(({ author }) => author)).toEqual([
+      'Michaux Kelley',
+      'Michaux Kelley',
+      'Michaux Kelley',
+      'Michaux Kelley',
+    ]);
   });
 
   it('seed the first launch article under its agreed slug and title', () => {
@@ -1167,18 +1177,22 @@ describe('post seeds', () => {
       });
     });
 
-    // Their sentence, in the excerpt and again in the article, names the business without ", LLC", and the
-    // seed adds none to wording that is the owner's own (2026-11-22).
-    it('names the business as the owner wrote it, in the excerpt and in the article', () => {
-      expect(
-        [accessibility.excerpt, textOf(accessibility.content)].map((copy) =>
-          copy.includes(' At Brave New Org we build our own site, ')
-        )
-      ).toEqual([true, true]);
+    // Their sentence names the business without ", LLC", and the seed adds none to wording that is the
+    // owner's own (2026-11-22).
+    it('names the business as the owner wrote it, in the excerpt', () => {
+      expect(accessibility.excerpt).toContain(' At Brave New Org we build our own site, ');
     });
 
-    it('opens with the excerpt’s first line', () => {
-      expect(textOf(accessibility.content).startsWith(accessibility.excerpt.split('\n')[0] ?? '')).toBe(true);
+    // The article opened with the excerpt's two paragraphs, which the page prints above it. The owner took
+    // them out of the article on 2026-11-23.
+    it('opens with its first heading, not with the excerpt a second time', () => {
+      expect({
+        opening: nodesOf(accessibility.content).at(0),
+        repeatsTheExcerpt: textOf(accessibility.content).includes(accessibility.excerpt.split('\n')[0] ?? ''),
+      }).toMatchObject({
+        opening: { type: 'heading', tag: 'h2', children: [{ text: "The customers you can't see leaving" }] },
+        repeatsTheExcerpt: false,
+      });
     });
 
     // The owner's search title was 72 characters with the business name after it; they asked for it to be
@@ -1235,6 +1249,136 @@ describe('post seeds', () => {
       ]);
     });
   });
+
+  /**
+   * The third and fourth articles are the owner's own as well: written and
+   * published in the admin on 2026-11-23 and mirrored here the same day,
+   * copied by a script, not retyped. The tests pin what each live article
+   * is, not its prose.
+   */
+  describe('the maintenance article', () => {
+    const maintenance = postAt(2);
+
+    it('carries the title the owner gave it', () => {
+      expect(maintenance.title).toBe("Your Website Isn't Finished at Launch: Why Updates and Backups Matter");
+    });
+
+    it('is published, dated as the owner dated it', () => {
+      expect({ status: maintenance._status, day: formatDate(maintenance.publishedAt) }).toEqual({
+        status: 'published',
+        day: 'November 22, 2026',
+      });
+    });
+
+    it('has no category and no hero image, as on the live site', () => {
+      expect({ categories: maintenance.categories, heroImage: maintenance.heroImage }).toEqual({
+        categories: [],
+        heroImage: undefined,
+      });
+    });
+
+    it("carries the owner's search title and description, as they typed them", () => {
+      expect(maintenance.meta).toEqual({
+        title: 'Your Website at Launch: Why Updates and Backups Matter',
+        description:
+          'Launching a website feels like the finish line. From the day your site goes live, the software it runs on ages, and new security flaws surface',
+      });
+    });
+
+    it('names the business as the owner wrote it, in the excerpt', () => {
+      expect(maintenance.excerpt).toContain('\n\nAt Brave New Org, we treat maintenance as part of the job, ');
+    });
+
+    it('links GitHub’s page on Dependabot, by address alone', () => {
+      const links = nodesOf(maintenance.content).filter(({ type }) => type === 'link');
+
+      expect(links.map(({ fields }) => fields)).toEqual([
+        {
+          linkType: 'custom',
+          url: 'https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-security-updates',
+        },
+      ]);
+    });
+
+    it('opens each list item with its point in bold', () => {
+      const items = nodesOf(maintenance.content).filter(({ type }) => type === 'listitem');
+
+      expect(items.map(({ children }) => children?.[0])).toMatchObject([
+        { text: 'It watches.', format: 1 },
+        { text: 'It proposes the fix.', format: 1 },
+        { text: 'It keeps things current.', format: 1 },
+        { text: 'Your media.', format: 1 },
+        { text: 'Your data.', format: 1 },
+        { text: 'Your website itself.', format: 1 },
+      ]);
+    });
+  });
+
+  describe('the local search article', () => {
+    const localSearch = postAt(3);
+
+    it('carries the title the owner gave it', () => {
+      expect(localSearch.title).toBe('How We Get Your Business Found in Local Search and Beyond');
+    });
+
+    it('is published, dated as the owner dated it', () => {
+      expect({ status: localSearch._status, day: formatDate(localSearch.publishedAt) }).toEqual({
+        status: 'published',
+        day: 'November 23, 2026',
+      });
+    });
+
+    it('has no category and no hero image, as on the live site', () => {
+      expect({ categories: localSearch.categories, heroImage: localSearch.heroImage }).toEqual({
+        categories: [],
+        heroImage: undefined,
+      });
+    });
+
+    it("carries the owner's search title and description, as they typed them", () => {
+      expect(localSearch.meta).toEqual({
+        title: 'How We Get Your Business Found in Local Search and Beyond',
+        description:
+          'A website only earns its keep when the people looking for you can find it. Local SEO helps that happen.',
+      });
+    });
+
+    it('names the business as the owner wrote it, in the excerpt', () => {
+      expect(localSearch.excerpt).toContain('\n\nAt Brave New Org, search visibility is part of how we build ');
+    });
+
+    // The audit page is linked by its full address, as the owner typed it: it names this site, so it is not an
+    // outside link.
+    it('cites its three sources, then links the audit page, by address alone', () => {
+      const links = nodesOf(localSearch.content).filter(({ type }) => type === 'link');
+
+      expect(links.map(({ fields }) => fields)).toEqual([
+        { linkType: 'custom', url: 'https://web.dev/articles/defining-core-web-vitals-thresholds' },
+        { linkType: 'custom', url: 'https://support.google.com/business/answer/7091?hl=en' },
+        { linkType: 'custom', url: 'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide' },
+        { linkType: 'custom', url: 'https://www.braveneworg.com/audit' },
+      ]);
+    });
+
+    it('walks through the work under six headings', () => {
+      const headings = nodesOf(localSearch.content).filter(({ type }) => type === 'heading');
+
+      expect(headings.map(({ children }) => children?.[0]?.text)).toEqual([
+        'First, a site search engines can read',
+        'Then, the local signals',
+        'Content that answers what customers ask',
+        'Beyond the map',
+        "Knowing whether it's working",
+        'What to expect',
+      ]);
+    });
+  });
+
+  // The editor leaves a non-breaking space beside a link or a bold run. The seed writes ordinary spaces, as it
+  // does for the towns.
+  it('hold no non-breaking space', () => {
+    expect(posts.filter(({ content, excerpt }) => `${excerpt}${textOf(content)}`.includes('\u00A0'))).toEqual([]);
+  });
 });
 
 /**
@@ -1281,8 +1425,14 @@ describe('what a search result shows', () => {
     expect(serviceSeeds.filter((seed) => !/website/i.test(searchTitle(seed))).map(({ slug }) => slug)).toEqual([]);
   });
 
-  it('titles every article within what a result shows', () => {
-    expect(tooLong(posts)).toEqual([]);
+  // Two search titles are the owner's own, typed in the admin (mirrored 2026-11-23), and the seed corrects
+  // nothing in the owner's wording. With the business name after them they run past what a result shows
+  // (75 and 78 characters), until the owner shortens them there.
+  it('titles every article within what a result shows, but for the two titles the owner typed', () => {
+    expect(tooLong(posts)).toEqual([
+      'Your Website at Launch: Why Updates and Backups Matter | Brave New Org, LLC',
+      'How We Get Your Business Found in Local Search and Beyond | Brave New Org, LLC',
+    ]);
   });
 
   // Without a description of its own a document is described by its summary, its excerpt or its intro.
