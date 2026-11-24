@@ -9,12 +9,16 @@ export type PostSeed = RequiredDataFromCollectionSlug<'posts'>;
 
 const FOR_OWNERS = 'for-owners';
 
+/** Who both articles are by (owner, 2026-11-23). The admin's field takes any other name for a later one. */
+const OWNER = 'Michaux Kelley';
+
 /** The first article: what the owner approved on 2026-11-11 and published on the live site, unchanged, on 2026-11-15. */
 const phonePost = (categories: SeedIds): PostSeed => ({
   title: 'Why your website loses customers on a phone',
   slug: 'why-your-website-loses-customers-on-a-phone',
   excerpt:
     'Most of your customers find you on a phone. Five ways a website turns them away before they call, and a ten-second check for each.',
+  author: OWNER,
   // Noon UTC so the date reads as the 11th in Wake Forest's time zone.
   publishedAt: '2026-11-11T12:00:00.000Z',
   categories: idsFor(categories, 'categories', [FOR_OWNERS]),
@@ -99,6 +103,7 @@ const ACCESSIBILITY_POST: PostSeed = {
   slug: 'an-accessible-website-is-one-more-customers-can-use',
   excerpt:
     "Most business owners hear \"accessibility\" and think of a legal checkbox. We think of a phone that rings more often.\nAn accessible website works for people who can't see the screen, can't use a mouse, or can't hear a video. It also works for anyone with their hands full and the sun in their eyes. At Brave New Org we build our own site, braveneworg.com, to WCAG 2.2 AA, the current international standard. We do it because it's good engineering, and because turning customers away at the door is bad business. Here's the case for doing the same with yours.",
+  author: OWNER,
   // Noon UTC, as the owner dated it, so the date reads as the 15th in Wake Forest's time zone.
   publishedAt: '2026-11-15T12:00:00.000Z',
   categories: [],

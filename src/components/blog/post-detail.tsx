@@ -6,16 +6,17 @@ import { Heading } from '@/components/ui/heading';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { AUDIT_BANNER } from '@/lib/audit-cta';
-import { formatDate } from '@/lib/format-date';
 import { populated } from '@/lib/populated';
 import type { Category, Post } from '@/payload-types';
+
+import { PostByline } from './post-byline';
 
 interface PostDetailProps {
   post: Post;
 }
 
 export const PostDetail = ({
-  post: { title, excerpt, content, publishedAt, categories, heroImage },
+  post: { title, excerpt, content, publishedAt, author, categories, heroImage },
 }: PostDetailProps) => {
   const categoryDocs = populated<Category>(categories);
 
@@ -25,9 +26,7 @@ export const PostDetail = ({
         <Container>
           {/* A reading measure, left-aligned with the rest of the page. */}
           <div className="flex max-w-3xl flex-col gap-6">
-            <time dateTime={publishedAt} className="text-muted text-sm">
-              {formatDate(publishedAt)}
-            </time>
+            <PostByline publishedAt={publishedAt} author={author} />
             <Heading level={1} size="xl">
               {title}
             </Heading>

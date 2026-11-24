@@ -40,9 +40,17 @@ _Avoid_: seeded post, initial content, placeholder post
 
 **Post**:
 One owner-facing article on the blog: a title, an excerpt for the list and
-for search results, a publish date, and its body. Launch copy, published by
-the Owner from the admin.
+for search results, a publish date, its Author, and its body. Launch copy,
+published by the Owner from the admin.
 _Avoid_: blog, article, entry, story
+
+**Author**:
+The person a Post says wrote it: a name on the Post, printed after "by" on
+the line beneath the date, in the list and over the article. The Owner
+unless they enter another name. A Post saved before the name existed reads
+as the Owner's.
+_Avoid_: writer, byline (the line, not the person), user, the photographer
+a Media credit names
 
 ### Prices
 

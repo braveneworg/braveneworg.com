@@ -8,6 +8,22 @@ import { PostDetail } from './post-detail';
 const POST = examplePosts[0] as Post;
 
 describe('PostDetail', () => {
+  it('names who wrote the post beneath its date', () => {
+    render(<PostDetail post={POST} />);
+
+    expect(screen.getByText('November 5, 2026').nextElementSibling).toHaveTextContent(/^by Sample Writer$/);
+  });
+
+  // The date and the name are the article's dateline: both stand before the headline.
+  it('keeps the date and the name above the headline', () => {
+    render(<PostDetail post={POST} />);
+
+    expect(
+      screen.getByText('by Sample Writer').compareDocumentPosition(screen.getByRole('heading', { level: 1 })) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('shows the hero image once there is one', () => {
     render(
       <PostDetail

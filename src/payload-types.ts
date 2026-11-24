@@ -936,6 +936,10 @@ export interface Post {
     [k: string]: unknown;
   };
   publishedAt: string;
+  /**
+   * Who wrote the post. The page prints it under the date, after "by".
+   */
+  author: string;
   categories?: (string | Category)[] | null;
   heroImage?: (string | null) | Media;
   meta?: {
@@ -1796,6 +1800,7 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   content?: T;
   publishedAt?: T;
+  author?: T;
   categories?: T;
   heroImage?: T;
   meta?:

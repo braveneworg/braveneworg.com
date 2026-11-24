@@ -235,6 +235,7 @@ describe('the measured source set', () => {
       'src/components/blocks/towns-served.example.ts',
       'src/components/blocks/towns-served.tsx',
       'src/components/blog/example-posts.ts',
+      'src/components/blog/post-byline.tsx',
       'src/components/blog/post-detail.tsx',
       'src/components/contact/contact-channels.tsx',
       'src/components/forms/audit-checkout.tsx',

@@ -24,6 +24,16 @@ describe('Posts collection', () => {
     ]);
   });
 
+  // A post written before the field existed has no name stored, and Payload reads the default for it.
+  it('names who wrote the post: Michaux Kelley until the owner enters someone else', () => {
+    expect(fieldNamed('author')).toMatchObject({
+      type: 'text',
+      required: true,
+      defaultValue: 'Michaux Kelley',
+      admin: { position: 'sidebar' },
+    });
+  });
+
   it('lists newest first', () => {
     expect(Posts.defaultSort).toBe('-publishedAt');
   });

@@ -1064,6 +1064,11 @@ describe('post seeds', () => {
     ]);
   });
 
+  // Owner, 2026-11-23: every article says who wrote it, and both of these are theirs.
+  it('name the owner as the writer of both articles', () => {
+    expect(posts.map(({ author }) => author)).toEqual(['Michaux Kelley', 'Michaux Kelley']);
+  });
+
   it('seed the first launch article under its agreed slug and title', () => {
     expect({ slug: post.slug, title: post.title }).toEqual({
       slug: 'why-your-website-loses-customers-on-a-phone',
