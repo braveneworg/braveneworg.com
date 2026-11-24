@@ -6,6 +6,9 @@ import { slugField } from '@/lib/fields/slug';
 import { draftPreview } from '@/lib/preview-url';
 import { routedCollectionHooks } from '@/lib/routed-collections';
 
+/** Who a post is by until the owner enters another name on it. */
+const DEFAULT_AUTHOR = 'Michaux Kelley';
+
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
@@ -28,6 +31,17 @@ export const Posts: CollectionConfig = {
     { name: 'excerpt', type: 'textarea', required: true, admin: { description: 'One or two sentences for the list.' } },
     { name: 'content', type: 'richText', required: true },
     { name: 'publishedAt', type: 'date', required: true, admin: { position: 'sidebar' } },
+    {
+      name: 'author',
+      type: 'text',
+      required: true,
+      // Payload reads the default for a post saved before the field existed, so every post has a name.
+      defaultValue: DEFAULT_AUTHOR,
+      admin: {
+        position: 'sidebar',
+        description: 'Who wrote the post. The page prints it under the date, after "by".',
+      },
+    },
     {
       name: 'categories',
       type: 'relationship',

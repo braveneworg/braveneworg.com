@@ -105,7 +105,8 @@ const imageOf = (image: Post['heroImage']): { image?: string } => {
   return { image: url.startsWith('/') ? absoluteUrl(url) : url };
 };
 
-export const article = ({ title, excerpt, publishedAt, updatedAt, slug, heroImage }: Post): JsonLdNode => ({
+/** The author is the person the page names under the date; the business is the publisher. */
+export const article = ({ title, excerpt, publishedAt, updatedAt, slug, heroImage, author }: Post): JsonLdNode => ({
   '@context': CONTEXT,
   '@type': 'Article',
   headline: title,
@@ -115,7 +116,7 @@ export const article = ({ title, excerpt, publishedAt, updatedAt, slug, heroImag
   url: absoluteUrl(postPath(slug)),
   mainEntityOfPage: absoluteUrl(postPath(slug)),
   ...imageOf(heroImage),
-  author: businessRef(),
+  author: { '@type': 'Person', name: author },
   publisher: businessRef(),
 });
 

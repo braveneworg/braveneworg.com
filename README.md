@@ -171,7 +171,9 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   information, so it has to change when the site does: a new form field, a lead that starts being stored, a provider
   added or dropped. The seed holds the same text in `src/seed/legal.ts`; an edit made here is copied back there (see
   "Keeping the seed current"), or the next `pnpm seed` restores the seeded text.
-- **Posts** are the blog. Each needs an excerpt for the list and a publish date.
+- **Posts** are the blog. Each needs an excerpt for the list and a publish date. **Author**, in the sidebar, is the
+  name printed after "by" on the line under the date, in the list and over the article. It starts as Michaux Kelley;
+  type another name there for a post someone else wrote.
 - **Testimonials** hold the quote and who said it; a reviews block shows nothing until one exists.
 - **Audit requests** arrive from the form at `/audit`, newest first, with where the visitor came from. The **Payment**
   column reads **Paid** or **Unpaid**: a paid one is a video to record within two business days, and the only kind you
