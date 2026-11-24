@@ -1,8 +1,10 @@
 /**
  * Database restore: `mongorestore --drop` of one archive into whatever
- * `DATABASE_URL` names. A target that is not on this machine needs
- * `--allow-remote`, because the same env file that backs production up would
- * otherwise restore over it.
+ * `DATABASE_URL` names. Every collection the archive holds is dropped and
+ * written again as the archive has it; a collection the archive does not
+ * hold (one the site gained after the backup was taken) is left as it is.
+ * A target that is not on this machine needs `--allow-remote`, because the
+ * same env file that backs production up would otherwise restore over it.
  *
  *   pnpm restore:db ~/projects/braveneworg/backups/db/braveneworg-2026-11-08T14-05-33Z.archive.gz
  *   pnpm restore:db --env .env.production.local --allow-remote <archive>
@@ -25,7 +27,7 @@ const main = async (): Promise<number> => {
   const { url, target } = loaded;
   if (!target.isLocal && parsed.args.flags['allow-remote'] !== true) {
     return fail(
-      `${target.label} is not on this machine. Restoring drops every collection there first; pass --allow-remote if that is what you mean.`
+      `${target.label} is not on this machine. Restoring drops every collection there that the archive holds and writes the archive's in its place; pass --allow-remote if that is what you mean.`
     );
   }
 
@@ -34,7 +36,9 @@ const main = async (): Promise<number> => {
     return fail(`${archivePath} is not a readable gzip archive (${verified.error}).`);
   }
 
-  info(`Restoring ${archivePath} into ${target.label} (from ${parsed.args.envFile}), dropping its collections first`);
+  info(
+    `Restoring ${archivePath} into ${target.label} (from ${parsed.args.envFile}): each collection in the archive replaces the one there, and a collection the archive does not hold is left as it is`
+  );
 
   const result = await withToolConfig(url, (configPath) =>
     runTool('mongorestore', restoreArgs({ configPath, archivePath }))

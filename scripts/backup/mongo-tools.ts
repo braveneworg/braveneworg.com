@@ -26,7 +26,12 @@ export const dumpArgs = ({ configPath, archivePath }: ToolPaths): string[] => [
   '--gzip',
 ];
 
-/** Arguments for `mongorestore`: `--drop` so the target ends up matching the archive. */
+/**
+ * Arguments for `mongorestore`: `--drop`, so each collection the archive
+ * holds is dropped and written again as the archive has it, indexes
+ * included. A collection the archive does not hold is left as it is: the
+ * tool drops only what it is about to restore.
+ */
 export const restoreArgs = ({ configPath, archivePath }: ToolPaths): string[] => [
   ...dumpArgs({ configPath, archivePath }),
   '--drop',

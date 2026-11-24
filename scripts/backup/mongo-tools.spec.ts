@@ -14,7 +14,8 @@ describe('dumpArgs and restoreArgs', () => {
     expect(args).toEqual(['--config=/tmp/c.yaml', '--archive=/b/db/bno.archive.gz', '--gzip']);
   });
 
-  it('restores with --drop so the target matches the archive', () => {
+  // A collection the archive does not hold is not dropped: `--drop` reaches only what is restored.
+  it('restores with --drop, so each collection in the archive replaces the one in the target', () => {
     expect(restoreArgs({ configPath: '/tmp/c.yaml', archivePath: '/b/db/bno.archive.gz' })).toEqual([
       '--config=/tmp/c.yaml',
       '--archive=/b/db/bno.archive.gz',

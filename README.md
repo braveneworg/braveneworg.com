@@ -763,11 +763,16 @@ pnpm backup:db                 # from .env, the local database
 pnpm restore:db ~/projects/braveneworg/backups/db/<archive>
 ```
 
-The database restore drops every collection in the target first. The media restore always goes into the production
-store, so there is no other store to rehearse it against. It skips files the store already has, so an ordinary restore
-only adds what is missing, which is nothing while the store is whole; `--overwrite --allow-production` replaces files
-the live site is serving, and the Blob CDN caches each path for a year, so expect stale images until the cache turns
-over.
+The database restore drops each collection the archive holds and writes it again as the archive has it, indexes
+included. A collection the archive does not hold is left as it is: `mongorestore --drop` drops only what it restores.
+So an archive taken before the site gained a collection (waitlist entries, quote requests, invoices, estimates and
+their number counter are the newest) puts the older content back and leaves those as they are today. To end with
+exactly what an archive holds, restore it into an empty database.
+
+The media restore always goes into the production store, so there is no other store to rehearse it against. It skips
+files the store already has, so an ordinary restore only adds what is missing, which is nothing while the store is
+whole; `--overwrite --allow-production` replaces files the live site is serving, and the Blob CDN caches each path for
+a year, so expect stale images until the cache turns over.
 
 **What this is not.** A media backup from a run with any failed download is kept with `-incomplete` in its name and
 `"complete": false` in its manifest, exits non-zero, and does not count as a backup. The two backups belong together:
