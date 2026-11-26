@@ -365,11 +365,14 @@ pnpm run format               # Prettier write (format:check = no write)
 - Server code logs only through `logger` (`src/lib/logger.ts`), winston
   (owner's choice, 2026-11-26), as `logger.error(message, details)`: never
   `payload.logger`, never `console`, never a helper of a file's own. Each
-  line is one JSON object written through the console method of its level,
-  which is how Vercel's runtime logs read the level, and an `Error` among
-  the details keeps its name, message and stack. Payload's own messages and
-  the CLI scripts (`scripts/`) stay on Payload's logger: its config takes no
-  winston logger.
+  line is one JSON object written through the console method of its level
+  (an error by `console.error`, so to stderr), and an `Error` among the
+  details keeps its name, message and stack. Every error line is also handed
+  to the reporter set with `reportErrorsTo`, Sentry once it is started, with
+  its message and the Error and none of the other details. Payload's own
+  messages and the CLI scripts (`scripts/`) stay on Payload's logger: its
+  config takes no winston logger. Vercel drains the logs to Axiom
+  (`docs/axiom-setup.md`).
 - Payload's own email (the password reset, `payload.sendEmail`) goes through
   `@payloadcms/email-resend`, built by `payloadEmail` in
   `src/lib/payload-email.ts`: `RESEND_API_KEY`, sender `admin@braveneworg.com`,

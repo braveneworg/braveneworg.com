@@ -620,9 +620,10 @@ themselves in either state.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
   oxlint rule that bans `console` there (logging goes through `logger`, `src/lib/logger.ts`).
 - **Server logging is winston.** The owner's choice (2026-11-26) over Payload's own logger. `src/lib/logger.ts` writes
-  one JSON line per call through the console method of its level, which is how Vercel's runtime logs read the level;
-  Vercel keeps them for as long as the plan allows, and a log drain is the way to keep them longer or alert on them.
-  Payload's own messages and the scripts in `scripts/` stay on Payload's logger, since its config takes no winston one.
+  one JSON line per call through the console method of its level (an error by `console.error`), and hands every error
+  line's message and Error to the reporter Sentry sets with `reportErrorsTo`. Vercel drains the lines to Axiom, which
+  keeps them 30 days and emails on an error (`docs/axiom-setup.md`). Payload's own messages and the scripts in
+  `scripts/` stay on Payload's logger, since its config takes no winston one.
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI
   are not used.
 - **Zod parses without eval.** `z.config({ jitless: true })` in `src/lib/validation/audit-request.ts`: Zod's

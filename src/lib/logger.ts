@@ -1,6 +1,17 @@
 import 'server-only';
 
+import { Writable } from 'node:stream';
+
 import { createLogger, format, type Logform, type Logger, transports } from 'winston';
+
+/** What an error line hands the reporter: its message and, if one was logged, the Error. */
+export interface ErrorReport {
+  readonly message: string;
+  readonly error?: Error;
+}
+
+/** Where error lines go besides the console: Sentry, once it is started. */
+export type ErrorReporter = (report: ErrorReport) => void;
 
 interface LoggedError {
   readonly name: string;
@@ -24,25 +35,62 @@ const errorsAsFields = format((info: Logform.TransformableInfo): Logform.Transfo
   )
 );
 
+let reporter: ErrorReporter | undefined;
+
+/**
+ * Hands every error line from now on to `next`, or to nothing when it is
+ * `undefined`. Sentry's start-up calls it, so this module needs no SDK.
+ */
+export const reportErrorsTo = (next: ErrorReporter | undefined): void => {
+  reporter = next;
+};
+
+const reportOf = (info: Logform.TransformableInfo): ErrorReport => {
+  const error = Object.values(info).find((value): value is Error => value instanceof Error);
+
+  return error === undefined ? { message: String(info.message) } : { message: String(info.message), error };
+};
+
+/**
+ * Error lines, as winston hands them over, with the Error itself still in
+ * them: the stream transport has no format of its own, so it is given the
+ * line untouched. Only the message and the Error are passed on; the other
+ * details may hold what a visitor typed, and they stay in the log line.
+ */
+const errorReports = new Writable({
+  objectMode: true,
+  write: (info: Logform.TransformableInfo, _encoding, done) => {
+    try {
+      reporter?.(reportOf(info));
+    } catch {
+      // A reporter that fails costs the report, never the log line or the caller.
+    }
+
+    done();
+  },
+});
+
 /**
  * The site's one logger for server code. Vercel stores what a function
- * writes to the console as its runtime logs, and reads each line's level
- * from the console method that wrote it, so the transport calls
- * console.error, console.warn and console.log (`forceConsole`) rather than
- * writing to the streams. Each line is one JSON object, written before the
- * call returns.
+ * writes to the console as its runtime logs, so the console transport calls
+ * console.error, console.warn and console.log by level (`forceConsole`):
+ * an error goes to stderr by the method made for it, whichever of the two
+ * Vercel takes its level from. Each line is one JSON object, written before
+ * the call returns. The console transport formats a copy of the line, so the
+ * error transport still holds the Error.
  *
  * Payload's own messages go through Payload's logger, which its config
  * cannot hand to winston.
  */
 export const logger: Logger = createLogger({
   level: 'info',
-  format: format.combine(errorsAsFields(), format.json()),
   transports: [
     new transports.Console({
+      format: format.combine(errorsAsFields(), format.json()),
       forceConsole: true,
       stderrLevels: ['error'],
       consoleWarnLevels: ['warn'],
     }),
+    new transports.Stream({ stream: errorReports, level: 'error' }),
   ],
 });
