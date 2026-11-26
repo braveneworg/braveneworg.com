@@ -1,17 +1,17 @@
+import { logger } from '@/lib/logger';
 import { EstimatesRepository } from '@/lib/repositories/EstimatesRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import type { Estimate, Invoice, SiteSetting } from '@/payload-types';
 
 import { DocumentPageService } from './DocumentPageService';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/repositories/InvoicesRepository', () => ({ InvoicesRepository: { findByToken: vi.fn() } }));
 vi.mock('@/lib/repositories/EstimatesRepository', () => ({ EstimatesRepository: { findByToken: vi.fn() } }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/services/InvoicePaymentService', () => ({ InvoicePaymentService: { standing: vi.fn() } }));
 vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { quote: vi.fn() } }));
@@ -61,7 +61,6 @@ const ESTIMATE_SENT: Estimate = {
   from: SENDER,
 };
 
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 const VISITOR = { preview: false };
 const ADMIN = { preview: true };
 
@@ -69,9 +68,6 @@ describe('DocumentPageService', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW));
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue(SETTINGS);
     vi.mocked(InvoicesRepository.findByToken).mockResolvedValue(SENT);
     vi.mocked(EstimatesRepository.findByToken).mockResolvedValue(ESTIMATE_SENT);
@@ -126,7 +122,7 @@ describe('DocumentPageService', () => {
 
       expect({
         standing: (await DocumentPageService.invoice(TOKEN, VISITOR))?.standing,
-        logged: logger.error.mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({ standing: 'unpaid', logged: 'An invoice’s payment could not be read for its page' });
     });
 

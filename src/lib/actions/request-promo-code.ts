@@ -1,6 +1,7 @@
 'use server';
 
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import {
@@ -51,7 +52,7 @@ export const requestPromoCode = async (
     const offered = await PromoCodeService.offered();
 
     if (!offered) {
-      await logLeadError({ email }, 'Promo code requested, but no code is offered');
+      logger.error('Promo code requested, but no code is offered', { email });
 
       return { success: false, error: NONE_OFFERED };
     }
@@ -61,12 +62,12 @@ export const requestPromoCode = async (
     try {
       await EmailService.sendPromoCodeRequested(email, offered);
     } catch (error) {
-      await logLeadError({ err: error, email }, 'Promo code sent, but the owner was not told');
+      logger.error('Promo code sent, but the owner was not told', { err: error, email });
     }
 
     return { success: true };
   } catch (error) {
-    await logLeadError({ err: error, ...(email ? { email } : {}) }, 'Promo code not sent');
+    logger.error('Promo code not sent', { err: error, ...(email ? { email } : {}) });
 
     return { success: false, error: NOT_SENT };
   }

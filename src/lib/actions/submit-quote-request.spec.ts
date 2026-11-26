@@ -1,4 +1,5 @@
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { QuoteRequestsRepository } from '@/lib/repositories/QuoteRequestsRepository';
 import { EmailService } from '@/lib/services/EmailService';
@@ -7,7 +8,8 @@ import { quoteRequestSchema, type QuoteRequestSubmission } from '@/lib/validatio
 
 import { submitQuoteRequest } from './submit-quote-request';
 
-vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/repositories/QuoteRequestsRepository', () => ({ QuoteRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({ EmailService: { sendQuoteRequest: vi.fn() } }));
@@ -131,16 +133,16 @@ describe('submitQuoteRequest', () => {
     it('still succeeds when the owner’s email fails, and logs it against the request', async () => {
       vi.mocked(EmailService.sendQuoteRequest).mockRejectedValue(new Error('Resend: down'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: true },
-        logged: [{ err: expect.any(Error), quoteRequestId: 'q1' }, 'Quote request stored, but the owner was not told'],
+        logged: ['Quote request stored, but the owner was not told', { err: expect.any(Error), quoteRequestId: 'q1' }],
       });
     });
 
     it('still succeeds when the public email cannot be read, and logs it the same way', async () => {
       vi.mocked(GlobalsRepository.siteSettings).mockRejectedValue(new Error('database unavailable'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0]?.[1] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
         result: { success: true },
         logged: 'Quote request stored, but the owner was not told',
       });
@@ -154,11 +156,11 @@ describe('submitQuoteRequest', () => {
       expect({
         result: await submit(),
         sent: vi.mocked(EmailService.sendQuoteRequest).mock.calls.length,
-        logged: vi.mocked(logLeadError).mock.calls[0],
+        logged: vi.mocked(logger.error).mock.calls[0],
       }).toEqual({
         result: { success: false, error: NOT_SENT },
         sent: 0,
-        logged: [{ err: expect.any(Error) }, 'Quote request not stored'],
+        logged: ['Quote request not stored', { err: expect.any(Error) }],
       });
     });
 

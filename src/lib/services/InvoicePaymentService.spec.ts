@@ -1,8 +1,8 @@
 import type Stripe from 'stripe';
 
+import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { StripeService } from '@/lib/services/StripeService';
@@ -10,11 +10,11 @@ import type { Invoice, SiteSetting } from '@/payload-types';
 
 import { InvoicePaymentService } from './InvoicePaymentService';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/repositories/InvoicesRepository', () => ({
   InvoicesRepository: { findByToken: vi.fn(), findById: vi.fn(), update: vi.fn() },
 }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendInvoiceReceipt: vi.fn(), sendInvoicePaidNotice: vi.fn() },
@@ -104,7 +104,6 @@ const COMPLETE_SESSION = session({
   metadata: { invoiceId: 'i1' },
 });
 
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 const NOW = '2026-11-25T15:00:00.000Z';
 
 const find = (invoice: Invoice | null): void => {
@@ -117,9 +116,6 @@ describe('InvoicePaymentService', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW));
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.example.com');
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ email: 'public@example.com' } as SiteSetting);
     find(SENT);
     vi.mocked(InvoicesRepository.update).mockImplementation(async (_id, data) => ({
@@ -517,9 +513,9 @@ describe('InvoicePaymentService', () => {
 
       const outcome = await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
-      expect({ outcome, logged: logger.error.mock.calls[0]?.[0] }).toEqual({
+      expect({ outcome, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         outcome: 'recorded',
-        logged: { invoiceId: 'i1', errors: ['Error: Resend: down'] },
+        logged: ['Invoice payment handled, but an email failed', { invoiceId: 'i1', errors: ['Error: Resend: down'] }],
       });
     });
 
@@ -587,9 +583,9 @@ describe('InvoicePaymentService', () => {
 
       await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
-      expect(logger.error.mock.calls[0]).toEqual([
-        { invoiceId: 'i1', checkoutSessionId: 'cs_1', status: 'cancelled' },
+      expect(vi.mocked(logger.error).mock.calls[0]).toEqual([
         'Stripe collected an invoice that was not payable',
+        { invoiceId: 'i1', checkoutSessionId: 'cs_1', status: 'cancelled' },
       ]);
     });
 

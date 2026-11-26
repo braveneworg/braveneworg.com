@@ -1,6 +1,7 @@
 'use server';
 
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { EmailService } from '@/lib/services/EmailService';
 import {
   CONTACT_FIELDS,
@@ -59,7 +60,7 @@ export const sendContactMessage = async (
 
     return { success: true };
   } catch (error) {
-    await logLeadError({ err: error, ...(message ? { message } : {}) }, 'Contact message not sent');
+    logger.error('Contact message not sent', { err: error, ...(message ? { message } : {}) });
 
     return { success: false, error: NOT_SENT };
   }

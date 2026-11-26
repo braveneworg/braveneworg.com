@@ -1,11 +1,11 @@
 import { isAdminSession } from '@/lib/admin-session';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { InvoicingService } from '@/lib/services/InvoicingService';
 
 import { runInvoicingAction } from './invoicing';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/admin-session', () => ({ isAdminSession: vi.fn() }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/services/InvoicingService', () => ({
   InvoicingService: {
     sendInvoice: vi.fn(),
@@ -23,7 +23,6 @@ vi.mock('@/lib/services/InvoicingService', () => ({
 
 const ID = '6b034757e09d23c87156344f';
 const DONE = { ok: true, message: 'Done.' } as const;
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 
 /** How many times any of the service's functions was called. */
 const serviceCalls = (): number =>
@@ -32,9 +31,6 @@ const serviceCalls = (): number =>
 describe('runInvoicingAction', () => {
   beforeEach(() => {
     vi.mocked(isAdminSession).mockResolvedValue(true);
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     Object.values(InvoicingService).forEach((fn) => vi.mocked(fn).mockResolvedValue(DONE));
   });
 
@@ -136,7 +132,7 @@ describe('runInvoicingAction', () => {
 
     expect({
       result: await runInvoicingAction({ action: 'send', kind: 'invoice', id: ID }),
-      logged: logger.error.mock.calls[0]?.[1],
+      logged: vi.mocked(logger.error).mock.calls[0]?.[0],
     }).toEqual({
       result: {
         ok: false,

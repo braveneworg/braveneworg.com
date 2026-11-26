@@ -1,7 +1,7 @@
+import { logger } from '@/lib/logger';
 import { EstimatesRepository } from '@/lib/repositories/EstimatesRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { EmailService } from '@/lib/services/EmailService';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
@@ -9,6 +9,7 @@ import type { Estimate, Invoice, SiteSetting } from '@/payload-types';
 
 import { InvoicingService } from './InvoicingService';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/repositories/InvoicesRepository', () => ({
   InvoicesRepository: { create: vi.fn(), findById: vi.fn(), update: vi.fn() },
@@ -16,7 +17,6 @@ vi.mock('@/lib/repositories/InvoicesRepository', () => ({
 vi.mock('@/lib/repositories/EstimatesRepository', () => ({
   EstimatesRepository: { create: vi.fn(), findById: vi.fn(), update: vi.fn() },
 }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendInvoice: vi.fn(), sendEstimate: vi.fn(), sendInvoiceReceipt: vi.fn() },
@@ -78,8 +78,6 @@ const ESTIMATE_DRAFT: Estimate = {
 const ESTIMATE_SENT: Estimate = { ...ESTIMATE_DRAFT, status: 'sent', dateSent: NOW, from: SENDER };
 const ESTIMATE_CANCELLED: Estimate = { ...ESTIMATE_SENT, status: 'cancelled' };
 
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
-
 const invoiceIs = (invoice: Invoice | null): void => {
   vi.mocked(InvoicesRepository.findById).mockResolvedValue(invoice);
 };
@@ -94,9 +92,6 @@ describe('InvoicingService', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW));
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.example.com');
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue(SETTINGS);
     invoiceIs(DRAFT);
     estimateIs(ESTIMATE_DRAFT);
@@ -251,7 +246,7 @@ describe('InvoicingService', () => {
 
       const result = await InvoicingService.sendInvoice('i1');
 
-      expect({ result, written: invoiceWrites(), logged: logger.error.mock.calls[0]?.[1] }).toEqual({
+      expect({ result, written: invoiceWrites(), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
         result: {
           ok: false,
           message:

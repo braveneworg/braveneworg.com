@@ -361,8 +361,15 @@ pnpm run format               # Prettier write (format:check = no write)
   every sitemap route.
   See `docs/lessons/payload/a-critical-client-hint-fetched-every-page-twice.md`.
 - Server actions write with the Local API and `overrideAccess: true` only for
-  collections closed to the public (`audit-requests`), and log only through
-  `payload.logger`.
+  collections closed to the public (`audit-requests`).
+- Server code logs only through `logger` (`src/lib/logger.ts`), winston
+  (owner's choice, 2026-11-26), as `logger.error(message, details)`: never
+  `payload.logger`, never `console`, never a helper of a file's own. Each
+  line is one JSON object written through the console method of its level,
+  which is how Vercel's runtime logs read the level, and an `Error` among
+  the details keeps its name, message and stack. Payload's own messages and
+  the CLI scripts (`scripts/`) stay on Payload's logger: its config takes no
+  winston logger.
 - Payload's own email (the password reset, `payload.sendEmail`) goes through
   `@payloadcms/email-resend`, built by `payloadEmail` in
   `src/lib/payload-email.ts`: `RESEND_API_KEY`, sender `admin@braveneworg.com`,

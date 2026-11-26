@@ -4,10 +4,10 @@ import type Stripe from 'stripe';
 
 import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
 import { sessionKind, type SettledKind } from '@/lib/checkout-session';
+import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
@@ -145,15 +145,6 @@ const state = async (payToken: string): Promise<PaymentState> => ({
   kind: (await readPayment(payToken))?.kind ?? 'unknown',
 });
 
-/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; what the caller was doing goes on without the log line.
-  }
-};
-
 /**
  * The audit's price, or nothing when it cannot be charged: a page says so
  * instead of failing. The page's words give no reason, so the reason is
@@ -164,7 +155,7 @@ const chargeablePrice = async (): Promise<number | undefined> => {
   try {
     return await price();
   } catch (error) {
-    await logError({ err: error }, 'The audit price cannot be charged; the pay page states no amount');
+    logger.error('The audit price cannot be charged; the pay page states no amount', { err: error });
 
     return undefined;
   }
@@ -237,10 +228,10 @@ const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: 
   const failures = sends.filter((send) => send.status === 'rejected');
 
   if (failures.length > 0) {
-    await logError(
-      { auditRequestId: paid.id, errors: failures.map(({ reason }) => String(reason)) },
-      'Audit payment recorded, but an email failed'
-    );
+    logger.error('Audit payment recorded, but an email failed', {
+      auditRequestId: paid.id,
+      errors: failures.map(({ reason }) => String(reason)),
+    });
   }
 
   return 'recorded';

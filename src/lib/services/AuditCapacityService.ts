@@ -1,21 +1,12 @@
 import 'server-only';
 
 import { auditsFull, type CapacityStanding, type FullNotice } from '@/lib/audit-capacity';
+import { logger } from '@/lib/logger';
 import { AuditCapacityRepository } from '@/lib/repositories/AuditCapacityRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 
 /** What a visitor reads when every slot is held; nothing while one is free. */
 const noticeFor = ({ heading, message, ...standing }: CapacityStanding): FullNotice | null =>
   auditsFull(standing) ? { heading, message } : null;
-
-/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; the page still renders.
-  }
-};
 
 /**
  * Whether audits are full, asked two ways. Both answer with the owner's
@@ -33,7 +24,7 @@ export const AuditCapacityService = {
     try {
       return noticeFor(await AuditCapacityRepository.cachedStanding());
     } catch (error) {
-      await logError({ err: error }, 'Audit capacity could not be read; rendering as open');
+      logger.error('Audit capacity could not be read; rendering as open', { err: error });
 
       return null;
     }

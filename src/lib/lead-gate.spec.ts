@@ -2,15 +2,13 @@ import { headers } from 'next/headers';
 
 import { z } from 'zod';
 
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 import { TurnstileService } from '@/lib/services/TurnstileService';
 import { TURNSTILE_TOKEN_FIELD } from '@/lib/turnstile';
 import { HONEYPOT_FIELD, honeypotField, requiredText, turnstileTokenField } from '@/lib/validation/form-fields';
 
-import { type LeadGateOptions, logLeadError, receiveSubmission } from './lead-gate';
+import { type LeadGateOptions, receiveSubmission } from './lead-gate';
 
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/services/RateLimiter', () => ({ RateLimiter: { check: vi.fn() } }));
 vi.mock('@/lib/services/TurnstileService', () => ({ TurnstileService: { verifySubmission: vi.fn() } }));
 
@@ -172,25 +170,5 @@ describe('receiveSubmission', () => {
         verified: true,
       });
     });
-  });
-});
-
-describe('logLeadError', () => {
-  const logger = { error: vi.fn() };
-
-  it('logs through the Payload logger, the one sink here', async () => {
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
-
-    await logLeadError({ err: new Error('x') }, 'Lead failed');
-
-    expect(logger.error).toHaveBeenCalledWith({ err: expect.any(Error) }, 'Lead failed');
-  });
-
-  it('swallows a Payload that is too broken to log, so the visitor still gets an answer', async () => {
-    vi.mocked(getPayloadClient).mockRejectedValue(new Error('cannot connect'));
-
-    await expect(logLeadError({}, 'Lead failed')).resolves.toBeUndefined();
   });
 });

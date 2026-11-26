@@ -355,6 +355,7 @@ describe('the measured source set', () => {
       'src/lib/lead-gate.ts',
       'src/lib/lead-source.ts',
       'src/lib/load-document.ts',
+      'src/lib/logger.ts',
       'src/lib/login-challenge.ts',
       'src/lib/lowest-usd.ts',
       'src/lib/nonce.ts',

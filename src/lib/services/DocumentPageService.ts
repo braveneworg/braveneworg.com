@@ -11,11 +11,11 @@ import {
   senderFrom,
 } from '@/lib/invoice-view';
 import { totalOf } from '@/lib/invoicing';
+import { logger } from '@/lib/logger';
 import type { StoredPromo } from '@/lib/promo-code';
 import { EstimatesRepository } from '@/lib/repositories/EstimatesRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import type { Invoice } from '@/payload-types';
@@ -67,14 +67,7 @@ const standingOf = async (invoice: Invoice): Promise<InvoicePageStanding> => {
   try {
     return await InvoicePaymentService.standing(invoice);
   } catch (error) {
-    try {
-      (await getPayloadClient()).logger.error(
-        { err: error, invoiceId: invoice.id },
-        'An invoice’s payment could not be read for its page'
-      );
-    } catch {
-      // Payload is unavailable; the page is still drawn.
-    }
+    logger.error('An invoice’s payment could not be read for its page', { err: error, invoiceId: invoice.id });
 
     return 'unpaid';
   }

@@ -1,11 +1,13 @@
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { EmailService } from '@/lib/services/EmailService';
 import type { ContactMessageSubmission } from '@/lib/validation/contact-message';
 import { FORM_IDLE } from '@/lib/validation/form-fields';
 
 import { sendContactMessage } from './send-contact-message';
 
-vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/services/EmailService', () => ({ EmailService: { sendContactMessage: vi.fn() } }));
 
 const SUBMISSION: ContactMessageSubmission = {
@@ -83,9 +85,9 @@ describe('sendContactMessage', () => {
     it('logs the cause alone and tells the visitor the message was not sent', async () => {
       vi.mocked(receiveSubmission).mockRejectedValue(new Error('headers unavailable'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: false, error: 'Something went wrong and your message was not sent.' },
-        logged: [{ err: expect.any(Error) }, 'Contact message not sent'],
+        logged: ['Contact message not sent', { err: expect.any(Error) }],
       });
     });
   });
@@ -107,10 +109,10 @@ describe('sendContactMessage', () => {
     it('logs the message itself', async () => {
       await submit();
 
-      expect(logLeadError).toHaveBeenCalledWith(
-        { err: expect.any(Error), message: MESSAGE },
-        'Contact message not sent'
-      );
+      expect(logger.error).toHaveBeenCalledWith('Contact message not sent', {
+        err: expect.any(Error),
+        message: MESSAGE,
+      });
     });
   });
 });

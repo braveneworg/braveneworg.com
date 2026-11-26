@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
@@ -10,7 +11,8 @@ import { FORM_IDLE } from '@/lib/validation/form-fields';
 
 import { submitAuditRequest } from './submit-audit-request';
 
-vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({ AuditRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { fullNow: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
@@ -274,7 +276,7 @@ describe('submitAuditRequest', () => {
       expect({
         result: await submit(),
         stored: vi.mocked(AuditRequestsRepository.create).mock.calls.length,
-        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({
         result: { success: false, error: 'Something went wrong. Please try again, or call us.' },
         stored: 0,
@@ -287,9 +289,9 @@ describe('submitAuditRequest', () => {
     it('returns a generic error and logs the cause', async () => {
       vi.mocked(AuditRequestsRepository.create).mockRejectedValue(new Error('database unavailable'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: false, error: 'Something went wrong. Please try again, or call us.' },
-        logged: [{ err: expect.any(Error) }, 'Audit request failed'],
+        logged: ['Audit request failed', { err: expect.any(Error) }],
       });
     });
   });

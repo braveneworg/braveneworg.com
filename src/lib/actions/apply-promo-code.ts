@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 
 import { clientIp } from '@/lib/client-ip';
-import { logLeadError } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { PromoCodeService, type PromoQuote } from '@/lib/services/PromoCodeService';
 import { PromoRateLimiter } from '@/lib/services/RateLimiter';
@@ -39,7 +39,7 @@ export const applyPromoCode = async (input: unknown): Promise<ApplyPromoCodeResu
 
     return quote ? { success: true, quote } : refused(NOT_A_PROMO_CODE);
   } catch (error) {
-    await logLeadError({ err: error }, 'Promo code check failed');
+    logger.error('Promo code check failed', { err: error });
 
     return refused(UNAVAILABLE);
   }

@@ -1,13 +1,13 @@
 import { headers } from 'next/headers';
 
-import { logLeadError } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { PromoRateLimiter } from '@/lib/services/RateLimiter';
 
 import { applyPromoCode } from './apply-promo-code';
 
-vi.mock('@/lib/lead-gate', () => ({ logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { price: vi.fn() } }));
 vi.mock('@/lib/services/PromoCodeService', () => ({ PromoCodeService: { quote: vi.fn() } }));
 vi.mock('@/lib/services/RateLimiter', () => ({ PromoRateLimiter: { check: vi.fn() } }));
@@ -59,9 +59,9 @@ describe('applyPromoCode', () => {
   it('answers that the check is unavailable when something fails, and logs why', async () => {
     vi.mocked(AuditPaymentService.price).mockRejectedValue(new Error('no price'));
 
-    expect({ result: await applyPromoCode('EAKWTMC'), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+    expect({ result: await applyPromoCode('EAKWTMC'), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
       result: { success: false, error: 'We could not check that code right now. Please try again.' },
-      logged: [{ err: expect.any(Error) }, 'Promo code check failed'],
+      logged: ['Promo code check failed', { err: expect.any(Error) }],
     });
   });
 });

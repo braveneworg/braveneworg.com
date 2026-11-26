@@ -1,4 +1,5 @@
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { WaitlistEntriesRepository } from '@/lib/repositories/WaitlistEntriesRepository';
 import { EmailService } from '@/lib/services/EmailService';
@@ -7,7 +8,8 @@ import type { WaitlistSubmission } from '@/lib/validation/waitlist-entry';
 
 import { joinWaitlist } from './join-waitlist';
 
-vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/repositories/WaitlistEntriesRepository', () => ({
   WaitlistEntriesRepository: { upsertWaiting: vi.fn() },
@@ -104,11 +106,11 @@ describe('joinWaitlist', () => {
     it('still succeeds when the owner’s email fails, and logs it against the entry', async () => {
       vi.mocked(EmailService.sendWaitlistEntry).mockRejectedValue(new Error('Resend: down'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: true },
         logged: [
-          { err: expect.any(Error), waitlistEntryId: 'w1' },
           'Waitlist entry stored, but the owner was not told',
+          { err: expect.any(Error), waitlistEntryId: 'w1' },
         ],
       });
     });
@@ -121,14 +123,14 @@ describe('joinWaitlist', () => {
       expect({
         result: await submit(),
         sent: vi.mocked(EmailService.sendWaitlistEntry).mock.calls.length,
-        logged: vi.mocked(logLeadError).mock.calls[0],
+        logged: vi.mocked(logger.error).mock.calls[0],
       }).toEqual({
         result: {
           success: false,
           error: 'Something went wrong and you were not added to the waitlist. Please try again, or call us.',
         },
         sent: 0,
-        logged: [{ err: expect.any(Error) }, 'Waitlist entry not stored'],
+        logged: ['Waitlist entry not stored', { err: expect.any(Error) }],
       });
     });
 

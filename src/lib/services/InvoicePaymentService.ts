@@ -5,10 +5,10 @@ import type Stripe from 'stripe';
 import { sessionKind, type SettledKind } from '@/lib/checkout-session';
 import { invoiceView } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type InvoicePaymentState, totalOf } from '@/lib/invoicing';
+import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { invoicePath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { EmailService } from '@/lib/services/EmailService';
@@ -215,15 +215,6 @@ const applyPromo = async (token: string, input: string): Promise<PromoApplicatio
   return { kind: 'applied' };
 };
 
-/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; what the caller was doing goes on without the log line.
-  }
-};
-
 const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
 
 interface Collected {
@@ -238,10 +229,10 @@ const sendAll = async (invoiceId: string, sends: Promise<void>[]): Promise<void>
   const failures = (await Promise.allSettled(sends)).filter((send) => send.status === 'rejected');
 
   if (failures.length > 0) {
-    await logError(
-      { invoiceId, errors: failures.map(({ reason }) => String(reason)) },
-      'Invoice payment handled, but an email failed'
-    );
+    logger.error('Invoice payment handled, but an email failed', {
+      invoiceId,
+      errors: failures.map(({ reason }) => String(reason)),
+    });
   }
 };
 
@@ -258,10 +249,11 @@ const warnNotPayable = async (
   session: Stripe.Checkout.Session,
   collected: Collected
 ): Promise<void> => {
-  await logError(
-    { invoiceId: invoice.id, checkoutSessionId: session.id, status: invoice.status },
-    'Stripe collected an invoice that was not payable'
-  );
+  logger.error('Stripe collected an invoice that was not payable', {
+    invoiceId: invoice.id,
+    checkoutSessionId: session.id,
+    status: invoice.status,
+  });
   await sendAll(invoice.id, [
     publicEmail().then((to) =>
       EmailService.sendInvoicePaidNotice(invoiceView(invoice, collected.paidAt), {

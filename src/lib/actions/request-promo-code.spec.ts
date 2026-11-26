@@ -1,4 +1,5 @@
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { FORM_IDLE } from '@/lib/validation/form-fields';
@@ -6,7 +7,8 @@ import type { PromoCodeRequestSubmission } from '@/lib/validation/promo-code-req
 
 import { requestPromoCode } from './request-promo-code';
 
-vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn(), logLeadError: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendPromoCode: vi.fn(), sendPromoCodeRequested: vi.fn() },
 }));
@@ -74,9 +76,9 @@ describe('requestPromoCode', () => {
     it('still succeeds when only the owner’s email fails, and logs it', async () => {
       vi.mocked(EmailService.sendPromoCodeRequested).mockRejectedValue(new Error('Resend: down'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: true },
-        logged: [{ err: expect.any(Error), email: 'pat@example.com' }, 'Promo code sent, but the owner was not told'],
+        logged: ['Promo code sent, but the owner was not told', { err: expect.any(Error), email: 'pat@example.com' }],
       });
     });
   });
@@ -88,7 +90,7 @@ describe('requestPromoCode', () => {
       expect({
         result: await submit(),
         sent: vi.mocked(EmailService.sendPromoCode).mock.calls.length,
-        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({
         result: { success: false, error: 'No promo code is on offer right now. Please try again later.' },
         sent: 0,
@@ -101,18 +103,18 @@ describe('requestPromoCode', () => {
     it('logs a failure before an address is known without one', async () => {
       vi.mocked(receiveSubmission).mockRejectedValue(new Error('headers unavailable'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: false, error: 'Something went wrong and your code was not sent.' },
-        logged: [{ err: expect.any(Error) }, 'Promo code not sent'],
+        logged: ['Promo code not sent', { err: expect.any(Error) }],
       });
     });
 
     it('reports that the code was not sent when the visitor’s email fails, and logs the address', async () => {
       vi.mocked(EmailService.sendPromoCode).mockRejectedValue(new Error('Resend: down'));
 
-      expect({ result: await submit(), logged: vi.mocked(logLeadError).mock.calls[0] }).toEqual({
+      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: false, error: 'Something went wrong and your code was not sent.' },
-        logged: [{ err: expect.any(Error), email: 'pat@example.com' }, 'Promo code not sent'],
+        logged: ['Promo code not sent', { err: expect.any(Error), email: 'pat@example.com' }],
       });
     });
   });
