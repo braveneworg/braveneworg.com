@@ -103,6 +103,14 @@ describe('the privacy policy', () => {
     );
   });
 
+  // The key events (`KEY_EVENTS`): four presses, five sent forms and the
+  // audit fee. An event carries its name, and the payment its amount.
+  it('says which presses, sent forms and payments Google Analytics records, and that nothing typed goes with them', () => {
+    expect(text).toContain(
+      'It also records when you press a link to call us, to email us, or to open our audit or quote page, when a form you send us is accepted, and when an audit is paid for, with the amount paid. We do not send Google Analytics anything you type into a form.'
+    );
+  });
+
   it('names the cookies Google Analytics sets and how long they last', () => {
     expect(text).toMatch(/"_ga" and one whose name begins with "_ga_", which last up to two years/);
   });

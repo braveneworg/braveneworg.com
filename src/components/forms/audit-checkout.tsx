@@ -7,6 +7,7 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe
 import { auditPaymentState, startAuditCheckout } from '@/lib/actions/audit-checkout';
 import type { PaymentAnswer, PaymentState } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
+import { KEY_EVENTS, sendKeyEvent } from '@/lib/key-events';
 
 import { AuditsFull } from './audits-full';
 import { stripeFor } from './stripe-loader';
@@ -69,7 +70,8 @@ interface AuditCheckoutProps {
  * to show (a session, that the request is already paid, or that audits are
  * full and no fee is being taken); after Checkout completes the server is
  * asked again and Stripe's answer is shown. Nothing here writes: the webhook
- * records the payment.
+ * records the payment. A payment confirmed that way is the `audit_payment`
+ * key event, sent with the amount for a visitor who allowed analytics.
  */
 export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid, whenFull }: AuditCheckoutProps) => {
   const [view, setView] = useState<View>({ kind: 'loading' });
@@ -105,9 +107,18 @@ export const AuditCheckout = ({ payToken, publishableKey, amount, onPaid, whenFu
     };
   }, [payToken, show]);
 
+  // Checkout has completed on this page, so a `paid` answer here is a
+  // payment just made: the one moment the payment's key event is sent. A
+  // request found paid when the page loads was counted when it was paid.
   const confirm = (): void => {
     show({ kind: 'confirming' });
-    auditPaymentState(payToken).then((answer) => show(viewFor(answer)));
+    auditPaymentState(payToken).then((answer) => {
+      if (answer.kind === 'paid') {
+        sendKeyEvent(KEY_EVENTS.auditPayment, { value: amount, currency: 'USD' });
+      }
+
+      show(viewFor(answer));
+    });
   };
 
   switch (view.kind) {

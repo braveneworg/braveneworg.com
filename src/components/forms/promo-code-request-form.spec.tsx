@@ -19,7 +19,32 @@ const submitWith = async (user: ReturnType<typeof userEvent.setup>, email: strin
   await user.click(screen.getByRole('button', { name: 'Email me a code' }));
 };
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
+/** The key events sent to the Google tag so far, by name. */
+const keyEvents = (): unknown[] => gtag.mock.calls.map(([, name]) => name as unknown);
+
 describe('PromoCodeRequestForm', () => {
+  beforeEach(() => {
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
+  });
+
+  it('sends its key event once the code is sent', async () => {
+    vi.mocked(requestPromoCode).mockResolvedValue({ success: true });
+    const user = renderForm();
+
+    await submitWith(user, 'pat@example.com');
+    await screen.findByRole('status');
+
+    expect(keyEvents()).toEqual(['promo_code_request']);
+  });
+
   it('asks for an email address and nothing else', () => {
     renderForm();
 

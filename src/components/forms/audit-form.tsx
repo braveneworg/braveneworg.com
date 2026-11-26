@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { submitAuditRequest } from '@/lib/actions/submit-audit-request';
 import type { AuditCheckoutSettings } from '@/lib/audit-payment';
 import { formatUsd } from '@/lib/format-usd';
+import { KEY_EVENTS } from '@/lib/key-events';
 import { auditPayPath } from '@/lib/routes';
 import { type AuditFormState, auditRequestSchema } from '@/lib/validation/audit-request';
 import type { LeadSource } from '@/lib/validation/form-fields';
@@ -112,6 +113,7 @@ export const AuditForm = ({ source, turnstileSiteKey, nonce, checkout }: AuditFo
       nonce={nonce}
       className="max-w-xl gap-6"
       submit={{ label: 'Request a website audit', size: 'lg', variant: 'audit' }}
+      keyEvent={KEY_EVENTS.auditRequest}
       thanks={({ payToken, amount }, { email, phone }) => (
         <Thanks
           payToken={payToken}

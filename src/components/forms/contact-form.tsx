@@ -4,6 +4,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { sendContactMessage } from '@/lib/actions/send-contact-message';
+import { KEY_EVENTS } from '@/lib/key-events';
 import { contactMessageSchema } from '@/lib/validation/contact-message';
 
 import { LeadForm, LeadFormThanks } from './lead-form';
@@ -31,6 +32,7 @@ export const ContactForm = ({ turnstileSiteKey, nonce, email, phone }: ContactFo
     nonce={nonce}
     className="max-w-xl gap-6"
     submit={{ label: 'Send message', size: 'lg' }}
+    keyEvent={KEY_EVENTS.contactMessage}
     errorHelp={<OtherChannels email={email} phone={phone} />}
     thanks={() => <LeadFormThanks className="p-6">Thanks. We&apos;ll reply by email.</LeadFormThanks>}
   >

@@ -7,6 +7,7 @@ import { type DefaultValues, type FieldValues, type Path, useForm, type UseFormR
 import type { z } from 'zod';
 
 import { Button, type ButtonProps } from '@/components/ui/button';
+import { type KeyEvent, sendKeyEvent } from '@/lib/key-events';
 import { cn } from '@/lib/utils';
 import { FORM_IDLE, type FormState, HONEYPOT_FIELD } from '@/lib/validation/form-fields';
 
@@ -64,6 +65,12 @@ export interface LeadFormProps<TInput extends LeadInput, TState extends FormStat
    * here. Handed the action's last answer and what is typed.
    */
   beside?: (answer: TState, typed: TInput) => ReactNode;
+  /**
+   * The key event a sent form is (`KEY_EVENTS`), sent to Google Analytics
+   * once the action succeeds, for a visitor who allowed analytics. A form
+   * that is no conversion (the invoice's pay button) names none.
+   */
+  keyEvent?: KeyEvent;
 }
 
 interface LeadFormThanksProps {
@@ -107,7 +114,7 @@ export const LeadFormThanks = ({ className, children }: LeadFormThanksProps) => 
  * needs a fresh one
  * (`docs/lessons/react-nextjs/a-spent-turnstile-token-refused-every-retry.md`).
  * The button waits while the action answers, and a success puts the form's
- * thank-you in its place.
+ * thank-you in its place and sends the form's key event, if it names one.
  */
 export const LeadForm = <TInput extends LeadInput, TState extends FormState<string>>({
   label,
@@ -123,6 +130,7 @@ export const LeadForm = <TInput extends LeadInput, TState extends FormState<stri
   children,
   thanks,
   beside,
+  keyEvent,
 }: LeadFormProps<TInput, TState>) => {
   const [state, formAction, pending] = useActionState<FormState<string>, FormData>(action, FORM_IDLE);
   const {
@@ -134,8 +142,17 @@ export const LeadForm = <TInput extends LeadInput, TState extends FormState<stri
   // The state is the idle one or one the action answered. The action's type
   // has the compiler check, at each form, that the idle state is a `TState`.
   const answer = state as TState;
+  const { success } = answer;
 
-  if (answer.success) {
+  // The conversion is the form the action accepted, not the press on its
+  // button: a success never turns back, so this is sent once.
+  useEffect(() => {
+    if (success && keyEvent) {
+      sendKeyEvent(keyEvent);
+    }
+  }, [success, keyEvent]);
+
+  if (success) {
     return thanks(answer, getValues());
   }
 

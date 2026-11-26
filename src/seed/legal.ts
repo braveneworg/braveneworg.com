@@ -39,13 +39,18 @@ import { siteSettingsSeed } from './site-settings';
 //   (`GoogleAnalytics`). Its cookies are `_ga` and `_ga_<id>`, two years by
 //   Google's default. The answer is kept in the browser's local storage
 //   (`analytics-consent.ts`), and the footer's "Cookie settings" asks again;
-//   a no switches the tag off and deletes its cookies.
+//   a no switches the tag off and deletes its cookies. With the tag on the
+//   page the site also sends it the key events (`KEY_EVENTS`,
+//   `src/lib/key-events.ts`): a press on a phone, email, audit or quote
+//   link, a lead form the server accepted, and the audit fee once paid. An
+//   event is its name, and for the payment the amount; nothing a visitor
+//   typed goes with one.
 //
 // The terms state no price: an audit costs what the checkout shows, and a
 // project costs what its proposal says.
 
 /** The day both documents were last changed. Move it with any change to their substance. */
-export const LEGAL_UPDATED = 'November 22, 2026';
+export const LEGAL_UPDATED = 'November 25, 2026';
 
 const { email, phone, locality, region } = siteSettingsSeed;
 
@@ -122,7 +127,7 @@ export const privacyPolicy: LexicalContent = richText(
     ],
     [
       bold('Google Analytics, if you allow it. '),
-      'We may ask whether we may use Google Analytics to count visits to the Site. If you choose "Allow", Google Analytics sets cookies in your browser that tell one visitor from another and one visit from the next, and it records the pages you view, how you arrived, and general information about your device, your browser and the area you are browsing from. If you choose "No thanks", or do not answer, Google Analytics is not loaded and none of this is collected.',
+      'We may ask whether we may use Google Analytics to count visits to the Site. If you choose "Allow", Google Analytics sets cookies in your browser that tell one visitor from another and one visit from the next, and it records the pages you view, how you arrived, and general information about your device, your browser and the area you are browsing from. It also records when you press a link to call us, to email us, or to open our audit or quote page, when a form you send us is accepted, and when an audit is paid for, with the amount paid. We do not send Google Analytics anything you type into a form. If you choose "No thanks", or do not answer, Google Analytics is not loaded and none of this is collected.',
     ]
   ),
 

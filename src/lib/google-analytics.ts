@@ -47,6 +47,21 @@ export const GOOGLE_TAG_BOOTSTRAP = [
   "gtag('js', new Date());",
 ].join('\n');
 
+/**
+ * The function Google's snippet defines, `gtag`, by the two commands the
+ * site gives it after the snippet has run.
+ */
+export interface GoogleTag {
+  (command: 'consent', action: 'update', consent: { analytics_storage: 'granted' | 'denied' }): void;
+  (command: 'event', name: string, parameters: Record<string, string | number>): void;
+}
+
+/**
+ * The Google tag's function, once the snippet has run on this page, which it
+ * does only for a visitor who allowed analytics. `undefined` anywhere else.
+ */
+export const googleTag = (): GoogleTag | undefined => Reflect.get(globalThis, 'gtag') as GoogleTag | undefined;
+
 /** The window property that, while `true`, stops Google Analytics sending data or setting a cookie. */
 export const googleAnalyticsDisableFlag = (id: string): string => `ga-disable-${id}`;
 

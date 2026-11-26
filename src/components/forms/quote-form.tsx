@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { submitQuoteRequest } from '@/lib/actions/submit-quote-request';
+import { KEY_EVENTS } from '@/lib/key-events';
 import { cn } from '@/lib/utils';
 import type { LeadSource } from '@/lib/validation/form-fields';
 import {
@@ -113,6 +114,7 @@ export const QuoteForm = ({ source, turnstileSiteKey, nonce, email, phone }: Quo
     nonce={nonce}
     className="max-w-xl gap-6"
     submit={{ label: 'Send request', size: 'lg', variant: 'primary' }}
+    keyEvent={KEY_EVENTS.quoteRequest}
     errorHelp={<OtherChannels email={email} phone={phone} />}
     thanks={() => (
       <LeadFormThanks className="p-6">Thanks. We have your request and will be in touch soon.</LeadFormThanks>

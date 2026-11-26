@@ -3,6 +3,7 @@
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { requestPromoCode } from '@/lib/actions/request-promo-code';
+import { KEY_EVENTS } from '@/lib/key-events';
 import { promoCodeRequestSchema } from '@/lib/validation/promo-code-request';
 
 import { LeadForm, LeadFormThanks } from './lead-form';
@@ -27,6 +28,7 @@ export const PromoCodeRequestForm = ({ turnstileSiteKey, nonce }: PromoCodeReque
     className="gap-5"
     intro={<p className="text-muted">We’ll email you a code for a discount off the website audit.</p>}
     submit={{ label: 'Email me a code' }}
+    keyEvent={KEY_EVENTS.promoCodeRequest}
     thanks={(_answer, { email }) => (
       <LeadFormThanks className="p-5">Check your email: we sent a code to {email}.</LeadFormThanks>
     )}

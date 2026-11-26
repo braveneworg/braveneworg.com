@@ -66,6 +66,9 @@ const onALaterTick = <T,>(value: T): Promise<T> =>
     setTimeout(() => resolve(value), 0);
   });
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
 const renderCheckout = (onStatus = vi.fn()): ReturnType<typeof render> =>
   render(
     <AuditCheckout
@@ -82,6 +85,12 @@ describe('AuditCheckout', () => {
     providerOptions.length = 0;
     vi.mocked(startAuditCheckout).mockResolvedValue({ kind: 'checkout', clientSecret: 'cs_s' });
     vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'paid' });
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
   });
 
   // Decision: the site sets no cookie for a visitor. Stripe.js sets two as
@@ -194,6 +203,39 @@ describe('AuditCheckout', () => {
       asked: [TOKEN],
       told: 1,
     });
+  });
+
+  // The one key event with a value: what was paid, in US dollars. It is sent
+  // for a payment made on this page, when the server confirms it.
+  it('sends the payment’s key event, with the amount, once the server confirms it', async () => {
+    renderCheckout();
+    await screen.findByTestId('embedded-checkout');
+
+    await act(async () => providerOptions[0]?.onComplete?.());
+    await screen.findByText(/^Paid\./);
+
+    expect(gtag.mock.calls).toEqual([['event', 'audit_payment', { value: 250, currency: 'USD' }]]);
+  });
+
+  it('sends no key event while Stripe has not settled the payment', async () => {
+    vi.mocked(auditPaymentState).mockResolvedValue({ kind: 'processing' });
+    renderCheckout();
+    await screen.findByTestId('embedded-checkout');
+
+    await act(async () => providerOptions[0]?.onComplete?.());
+    await screen.findByText(/^Your payment is on its way\./);
+
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  // A requester who comes back to the pay page finds the request paid. That
+  // payment was counted when it was made, or was made where nothing counts.
+  it('sends no key event for a request that was already paid', async () => {
+    vi.mocked(startAuditCheckout).mockReturnValue(onALaterTick({ kind: 'paid' }));
+    renderCheckout();
+    await screen.findByText(/^Paid\./);
+
+    expect(gtag).not.toHaveBeenCalled();
   });
 
   it('says the payment is still on its way when Stripe has not settled it', async () => {

@@ -344,6 +344,41 @@ variable by hand: connecting each store to its environment under its prefix crea
   not link the property to Google Ads or turn on Google signals without changing the banner and the privacy policy
   first. The CSP names Google's hosts only while an ID is set.
 
+- **Key events.** For a visitor who allowed analytics the site sends Google Analytics ten events of its own, listed in
+  `src/lib/key-events.ts`. Sending an event does not make it a key event: mark each name below as one, once, in the
+  Analytics console. An event carries its name and nothing a visitor typed; `audit_payment` also carries the amount
+  paid (`value`, with `currency` `USD`).
+
+  | Event                  | Sent when                                                |
+  | ---------------------- | -------------------------------------------------------- |
+  | `phone_call_click`     | a phone number is pressed, anywhere on the site          |
+  | `email_click`          | an email address is pressed, anywhere on the site        |
+  | `audit_cta_click`      | a link to the audit page is pressed                      |
+  | `quote_cta_click`      | a link to the quote page is pressed                      |
+  | `audit_request_submit` | the audit form is sent and the request is stored         |
+  | `audit_payment`        | the audit fee is paid on the site and Stripe confirms it |
+  | `quote_request_submit` | the quote form is sent and the request is stored         |
+  | `contact_form_submit`  | the contact form is sent and the message is emailed      |
+  | `waitlist_signup`      | the waitlist form is sent and the entry is stored        |
+  | `promo_code_request`   | the request-a-code form is sent and the code is emailed  |
+
+  The four presses are counted on every press. The five forms are counted when the server accepts the form, not when
+  the button is pressed, so a form refused for a missing field counts as nothing. To mark them
+  ([Google's steps](https://support.google.com/analytics/answer/13128484), which this follows):
+  1. On the live site, press **Allow** in the banner and set an event off: press the phone number, say. Realtime
+     shows it within a few minutes.
+  2. In **Admin**, under **Data display**, click **Events**. Find the event in the **Recent events** tab and click
+     the star icon next to it. That marks it as a key event.
+  3. An event that has not been sent yet can be marked ahead of time: click **+ Create event**, enter the name
+     exactly as written above (names are case sensitive), click the toggle next to **Mark as key event**, choose
+     **Once per event** as the **Counting method**, and click **Create**. The form also asks for a **Default key
+     event value** ([Google's page on it](https://support.google.com/analytics/answer/13749237)), which is the
+     owner's to choose: the site sends an amount with `audit_payment` and with no other event.
+
+  Google says a new key event can take up to 24 hours to show in standard reports, and that marking one does not
+  change data collected before. A standard property may mark 30 events; these are ten. Names are a contract with
+  the console: an event renamed in the code is an unmarked event until it is marked again.
+
 - **Preview.** Set `PREVIEW_SECRET` to a long random string. Only the admin ever sees it, in the preview links, and
   `/api/preview` also requires a signed-in admin session, so a leaked link alone never turns on draft mode.
 
@@ -415,6 +450,19 @@ themselves in either state.
   Home and Services; the page is in the sitemap and in neither the header nor the footer. Two things the owner was told
   and accepted: nothing measures whether the quote form adds leads or takes them from the paid audit, and no reply
   time is promised.
+- **Ten key events, counted where the conversion happens.** The owner asked (2026-11-25) for the site's conversions
+  to be sent to Google Analytics as events, for clicks and taps, ten at most, to be marked as key events in the
+  console by hand. Four are a press on a link: a phone number, an email address, a link to the audit page, a link to
+  the quote page, wherever one is drawn. Five are a form, and one is the audit fee. Three choices here were made
+  without the owner and are theirs to change. A form is counted when the server accepts it, not when its button is
+  pressed: a press on "Send message" over an empty field is no lead, and a count of presses would say it was. The
+  payment is `audit_payment`, with the amount, and not Google's `purchase`: Google asks for a transaction ID on every
+  `purchase`, and the only ID the browser holds is the pay token, which is not handed to a third party. It is sent
+  for a payment made and confirmed on the page, so a requester who returns to a paid page is not counted twice. And
+  the tenth event is the promo code request, over a press on the pay button, since the first leaves an email address
+  behind and the second sits between two events already counted. The invoice and estimate pages send the same four
+  presses as any page, and no event of their own. Events are sent only for a visitor who allowed analytics, so every
+  count is of those visitors alone. The privacy policy says what is recorded.
 - **Where a link opens is read from its address.** The owner asked (2026-11-21) for every link to another site to
   show that it opens in a new tab. A link to a web address on another host (an "outside link") always opens a new tab,
   ends in one up-right arrow, shows "Opens in a new tab" in a bubble under a pointer or on keyboard focus, and says so
@@ -678,8 +726,8 @@ anything or sets a cookie: Stripe.js belongs to the payment form alone.
 It also sets a placeholder `NEXT_PUBLIC_GA_MEASUREMENT_ID` (CI uses `G-E2E0000000`), for the build and for the run, so
 the consent banner is in the build. Every spec starts as a visitor who answered "No thanks" (`storageState` in
 `e2e/playwright.config.ts`), which keeps the banner off the pages under test. `e2e/analytics-consent.spec.ts` starts
-without an answer and checks the banner, the tag and the withdrawal; it answers Google's hosts itself, so nothing
-leaves the machine.
+without an answer and checks the banner, the tag, the key events and the withdrawal; it answers Google's hosts
+itself, so nothing leaves the machine.
 
 `e2e/audits-full.spec.ts` sets the audit capacity to zero over the admin API, which closes the audit form for the
 whole site, and puts the limit back when it is done. The suite runs its files in parallel, so that spec has a
