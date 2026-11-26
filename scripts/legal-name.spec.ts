@@ -36,12 +36,18 @@ const SEED = 'src/seed/';
 
 /**
  * The owner's own sentences on the live site that name the business without
- * ", LLC": the About page's heading, a sentence in the accessibility article
- * and in its excerpt, and the opening of Wake Forest's copy. Each is let
+ * ", LLC": the About page's heading, a sentence in the excerpt of each of
+ * three articles, and the opening of Wake Forest's copy. Each is let
  * through in the seed, as far as it is quoted here and no further, and
  * nowhere else. A new one is added only when the live site has it.
  */
-const OWNER_WORDING = ['About Brave New Org', 'At Brave New Org we build', 'Brave New Org is based in Wake Forest'];
+const OWNER_WORDING = [
+  'About Brave New Org',
+  'At Brave New Org we build',
+  'At Brave New Org, we treat maintenance',
+  'At Brave New Org, search visibility',
+  'Brave New Org is based in Wake Forest',
+];
 
 /** The name with anything but ", LLC" after it. */
 const BARE_NAME = /Brave New Org(?!, LLC)/;
