@@ -122,3 +122,27 @@ invoicing).
   until it is marked again: do not rename one, and an eleventh takes the
   place of one of the ten. The payment is not Google's `purchase`, which must
   carry a transaction ID the browser does not have.
+
+## Sentry
+
+- Sentry reports errors, and nothing else, once `NEXT_PUBLIC_SENTRY_DSN`
+  holds a DSN; without one nothing starts and
+  the CSP names no Sentry host. It is sized for the free plan: no traces,
+  logs, metrics or sessions, a replay only of a session that met an error,
+  and a server error never reported twice from the browser.
+- The privacy policy says Sentry does not store a visitor's IP address.
+  That is true only while the project's Settings > Security & Privacy >
+  "Prevent Storing of IP Addresses" is on: the browser sends its report
+  straight to Sentry, so no code here can drop the address.
+- The server starts it in `src/instrumentation.ts` (`onRequestError`, and
+  the pino integration for every `payload.logger.error`); the browser
+  fetches the SDK only once the page is idle (`src/lib/browser-sentry.ts`),
+  so nothing imports `@sentry/nextjs` in client code but that loader.
+- What a report may hold is `DATA_COLLECTION` and `scrubEvent`
+  (`src/lib/sentry.ts`): SDK 11 collects bodies, cookies, headers and local
+  variables unless told not to. A replay starts on no token page and blocks
+  every link to one, because its first snapshot skips
+  `beforeAddRecordingEvent` and `maskAttributes` leaves `href` alone.
+- `buildTimeInstrumentation` stays off: on, it rewrote the bundled MongoDB
+  driver and no page built. A change to what a report or a replay holds
+  changes the privacy policy (`src/seed/legal.ts`) in the same pull request.

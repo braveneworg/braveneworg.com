@@ -346,6 +346,12 @@ variable by hand: connecting each store to its environment under its prefix crea
   not link the property to Google Ads or turn on Google signals without changing the banner and the privacy policy
   first. The CSP names Google's hosts only while an ID is set.
 
+- **Sentry.** Off until `NEXT_PUBLIC_SENTRY_DSN` holds the project's DSN; with `SENTRY_ORG`, `SENTRY_PROJECT` and
+  `SENTRY_AUTH_TOKEN` on the Production environment, the deploy's build also uploads source maps. Built for the free
+  Developer plan: errors only, and a masked replay only of a session that met one.
+  [`docs/sentry-setup.md`](docs/sentry-setup.md) has the steps in Sentry and Vercel, including the IP setting the
+  privacy policy promises.
+
 - **Key events.** For a visitor who allowed analytics the site sends Google Analytics ten events of its own, listed in
   `src/lib/key-events.ts`. Sending an event does not make it a key event: mark each name below as one, once, in the
   Analytics console. An event carries its name and nothing a visitor typed; `audit_payment` also carries the amount
