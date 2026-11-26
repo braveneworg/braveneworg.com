@@ -116,6 +116,30 @@ describe('buildCsp', () => {
       expect(withAnalytics.get('frame-src')).toBe(csp.get('frame-src'));
     });
   });
+  it('names no Sentry host and allows no worker until Sentry is on', () => {
+    expect([csp.get('connect-src')?.includes('sentry'), csp.has('worker-src')]).toEqual([false, false]);
+  });
+
+  describe('with Sentry on', () => {
+    const withSentry = directives(
+      buildCsp({ nonce: 'abc123', isDev: false, sentryIngest: 'https://o4501234.ingest.us.sentry.io' })
+    );
+
+    it('lets the browser send errors to the ingest host', () => {
+      expect(withSentry.get('connect-src')).toBe(
+        "'self' https://challenges.cloudflare.com https://api.stripe.com https://vitals.vercel-insights.com https://o4501234.ingest.us.sentry.io"
+      );
+    });
+
+    // Session Replay compresses its recording in a worker it starts from a blob URL.
+    it('lets Session Replay start its compression worker', () => {
+      expect(withSentry.get('worker-src')).toBe("'self' blob:");
+    });
+
+    it('allows no more scripts than before', () => {
+      expect(withSentry.get('script-src')).toBe(csp.get('script-src'));
+    });
+  });
 });
 
 describe('ADMIN_CSP', () => {

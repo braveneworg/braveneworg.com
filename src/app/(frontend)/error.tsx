@@ -1,10 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { AUDIT_CTA } from '@/lib/audit-cta';
+import { browserSentry } from '@/lib/browser-sentry';
 
 interface ErrorPageProps {
   error: unknown;
@@ -13,7 +16,12 @@ interface ErrorPageProps {
 
 // The error itself is never shown: in production Next.js replaces server error
 // messages anyway, and a client error message is no use to a visitor.
-export default function ErrorPage({ retry }: ErrorPageProps) {
+export default function ErrorPage({ error, retry }: ErrorPageProps) {
+  // An error boundary swallows what it catches, so Sentry's own handlers never see it.
+  useEffect(() => {
+    void browserSentry.report(error);
+  }, [error]);
+
   return (
     <Container className="flex flex-col items-start gap-6 pt-9 md:pt-18">
       <Heading level={1} size="xl">

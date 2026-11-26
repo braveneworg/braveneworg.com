@@ -1,9 +1,11 @@
 import { withPayload } from '@payloadcms/next/withPayload';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 import { blobOrigin, extraBlobOrigins } from './src/lib/blob-origin';
 import { blobToken } from './src/lib/blob-token';
 import { clientHintsForAdminOnly } from './src/lib/client-hint-headers';
+import { sentryBuildOptions } from './src/lib/sentry-build';
 import { robotsHeaderRules } from './src/lib/seo/indexing';
 import { keyCacheOnDeployment, type WebpackConfigWithCache } from './src/lib/webpack-deployment-cache';
 
@@ -86,4 +88,6 @@ const nextConfig: NextConfig = {
   headers: async () => clientHintsForAdminOnly((await config.headers?.()) ?? []),
 };
 
-export default nextConfig;
+// Sentry wraps the finished config, `clientHintsForAdminOnly` included: it adds its webpack plugin (source maps,
+// the bundle's tree-shaking flags) and leaves the headers alone. What it does is `sentryBuildOptions`'s to say.
+export default withSentryConfig(nextConfig, sentryBuildOptions(process.env));

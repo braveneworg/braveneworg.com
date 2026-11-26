@@ -54,12 +54,30 @@ interface CspOptions {
    * Google: the tag's host for scripts, and the hosts it measures through.
    */
   googleAnalytics?: boolean;
+  /**
+   * The origin Sentry's browser SDK sends errors to, once the owner has set a
+   * DSN (`sentryIngestOrigin` in `sentry.ts`). With it, the policy also lets
+   * Session Replay start the compression worker it builds from a blob URL.
+   */
+  sentryIngest?: string;
 }
+
+/** Where a page may send requests: the site, Turnstile, Stripe, Vercel Analytics, and Google and Sentry once on. */
+const connectSrc = ({ googleAnalytics, sentryIngest }: Pick<CspOptions, 'googleAnalytics' | 'sentryIngest'>): string =>
+  [
+    "connect-src 'self'",
+    TURNSTILE,
+    STRIPE_API,
+    VERCEL_VITALS,
+    ...(googleAnalytics ? [GOOGLE_TAG_HOST, GOOGLE_ANALYTICS_HOSTS, GOOGLE_HOSTS] : []),
+    ...(sentryIngest ? [sentryIngest] : []),
+  ].join(' ');
 
 /**
  * The site's Content-Security-Policy. Scripts run only with this request's
  * nonce, or when a nonced script loads them (`'strict-dynamic'`): Next.js's
- * own scripts, Turnstile, Stripe.js, Vercel Analytics and the Google tag. The
+ * own scripts, Turnstile, Stripe.js, Vercel Analytics and the Google tag; Sentry's
+ * browser SDK is a chunk of the site's own. The
  * hosts listed beside `'strict-dynamic'` are for browsers that do not
  * understand it. The Google hosts are the ones its CSP guide lists for
  * Google Analytics without any Ads features (see `google-analytics.ts`).
@@ -70,6 +88,7 @@ export const buildCsp = ({
   mediaHost,
   framesYouTube = false,
   googleAnalytics = false,
+  sentryIngest,
 }: CspOptions): string =>
   [
     "default-src 'self'",
@@ -89,13 +108,8 @@ export const buildCsp = ({
       ...(mediaHost ? [mediaHost] : []),
       ...(googleAnalytics ? [GOOGLE_TAG_HOST, GOOGLE_ANALYTICS_HOSTS] : []),
     ].join(' '),
-    [
-      "connect-src 'self'",
-      TURNSTILE,
-      STRIPE_API,
-      VERCEL_VITALS,
-      ...(googleAnalytics ? [GOOGLE_TAG_HOST, GOOGLE_ANALYTICS_HOSTS, GOOGLE_HOSTS] : []),
-    ].join(' '),
+    connectSrc({ googleAnalytics, sentryIngest }),
+    ...(sentryIngest ? ["worker-src 'self' blob:"] : []),
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     // 'self', not 'none': the admin's Live Preview pane frames site pages
