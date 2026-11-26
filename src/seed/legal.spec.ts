@@ -92,7 +92,7 @@ describe('the privacy policy', () => {
   // and the analytics a visitor may allow.
   it('names every service provider the site sends personal information to', () => {
     expect(
-      ['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare', 'Google'].filter((name) => !text.includes(name))
+      ['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare', 'Google', 'Sentry'].filter((name) => !text.includes(name))
     ).toEqual([]);
   });
 
@@ -108,6 +108,26 @@ describe('the privacy policy', () => {
   it('says which presses, sent forms and payments Google Analytics records, and that nothing typed goes with them', () => {
     expect(text).toContain(
       'It also records when you press a link to call us, to email us, or to open our audit or quote page, when a form you send us is accepted, and when an audit is paid for, with the amount paid. We do not send Google Analytics anything you type into a form.'
+    );
+  });
+
+  // `DATA_COLLECTION` and `scrubEvent` (`src/lib/sentry.ts`) are what make this true.
+  it('says an error report carries nothing typed, no cookie and no name or email', () => {
+    expect(text).toContain(
+      'We do not send Sentry anything you type into a form, your cookies, or your name or email address.'
+    );
+  });
+
+  // `maskAllText`, `maskAllInputs`, `blockAllMedia` and `isTokenPage` (`browser-sentry.ts`).
+  it('says a replay hides every word, field and image and records nothing on a page with a private link', () => {
+    expect(text).toContain(
+      'in which every word, form field and image is hidden, and which records nothing on the page of an invoice, an estimate or an audit payment.'
+    );
+  });
+
+  it('says Sentry sets no cookie and what it keeps in session storage', () => {
+    expect(text).toContain(
+      "Sentry sets no cookie; while a page is open, it keeps a note in your browser's session storage"
     );
   });
 
@@ -218,6 +238,7 @@ describe('the privacy policy', () => {
       'https://resend.com/legal/privacy-policy',
       'https://vercel.com/legal/privacy-notice',
       'https://policies.google.com/privacy',
+      'https://sentry.io/privacy/',
       'https://www.mongodb.com/legal/privacy/privacy-policy',
       `mailto:${siteSettingsSeed.email}`,
     ]);

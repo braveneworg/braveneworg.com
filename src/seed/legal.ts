@@ -44,13 +44,26 @@ import { siteSettingsSeed } from './site-settings';
 //   `src/lib/key-events.ts`): a press on a phone, email, audit or quote
 //   link, a lead form the server accepted, and the audit fee once paid. An
 //   event is its name, and for the payment the amount; nothing a visitor
-//   typed goes with one.
+//   typed goes with one;
+// - Sentry receives error reports only when the owner has set a DSN (hence
+//   "may"): from the server, for an error thrown or logged with
+//   `payload.logger.error`; from the browser, for an uncaught error or one an
+//   error boundary caught, with a replay of the moments before it. What a
+//   report may hold is `DATA_COLLECTION` and `scrubEvent`
+//   (`src/lib/sentry.ts`): the user agent and no other header, no cookie,
+//   body, query string, user or local variable, and every token in an
+//   address hidden. No session, trace, log or metric is sent. A replay
+//   masks every word, field and image, starts on no page whose address
+//   holds a token and blocks every link to one, and keeps its session in
+//   the browser's session storage (`browser-sentry.ts`). "We have set Sentry
+//   not to store it" is the project's "Prevent Storing of IP Addresses"
+//   setting (`docs/sentry-setup.md`).
 //
 // The terms state no price: an audit costs what the checkout shows, and a
 // project costs what its proposal says.
 
 /** The day both documents were last changed. Move it with any change to their substance. */
-export const LEGAL_UPDATED = 'November 25, 2026';
+export const LEGAL_UPDATED = 'November 26, 2026';
 
 const { email, phone, locality, region } = siteSettingsSeed;
 
@@ -128,6 +141,10 @@ export const privacyPolicy: LexicalContent = richText(
     [
       bold('Google Analytics, if you allow it. '),
       'We may ask whether we may use Google Analytics to count visits to the Site. If you choose "Allow", Google Analytics sets cookies in your browser that tell one visitor from another and one visit from the next, and it records the pages you view, how you arrived, and general information about your device, your browser and the area you are browsing from. It also records when you press a link to call us, to email us, or to open our audit or quote page, when a form you send us is accepted, and when an audit is paid for, with the amount paid. We do not send Google Analytics anything you type into a form. If you choose "No thanks", or do not answer, Google Analytics is not loaded and none of this is collected.',
+    ],
+    [
+      bold('Error reports. '),
+      'When something on the Site fails, we may send a report of the error to Sentry, the service we use to find and fix problems. A report holds the error, the address of the page with any private link in it removed, your browser and its version, your operating system, and the steps the page took just before the error. When the error happens in your browser, the report may include a replay of the moments before it: a recording of what changed on the page, in which every word, form field and image is hidden, and which records nothing on the page of an invoice, an estimate or an audit payment. We do not send Sentry anything you type into a form, your cookies, or your name or email address. Your browser sends its report to Sentry directly, so Sentry receives your IP address; we have set Sentry not to store it.',
     ]
   ),
 
@@ -140,6 +157,7 @@ export const privacyPolicy: LexicalContent = richText(
     ['provide website design, development and care services to our clients;'],
     ['follow up with you about a request you made, a promo code you asked for or a waitlist you joined;'],
     ['protect the Site and our business from spam, fraud and abuse;'],
+    ['find and fix errors on the Site;'],
     ['understand how the Site is used and improve it; and'],
     ['keep business records, meet our legal obligations and enforce our agreements.']
   ),
@@ -178,6 +196,12 @@ export const privacyPolicy: LexicalContent = richText(
       '.',
     ],
     [
+      bold('Sentry'),
+      ' receives the error reports described above. ',
+      link('Sentry privacy policy', 'https://sentry.io/privacy/'),
+      '.',
+    ],
+    [
       bold('MongoDB'),
       ' hosts the database where audit requests, quote requests, waitlist entries, estimates and invoices are stored. ',
       link('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
@@ -198,7 +222,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'Cookies and similar technologies'),
   paragraph(
-    'We do not use cookies for advertising. Google Analytics sets cookies only if you allow it, as described above: "_ga" and one whose name begins with "_ga_", which last up to two years. Your answer is remembered in your browser\'s local storage, not in a cookie, so that we do not ask again on every page. If we have asked, you can change your answer at any time with the "Cookie settings" link at the bottom of any page. If you withdraw your permission, we switch Google Analytics off and delete its cookies.'
+    'We do not use cookies for advertising. Google Analytics sets cookies only if you allow it, as described above: "_ga" and one whose name begins with "_ga_", which last up to two years. Your answer is remembered in your browser\'s local storage, not in a cookie, so that we do not ask again on every page. If we have asked, you can change your answer at any time with the "Cookie settings" link at the bottom of any page. If you withdraw your permission, we switch Google Analytics off and delete its cookies. Sentry sets no cookie; while a page is open, it keeps a note in your browser\'s session storage so that the replay of an error belongs to one visit, and the note is gone when you close the tab.'
   ),
   paragraph(
     'Stripe and Cloudflare may set cookies or use similar technologies that are necessary for payment security, fraud prevention and telling people from bots when you pay for an audit or an invoice or submit a form. You can block or delete cookies in your browser settings, but payment and some forms may not work without them.'
@@ -209,7 +233,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'How long we keep your information'),
   paragraph(
-    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule.'
+    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider, and error reports by Sentry, according to their own retention schedules.'
   ),
   paragraph(
     'You may ask us to delete your information at any time, as described below. Information we delete may remain in backup copies for a limited time afterward.'
