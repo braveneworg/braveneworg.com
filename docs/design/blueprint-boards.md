@@ -22,17 +22,17 @@ the result at 390, 834 and 1280 beside the site.
 
 ## The social card
 
-`src/app/(frontend)/opengraph-image.png` is the home hero at 1200 × 630: the
-band with its glow, rings and wedge, the hero's own copy, and the phone with
-the screenshot the hero shows. Next reads the file by its name; its alt text
-is `opengraph-image.alt.txt` beside it, with no closing newline. A service, a
-case study, a town and a post each draw a card of their own; every other page
-shows this one, carried on by `parentCard` (`src/lib/seo/metadata.ts`), and
-`e2e/social-card.spec.ts` holds every sitemap route to a card. Its source is
-`og-image.html` in this folder, and `pnpm og:image` renders it. When the
-hero's headline, its eyebrow or its screenshot changes, change the source to
-match and render again; `scripts/og-image.spec.ts` holds the file to its size
-and to 300 kB.
+`src/app/(frontend)/opengraph-image.png` is a screenshot of the live home
+page at 1200 × 630: the header and the hero with its glow, rings, wedge and
+phone. It is the owner's own capture (2026-11-26) and has no source in the
+repository; a new one replaces the file. Next reads the file by its name;
+its alt text is `opengraph-image.alt.txt` beside it, with no closing
+newline. A service, a case study, a town and a post each draw a card of
+their own; every other page shows this one, carried on by `parentCard`
+(`src/lib/seo/metadata.ts`), and `e2e/social-card.spec.ts` holds every
+sitemap route to a card. `scripts/og-image.spec.ts` holds the file to its
+size and to 300 kB: a screenshot is cut to a 256-colour palette with
+`sharp` (`.png({ palette: true, colours: 256, effort: 10 })`) to get there.
 
 ## What row 3 is made of (2026-11-08)
 
