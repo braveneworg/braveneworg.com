@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { OG_SIZE } from '@/lib/seo/og-card';
 
 /**
- * `src/app/(frontend)/opengraph-image.png` is the site's social card: the
- * home hero drawn at 1200×630, rendered from `docs/design/og-image.html` by
- * `pnpm og:image` (`scripts/render-og-image.ts`). Next reads the file by its
- * name and writes the `og:image` tags of the root layout's segment from it;
+ * `src/app/(frontend)/opengraph-image.png` is the site's social card: a
+ * 1200×630 screenshot of the live home page, the owner's own capture
+ * (`docs/design/blueprint-boards.md`, "The social card"). Next reads the
+ * file by its name and writes the `og:image` tags of the root layout's segment from it;
  * the alt text comes from the `.alt.txt` beside it. A page that states its
  * own `openGraph` carries the card on with `parentCard`
  * (`src/lib/seo/metadata.ts`).
