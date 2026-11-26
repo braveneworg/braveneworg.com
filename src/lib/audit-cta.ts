@@ -1,3 +1,4 @@
+import { isPageHref } from '@/lib/routes';
 import type { CtaBannerBlock } from '@/payload-types';
 
 /**
@@ -14,28 +15,14 @@ export const AUDIT_BANNER: CtaBannerBlock = {
   cta: AUDIT_CTA,
 };
 
-/** Production serves `www` and redirects the bare domain to it; a link may name either. */
-const siteHost = (host: string): string => (host.startsWith('www.') ? host.slice('www.'.length) : host);
-
-const withoutTrailingSlash = (path: string): string => (path.endsWith('/') ? path.slice(0, -1) : path);
-
 /**
  * Whether a link leads to the audit page of this site: relative or absolute,
- * with or without a query, a hash or a trailing slash. Read against the
- * address of the page the link is on. Anything below the audit page (the pay
- * page) is a different page, and so is the same path on another site.
+ * with or without a query, a hash or a trailing slash (`isPageHref`). Read
+ * against the address of the page the link is on. Anything below the audit
+ * page (the pay page) is a different page, and so is the same path on
+ * another site.
  */
-export const isAuditHref = (href: string, pageUrl: string): boolean => {
-  if (!URL.canParse(href, pageUrl)) {
-    return false;
-  }
-
-  const link = new URL(href, pageUrl);
-
-  return (
-    siteHost(link.host) === siteHost(new URL(pageUrl).host) && withoutTrailingSlash(link.pathname) === AUDIT_CTA.href
-  );
-};
+export const isAuditHref = (href: string, pageUrl: string): boolean => isPageHref(href, pageUrl, AUDIT_CTA.href);
 
 /** A stand-in for the page's address where none is at hand: a site path resolves against it, and no real site matches it. */
 const ANY_PAGE = 'https://site.invalid/';

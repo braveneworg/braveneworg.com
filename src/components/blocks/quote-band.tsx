@@ -4,10 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { RichText } from '@/components/ui/rich-text';
 import { toTelHref } from '@/lib/phone';
+import { QUOTE_PATH } from '@/lib/routes';
 import type { QuoteBandBlock } from '@/payload-types';
-
-/** The quote page, where the form is. Fixed here: the band's button always leads to it. */
-const QUOTE_PATH = '/quote';
 
 interface QuoteBandProps extends QuoteBandBlock {
   /** The phone number from Site settings, as displayed. The Call button dials it. */
