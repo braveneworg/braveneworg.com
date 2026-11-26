@@ -224,10 +224,15 @@ const ACCESSIBILITY_POST: PostSeed = {
  * The third article, the owner's own: written in the admin, dated
  * 2026-11-22, published on 2026-11-23 and mirrored here from the live site
  * the same day, copied by a script, not retyped. No category, no hero
- * image, their search title and description as they typed them. One thing
- * is not as it is stored there: the spaces beside every link and every bold
- * run are ordinary ones, where the editor left non-breaking spaces (7 here,
- * 22 in the fourth article), as in the towns' copy.
+ * image, their search title and description as they typed them. Two things
+ * are not as they are stored there, and neither is the owner's wording. The
+ * spaces beside every link and every bold run are ordinary ones, where the
+ * editor left non-breaking spaces (7 here, 22 in the fourth article), as in
+ * the towns' copy. And no block states an alignment, where the editor
+ * stored "start" on every heading, paragraph and list item of both
+ * articles. The live page writes that out as left-aligned, which is how
+ * the text is drawn without it. A comparison with the live site shows both
+ * differences and means neither.
  */
 const MAINTENANCE_POST: PostSeed = {
   title: "Your Website Isn't Finished at Launch: Why Updates and Backups Matter",
