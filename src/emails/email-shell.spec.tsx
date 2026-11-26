@@ -33,6 +33,18 @@ describe('EmailShell', () => {
     });
   });
 
+  // The site header's letterhead rule: 3px of the orange across the top of the navy band, square-cornered as the
+  // header is, with the header's hairline under the band. Orange since 3e · 2.
+  it('opens with the orange letterhead rule over the navy band', async () => {
+    const header = (await email()).match(/<table[^>]*style="[^"]*background-color:#0b2545[^"]*"/)?.[0] ?? '';
+
+    expect({
+      rule: header.includes('border-top:3px solid #f97316'),
+      hairline: header.includes('border-bottom:1px solid #4a6a99'),
+      square: header.includes('border-radius:0'),
+    }).toEqual({ rule: true, hairline: true, square: true });
+  });
+
   it('sets the preview text and the language', async () => {
     const html = await email();
 

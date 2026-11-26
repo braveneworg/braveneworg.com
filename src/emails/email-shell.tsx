@@ -19,10 +19,22 @@ const INK = '#0b2545';
 const MUTED = '#3b4b66';
 const PAPER = '#f4f7fc';
 const LINE = '#d5deec';
+/** `orange`: the letterhead rule on navy. */
+const ORANGE = '#f97316';
+/** `ink-line`: the hairline under the site header. */
+const INK_LINE = '#4a6a99';
 
 const BODY = { margin: 0, padding: '24px 0', backgroundColor: PAPER, fontFamily: FONT_TEXT, color: INK } as const;
 const FRAME = { width: '100%', maxWidth: '600px', margin: '0 auto' } as const;
-const HEADER = { backgroundColor: NAVY, padding: '18px 32px', borderRadius: '8px 8px 0 0' } as const;
+// The site header's letterhead rule: 3px of the orange across the top of the band, square-cornered as the header
+// is (a rounded corner would taper the rule), with the header's hairline under it.
+const HEADER = {
+  backgroundColor: NAVY,
+  padding: '18px 32px',
+  borderTop: `3px solid ${ORANGE}`,
+  borderBottom: `1px solid ${INK_LINE}`,
+  borderRadius: 0,
+} as const;
 const CARD = {
   backgroundColor: '#ffffff',
   padding: '8px 32px 24px',
@@ -37,9 +49,9 @@ const FOOTER_LINK = { color: MUTED, textDecoration: 'underline' } as const;
 const LOGO = { path: '/imgs/email-logo.png', width: 264, height: 60 } as const;
 
 /**
- * The one branded shell every email wears: the header's navy band with the
- * mark and the name, a white card for the message, and the legal name with
- * a way back to the site. The mark and the name are one PNG, since email
+ * The one branded shell every email wears: the header's navy band, under the
+ * orange letterhead rule, with the mark and the name, a white card for the
+ * message, and the legal name with a way back to the site. The mark and the name are one PNG, since email
  * clients strip SVG; it is fetched from the site by absolute URL.
  */
 export const EmailShell = ({ preview, children }: EmailShellProps) => (
