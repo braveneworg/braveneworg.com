@@ -281,6 +281,8 @@ variable by hand: connecting each store to its environment under its prefix crea
   deploy. Never make a Vercel deployment check a required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
   with `vercel deploy` from a linked checkout. `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts` pin all of
   this.
+- **Logs.** Vercel drains the site's logs to Axiom, which keeps them 30 days and emails on an error line.
+  [`docs/axiom-setup.md`](docs/axiom-setup.md) has the account, the drain, the email monitor and a test.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
