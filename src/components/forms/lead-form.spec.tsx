@@ -29,6 +29,9 @@ interface Answer extends FormState<'email' | 'note'> {
 
 const action = vi.fn<(previous: Answer, formData: FormData) => Promise<Answer>>();
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
 const SITE_KEY = '1x00000000000000000000AA';
 
 type Overrides = Partial<Omit<LeadFormProps<Typed, Answer>, 'children'>>;
@@ -76,6 +79,12 @@ describe('LeadForm', () => {
   beforeEach(() => {
     turnstileProps.length = 0;
     action.mockResolvedValue({ success: true, ticket: 'T-1' });
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
   });
 
   it('names the form and posts it to the action, so a post reaches it with JavaScript off', () => {
@@ -183,11 +192,41 @@ describe('LeadForm', () => {
 
       expect(await screen.findByRole('status')).toHaveFocus();
     });
+
+    // A sent form is the conversion, not a press on its button: the event
+    // goes once the action has answered yes, and once only.
+    it('sends the form’s key event to Google Analytics, once', async () => {
+      const user = renderForm({ keyEvent: 'contact_form_submit' });
+
+      await submitWith(user, 'pat@example.com');
+      await screen.findByRole('status');
+
+      expect(gtag.mock.calls).toEqual([['event', 'contact_form_submit', {}]]);
+    });
+
+    // The invoice's pay button is a lead form and no conversion.
+    it('sends nothing for a form that names no key event', async () => {
+      const user = renderForm();
+
+      await submitWith(user, 'pat@example.com');
+      await screen.findByRole('status');
+
+      expect(gtag).not.toHaveBeenCalled();
+    });
   });
 
   describe('when the action refuses', () => {
     beforeEach(() => {
       action.mockResolvedValue({ success: false, error: 'Too many requests from your connection.' });
+    });
+
+    it('sends no key event', async () => {
+      const user = renderForm({ keyEvent: 'contact_form_submit' });
+
+      await submitWith(user, 'pat@example.com');
+      await screen.findByRole('alert');
+
+      expect(gtag).not.toHaveBeenCalled();
     });
 
     it('announces the action’s error and keeps the form', async () => {

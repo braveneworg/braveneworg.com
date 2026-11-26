@@ -106,7 +106,42 @@ const fillRequired = async (user: ReturnType<typeof userEvent.setup>): Promise<v
   await user.type(screen.getByLabelText('Email'), 'pat@example.com');
 };
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
+/** The key events sent to the Google tag so far, by name. */
+const keyEvents = (): unknown[] => gtag.mock.calls.map(([, name]) => name as unknown);
+
 describe('AuditForm', () => {
+  beforeEach(() => {
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
+  });
+
+  // The request is the conversion here; the payment is counted by the checkout.
+  it('sends its key event once the request is in', async () => {
+    vi.mocked(submitAuditRequest).mockResolvedValue({ success: true, payToken: TOKEN, amount: 250 });
+
+    await submitFilled();
+    await screen.findByRole('status');
+
+    expect(keyEvents()).toEqual(['audit_request_submit']);
+  });
+
+  // Refused for want of a slot: nothing was stored, so nothing is counted.
+  it('sends no key event for a request refused because audits are full', async () => {
+    vi.mocked(submitAuditRequest).mockResolvedValue({ success: false, full: FULL, error: FULL.message });
+
+    await submitFilled();
+    await screen.findByRole('alert');
+
+    expect(keyEvents()).toEqual([]);
+  });
+
   // 3e · 1: the audit is the orange button, and this is the audit itself.
   it('draws the request button in the orange', () => {
     renderForm();

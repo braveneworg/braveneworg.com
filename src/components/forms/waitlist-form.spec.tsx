@@ -26,7 +26,32 @@ const submitWith = async (user: ReturnType<typeof userEvent.setup>, email: strin
   await user.click(screen.getByRole('button', { name: 'Join the waitlist' }));
 };
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
+/** The key events sent to the Google tag so far, by name. */
+const keyEvents = (): unknown[] => gtag.mock.calls.map(([, name]) => name as unknown);
+
 describe('WaitlistForm', () => {
+  beforeEach(() => {
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
+  });
+
+  it('sends its key event once the entry is stored', async () => {
+    vi.mocked(joinWaitlist).mockResolvedValue({ success: true });
+    const user = renderForm();
+
+    await submitWith(user, 'pat@example.com');
+    await screen.findByRole('status');
+
+    expect(keyEvents()).toEqual(['waitlist_signup']);
+  });
+
   // Decision: email required, phone optional, and nothing else is asked.
   it('asks for an email and an optional phone number, and nothing else', () => {
     renderForm();

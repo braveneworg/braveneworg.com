@@ -20,7 +20,33 @@ const fillRequired = async (user: ReturnType<typeof userEvent.setup>): Promise<v
   await user.type(screen.getByLabelText('How can we help?'), 'Can you take on a site rebuild this winter?');
 };
 
+/** Stands in for the Google tag, which is on the page only for a visitor who allowed analytics. */
+const gtag = vi.fn();
+
+/** The key events sent to the Google tag so far, by name. */
+const keyEvents = (): unknown[] => gtag.mock.calls.map(([, name]) => name as unknown);
+
 describe('ContactForm', () => {
+  beforeEach(() => {
+    gtag.mockClear();
+    Reflect.set(globalThis, 'gtag', gtag);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
+  });
+
+  it('sends its key event once the message is sent', async () => {
+    vi.mocked(sendContactMessage).mockResolvedValue({ success: true });
+    const user = renderForm();
+    await fillRequired(user);
+
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByRole('status');
+
+    expect(keyEvents()).toEqual(['contact_form_submit']);
+  });
+
   it('labels every input visibly', () => {
     renderForm();
 

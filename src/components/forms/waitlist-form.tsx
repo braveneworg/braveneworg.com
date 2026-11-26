@@ -3,6 +3,7 @@
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { joinWaitlist } from '@/lib/actions/join-waitlist';
+import { KEY_EVENTS } from '@/lib/key-events';
 import { waitlistEntrySchema } from '@/lib/validation/waitlist-entry';
 
 import { LeadForm, LeadFormThanks } from './lead-form';
@@ -35,6 +36,7 @@ export const WaitlistForm = ({ turnstileSiteKey, nonce, prefill }: WaitlistFormP
     defaultValues={{ email: prefill?.email ?? '', phone: prefill?.phone ?? '' }}
     className="max-w-xl gap-5"
     submit={{ label: 'Join the waitlist' }}
+    keyEvent={KEY_EVENTS.waitlist}
     thanks={(_answer, { email }) => (
       <LeadFormThanks className="p-5">
         You’re on the waitlist. We’ll get in touch at {email} when a slot opens.
