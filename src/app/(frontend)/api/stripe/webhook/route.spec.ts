@@ -74,7 +74,8 @@ describe('POST /api/stripe/webhook', () => {
     }).toEqual({ status: 200, recorded: 0 });
   });
 
-  // 400: Stripe does not retry what it never signed.
+  // 400: what Stripe never signed is refused. Stripe retries a 400 like any
+  // answer but a 2xx, so a real event refused here is sent again.
   it('refuses a missing signature with 400', async () => {
     expect({
       status: (await post('{}', null)).status,
