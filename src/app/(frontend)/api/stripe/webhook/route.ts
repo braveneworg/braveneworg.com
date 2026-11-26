@@ -43,7 +43,10 @@ export async function POST(request: NextRequest) {
 
   try {
     event = StripeService.constructEvent(await request.text(), signature);
-  } catch {
+  } catch (error) {
+    // Logged, since a real event refused here means a wrong signing secret.
+    logger.error('Stripe webhook signature did not verify', { err: error });
+
     return new Response('Invalid signature', { status: 400 });
   }
 

@@ -86,6 +86,24 @@ describe('POST /api/stripe/webhook', () => {
     expect((await post()).status).toBe(400);
   });
 
+  // A real event refused here means a wrong signing secret, and nothing else would say so.
+  it('logs a bad signature as an error, with the reason Stripe gave', async () => {
+    const reason = new Error('No signatures found matching the expected signature for payload');
+
+    vi.mocked(StripeService.constructEvent).mockImplementation(() => {
+      throw reason;
+    });
+    await post();
+
+    expect(vi.mocked(logger.error).mock.calls).toEqual([['Stripe webhook signature did not verify', { err: reason }]]);
+  });
+
+  it('logs nothing for a request with no signature at all', async () => {
+    await post('{}', null);
+
+    expect(vi.mocked(logger.error).mock.calls).toEqual([]);
+  });
+
   // 500: Stripe retries, so a database blip is not a lost payment.
   it('answers 500 and logs when recording fails, so Stripe retries', async () => {
     vi.mocked(AuditPaymentService.recordCompletedSession).mockRejectedValue(new Error('Mongo: down'));
