@@ -1466,6 +1466,7 @@ describe('what a search result shows', () => {
   });
 
   // The accessibility article's description is the owner's, with the line break they typed in the admin.
+  // That is what is stored; `buildMetadata` puts it on one line for the page's tag.
   it('keeps every description on one line, but for the one the owner typed on two', () => {
     const described = [...pages, ...serviceSeeds, ...posts].map(({ slug, meta }) => ({
       slug,

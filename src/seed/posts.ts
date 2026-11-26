@@ -111,7 +111,8 @@ const ACCESSIBILITY_POST: PostSeed = {
   categories: [],
   // The owner's search title and description as the live site has them, the
   // line break in the description included. The seed held a shorter title
-  // and one line; the owner asked for the live site's (2026-11-26).
+  // and one line; the owner asked for the live site's (2026-11-26). The
+  // page's tag has it on one line all the same (`buildMetadata`).
   meta: {
     title: 'Why an accessible website matters to your customers',
     description:
