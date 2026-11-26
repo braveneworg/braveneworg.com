@@ -10,13 +10,11 @@ import {
   expiredGoogleAnalyticsCookies,
   GOOGLE_TAG_BOOTSTRAP,
   googleAnalyticsDisableFlag,
+  googleTag,
   googleTagSrc,
 } from '@/lib/google-analytics';
 
-type Gtag = (command: 'consent', action: 'update', consent: { analytics_storage: 'granted' | 'denied' }) => void;
-
-/** The function Google's snippet defines, once the tag has been started on this page. */
-const gtag = (): Gtag | undefined => Reflect.get(globalThis, 'gtag') as Gtag | undefined;
+import { KeyEventClicks } from './key-event-clicks';
 
 interface GoogleAnalyticsProps {
   /** The GA4 measurement ID. */
@@ -30,6 +28,10 @@ interface GoogleAnalyticsProps {
  * nothing is requested from Google and no cookie is set: the page shows the
  * question and waits (Google's "basic" consent mode). The answer is kept in
  * the browser, so a later visit loads the tag or stays quiet without asking.
+ *
+ * Beside the tag goes the listener for the presses that are key events
+ * (`KeyEventClicks`), so nothing is listened for, let alone sent, without a
+ * yes.
  *
  * A visitor can change the answer from the footer. A script cannot be
  * unloaded from a page that is already open, and the tag holds events it has
@@ -51,7 +53,7 @@ export const GoogleAnalytics = ({ id, nonce }: GoogleAnalyticsProps) => {
       return;
     }
 
-    const tag = gtag();
+    const tag = googleTag();
 
     Reflect.set(globalThis, googleAnalyticsDisableFlag(id), choice === 'denied');
     tag?.('consent', 'update', { analytics_storage: choice });
@@ -76,6 +78,7 @@ export const GoogleAnalytics = ({ id, nonce }: GoogleAnalyticsProps) => {
             {GOOGLE_TAG_BOOTSTRAP}
           </Script>
           <Script src={googleTagSrc(id)} strategy="afterInteractive" nonce={nonce} />
+          <KeyEventClicks />
         </>
       ) : null}
     </>

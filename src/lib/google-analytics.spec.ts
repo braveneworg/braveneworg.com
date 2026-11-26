@@ -5,6 +5,7 @@ import {
   GOOGLE_TAG_BOOTSTRAP,
   googleAnalyticsDisableFlag,
   googleAnalyticsId,
+  googleTag,
   googleTagSrc,
 } from './google-analytics';
 
@@ -123,5 +124,23 @@ describe('expiredGoogleAnalyticsCookies', () => {
 
   it('writes nothing when there is no cookie at all', () => {
     expect(expiredGoogleAnalyticsCookies('', 'www.example.com')).toEqual([]);
+  });
+});
+
+describe('googleTag', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'gtag');
+  });
+
+  it('is the function Google’s snippet defined on the page', () => {
+    const gtag = vi.fn();
+    Reflect.set(globalThis, 'gtag', gtag);
+
+    expect(googleTag()).toBe(gtag);
+  });
+
+  // The snippet runs only for a visitor who allowed analytics.
+  it('is undefined on a page where the snippet has not run', () => {
+    expect(googleTag()).toBeUndefined();
   });
 });

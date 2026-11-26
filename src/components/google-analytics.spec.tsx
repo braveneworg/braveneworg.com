@@ -88,6 +88,56 @@ describe('GoogleAnalytics', () => {
     });
   });
 
+  // The presses that are key events are listened for only where the tag is.
+  describe('key events', () => {
+    const gtag = vi.fn();
+
+    /** The events sent to the tag, by name: the consent commands are not events. */
+    const events = (): unknown[] =>
+      gtag.mock.calls.filter(([command]) => command === 'event').map(([, name]) => name as unknown);
+
+    const renderWithPhoneLink = (): void => {
+      render(
+        <>
+          <GoogleAnalytics id={ID} />
+          <a href="tel:+19195550100">Call</a>
+        </>
+      );
+    };
+
+    beforeEach(() => {
+      gtag.mockClear();
+      Reflect.set(globalThis, 'gtag', gtag);
+    });
+
+    it('are sent for a visitor who allowed analytics', () => {
+      localStorage.setItem(ANALYTICS_CONSENT_KEY, 'granted');
+      renderWithPhoneLink();
+
+      fireEvent.click(screen.getByRole('link', { name: 'Call' }));
+
+      expect(events()).toEqual(['phone_call_click']);
+    });
+
+    // `gtag` is left on the page here on purpose: it is the listener that must be missing.
+    it('are not sent for a visitor who refused', () => {
+      localStorage.setItem(ANALYTICS_CONSENT_KEY, 'denied');
+      renderWithPhoneLink();
+
+      fireEvent.click(screen.getByRole('link', { name: 'Call' }));
+
+      expect(events()).toEqual([]);
+    });
+
+    it('are not sent before the visitor has answered', () => {
+      renderWithPhoneLink();
+
+      fireEvent.click(screen.getByRole('link', { name: 'Call' }));
+
+      expect(events()).toEqual([]);
+    });
+  });
+
   describe('on a later visit', () => {
     it('loads the tag without asking a visitor who allowed it', () => {
       localStorage.setItem(ANALYTICS_CONSENT_KEY, 'granted');
