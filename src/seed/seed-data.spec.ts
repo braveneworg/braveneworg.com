@@ -1068,6 +1068,12 @@ describe('post seeds', () => {
     ]);
   });
 
+  // The seed gave it a shorter search title (2026-11-19) that never reached the live article, which has
+  // none. The owner asked for the live site's (2026-11-26), so a result shows the headline.
+  it('give the first article no search title of its own, as on the live site', () => {
+    expect(post.meta).toBeUndefined();
+  });
+
   // Owner, 2026-11-23: every article says who wrote it. The live site stores no name on any of the four,
   // so each reads as the owner's, and the seed says the same.
   it('name the owner as the writer of every article', () => {
@@ -1195,13 +1201,13 @@ describe('post seeds', () => {
       });
     });
 
-    // The owner's search title was 72 characters with the business name after it; they asked for it to be
-    // shortened (2026-11-19). The description is theirs, on one line: its line break went into the meta tag.
-    it("carries the owner's search title, cut to fit a result, and their description on one line", () => {
+    // The seed held a shorter title and the description on one line (2026-11-19). The owner asked for the
+    // live site's own (2026-11-26): the title in full and the description with the line break they typed.
+    it("carries the owner's search title and description, as the live site has them", () => {
       expect(accessibility.meta).toEqual({
-        title: 'Why an accessible website matters',
+        title: 'Why an accessible website matters to your customers',
         description:
-          'Many businesses hear "accessibility" and think of a legal checkbox. An accessible website helps people see the screen, use a mouse, or hear a video.',
+          'Many businesses hear "accessibility" and think of a legal checkbox.\nAn accessible website helps people see the screen, use a mouse, or hear a video.',
       });
     });
 
@@ -1425,11 +1431,14 @@ describe('what a search result shows', () => {
     expect(serviceSeeds.filter((seed) => !/website/i.test(searchTitle(seed))).map(({ slug }) => slug)).toEqual([]);
   });
 
-  // Two search titles are the owner's own, typed in the admin (mirrored 2026-11-23), and the seed corrects
-  // nothing in the owner's wording. With the business name after them they run past what a result shows
-  // (75 and 78 characters), until the owner shortens them there.
-  it('titles every article within what a result shows, but for the two titles the owner typed', () => {
+  // An article's search title is the live site's, never one shortened here (owner, 2026-11-26). With the
+  // business name after it each of the four runs past what a result shows (64, 72, 75 and 78 characters),
+  // and stays that way until the owner shortens it in the admin. The first has none of its own, so it is
+  // the headline.
+  it('titles every article as the live site does, though each runs past what a result shows', () => {
     expect(tooLong(posts)).toEqual([
+      'Why your website loses customers on a phone | Brave New Org, LLC',
+      'Why an accessible website matters to your customers | Brave New Org, LLC',
       'Your Website at Launch: Why Updates and Backups Matter | Brave New Org, LLC',
       'How We Get Your Business Found in Local Search and Beyond | Brave New Org, LLC',
     ]);
@@ -1456,9 +1465,15 @@ describe('what a search result shows', () => {
     ).toEqual([]);
   });
 
-  it('keeps every description on one line', () => {
-    const descriptions = [...pages, ...serviceSeeds, ...posts].map(({ meta }) => meta?.description ?? '');
+  // The accessibility article's description is the owner's, with the line break they typed in the admin.
+  it('keeps every description on one line, but for the one the owner typed on two', () => {
+    const described = [...pages, ...serviceSeeds, ...posts].map(({ slug, meta }) => ({
+      slug,
+      description: meta?.description ?? '',
+    }));
 
-    expect(descriptions.filter((description) => description.includes('\n'))).toEqual([]);
+    expect(described.filter(({ description }) => description.includes('\n')).map(({ slug }) => slug)).toEqual([
+      'an-accessible-website-is-one-more-customers-can-use',
+    ]);
   });
 });

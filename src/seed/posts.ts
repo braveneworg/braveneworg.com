@@ -22,9 +22,9 @@ const phonePost = (categories: SeedIds): PostSeed => ({
   // Noon UTC so the date reads as the 11th in Wake Forest's time zone.
   publishedAt: '2026-11-11T12:00:00.000Z',
   categories: idsFor(categories, 'categories', [FOR_OWNERS]),
-  // The headline with the business name after it is 64 characters, and a
-  // search result shows about 60. The page keeps the headline.
-  meta: { title: 'Why websites lose customers on a phone' },
+  // No search title of its own, as on the live site: a result shows the
+  // headline. The seed held a shorter one that never reached the live
+  // article, and the owner asked for the live site's (2026-11-26).
   _status: 'published',
   content: richText(
     paragraph(
@@ -109,13 +109,13 @@ const ACCESSIBILITY_POST: PostSeed = {
   // Noon UTC, as the owner dated it, so the date reads as the 15th in Wake Forest's time zone.
   publishedAt: '2026-11-15T12:00:00.000Z',
   categories: [],
-  // The owner's SEO title, cut to fit a search result with the business name
-  // after it (72 characters before, 54 now), and their description on one
-  // line: the line break in it went into the meta tag as it was.
+  // The owner's search title and description as the live site has them, the
+  // line break in the description included. The seed held a shorter title
+  // and one line; the owner asked for the live site's (2026-11-26).
   meta: {
-    title: 'Why an accessible website matters',
+    title: 'Why an accessible website matters to your customers',
     description:
-      'Many businesses hear "accessibility" and think of a legal checkbox. An accessible website helps people see the screen, use a mouse, or hear a video.',
+      'Many businesses hear "accessibility" and think of a legal checkbox.\nAn accessible website helps people see the screen, use a mouse, or hear a video.',
   },
   _status: 'published',
   content: richText(
