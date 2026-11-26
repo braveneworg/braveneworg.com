@@ -106,8 +106,17 @@ const articleTimes = ({
 });
 
 /**
+ * A description as a search result shows it: one line. An editor can type
+ * one on two lines in the admin, and an excerpt has paragraphs; the line
+ * breaks stay in what is stored and never reach the tag.
+ */
+const onOneLine = (description: string | null | undefined): string =>
+  (description ?? '').replaceAll(/\s+/g, ' ').trim();
+
+/**
  * Page metadata from the plugin-seo fields, with the page's own title and
- * description as fallbacks and a canonical URL on `NEXT_PUBLIC_SERVER_URL`.
+ * description as fallbacks, put on one line, and a canonical URL on
+ * `NEXT_PUBLIC_SERVER_URL`.
  * Without a meta image, the card is the route's own `opengraph-image`, or
  * the parent's when the caller hands it in as `card`.
  */
@@ -122,7 +131,7 @@ export const buildMetadata = ({
   card,
 }: MetadataInput): Metadata => {
   const pageTitle = meta?.title || title;
-  const pageDescription = meta?.description || description || undefined;
+  const pageDescription = onOneLine(meta?.description || description) || undefined;
   const url = absoluteUrl(path);
 
   return {

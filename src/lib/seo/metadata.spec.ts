@@ -59,6 +59,27 @@ describe('buildMetadata', () => {
     ).toMatchObject({ title: 'SEO title', description: 'SEO description' });
   });
 
+  // An editor can type a description on two lines in the admin, and an excerpt has paragraphs. A search
+  // result is one line, so the line break never reaches the tag.
+  it('puts a description typed on more than one line on one', () => {
+    const { description, openGraph } = buildMetadata({
+      meta: { description: 'A legal checkbox.\nAn accessible website.' },
+      title: 'Post',
+      path: '/blog/post',
+    });
+
+    expect([description, openGraph?.description]).toEqual([
+      'A legal checkbox. An accessible website.',
+      'A legal checkbox. An accessible website.',
+    ]);
+  });
+
+  it('does the same for the description a page falls back to', () => {
+    expect(
+      buildMetadata({ title: 'Post', description: ' First paragraph.\n\nSecond one. ', path: '/blog/post' }).description
+    ).toBe('First paragraph. Second one.');
+  });
+
   it('falls back to the page title and description', () => {
     expect(
       buildMetadata({

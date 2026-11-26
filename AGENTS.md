@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -334,6 +334,13 @@ pnpm run format               # Prettier write (format:check = no write)
   resolves no document to an address (`hrefOf`), so an internal link is
   drawn as a link to "#".
   See `docs/lessons/payload/an-internal-link-in-rich-text-went-nowhere.md`.
+  An article's search title and description are the live site's, word for
+  word, never shortened in the seed (owner, 2026-11-26). `buildMetadata`
+  puts every description on one line, so a line break typed in the admin
+  never reaches the page's tag. The seed is what CI builds its site from:
+  before pushing a change to it, run the e2e specs that walk the sitemap
+  against a site built and seeded from the branch.
+  See `docs/lessons/testing/a-seed-change-met-a-rule-only-the-built-site-is-held-to.md`.
 - A town page (`/web-design/[town]`) opens with what is the town's own:
   its heading and copy beside a photograph of the town, with one of a
   neighborhood laid over its corner (`town-place.tsx`). A photograph that
