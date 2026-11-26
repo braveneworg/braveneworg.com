@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
@@ -59,6 +61,19 @@ const cspRefused = (page: Page): Promise<string[]> =>
 const analyticsCookies = (page: Page): Promise<string[]> =>
   page.evaluate(() => document.cookie.split('; ').filter((cookie) => cookie.startsWith('_ga')));
 
+/**
+ * The key events the site has handed the tag so far, by name. The stand-in
+ * tag sends nothing on, so the commands stay in the data layer as given.
+ * `undefined` on a page where Google's snippet never ran.
+ */
+const keyEvents = (page: Page): Promise<unknown[] | undefined> =>
+  page.evaluate(() =>
+    (Reflect.get(globalThis, 'dataLayer') as ArrayLike<unknown>[] | undefined)
+      ?.map((command) => Array.from(command))
+      .filter(([command]) => command === 'event')
+      .map(([, name]) => name)
+  );
+
 test('a first visit is asked, and nothing is requested from Google or stored before an answer', async ({ page }) => {
   const requests = await watchGoogle(page);
 
@@ -108,6 +123,64 @@ test('Allow loads the Google tag under the CSP, on that page and the ones after 
   await expect.poll(() => requests).toEqual([tag, tag]);
   await expect(banner(page)).toBeHidden();
   expect(await cspRefused(page)).toEqual([]);
+});
+
+// Four of the key events are a press on a link, wherever it is drawn. The quote band has three of them side by
+// side; the fourth is the header's audit button. The site's own links move from page to page without a load, so the
+// data layer keeps what was sent on the page before.
+test('a press on a phone, an email, a quote or an audit link sends its key event, for a visitor who allowed analytics', async ({
+  page,
+}) => {
+  const requests = await watchGoogle(page);
+
+  await page.goto('/');
+  await banner(page).getByRole('button', { name: 'Allow' }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  const band = page.getByRole('region', { name: 'Request a quote' });
+
+  await band.getByRole('link', { name: /^Call / }).click();
+  await band.getByRole('link', { name: /@/ }).click();
+  await band.getByRole('link', { name: 'Request a quote' }).click();
+  await expect(page).toHaveURL(/\/quote$/);
+  await page.getByRole('banner').getByRole('link', { name: 'Request a website audit' }).click();
+  await expect(page).toHaveURL(/\/audit$/);
+
+  expect(await keyEvents(page)).toEqual(['phone_call_click', 'email_click', 'quote_cta_click', 'audit_cta_click']);
+});
+
+// Five of the key events are a lead form the server accepted. The quote form stands for them all here: the event
+// is the shell's (`LeadForm`), and a form names only which one. Cloudflare's test keys always pass.
+test('a form that was sent and accepted sends its key event, once', async ({ page }) => {
+  const requests = await watchGoogle(page);
+  // An address of its own, from the documentation range: every form shares one rate limit per address.
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.113.${randomInt(1, 255)}` });
+
+  await page.goto('/quote');
+  await banner(page).getByRole('button', { name: 'Allow' }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  await page.getByLabel('First name').fill('E2E');
+  await page.getByLabel('Last name').fill(`Key event ${Date.now()}`);
+  await page.getByLabel('Email').fill('e2e-key-event@example.com');
+  await page.getByLabel('How may we assist you?').fill('A booking page for my salon.');
+  await expect(page.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByText('Thanks. We have your request and will be in touch soon.')).toBeVisible();
+
+  expect(await keyEvents(page)).toEqual(['quote_request_submit']);
+});
+
+test('a visitor who refused sends no key event: there is no tag to hand one to', async ({ page }) => {
+  const requests = await watchGoogle(page);
+
+  await page.goto('/');
+  await banner(page).getByRole('button', { name: 'No thanks' }).click();
+  await expect(banner(page)).toBeHidden();
+  const band = page.getByRole('region', { name: 'Request a quote' });
+  await band.getByRole('link', { name: /^Call / }).click();
+  await band.getByRole('link', { name: 'Request a quote' }).click();
+  await expect(page).toHaveURL(/\/quote$/);
+
+  expect({ events: await keyEvents(page), requests }).toEqual({ events: undefined, requests: [] });
 });
 
 test('Cookie settings in the footer takes a yes back: the page loads again without the tag or its cookies', async ({
