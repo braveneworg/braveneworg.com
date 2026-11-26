@@ -1,6 +1,6 @@
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-22
+Last updated: 2026-11-25
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -606,6 +606,24 @@ pnpm run format               # Prettier write (format:check = no write)
   `e2e/analytics-consent.spec.ts` holds all of it, with Google's hosts
   answered locally; every other spec starts as a visitor who refused.
   See `docs/lessons/testing/a-stand-in-script-hid-what-the-real-tag-sent.md`.
+- The site sends Google Analytics ten key events and no more (owner's limit,
+  2026-11-25): `KEY_EVENTS` in `src/lib/key-events.ts` is the whole list,
+  and `sendKeyEvent` the one way to send one. It does nothing without the
+  tag, so nothing is sent without a yes. Four are a press on a link (a
+  phone number, an email address, the audit page, the quote page), read
+  from the link's address by `keyEventForLink` and heard by one listener,
+  `KeyEventClicks`, which `GoogleAnalytics` mounts beside the tag: never
+  give a link a handler or a marker of its own for this. Five are a lead
+  form the action accepted, never the press on its button: a form names its
+  event in `LeadForm`'s `keyEvent`, and one that is no conversion (the
+  invoice's pay button) names none. One is the audit fee, sent with its
+  amount by `AuditCheckout` when the server confirms a payment made on that
+  page. An event carries its name and nothing a visitor typed. The owner
+  marks each name as a key event in the Analytics console by hand (README
+  "Production setup"), so a renamed event is counted as nothing until it is
+  marked again: do not rename one, and an eleventh takes the place of one
+  of the ten. The payment is not Google's `purchase`, which must carry a
+  transaction ID the browser does not have.
 
 ## Conventions
 
