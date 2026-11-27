@@ -1,7 +1,10 @@
 # src/ — Architecture & TypeScript
 
 Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
-[`src/lib/AGENTS.md`](lib/AGENTS.md) (server layer). Lessons: load
+[`src/components/AGENTS.md`](components/AGENTS.md) (design system),
+[`src/lib/AGENTS.md`](lib/AGENTS.md) (server layer),
+[`src/collections/AGENTS.md`](collections/AGENTS.md) (Payload),
+[`src/seed/AGENTS.md`](seed/AGENTS.md) (the seed). Lessons: load
 `docs/lessons/react-nextjs/` before UI/bundling work.
 
 ## Architecture
@@ -29,7 +32,7 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
 - Repositories are `'server-only'`, return types from `src/payload-types.ts`,
   and are cached and tagged per collection or global from
   `src/lib/cache-tags.ts`. Collection hooks invalidate those tags; nothing
-  else does.
+  else does. The full rules: `src/lib/repositories/AGENTS.md`.
 
 ## TypeScript
 
@@ -39,10 +42,13 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
   components and hooks). `interface` for object shapes; discriminated unions
   for variants; `as const` over enums. Reuse existing types before adding new
   ones.
-- Arrow functions over `function` (enforced by `func-style` +
-  `prefer-arrow-callback`; App Router special files are exempted in config).
-  Code needing `this` / `arguments` / `new` → use a `class` or restructure;
-  never suppress.
+- Arrow functions over `function`, enforced by core `func-style` +
+  `prefer-arrow-callback`, both native to oxlint. App Router special files
+  (`page`, `layout`, `route`, …) are exempt in `.oxlintrc.json`, matching the
+  old ESLint setup. Code needing `this` / `arguments` / `new` → use a `class`
+  or restructure; never suppress. `eslint-plugin-perfectionist` and
+  `eslint-plugin-prefer-arrow-functions` are **not** options here — both
+  depend on `@typescript-eslint/utils` and would reintroduce the TS 7 break.
 - Named exports only — except App Router files that require a default export
   (`page`, `layout`, `loading`, `error`, `not-found`, `template`, `default`,
   `route`, `middleware`).
@@ -51,6 +57,11 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
   genuinely inapplicable — scope it in `.oxlintrc.json`.
 - Prefer destructuring everywhere, including function parameters. Implicit
   return for single-expression bodies; no parens around single params.
+- Import order is `simple-import-sort` (not `import/order`, which oxlint
+  lacks and whose namespace would collide with oxlint's built-in `import`
+  plugin). Groups: side-effect → `node:` → react → next → external → `@/` →
+  parent → sibling, blank line between each. Always autofixable — run
+  `pnpm run lint`, never hand-sort.
 - Imports use path aliases — never `../../` traversal except adjacent files:
   `@/*`→`src/*`, `@/components/*`→`src/components/*`,
   `@/hooks/*`→`src/hooks/*`, `@/lib/*`→`src/lib/*`,
@@ -67,6 +78,8 @@ Deeper rules: [`src/app/AGENTS.md`](app/AGENTS.md) (UI, forms, styling),
 - Deterministic and independent of network, time, and ordering. Remove
   orphaned tests when code is deleted, and orphaned code when tests are
   removed.
+- Vitest transforms with **oxc**, not esbuild — an `esbuild` block in
+  `vitest.config.ts` is silently ignored. Use `oxc: { target: … }`.
 - Target 90–95% coverage (exclude config, types, interfaces, generated code);
   don't regress the `COVERAGE_METRICS.md` baseline.
 
