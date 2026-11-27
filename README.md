@@ -349,8 +349,8 @@ variable by hand: connecting each store to its environment under its prefix crea
 - **Sentry.** Off until `NEXT_PUBLIC_SENTRY_DSN` holds the project's DSN; with `SENTRY_ORG`, `SENTRY_PROJECT` and
   `SENTRY_AUTH_TOKEN` on the Production environment, the deploy's build also uploads source maps. Built for the free
   Developer plan: errors only, and a masked replay only of a session that met one.
-  The owner keeps the steps in Sentry and Vercel outside the repository, including the IP setting the
-  privacy policy promises.
+  The owner keeps the steps in Sentry and Vercel outside the repository. One setting is named here because the privacy
+  policy promises it: the project's Settings > Security & Privacy > **Prevent Storing of IP Addresses** must be on.
 
 - **Key events.** For a visitor who allowed analytics the site sends Google Analytics ten events of its own, listed in
   `src/lib/key-events.ts`. Sending an event does not make it a key event: mark each name below as one, once, in the
