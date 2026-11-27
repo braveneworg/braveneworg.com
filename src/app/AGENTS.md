@@ -1,7 +1,8 @@
 # src/app/ and src/components/ — UI: components, forms, styling
 
-Read with [`src/AGENTS.md`](../AGENTS.md). Load `docs/lessons/react-nextjs/`
-before UI or bundling work.
+Read with [`src/AGENTS.md`](../AGENTS.md). The design system (the boards,
+colour, links, blocks) is in [`src/components/AGENTS.md`](../components/AGENTS.md).
+Load `docs/lessons/react-nextjs/` before UI or bundling work.
 
 These rules cover both directories. Routes, layouts and pages live in
 `src/app/`; every component lives in `src/components/`, outside the App Router
@@ -49,3 +50,27 @@ so that nothing under `app/` is anything but routing.
 - Use `next/image` for images. Memoize (`memo` / `useCallback` / `useMemo`)
   only where profiling shows it helps — never by default. Content is cached
   on the server by the repositories; never add a client-side content cache.
+
+## Accessibility and performance budgets
+
+- `pnpm e2e` runs axe (WCAG 2.2 AA) on every sitemap route and must report no
+  violations. Every page keeps the header `tel:` link and, below `lg`, the
+  sticky Call / Get-audit bar. CI runs it after the build, and a change that
+  fails it, or any other CI gate, does not merge.
+- `pnpm e2e` also holds every sitemap route but the home page to the fold
+  (`e2e/fold.spec.ts`): on a 1280 × 720 laptop and on a 768 × 1024 tablet,
+  above its sticky bar, the first content after the band that holds the h1
+  starts above it. A hero's phone hangs over the block below instead of
+  pushing it down: the hero marks its band `data-hang`, and a block that can
+  stand beside the hang takes `beside-hang` (`src/app/globals.css`). A new
+  block that follows a hero either takes it or gets the white the band
+  leaves below itself. The home page keeps the boards' landing hero and is
+  the one exception.
+- Performance is **not enforced automatically**. Lighthouse was removed from
+  CI, so the budgets (mobile preset, on `/`, `/services`,
+  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
+  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
+  owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
+  Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
+  has the steps. Lighthouse's SEO score should be 1 (indexing:
+  `src/lib/AGENTS.md`, "Security headers").
