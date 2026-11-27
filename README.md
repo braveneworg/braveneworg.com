@@ -403,8 +403,8 @@ every sitemap route, and `robots.txt`, in whichever state the constant is in. To
 the same steps with `false`, `Disallow: /`, `noindex, nofollow` and the header present):
 
 1. In a pull request of its own, set `SITE_INDEXABLE` and change the pin in `src/lib/seo/indexing.spec.ts` to match.
-   Nothing else changes in code. Update the sentence about it in `AGENTS.md` ("Performance and accessibility
-   budgets") and the paragraphs above.
+   Nothing else changes in code. Update the sentence about it in `src/lib/AGENTS.md` ("Security headers") and the
+   paragraphs above.
 2. Merge it, which deploys to Production.
 3. After opening, on the production domain, `https://www.braveneworg.com/robots.txt` should read `Allow: /`. View the source of `/`
    and one other page: the `<meta name="robots"` tag should read `index, follow`, and the response headers should
@@ -898,8 +898,8 @@ and desktop layouts switch at `md`; the sticky Call / Get-audit bar stays below 
   files to `tsc` makes it ignore `tsconfig.json` and pass on code the build rejects. Its globs are also the whole of
   what the staged gate covers: a directory with no entry is committed unlinted, so add one when you add code.
 
-Full contributor and AI-agent guidelines live in [`AGENTS.md`](AGENTS.md), with per-directory guides in
-[`src/AGENTS.md`](src/AGENTS.md), [`src/app/AGENTS.md`](src/app/AGENTS.md), and [`src/lib/AGENTS.md`](src/lib/AGENTS.md).
+Full contributor and AI-agent guidelines live in [`AGENTS.md`](AGENTS.md), with per-directory guides listed in its
+"Directory guides" table. No guide may pass 200 lines (`scripts/agents-md.spec.ts`).
 
 ## Why oxlint and not ESLint?
 
