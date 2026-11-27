@@ -23,7 +23,11 @@ invoicing).
   (an error by `console.error`, so to stderr), and an `Error` among the
   details keeps its name, message and stack. Every error line is also handed
   to the reporter set with `reportErrorsTo`, Sentry once it is started, with
-  its message and the Error and none of the other details. Payload's own
+  its message and the Error and none of the other details. The reporter is
+  kept on `globalThis`: Next bundles the logger into the instrumentation and
+  into each route apart, so state in the module is not shared.
+  See `docs/lessons/react-nextjs/module-state-was-not-shared-across-server-bundles.md`.
+  Payload's own
   messages and the CLI scripts (`scripts/`) stay on Payload's logger: its
   config takes no winston logger. Vercel drains the logs to Axiom
   (`docs/axiom-setup.md`).
@@ -134,8 +138,11 @@ invoicing).
   That is true only while the project's Settings > Security & Privacy >
   "Prevent Storing of IP Addresses" is on: the browser sends its report
   straight to Sentry, so no code here can drop the address.
-- The server starts it in `src/instrumentation.ts` (`onRequestError`, and
-  the pino integration for every `payload.logger.error`); the browser
+- The server starts it in `src/instrumentation.ts`: `onRequestError` for
+  what is thrown, `reportErrorsTo` for every `logger.error` (in Node.js
+  only; the edge runtime loads no logger), and the pino integration for
+  Payload's own error messages. A line with an Error is reported as that
+  Error, one without as an error message. The browser
   fetches the SDK only once the page is idle (`src/lib/browser-sentry.ts`),
   so nothing imports `@sentry/nextjs` in client code but that loader.
 - What a report may hold is `DATA_COLLECTION` and `scrubEvent`

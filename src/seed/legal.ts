@@ -47,7 +47,7 @@ import { siteSettingsSeed } from './site-settings';
 //   typed goes with one;
 // - Sentry receives error reports only when the owner has set a DSN (hence
 //   "may"): from the server, for an error thrown or logged with
-//   `payload.logger.error`; from the browser, for an uncaught error or one an
+//   `logger.error` (its message and Error only) or by Payload; from the browser, for an uncaught error or one an
 //   error boundary caught, with a replay of the moments before it. What a
 //   report may hold is `DATA_COLLECTION` and `scrubEvent`
 //   (`src/lib/sentry.ts`): the user agent and no other header, no cookie,

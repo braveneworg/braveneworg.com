@@ -1,3 +1,4 @@
+import type { ErrorReporter } from './logger';
 import { DATA_COLLECTION, dropAll, scrubBreadcrumb, scrubEvent } from './sentry';
 import { type ServerSentry, startServerSentry } from './server-sentry';
 
@@ -10,7 +11,18 @@ const fakeSentry = () => ({
   init: vi.fn<ServerSentry['init']>(),
   pinoIntegration: vi.fn<ServerSentry['pinoIntegration']>(() => PINO),
   httpIntegration: vi.fn<ServerSentry['httpIntegration']>(() => HTTP),
+  captureException: vi.fn<ServerSentry['captureException']>(),
+  captureMessage: vi.fn<ServerSentry['captureMessage']>(),
 });
+
+/** Starts Sentry with a fake `reportErrorsTo` and returns the reporter it was handed. */
+const startedReporter = (sentry: ReturnType<typeof fakeSentry>): ErrorReporter | undefined => {
+  const reportErrorsTo = vi.fn<(reporter: ErrorReporter) => void>();
+
+  startServerSentry(sentry, { NEXT_PUBLIC_SENTRY_DSN: DSN }, reportErrorsTo);
+
+  return reportErrorsTo.mock.calls[0]?.[0];
+};
 
 const optionsOf = (sentry: ReturnType<typeof fakeSentry>): Record<string, unknown> => ({
   ...sentry.init.mock.calls[0]?.[0],
@@ -117,5 +129,38 @@ describe('startServerSentry', () => {
       HTTP,
       PINO,
     ]);
+  });
+
+  it("hands the logger's error lines to Sentry", () => {
+    const sentry = fakeSentry();
+
+    expect(startedReporter(sentry)).toBeTypeOf('function');
+  });
+
+  it('reports an error line that carries an Error as that Error', () => {
+    const sentry = fakeSentry();
+    const error = new Error('Stripe refused the session');
+
+    startedReporter(sentry)?.({ message: 'Checkout failed', error });
+
+    expect(sentry.captureException).toHaveBeenCalledWith(error);
+  });
+
+  // A made-up Error would give every such line the reporter's stack, and Sentry would group them all as one issue.
+  it('reports an error line without an Error as an error message, grouped by its words', () => {
+    const sentry = fakeSentry();
+
+    startedReporter(sentry)?.({ message: 'Email not sent' });
+
+    expect(sentry.captureMessage).toHaveBeenCalledWith('Email not sent', 'error');
+  });
+
+  it("leaves the logger's reporter alone without a DSN", () => {
+    const sentry = fakeSentry();
+    const reportErrorsTo = vi.fn<(reporter: ErrorReporter) => void>();
+
+    startServerSentry(sentry, {}, reportErrorsTo);
+
+    expect(reportErrorsTo).not.toHaveBeenCalled();
   });
 });
