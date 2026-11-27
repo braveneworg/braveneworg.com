@@ -1,0 +1,66 @@
+# src/seed/ — The seed and the owner's copy
+
+Read with [`src/AGENTS.md`](../AGENTS.md). Load `docs/lessons/payload/`
+before changing the seed.
+
+## How the seed writes
+
+- The seed (`pnpm seed`, data in `src/seed/`) is idempotent: every document is
+  matched by slug and updated in place, media by file name (files in
+  `src/seed/media/`, uploaded only when missing, never re-uploaded), and every
+  write sets `context.disableRevalidate`.
+- Copy and prices come only from `brave-new-org-business-plan.md` (the six
+  price settings as tokens); anything the owner has not supplied stays a
+  marked placeholder, and what they have entered or uploaded in the admin is
+  mirrored back into the seed so a re-seed never undoes it.
+- Posts are the one exception: launch copy (`src/seed/posts.ts`), created
+  only when their slug is missing and never updated, so the admin owns every
+  article from its first publish on and a production re-seed can never
+  rewrite or unpublish one. A post is written as a draft until the owner
+  publishes it on the live site, and as published from then on, so a new
+  database matches the site.
+- The seed is what CI builds its site from: before pushing a change to it,
+  run the e2e specs that walk the sitemap against a site built and seeded
+  from the branch.
+  See `docs/lessons/testing/a-seed-change-met-a-rule-only-the-built-site-is-held-to.md`.
+
+## Whose copy it is
+
+- Two kinds of copy are not in the plan and were written at the owner's
+  request for search (2026-11-19), each drawn from the plan and from public
+  record: every page's search description (`pages.ts`), and who each package
+  is for and its search title (`services.ts`).
+- Each town's headline, intro, copy and search title and description
+  (`towns.ts`) are the owner's own, written in the admin and mirrored
+  2026-11-21; its photographs were chosen for it. `seed-data.spec.ts` holds
+  the towns apart: no two share a paragraph, an intro, a search title or a
+  description.
+- An article's search title and description are the live site's, word for
+  word, never shortened in the seed (owner, 2026-11-26). `buildMetadata`
+  puts every description on one line, so a line break typed in the admin
+  never reaches the page's tag.
+- The business is written "Brave New Org, LLC" in copy written here (the
+  rule is in `src/components/AGENTS.md`, "Design system"). What the owner
+  writes in the admin is mirrored into the seed word for word: never add
+  ", LLC" to it (owner rule, 2026-11-22). Their sentences that name the
+  business without it are listed in `scripts/legal-name.spec.ts`
+  (`OWNER_WORDING`), and a new one joins the list only when the live site
+  has it.
+  See `docs/lessons/payload/a-mirror-added-llc-to-the-owners-wording.md`.
+
+## Links and towns
+
+- A link from seeded rich text to a page of this site is the page's path
+  (`link('…', '/audit')`), never the editor's internal link: `RichText`
+  resolves no document to an address (`hrefOf`), so an internal link is
+  drawn as a link to "#".
+  See `docs/lessons/payload/an-internal-link-in-rich-text-went-nowhere.md`.
+- A town page (`/web-design/[town]`) opens with what is the town's own:
+  its heading and copy beside a photograph of the town, with one of a
+  neighborhood laid over its corner (`town-place.tsx`). A photograph that
+  is not the business's own carries its `credit` on the Media document
+  (author, licence, the addresses of both, what was changed), and the page
+  prints it under the photograph: the licence asks for it. A new town gets
+  copy and photographs of its own, never another town's with the name
+  swapped.
+  See `docs/lessons/tooling/a-burst-of-commons-searches-was-rate-limited.md`.

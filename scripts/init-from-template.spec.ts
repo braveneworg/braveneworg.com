@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { isHistoryRow } from './coverage-gate';
 import {
+  AGENTS_DOCUMENTS,
   buildProjectMeta,
   buildRewrites,
   createFileOps,
@@ -186,21 +187,24 @@ describe('stripLessonLinks against the real documents', () => {
   // The whole LINE carrying a lesson link is removed, so a link has to be a
   // self-contained sentence. Appending one to the end of a prose sentence —
   // "…give helpers named tokens — see \n  `docs/lessons/…md`." — leaves the
-  // front half dangling in every generated project. These are the two files
+  // front half dangling in every generated project. These are the files
   // `main()` runs stripLessonLinks over.
-  it.each(['AGENTS.md', 'README.md', 'lint-staged.config.mjs'])('leaves no dangling connector in %s', (file) => {
-    const lines = readFileSync(join(import.meta.dirname, '..', file), 'utf-8').split('\n');
+  it.each([...AGENTS_DOCUMENTS, 'README.md', 'lint-staged.config.mjs'])(
+    'leaves no dangling connector in %s',
+    (file) => {
+      const lines = readFileSync(join(import.meta.dirname, '..', file), 'utf-8').split('\n');
 
-    // Checked against the line BEFORE each link rather than the stripped
-    // output: ordinary wrapped prose ends with an em-dash all the time, and
-    // only a continuation into a line that is about to be deleted matters.
-    const orphaned = lines.filter(
-      (line, index) =>
-        /docs\/lessons\/[^\s)`]+\.md/.test(line) && /(?:[—–-]|\bsee|\bin|\bat)\s*$/i.test(lines.at(index - 1) ?? '')
-    );
+      // Checked against the line BEFORE each link rather than the stripped
+      // output: ordinary wrapped prose ends with an em-dash all the time, and
+      // only a continuation into a line that is about to be deleted matters.
+      const orphaned = lines.filter(
+        (line, index) =>
+          /docs\/lessons\/[^\s)`]+\.md/.test(line) && /(?:[—–-]|\bsee|\bin|\bat)\s*$/i.test(lines.at(index - 1) ?? '')
+      );
 
-    expect(orphaned).toEqual([]);
-  });
+      expect(orphaned).toEqual([]);
+    }
+  );
 });
 
 describe('stripLessonLinks', () => {
@@ -499,7 +503,7 @@ describe('buildRewrites', () => {
       'README.md',
       'LICENSE',
       'COVERAGE_METRICS.md',
-      'AGENTS.md',
+      ...AGENTS_DOCUMENTS,
       'lint-staged.config.mjs',
     ]);
   });
@@ -510,7 +514,7 @@ describe('buildRewrites', () => {
   it('pairs every file with a transform', () => {
     const transforms = buildRewrites(META, THRESHOLDS, '2027-01-09').map(([, transform]) => typeof transform);
 
-    expect(transforms).toEqual(['function', 'function', 'function', 'function', 'function', 'function']);
+    expect(transforms).toEqual(Array.from({ length: AGENTS_DOCUMENTS.length + 5 }, () => 'function'));
   });
 
   it('threads the thresholds into the coverage transform', () => {
