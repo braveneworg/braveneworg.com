@@ -456,6 +456,29 @@ const readRemoteUrl = (): string | null => {
   }
 };
 
+/** The most lines any AGENTS.md may hold (root AGENTS.md, "Keeping these guides short"). */
+export const MAX_AGENTS_LINES = 200;
+
+/**
+ * Every AGENTS.md in the repository, root first.
+ *
+ * Each carries lesson links, which are stripped with the lessons directory.
+ * `agents-md.spec.ts` fails when a guide on disk is missing here.
+ */
+export const AGENTS_DOCUMENTS = [
+  'AGENTS.md',
+  '.github/AGENTS.md',
+  '.husky/AGENTS.md',
+  'src/AGENTS.md',
+  'src/app/AGENTS.md',
+  'src/collections/AGENTS.md',
+  'src/components/AGENTS.md',
+  'src/lib/AGENTS.md',
+  'src/lib/repositories/AGENTS.md',
+  'src/lib/services/AGENTS.md',
+  'src/seed/AGENTS.md',
+] as const;
+
 /** Files this script removes from the generated project once it has run. */
 const SELF_FILES = ['scripts/init-from-template.ts', 'scripts/init-from-template.spec.ts'];
 
@@ -621,8 +644,8 @@ export const buildRewrites = (meta: ProjectMeta, thresholds: CoverageMetrics, to
   ['README.md', (content) => stripLessonLinks(rewriteReadme(content, meta))],
   ['LICENSE', (content) => rewriteLicense(content, meta)],
   ['COVERAGE_METRICS.md', (content) => rewriteCoverageMetrics(content, meta, thresholds, today)],
-  // The other two files carrying a deep link into the lessons directory.
-  ['AGENTS.md', stripLessonLinks],
+  // The other files carrying a deep link into the lessons directory.
+  ...AGENTS_DOCUMENTS.map((file): Rewrite => [file, stripLessonLinks]),
   ['lint-staged.config.mjs', stripLessonLinks],
 ];
 
