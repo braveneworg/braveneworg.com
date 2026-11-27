@@ -35,14 +35,23 @@ const errorsAsFields = format((info: Logform.TransformableInfo): Logform.Transfo
   )
 );
 
-let reporter: ErrorReporter | undefined;
+/**
+ * The reporter is kept on `globalThis`, not in this module. Next bundles
+ * this module into the instrumentation and into each route apart, so
+ * Sentry's start-up sets it in one copy while a route logs through another;
+ * a global is the same in every copy.
+ */
+declare global {
+  var braveNewOrgErrorReporter: ErrorReporter | undefined;
+}
 
 /**
  * Hands every error line from now on to `next`, or to nothing when it is
- * `undefined`. Sentry's start-up calls it, so this module needs no SDK.
+ * `undefined`, in every copy of this module. Sentry's start-up calls it, so
+ * this module needs no SDK.
  */
 export const reportErrorsTo = (next: ErrorReporter | undefined): void => {
-  reporter = next;
+  globalThis.braveNewOrgErrorReporter = next;
 };
 
 const reportOf = (info: Logform.TransformableInfo): ErrorReport => {
@@ -61,7 +70,7 @@ const errorReports = new Writable({
   objectMode: true,
   write: (info: Logform.TransformableInfo, _encoding, done) => {
     try {
-      reporter?.(reportOf(info));
+      globalThis.braveNewOrgErrorReporter?.(reportOf(info));
     } catch {
       // A reporter that fails costs the report, never the log line or the caller.
     }

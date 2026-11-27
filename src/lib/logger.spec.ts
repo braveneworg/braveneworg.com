@@ -163,4 +163,19 @@ describe('logger', () => {
 
     expect(reporter.mock.calls).toEqual([]);
   });
+
+  // Next bundles this module into the instrumentation and into each route
+  // apart, so Sentry sets the reporter in one copy and a route logs through
+  // another.
+  it('hands error lines to a reporter set through another copy of the module', async () => {
+    const reporter = vi.fn<ErrorReporter>();
+
+    vi.resetModules();
+    const other = await import('./logger');
+    other.reportErrorsTo(reporter);
+    logger.error('Recording failed');
+    other.reportErrorsTo(undefined);
+
+    expect(reporter.mock.calls).toEqual([[{ message: 'Recording failed' }]]);
+  });
 });
