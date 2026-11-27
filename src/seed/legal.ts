@@ -57,7 +57,7 @@ import { siteSettingsSeed } from './site-settings';
 //   holds a token and blocks every link to one, and keeps its session in
 //   the browser's session storage (`browser-sentry.ts`). "We have set Sentry
 //   not to store it" is the project's "Prevent Storing of IP Addresses"
-//   setting (`docs/sentry-setup.md`);
+//   setting (`docs/setup/sentry-setup.md`);
 // - Axiom receives the server logs once the owner has connected Vercel's log
 //   drain (hence "may"; `docs/axiom-setup.md`): Vercel's request lines, with
 //   the IP address and the page, and the site's own lines from

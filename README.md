@@ -349,7 +349,7 @@ variable by hand: connecting each store to its environment under its prefix crea
 - **Sentry.** Off until `NEXT_PUBLIC_SENTRY_DSN` holds the project's DSN; with `SENTRY_ORG`, `SENTRY_PROJECT` and
   `SENTRY_AUTH_TOKEN` on the Production environment, the deploy's build also uploads source maps. Built for the free
   Developer plan: errors only, and a masked replay only of a session that met one.
-  [`docs/sentry-setup.md`](docs/sentry-setup.md) has the steps in Sentry and Vercel, including the IP setting the
+  [`docs/setup/sentry-setup.md`](docs/setup/sentry-setup.md) has the steps in Sentry and Vercel, including the IP setting the
   privacy policy promises.
 
 - **Key events.** For a visitor who allowed analytics the site sends Google Analytics ten events of its own, listed in
