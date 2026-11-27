@@ -4,21 +4,13 @@ import { headers } from 'next/headers';
 
 import type { PaymentAnswer, PaymentState } from '@/lib/audit-payment';
 import { clientIp } from '@/lib/client-ip';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 import { payTokenSchema } from '@/lib/validation/audit-payment';
 
 const RATE_LIMITED = 'Too many attempts from your connection. Please try again in a few minutes, or call us.';
 const UNAVAILABLE = 'Payment is unavailable right now. Please try again, or call us.';
-
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; the visitor still gets the generic error.
-  }
-};
 
 /**
  * The path both actions take to the payment service. The token's shape is
@@ -47,7 +39,7 @@ const answer = async (
 
     return await ask(parsed.data);
   } catch (error) {
-    await logError({ err: error }, failure);
+    logger.error(failure, { err: error });
 
     return { kind: 'refused', message: UNAVAILABLE };
   }

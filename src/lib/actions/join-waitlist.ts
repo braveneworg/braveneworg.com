@@ -1,6 +1,7 @@
 'use server';
 
-import { type LeadGateOptions, logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { type LeadGateOptions, receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { WaitlistEntriesRepository } from '@/lib/repositories/WaitlistEntriesRepository';
 import { EmailService } from '@/lib/services/EmailService';
@@ -54,15 +55,12 @@ export const joinWaitlist = async (_previous: WaitlistFormState, formData: FormD
     try {
       await EmailService.sendWaitlistEntry(entry, { repeat });
     } catch (error) {
-      await logLeadError(
-        { err: error, waitlistEntryId: entry.id },
-        'Waitlist entry stored, but the owner was not told'
-      );
+      logger.error('Waitlist entry stored, but the owner was not told', { err: error, waitlistEntryId: entry.id });
     }
 
     return { success: true };
   } catch (error) {
-    await logLeadError({ err: error }, 'Waitlist entry not stored');
+    logger.error('Waitlist entry not stored', { err: error });
 
     return { success: false, error: NOT_STORED };
   }

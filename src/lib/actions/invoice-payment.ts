@@ -4,7 +4,8 @@ import { headers } from 'next/headers';
 
 import { clientIp } from '@/lib/client-ip';
 import type { InvoicePaymentAnswer } from '@/lib/invoicing';
-import { type LeadGateOptions, logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { type LeadGateOptions, receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoRateLimiter, RateLimiter } from '@/lib/services/RateLimiter';
 import {
@@ -58,7 +59,7 @@ export const startInvoiceCheckout = async (
 
     return payment.kind === 'unknown' ? { success: false, error: INVALID_LINK } : { success: true, payment };
   } catch (error) {
-    await logLeadError({ err: error }, 'Invoice checkout failed');
+    logger.error('Invoice checkout failed', { err: error });
 
     return { success: false, error: UNAVAILABLE };
   }
@@ -84,7 +85,7 @@ export const invoicePaymentState = async (token: unknown): Promise<InvoicePaymen
 
     return await InvoicePaymentService.state(parsed.data);
   } catch (error) {
-    await logLeadError({ err: error }, 'Invoice payment state failed');
+    logger.error('Invoice payment state failed', { err: error });
 
     return { kind: 'refused', message: UNAVAILABLE };
   }
@@ -127,7 +128,7 @@ export const applyInvoicePromoCode = async (token: unknown, input: unknown): Pro
 
     return notApplied(kind === 'invalid' ? NOT_A_PROMO_CODE : CLOSED);
   } catch (error) {
-    await logLeadError({ err: error }, 'Invoice promo code failed');
+    logger.error('Invoice promo code failed', { err: error });
 
     return notApplied(NOT_APPLIED);
   }

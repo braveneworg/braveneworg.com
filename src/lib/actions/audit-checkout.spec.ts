@@ -1,12 +1,12 @@
 import { headers } from 'next/headers';
 
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 
 import { auditPaymentState, startAuditCheckout } from './audit-checkout';
 
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({
   AuditPaymentService: { startCheckout: vi.fn(), state: vi.fn() },
 }));
@@ -19,16 +19,12 @@ const RATE_LIMITED = {
   message: 'Too many attempts from your connection. Please try again in a few minutes, or call us.',
 };
 const UNAVAILABLE = { kind: 'refused', message: 'Payment is unavailable right now. Please try again, or call us.' };
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 
 // Both actions pass on the payment state the service answers, in the
 // service's own words, or refuse without saying anything about the payment.
 describe('audit checkout actions', () => {
   beforeEach(() => {
     vi.mocked(headers).mockResolvedValue(new Headers({ 'x-forwarded-for': '203.0.113.7' }));
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(RateLimiter.check).mockReturnValue({ allowed: true });
     vi.mocked(AuditPaymentService.startCheckout).mockResolvedValue({ kind: 'checkout', clientSecret: 'cs_secret' });
     vi.mocked(AuditPaymentService.state).mockResolvedValue({ kind: 'paid' });
@@ -82,17 +78,10 @@ describe('audit checkout actions', () => {
     it('refuses with a generic message and logs when Stripe or the database fails', async () => {
       vi.mocked(AuditPaymentService.startCheckout).mockRejectedValue(new Error('Stripe: down'));
 
-      expect({ answer: await startAuditCheckout(TOKEN), logged: logger.error.mock.calls[0]?.[1] }).toEqual({
+      expect({ answer: await startAuditCheckout(TOKEN), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
         answer: UNAVAILABLE,
         logged: 'Audit checkout failed',
       });
-    });
-
-    it('still refuses when Payload is down and nothing can log', async () => {
-      vi.mocked(AuditPaymentService.startCheckout).mockRejectedValue(new Error('Stripe: down'));
-      vi.mocked(getPayloadClient).mockRejectedValue(new Error('database unavailable'));
-
-      expect(await startAuditCheckout(TOKEN)).toEqual(UNAVAILABLE);
     });
   });
 
@@ -117,7 +106,7 @@ describe('audit checkout actions', () => {
     it('refuses with a generic message and logs on failure', async () => {
       vi.mocked(AuditPaymentService.state).mockRejectedValue(new Error('Stripe: down'));
 
-      expect({ answer: await auditPaymentState(TOKEN), logged: logger.error.mock.calls[0]?.[1] }).toEqual({
+      expect({ answer: await auditPaymentState(TOKEN), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
         answer: UNAVAILABLE,
         logged: 'Audit payment state failed',
       });

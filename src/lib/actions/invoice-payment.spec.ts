@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoRateLimiter, RateLimiter } from '@/lib/services/RateLimiter';
 import { FORM_IDLE } from '@/lib/validation/form-fields';
@@ -8,7 +9,8 @@ import { invoicePaySchema } from '@/lib/validation/invoicing';
 
 import { applyInvoicePromoCode, invoicePaymentState, startInvoiceCheckout } from './invoice-payment';
 
-vi.mock('@/lib/lead-gate', () => ({ logLeadError: vi.fn(), receiveSubmission: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
 vi.mock('@/lib/services/InvoicePaymentService', () => ({
   InvoicePaymentService: { startCheckout: vi.fn(), state: vi.fn(), applyPromo: vi.fn() },
 }));
@@ -102,7 +104,7 @@ describe('invoice payment actions', () => {
 
       expect({
         answer: await startInvoiceCheckout(FORM_IDLE, formData),
-        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({
         answer: { success: false, error: 'Payment is unavailable right now. Please try again, or call us.' },
         logged: 'Invoice checkout failed',
@@ -149,7 +151,7 @@ describe('invoice payment actions', () => {
 
       expect({
         answer: await invoicePaymentState(TOKEN),
-        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({
         answer: { kind: 'refused', message: 'Payment is unavailable right now. Please try again, or call us.' },
         logged: 'Invoice payment state failed',
@@ -214,7 +216,7 @@ describe('invoice payment actions', () => {
 
       expect({
         result: await applyInvoicePromoCode(TOKEN, 'TWKWTMC'),
-        logged: vi.mocked(logLeadError).mock.calls[0]?.[1],
+        logged: vi.mocked(logger.error).mock.calls[0]?.[0],
       }).toEqual({
         result: { success: false, error: 'We could not apply that code right now. Please try again.' },
         logged: 'Invoice promo code failed',

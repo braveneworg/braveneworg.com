@@ -1,6 +1,7 @@
 'use server';
 
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { type NewQuoteRequest, QuoteRequestsRepository } from '@/lib/repositories/QuoteRequestsRepository';
 import { EmailService } from '@/lib/services/EmailService';
@@ -75,15 +76,12 @@ export const submitQuoteRequest = async (_previous: QuoteFormState, formData: Fo
 
       await EmailService.sendQuoteRequest(request, { to: publicEmail });
     } catch (error) {
-      await logLeadError(
-        { err: error, quoteRequestId: request.id },
-        'Quote request stored, but the owner was not told'
-      );
+      logger.error('Quote request stored, but the owner was not told', { err: error, quoteRequestId: request.id });
     }
 
     return { success: true };
   } catch (error) {
-    await logLeadError({ err: error }, 'Quote request not stored');
+    logger.error('Quote request not stored', { err: error });
 
     return { success: false, error: NOT_SENT };
   }

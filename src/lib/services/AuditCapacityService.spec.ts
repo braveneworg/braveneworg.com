@@ -1,14 +1,12 @@
+import { logger } from '@/lib/logger';
 import { AuditCapacityRepository } from '@/lib/repositories/AuditCapacityRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 
 import { AuditCapacityService } from './AuditCapacityService';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/repositories/AuditCapacityRepository', () => ({
   AuditCapacityRepository: { standing: vi.fn(), cachedStanding: vi.fn() },
 }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
-
-const logger = { error: vi.fn() };
 
 const WORDING = { heading: 'Booked up', message: 'Leave your email.' };
 const OPEN = { held: 4, limit: 5, ...WORDING };
@@ -52,9 +50,6 @@ describe('AuditCapacityService.full', () => {
   describe('when the standing cannot be read', () => {
     beforeEach(() => {
       vi.mocked(AuditCapacityRepository.cachedStanding).mockRejectedValue(new Error('database unavailable'));
-      vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-        ReturnType<typeof getPayloadClient>
-      >);
     });
 
     it('renders as open rather than failing the page', async () => {
@@ -64,16 +59,9 @@ describe('AuditCapacityService.full', () => {
     it('logs why', async () => {
       await AuditCapacityService.full();
 
-      expect(logger.error).toHaveBeenCalledWith(
-        { err: expect.any(Error) },
-        'Audit capacity could not be read; rendering as open'
-      );
-    });
-
-    it('still renders as open when Payload cannot log either', async () => {
-      vi.mocked(getPayloadClient).mockRejectedValue(new Error('payload unavailable'));
-
-      expect(await AuditCapacityService.full()).toBeNull();
+      expect(logger.error).toHaveBeenCalledWith('Audit capacity could not be read; rendering as open', {
+        err: expect.any(Error),
+      });
     });
   });
 });

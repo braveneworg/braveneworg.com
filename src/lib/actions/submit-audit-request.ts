@@ -3,7 +3,8 @@
 import { randomBytes } from 'node:crypto';
 
 import { amountOwed } from '@/lib/audit-payment';
-import { logLeadError, receiveSubmission } from '@/lib/lead-gate';
+import { receiveSubmission } from '@/lib/lead-gate';
+import { logger } from '@/lib/logger';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
@@ -120,7 +121,7 @@ export const submitAuditRequest = async (_previous: AuditFormState, formData: Fo
 
     return { success: true, payToken, amount: amountOwed(price, promo) };
   } catch (error) {
-    await logLeadError({ err: error }, 'Audit request failed');
+    logger.error('Audit request failed', { err: error });
 
     return { success: false, error: GENERIC_ERROR };
   }

@@ -1,15 +1,16 @@
 import type Stripe from 'stripe';
 
+import { logger } from '@/lib/logger';
 import { PLAN_PRICES } from '@/lib/price-tokens';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { EmailService } from '@/lib/services/EmailService';
 import { StripeService } from '@/lib/services/StripeService';
 
 import { AuditPaymentService } from './AuditPaymentService';
 
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({
   AuditRequestsRepository: {
     findByPayToken: vi.fn(),
@@ -18,7 +19,6 @@ vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({
     recordPayment: vi.fn(),
   },
 }));
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
 vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { pricing: vi.fn() } }));
 vi.mock('@/lib/services/AuditCapacityService', () => ({ AuditCapacityService: { fullNow: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
@@ -62,16 +62,12 @@ const COMPLETE_SESSION = {
   amount_total: 25000,
   metadata: { auditRequestId: 'a1' },
 } as unknown as Stripe.Checkout.Session;
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 const PRICING = { id: 'pricing', ...PLAN_PRICES };
 const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
 
 describe('AuditPaymentService', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.braveneworg.com');
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(GlobalsRepository.pricing).mockResolvedValue(PRICING);
     vi.mocked(AuditCapacityService.fullNow).mockResolvedValue(null);
     vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue(REQUEST);
@@ -423,17 +419,10 @@ describe('AuditPaymentService', () => {
 
       const bill = await AuditPaymentService.bill(TOKEN);
 
-      expect({ amount: bill?.amount, logged: logger.error.mock.calls[0] }).toEqual({
+      expect({ amount: bill?.amount, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         amount: undefined,
-        logged: [{ err: expect.any(Error) }, 'The audit price cannot be charged; the pay page states no amount'],
+        logged: ['The audit price cannot be charged; the pay page states no amount', { err: expect.any(Error) }],
       });
-    });
-
-    it('still draws up the bill when Payload is down and nothing can log', async () => {
-      vi.mocked(GlobalsRepository.pricing).mockRejectedValue(new Error('database unavailable'));
-      vi.mocked(getPayloadClient).mockRejectedValue(new Error('database unavailable'));
-
-      expect(await AuditPaymentService.bill(TOKEN)).toMatchObject({ requester: { email: 'pat@example.com' } });
     });
 
     it('is null for a token no request carries', async () => {
@@ -490,9 +479,12 @@ describe('AuditPaymentService', () => {
 
       const outcome = await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
-      expect({ outcome, logged: logger.error.mock.calls[0]?.[0] }).toEqual({
+      expect({ outcome, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         outcome: 'recorded',
-        logged: { auditRequestId: 'a1', errors: ['Error: Resend: down'] },
+        logged: [
+          'Audit payment recorded, but an email failed',
+          { auditRequestId: 'a1', errors: ['Error: Resend: down'] },
+        ],
       });
     });
 

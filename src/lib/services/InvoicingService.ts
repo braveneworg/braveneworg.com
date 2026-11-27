@@ -10,11 +10,11 @@ import {
   senderFrom,
 } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type RecordedMethod, totalOf } from '@/lib/invoicing';
+import { logger } from '@/lib/logger';
 import type { StoredPromo } from '@/lib/promo-code';
 import { EstimatesRepository } from '@/lib/repositories/EstimatesRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { estimatePath, invoicePath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { EmailService } from '@/lib/services/EmailService';
@@ -56,15 +56,6 @@ const NOT_DELIVERED = (number: string, to: string): string =>
 const COLLECTED = (number: string): string =>
   `Stripe has collected ${number}, or is settling it. Reload in a moment: it will show as paid.`;
 
-/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
-const logError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; the owner is still told what happened.
-  }
-};
-
 /** A send that failed, as a word for the owner instead of a throw. */
 const delivered = async (number: string, send: Promise<void>): Promise<boolean> => {
   try {
@@ -72,7 +63,7 @@ const delivered = async (number: string, send: Promise<void>): Promise<boolean> 
 
     return true;
   } catch (error) {
-    await logError({ err: error, number }, 'A document was sent, but its email failed');
+    logger.error('A document was sent, but its email failed', { err: error, number });
 
     return false;
   }

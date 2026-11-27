@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import type Stripe from 'stripe';
 
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { StripeService } from '@/lib/services/StripeService';
@@ -12,20 +12,6 @@ const SIGNATURE_HEADER = 'stripe-signature';
 const MILLISECONDS = 1000;
 
 const PAID_EVENTS: ReadonlySet<Stripe.Event['type']> = new Set(PAID_CHECKOUT_EVENTS);
-
-const log = async (level: 'error' | 'warn', details: object, message: string): Promise<void> => {
-  try {
-    const { logger } = await getPayloadClient();
-
-    if (level === 'warn') {
-      logger.warn(details, message);
-    } else {
-      logger.error(details, message);
-    }
-  } catch {
-    // Payload is unavailable; the status code already says what happened.
-  }
-};
 
 /** The outcomes that mean the session named a document the site no longer has. */
 const ORPHANED: ReadonlySet<string> = new Set(['unknown-request', 'unknown-invoice']);
@@ -60,7 +46,10 @@ export async function POST(request: NextRequest) {
 
   try {
     event = StripeService.constructEvent(await request.text(), signature);
-  } catch {
+  } catch (error) {
+    // Logged, since a real event refused here means a wrong signing secret.
+    logger.error('Stripe webhook signature did not verify', { err: error });
+
     return new Response('Invalid signature', { status: 400 });
   }
 
@@ -74,16 +63,15 @@ export async function POST(request: NextRequest) {
     const outcome = await record(session, paidAt);
 
     if (ORPHANED.has(outcome)) {
-      await log(
-        'warn',
-        { eventId: event.id, checkoutSessionId: session.id },
-        'Stripe paid a session nothing here owns'
-      );
+      logger.warn('Stripe paid a session nothing here owns', {
+        eventId: event.id,
+        checkoutSessionId: session.id,
+      });
     }
 
     return Response.json({ received: true, outcome });
   } catch (error) {
-    await log('error', { err: error, eventId: event.id }, 'Stripe webhook failed');
+    logger.error('Stripe webhook failed', { err: error, eventId: event.id });
 
     return new Response('Webhook handler failed', { status: 500 });
   }

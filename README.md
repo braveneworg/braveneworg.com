@@ -281,6 +281,8 @@ variable by hand: connecting each store to its environment under its prefix crea
   deploy. Never make a Vercel deployment check a required status on the ruleset: a pull request never produces one. A branch that needs a preview gets one by hand
   with `vercel deploy` from a linked checkout. `vercel.json.spec.ts` and `scripts/ci-workflow.spec.ts` pin all of
   this.
+- **Logs.** Vercel drains the site's logs to Axiom, which keeps them 30 days and emails on an error line.
+  [`docs/axiom-setup.md`](docs/axiom-setup.md) has the account, the drain, the email monitor and a test.
 - **MongoDB Atlas.** Create a cluster and a database user, allow Vercel's egress (or `0.0.0.0/0` with a strong
   password), and set `DATABASE_URL` to the `mongodb+srv://` connection string. Run `pnpm seed` once against it from a
   machine whose `.env` points there.
@@ -517,7 +519,7 @@ themselves in either state.
 - **Contact messages are email-only, and refused without a captcha.** The owner's decision: a message from `/contact`
   is delivered to `CONTACT_NOTIFY_EMAIL` and kept nowhere else, so there is no collection, no admin workflow and no
   stored copy. Three things follow. A failed send is reported to the visitor honestly ("your message was not sent",
-  with the public email and phone as the way around it) and the message is logged through `payload.logger`, since
+  with the public email and phone as the way around it) and the message is logged through `logger` (`src/lib/logger.ts`), since
   there is no record to fall back on. A submission without a Turnstile token (JavaScript off) is refused, unlike an
   audit request, because nothing is stored for the owner to judge later and the inbox would be open to scripts. And
   the sender gets no confirmation email: the business plan makes no contact promise to print, and an auto-reply with
@@ -618,7 +620,12 @@ themselves in either state.
   `production`) to one of them, so a deployment can never write into another environment's store. An empty token or an
   unknown environment falls back to disk. CI sets none of the three.
 - **Server actions live in `src/lib/actions/`**, not the brief's `src/actions/`, to match `src/lib/AGENTS.md` and the
-  oxlint rule that bans `console` there (logging goes through `payload.logger`).
+  oxlint rule that bans `console` there (logging goes through `logger`, `src/lib/logger.ts`).
+- **Server logging is winston.** The owner's choice (2026-11-26) over Payload's own logger. `src/lib/logger.ts` writes
+  one JSON line per call through the console method of its level (an error by `console.error`), and hands every error
+  line's message and Error to the reporter Sentry sets with `reportErrorsTo`. Vercel drains the lines to Axiom, which
+  keeps them 30 days and emails on an error (`docs/axiom-setup.md`). Payload's own messages and the scripts in
+  `scripts/` stay on Payload's logger, since its config takes no winston one.
 - **No component library.** The primitives in `src/components/ui` cover what the site needs; shadcn/ui, Radix and MUI
   are not used.
 - **Zod parses without eval.** `z.config({ jitless: true })` in `src/lib/validation/audit-request.ts`: Zod's

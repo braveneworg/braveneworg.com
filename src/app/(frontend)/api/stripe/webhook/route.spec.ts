@@ -2,14 +2,14 @@ import { NextRequest } from 'next/server';
 
 import type Stripe from 'stripe';
 
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { StripeService } from '@/lib/services/StripeService';
 
 import { POST } from './route';
 
-vi.mock('@/lib/repositories/payload-client', () => ({ getPayloadClient: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
 vi.mock('@/lib/services/AuditPaymentService', () => ({ AuditPaymentService: { recordCompletedSession: vi.fn() } }));
 vi.mock('@/lib/services/InvoicePaymentService', () => ({
   InvoicePaymentService: { recordCompletedSession: vi.fn() },
@@ -20,7 +20,6 @@ const SESSION = { id: 'cs_1', payment_status: 'paid', metadata: { auditRequestId
 const INVOICE_SESSION = { id: 'cs_9', payment_status: 'paid', metadata: { invoiceId: 'i1' } };
 const event = (type: string, object: object = SESSION): Stripe.Event =>
   ({ id: 'evt_1', type, created: 1_794_000_000, data: { object } }) as unknown as Stripe.Event;
-const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
 
 const post = (body = '{"raw":true}', signature: string | null = 't=1,v1=abc'): Promise<Response> =>
   POST(
@@ -33,9 +32,6 @@ const post = (body = '{"raw":true}', signature: string | null = 't=1,v1=abc'): P
 
 describe('POST /api/stripe/webhook', () => {
   beforeEach(() => {
-    vi.mocked(getPayloadClient).mockResolvedValue({ logger } as unknown as Awaited<
-      ReturnType<typeof getPayloadClient>
-    >);
     vi.mocked(StripeService.constructEvent).mockReturnValue(event('checkout.session.completed'));
     vi.mocked(AuditPaymentService.recordCompletedSession).mockResolvedValue('recorded');
     vi.mocked(InvoicePaymentService.recordCompletedSession).mockResolvedValue('recorded');
@@ -91,11 +87,29 @@ describe('POST /api/stripe/webhook', () => {
     expect((await post()).status).toBe(400);
   });
 
+  // A real event refused here means a wrong signing secret, and nothing else would say so.
+  it('logs a bad signature as an error, with the reason Stripe gave', async () => {
+    const reason = new Error('No signatures found matching the expected signature for payload');
+
+    vi.mocked(StripeService.constructEvent).mockImplementation(() => {
+      throw reason;
+    });
+    await post();
+
+    expect(vi.mocked(logger.error).mock.calls).toEqual([['Stripe webhook signature did not verify', { err: reason }]]);
+  });
+
+  it('logs nothing for a request with no signature at all', async () => {
+    await post('{}', null);
+
+    expect(vi.mocked(logger.error).mock.calls).toEqual([]);
+  });
+
   // 500: Stripe retries, so a database blip is not a lost payment.
   it('answers 500 and logs when recording fails, so Stripe retries', async () => {
     vi.mocked(AuditPaymentService.recordCompletedSession).mockRejectedValue(new Error('Mongo: down'));
 
-    expect({ status: (await post()).status, logged: logger.error.mock.calls[0]?.[1] }).toEqual({
+    expect({ status: (await post()).status, logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
       status: 500,
       logged: 'Stripe webhook failed',
     });
@@ -104,9 +118,9 @@ describe('POST /api/stripe/webhook', () => {
   it('warns about a session whose request is gone, and still acknowledges it', async () => {
     vi.mocked(AuditPaymentService.recordCompletedSession).mockResolvedValue('unknown-request');
 
-    expect({ status: (await post()).status, warned: logger.warn.mock.calls[0]?.[0] }).toEqual({
+    expect({ status: (await post()).status, warned: vi.mocked(logger.warn).mock.calls[0] }).toEqual({
       status: 200,
-      warned: { eventId: 'evt_1', checkoutSessionId: 'cs_1' },
+      warned: ['Stripe paid a session nothing here owns', { eventId: 'evt_1', checkoutSessionId: 'cs_1' }],
     });
   });
 
@@ -134,9 +148,9 @@ describe('POST /api/stripe/webhook', () => {
     it('warns about a session whose invoice is gone, and still acknowledges it', async () => {
       vi.mocked(InvoicePaymentService.recordCompletedSession).mockResolvedValue('unknown-invoice');
 
-      expect({ status: (await post()).status, warned: logger.warn.mock.calls[0] }).toEqual({
+      expect({ status: (await post()).status, warned: vi.mocked(logger.warn).mock.calls[0] }).toEqual({
         status: 200,
-        warned: [{ eventId: 'evt_1', checkoutSessionId: 'cs_9' }, 'Stripe paid a session nothing here owns'],
+        warned: ['Stripe paid a session nothing here owns', { eventId: 'evt_1', checkoutSessionId: 'cs_9' }],
       });
     });
 

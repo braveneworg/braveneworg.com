@@ -22,8 +22,8 @@ Payload config as a whole: `src/payload.config.ts`, `src/collections/`,
   `seo`) and access functions live in `src/lib/fields/` and
   `src/lib/access/`.
 - Server actions write with the Local API and `overrideAccess: true` only for
-  collections closed to the public (`audit-requests`), and log only through
-  `payload.logger`.
+  collections closed to the public (`audit-requests`). How server code logs
+  is in `src/lib/AGENTS.md`, "Logging".
 
 ## Generated files
 

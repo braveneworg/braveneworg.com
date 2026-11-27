@@ -1,7 +1,7 @@
 'use server';
 
 import { isAdminSession } from '@/lib/admin-session';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
+import { logger } from '@/lib/logger';
 import { type InvoicingResult, InvoicingService } from '@/lib/services/InvoicingService';
 import { type InvoicingAction, invoicingActionSchema } from '@/lib/validation/invoicing';
 
@@ -70,11 +70,7 @@ export const runInvoicingAction = async (input: unknown): Promise<InvoicingResul
 
     return parsed.success ? await run(parsed.data) : refused(NOT_UNDERSTOOD);
   } catch (error) {
-    try {
-      (await getPayloadClient()).logger.error({ err: error }, 'An invoicing action failed');
-    } catch {
-      // Payload is unavailable; the owner is still told.
-    }
+    logger.error('An invoicing action failed', { err: error });
 
     return refused(FAILED);
   }

@@ -5,7 +5,6 @@ import { headers } from 'next/headers';
 import type { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import { getPayloadClient } from '@/lib/repositories/payload-client';
 import { RateLimiter } from '@/lib/services/RateLimiter';
 import { TurnstileService } from '@/lib/services/TurnstileService';
 import { type FormState, HONEYPOT_FIELD } from '@/lib/validation/form-fields';
@@ -92,13 +91,4 @@ export const receiveSubmission = async <TField extends string, TData extends Sub
   }
 
   return { kind: 'accepted', data: result.data, verified: true };
-};
-
-/** Logs through Payload's logger, the one sink here; if Payload itself is down, nothing can log. */
-export const logLeadError = async (details: object, message: string): Promise<void> => {
-  try {
-    (await getPayloadClient()).logger.error(details, message);
-  } catch {
-    // Payload is unavailable; the visitor still gets the form's error.
-  }
 };
