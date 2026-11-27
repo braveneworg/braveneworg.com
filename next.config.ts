@@ -33,8 +33,8 @@ const config = withPayload({
     // in dev that it is not instant (`instant.md`, "Configuring validation
     // defaults"). This level governs navigation validation only: the
     // blocking-route check still needs an `instant = false` in each route
-    // tree, which the frontend and Payload root layouts export (AGENTS.md,
-    // "Payload CMS").
+    // tree, which the frontend and Payload root layouts export
+    // (`src/collections/AGENTS.md`, "Generated files").
     instantInsights: {
       validationLevel: 'manual-warning',
     },
