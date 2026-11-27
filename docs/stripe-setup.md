@@ -344,8 +344,11 @@ preview URL works as well.
    that the request in `/admin` reads **Paid**, that both emails arrived and
    that the webhook's page in Stripe shows the delivery as succeeded.
 5. On that page, keep an eye on failed deliveries for the first weeks. Stripe
-   retries a `500` for three days; a `400` means the secret is wrong and is
-   never retried.
+   retries every answer but a `2xx`, a `400` as much as a `500`: in live mode
+   it sends the event again for up to three days, with exponential backoff. A
+   `400` means the signature did not match, most often a wrong
+   `STRIPE_WEBHOOK_SECRET`; fix the secret within those three days and the
+   retries land.
 
 ## Promo codes
 
