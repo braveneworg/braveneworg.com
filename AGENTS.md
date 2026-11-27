@@ -76,18 +76,18 @@ never preload everything.
 Before working under a directory, read its `AGENTS.md`. A feature's rules
 live with the code that owns it and hold wherever the feature reaches.
 
-| File                                                               | Covers                                                                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| [`src/AGENTS.md`](src/AGENTS.md)                                   | Architecture, TypeScript rules, data fetching, unit testing, naming                  |
-| [`src/app/AGENTS.md`](src/app/AGENTS.md)                           | Components, forms, styling, accessibility and performance budgets, the fold          |
-| [`src/components/AGENTS.md`](src/components/AGENTS.md)             | Design system: the boards, orange, the legal name, links, the quote band, blocks     |
-| [`src/lib/AGENTS.md`](src/lib/AGENTS.md)                           | Server Actions, logging, lead forms, quote requests, CSP, indexing, Google Analytics |
-| [`src/lib/repositories/AGENTS.md`](src/lib/repositories/AGENTS.md) | Content reads, cache tags, routed collections, price tokens                          |
-| [`src/lib/services/AGENTS.md`](src/lib/services/AGENTS.md)         | The Stripe audit fee, audit capacity, invoices and estimates                         |
-| [`src/collections/AGENTS.md`](src/collections/AGENTS.md)           | Payload setup, generated files, client hints, Payload email, the login challenge     |
-| [`src/seed/AGENTS.md`](src/seed/AGENTS.md)                         | The seed, the owner's copy, rich text links, town pages                              |
-| [`.husky/AGENTS.md`](.husky/AGENTS.md)                             | Git hooks, pre-push, `lib.sh`, lint-staged, the hook specs                           |
-| [`.github/AGENTS.md`](.github/AGENTS.md)                           | CI jobs, the webpack cache, flaky e2e, deployment                                    |
+| File                                                               | Covers                                                                                       |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [`src/AGENTS.md`](src/AGENTS.md)                                   | Architecture, TypeScript rules, data fetching, unit testing, naming                          |
+| [`src/app/AGENTS.md`](src/app/AGENTS.md)                           | Components, forms, styling, accessibility and performance budgets, the fold                  |
+| [`src/components/AGENTS.md`](src/components/AGENTS.md)             | Design system: the boards, orange, the legal name, links, the quote band, blocks             |
+| [`src/lib/AGENTS.md`](src/lib/AGENTS.md)                           | Server Actions, logging, lead forms, quote requests, CSP, indexing, Google Analytics, Sentry |
+| [`src/lib/repositories/AGENTS.md`](src/lib/repositories/AGENTS.md) | Content reads, cache tags, routed collections, price tokens                                  |
+| [`src/lib/services/AGENTS.md`](src/lib/services/AGENTS.md)         | The Stripe audit fee, audit capacity, invoices and estimates                                 |
+| [`src/collections/AGENTS.md`](src/collections/AGENTS.md)           | Payload setup, generated files, client hints, Payload email, the login challenge             |
+| [`src/seed/AGENTS.md`](src/seed/AGENTS.md)                         | The seed, the owner's copy, rich text links, town pages                                      |
+| [`.husky/AGENTS.md`](.husky/AGENTS.md)                             | Git hooks, pre-push, `lib.sh`, lint-staged, the hook specs                                   |
+| [`.github/AGENTS.md`](.github/AGENTS.md)                           | CI jobs, the webpack cache, flaky e2e, deployment                                            |
 
 ## Lessons (load on demand)
 
