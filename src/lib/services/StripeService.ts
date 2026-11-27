@@ -133,7 +133,11 @@ const retrieveCheckoutSession = (id: string): Promise<Stripe.Checkout.Session> =
  */
 const expireCheckoutSession = (id: string): Promise<Stripe.Checkout.Session> => stripe().checkout.sessions.expire(id);
 
-/** Throws on a bad signature: the caller answers 400 and Stripe does not retry. */
+/**
+ * Throws on a bad signature: the caller answers 400. Stripe retries a 400
+ * like any answer but a 2xx, so a real event refused here (a wrong signing
+ * secret) is sent again, for up to three days in live mode.
+ */
 const constructEvent = (rawBody: string, signature: string): Stripe.Event =>
   stripe().webhooks.constructEvent(
     rawBody,

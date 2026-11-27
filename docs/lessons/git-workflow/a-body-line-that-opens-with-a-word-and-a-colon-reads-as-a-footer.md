@@ -77,3 +77,21 @@ was made again with the sentence split before the colon.
 - An unpushed commit with a bad message is put right with
   `git reset --soft HEAD~1` and a new `git commit`, never with an amend:
   the staged set is kept, and the hooks run on it again.
+
+## A token can start with a digit (2026-11-26)
+
+The check above was run, read, and printed nothing, and commitlint still
+warned of a footer. The body had wrapped to
+
+```
+2xx: in live mode it sends the event again for up to three days, with
+```
+
+`[A-Za-z-]+` does not match `2xx`, but the footer parser does: a token is
+any run of characters without a space or a colon. The check is
+
+```
+tail -n +3 <message-file> | grep -nE '^[^ :]+: '
+```
+
+and it is the one that went into the commit's repair.

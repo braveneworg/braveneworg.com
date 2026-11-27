@@ -42,9 +42,12 @@ const record = (session: Stripe.Checkout.Session, paidAt: string): Promise<strin
 
 /**
  * Stripe's one way into the site: the only writer of an Audit Request's
- * payment, and the writer of an Invoice's when Stripe collects it. The body is read raw, because the signature covers the exact
- * bytes. 400 for anything Stripe did not sign (never retried); 500 when the
- * record fails (retried); 200 once handled or for an event not handled here.
+ * payment, and the writer of an Invoice's when Stripe collects it. The body
+ * is read raw, because the signature covers the exact bytes. 400 for
+ * anything Stripe did not sign; 500 when the record fails; 200 once handled
+ * or for an event not handled here. Stripe retries every answer but a 2xx,
+ * a 400 as much as a 500: in live mode it sends the event again for up to
+ * three days, with exponential backoff.
  */
 export async function POST(request: NextRequest) {
   const signature = request.headers.get(SIGNATURE_HEADER);
