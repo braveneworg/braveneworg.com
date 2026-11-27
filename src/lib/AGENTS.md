@@ -23,7 +23,11 @@ invoicing).
   (an error by `console.error`, so to stderr), and an `Error` among the
   details keeps its name, message and stack. Every error line is also handed
   to the reporter set with `reportErrorsTo`, Sentry once it is started, with
-  its message and the Error and none of the other details. Payload's own
+  its message and the Error and none of the other details. The reporter is
+  kept on `globalThis`: Next bundles the logger into the instrumentation and
+  into each route apart, so state in the module is not shared.
+  See `docs/lessons/react-nextjs/module-state-was-not-shared-across-server-bundles.md`.
+  Payload's own
   messages and the CLI scripts (`scripts/`) stay on Payload's logger: its
   config takes no winston logger. Vercel drains the logs to Axiom
   (`docs/axiom-setup.md`).
@@ -122,3 +126,30 @@ invoicing).
   until it is marked again: do not rename one, and an eleventh takes the
   place of one of the ten. The payment is not Google's `purchase`, which must
   carry a transaction ID the browser does not have.
+
+## Sentry
+
+- Sentry reports errors, and nothing else, once `NEXT_PUBLIC_SENTRY_DSN`
+  holds a DSN; without one nothing starts and
+  the CSP names no Sentry host. It is sized for the free plan: no traces,
+  logs, metrics or sessions, a replay only of a session that met an error,
+  and a server error never reported twice from the browser.
+- The privacy policy says Sentry does not store a visitor's IP address.
+  That is true only while the project's Settings > Security & Privacy >
+  "Prevent Storing of IP Addresses" is on: the browser sends its report
+  straight to Sentry, so no code here can drop the address.
+- The server starts it in `src/instrumentation.ts`: `onRequestError` for
+  what is thrown, `reportErrorsTo` for every `logger.error` (in Node.js
+  only; the edge runtime loads no logger), and the pino integration for
+  Payload's own error messages. A line with an Error is reported as that
+  Error, one without as an error message. The browser
+  fetches the SDK only once the page is idle (`src/lib/browser-sentry.ts`),
+  so nothing imports `@sentry/nextjs` in client code but that loader.
+- What a report may hold is `DATA_COLLECTION` and `scrubEvent`
+  (`src/lib/sentry.ts`): SDK 11 collects bodies, cookies, headers and local
+  variables unless told not to. A replay starts on no token page and blocks
+  every link to one, because its first snapshot skips
+  `beforeAddRecordingEvent` and `maskAttributes` leaves `href` alone.
+- `buildTimeInstrumentation` stays off: on, it rewrote the bundled MongoDB
+  driver and no page built. A change to what a report or a replay holds
+  changes the privacy policy (`src/seed/legal.ts`) in the same pull request.

@@ -203,16 +203,32 @@ describe('next.config webpack build cache', () => {
   });
 
   /** The webpack config `next.config.ts` returns for a build of deployment `deploymentId`. */
-  const buildWebpackConfig = async (deploymentId: string | undefined): Promise<{ cache: { version: string } }> => {
+  /** Stands in for webpack's `DefinePlugin`, keeping what it was asked to define. */
+  class DefinePlugin {
+    readonly definitions: Record<string, unknown>;
+
+    constructor(definitions: Record<string, unknown>) {
+      this.definitions = definitions;
+    }
+  }
+
+  const buildWebpackConfig = async (
+    deploymentId: string | undefined
+  ): Promise<{ cache: { version: string }; plugins: unknown[] }> => {
     const { webpack } = await loadConfig('');
     if (typeof webpack !== 'function') {
       throw new Error('next.config.ts must define webpack()');
     }
 
-    // `IgnorePlugin` is all `withPayload` takes from the bundler it is handed.
-    return webpack({ cache: { type: 'filesystem', version: 'next' } }, {
+    // `IgnorePlugin` is all `withPayload` takes from the bundler it is handed;
+    // Sentry's plugin reads the project directory, the build kind and `DefinePlugin`.
+    return webpack({ cache: { type: 'filesystem', version: 'next' }, module: { rules: [] }, plugins: [] }, {
       config: { deploymentId },
-      webpack: { IgnorePlugin: class IgnorePlugin {} },
+      dir: process.cwd(),
+      dev: false,
+      isServer: false,
+      buildId: 'spec',
+      webpack: { version: '5.0.0', IgnorePlugin: class IgnorePlugin {}, DefinePlugin },
     } as unknown as Parameters<typeof webpack>[1]);
   };
 
@@ -230,5 +246,14 @@ describe('next.config webpack build cache', () => {
     const { cache } = await buildWebpackConfig(undefined);
 
     expect(cache.version).toBe('next');
+  });
+
+  // The proof that `withSentryConfig` wraps the build: its tree-shaking flags reach webpack.
+  it("leaves Sentry's debug code out of the bundle", async () => {
+    const { plugins } = await buildWebpackConfig(undefined);
+
+    expect(plugins).toContainEqual(
+      expect.objectContaining({ definitions: expect.objectContaining({ __SENTRY_DEBUG__: false }) })
+    );
   });
 });

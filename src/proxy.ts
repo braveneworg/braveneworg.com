@@ -5,6 +5,7 @@ import { blobToken } from '@/lib/blob-token';
 import { googleAnalyticsId } from '@/lib/google-analytics';
 import { guardAdminLoginPage, LOGIN_CHALLENGE_FAILED_PATH } from '@/lib/login-challenge';
 import { ADMIN_CSP, BASE_SECURITY_HEADERS, buildCsp, NONCE_HEADER, usesStrictPolicy } from '@/lib/security-headers';
+import { sentryDsn, sentryIngestOrigin } from '@/lib/sentry';
 
 const withBaseHeaders = (response: NextResponse): NextResponse => {
   Object.entries(BASE_SECURITY_HEADERS).forEach(([name, value]) => response.headers.set(name, value));
@@ -34,6 +35,7 @@ export const proxy = (request: NextRequest): NextResponse => {
     return withBaseHeaders(response);
   }
 
+  const dsn = sentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = buildCsp({
     nonce,
@@ -41,6 +43,7 @@ export const proxy = (request: NextRequest): NextResponse => {
     mediaHost: blobOrigin(blobToken(process.env)),
     framesYouTube: pathname === LOGIN_CHALLENGE_FAILED_PATH,
     googleAnalytics: googleAnalyticsId() !== undefined,
+    sentryIngest: dsn === undefined ? undefined : sentryIngestOrigin(dsn),
   });
 
   const requestHeaders = new Headers(request.headers);

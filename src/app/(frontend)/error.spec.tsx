@@ -3,6 +3,10 @@ import userEvent from '@testing-library/user-event';
 
 import ErrorPage from './error';
 
+const { report } = vi.hoisted(() => ({ report: vi.fn(async () => undefined) }));
+
+vi.mock('@/lib/browser-sentry', () => ({ browserSentry: { report } }));
+
 describe('Error page', () => {
   it('says something went wrong without showing the error', () => {
     render(<ErrorPage error={new Error('database password is hunter2')} retry={vi.fn()} />);
@@ -26,5 +30,12 @@ describe('Error page', () => {
     render(<ErrorPage error={new Error('boom')} retry={vi.fn()} />);
 
     expect(screen.getByRole('link', { name: 'Request a website audit' })).toHaveAttribute('href', '/audit');
+  });
+
+  it('reports the error to Sentry', () => {
+    const error = new Error('boom');
+    render(<ErrorPage error={error} retry={vi.fn()} />);
+
+    expect(report).toHaveBeenCalledWith(error);
   });
 });

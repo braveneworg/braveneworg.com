@@ -31,6 +31,7 @@ describe('proxy', () => {
     vi.stubEnv('PAYLOAD_SECRET', 'test-secret');
     // Off unless a test turns it on: the CI job sets a placeholder ID for the e2e build.
     vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', '');
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '');
     vi.mocked(TurnstileService.verifySubmission).mockResolvedValue(false);
   });
 
@@ -93,6 +94,20 @@ describe('proxy', () => {
     vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'GTM-ABC123');
 
     expect((await run('/')).headers.get('content-security-policy')).not.toContain('google');
+  });
+
+  it('names no Sentry host while Sentry is off', async () => {
+    expect((await run('/')).headers.get('content-security-policy')).not.toContain('sentry');
+  });
+
+  it("allows Sentry's ingest host, not the DSN's key, once a DSN is set", async () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', 'https://abc123@o4501234.ingest.us.sentry.io/4507654321');
+
+    const csp = (await run('/')).headers.get('content-security-policy') ?? '';
+
+    expect([/connect-src [^;]* https:\/\/o4501234\.ingest\.us\.sentry\.io;/.test(csp), csp.includes('abc123')]).toEqual(
+      [true, false]
+    );
   });
 
   it('frames YouTube on the failed login challenge only', async () => {
