@@ -57,13 +57,19 @@ import { siteSettingsSeed } from './site-settings';
 //   holds a token and blocks every link to one, and keeps its session in
 //   the browser's session storage (`browser-sentry.ts`). "We have set Sentry
 //   not to store it" is the project's "Prevent Storing of IP Addresses"
-//   setting (`docs/sentry-setup.md`).
+//   setting (`docs/sentry-setup.md`);
+// - Axiom receives the server logs once the owner has connected Vercel's log
+//   drain (hence "may"; `docs/axiom-setup.md`): Vercel's request lines, with
+//   the IP address and the page, and the site's own lines from
+//   `src/lib/logger.ts`. A failure's line can hold what the visitor gave:
+//   the email in `request-promo-code.ts`, the message in
+//   `send-contact-message.ts`. The Personal plan keeps data 30 days.
 //
 // The terms state no price: an audit costs what the checkout shows, and a
 // project costs what its proposal says.
 
 /** The day both documents were last changed. Move it with any change to their substance. */
-export const LEGAL_UPDATED = 'November 26, 2026';
+export const LEGAL_UPDATED = 'November 27, 2026';
 
 const { email, phone, locality, region } = siteSettingsSeed;
 
@@ -128,7 +134,7 @@ export const privacyPolicy: LexicalContent = richText(
   bulletList(
     [
       bold('Log and device information. '),
-      'Like most websites, the Site is served by a hosting provider that records standard log data, such as your IP address, browser type, the pages you request, and the date and time of each request. When you submit a form, we use your IP address at that moment to limit repeated submissions and to confirm the submission comes from a person. We do not keep it with your request.',
+      'Like most websites, the Site is served by a hosting provider that records standard log data, such as your IP address, browser type, the pages you request, and the date and time of each request. We may send these logs to Axiom, a service that stores them so that we can search them and be told when something fails. When something on the Site fails, the log of that failure may also hold what it concerned, such as the email address you gave to ask for a promo code or a message to us that could not be delivered. Axiom keeps the logs for 30 days. When you submit a form, we use your IP address at that moment to limit repeated submissions and to confirm the submission comes from a person. We do not keep it with your request.',
     ],
     [
       bold('How you found us. '),
@@ -202,6 +208,12 @@ export const privacyPolicy: LexicalContent = richText(
       '.',
     ],
     [
+      bold('Axiom'),
+      " stores the Site's server logs described above. ",
+      link('Axiom privacy policy', 'https://axiom.co/docs/legal/privacy'),
+      '.',
+    ],
+    [
       bold('MongoDB'),
       ' hosts the database where audit requests, quote requests, waitlist entries, estimates and invoices are stored. ',
       link('MongoDB privacy policy', 'https://www.mongodb.com/legal/privacy/privacy-policy'),
@@ -233,7 +245,7 @@ export const privacyPolicy: LexicalContent = richText(
 
   heading('h2', 'How long we keep your information'),
   paragraph(
-    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider, and error reports by Sentry, according to their own retention schedules.'
+    'We keep audit requests and the payment records that go with them for as long as we need them to deliver the audit, to do any work that follows, and to maintain our business, tax and accounting records. We keep quote requests for as long as we need them to respond, to do any work that follows, and for our records. We keep waitlist entries for as long as we need them to contact you about an audit and for our records. We keep estimates and invoices, and the record of how an invoice was paid, for as long as our business, tax and accounting records require. Contact messages and promo code requests reach us as email. We keep them in our mailbox for as long as we need them to respond and for our records; the Site does not store a separate copy. Server logs are kept by our hosting provider according to its own retention schedule and by Axiom for 30 days, and error reports are kept by Sentry according to its own.'
   ),
   paragraph(
     'You may ask us to delete your information at any time, as described below. Information we delete may remain in backup copies for a limited time afterward.'

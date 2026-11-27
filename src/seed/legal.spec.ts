@@ -89,11 +89,26 @@ describe('the privacy policy', () => {
 
   // Every outside service the site hands a visitor's information to: the
   // host, the database, the email sender, the payment processor, the captcha,
-  // and the analytics a visitor may allow.
+  // the analytics a visitor may allow, the error reports and the log store.
   it('names every service provider the site sends personal information to', () => {
     expect(
-      ['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare', 'Google', 'Sentry'].filter((name) => !text.includes(name))
+      ['Vercel', 'MongoDB', 'Resend', 'Stripe', 'Cloudflare', 'Google', 'Sentry', 'Axiom'].filter(
+        (name) => !text.includes(name)
+      )
     ).toEqual([]);
+  });
+
+  // Vercel's log drain sends every line to Axiom (`docs/axiom-setup.md`), and
+  // a failure's line can hold what the visitor gave: `request-promo-code.ts`
+  // logs the email, `send-contact-message.ts` the message.
+  it('says the logs go to Axiom, what a failure’s line may hold, and for how long', () => {
+    expect(text).toContain(
+      'We may send these logs to Axiom, a service that stores them so that we can search them and be told when something fails.'
+    );
+    expect(text).toContain(
+      'such as the email address you gave to ask for a promo code or a message to us that could not be delivered.'
+    );
+    expect(text).toContain('Axiom keeps the logs for 30 days.');
   });
 
   // The tag loads only after a yes (`GoogleAnalytics`), and the policy has to say so.
@@ -239,6 +254,7 @@ describe('the privacy policy', () => {
       'https://vercel.com/legal/privacy-notice',
       'https://policies.google.com/privacy',
       'https://sentry.io/privacy/',
+      'https://axiom.co/docs/legal/privacy',
       'https://www.mongodb.com/legal/privacy/privacy-policy',
       `mailto:${siteSettingsSeed.email}`,
     ]);
