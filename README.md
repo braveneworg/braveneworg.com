@@ -770,7 +770,8 @@ user. CI (`.github/workflows/ci.yml`) runs two jobs side by side: the gates (typ
 with coverage) in one, and a MongoDB service, the seed, the build and e2e in the other. A third, `All CI jobs passed`, waits for both and passes only when both did; it is the check `main` requires. The build starts from the webpack cache of the last build on `main`.
 
 **Performance budgets** (mobile preset), on `/`, `/services`, `/work/north-carolina-pro-services` and
-`/web-design/wake-forest`: performance ≥ 0.95, largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing
+`/web-design/wake-forest`: performance 1 (the owner's bar since 2026-11-28, and the score PageSpeed Insights should
+show; it was 0.95 or more before), largest contentful paint ≤ 2000 ms, cumulative layout shift 0. Nothing
 enforces them automatically: Lighthouse is not part of CI, so check them by hand before merging a change that could
 affect them:
 

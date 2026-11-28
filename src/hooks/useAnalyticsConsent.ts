@@ -19,7 +19,12 @@ export interface AnalyticsConsent {
   choice: AnalyticsConsentStatus;
   /** The visitor opened the question again from "Cookie settings". */
   reopened: boolean;
-  /** Show the question: there is no answer yet, or the visitor asked to change it. */
+  /**
+   * Show the question: there is no answer yet, the visitor asked to change
+   * it, or the answer cannot be read yet. The server asks everyone, so the
+   * question is in the first paint, and `hideAnsweredBanner` hides it before
+   * that paint from a visitor who answered.
+   */
   isAsking: boolean;
   choose: (choice: AnalyticsChoice) => void;
   /** Put a reopened question away, leaving the earlier answer. */
@@ -45,7 +50,7 @@ export const useAnalyticsConsent = (): AnalyticsConsent => {
   return {
     choice,
     reopened,
-    isAsking: choice === 'unset' || reopened,
+    isAsking: choice === 'pending' || choice === 'unset' || reopened,
     choose: chooseAnalytics,
     dismiss: closeConsentSettings,
   };

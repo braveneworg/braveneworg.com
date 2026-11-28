@@ -25,6 +25,12 @@ interface ConsentBannerProps {
  * size. Below `lg` it is a strip on top of the Call / Get-audit bar, which is
  * 80px tall under its hairline; from `lg` up it is a card in the corner.
  * `data-consent-banner` is what the layout pads its scroll area for.
+ *
+ * The server sends it to every visitor, so a new one meets it in the first
+ * paint. A script hides it before that paint from a visitor who answered
+ * (`hideAnsweredBanner`), which is the `hidden` React is told not to mind,
+ * and it is left off a page whose scripts do not run, where its buttons
+ * would do nothing.
  */
 export const ConsentBanner = ({ reopened = false, onChoose, onDismiss }: ConsentBannerProps) => {
   const region = useRef<HTMLElement>(null);
@@ -75,7 +81,8 @@ export const ConsentBanner = ({ reopened = false, onChoose, onDismiss }: Consent
       tabIndex={-1}
       aria-label="Analytics cookies"
       data-consent-banner
-      className="border-line text-13 text-muted focus-visible:outline-accent lg:shadow-lift fixed inset-x-0 bottom-20 z-30 flex flex-col gap-3 border-t bg-white px-4 py-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 md:flex-row md:items-center md:gap-6 md:px-6 md:text-sm lg:inset-x-auto lg:bottom-4 lg:left-4 lg:max-w-sm lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-lg lg:border lg:p-5 print:hidden"
+      suppressHydrationWarning
+      className="border-line text-13 text-muted focus-visible:outline-accent lg:shadow-lift fixed inset-x-0 bottom-20 z-30 flex flex-col gap-3 border-t bg-white px-4 py-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 md:flex-row md:items-center md:gap-6 md:px-6 md:text-sm lg:inset-x-auto lg:bottom-4 lg:left-4 lg:max-w-sm lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-lg lg:border lg:p-5 print:hidden noscript:hidden"
     >
       <p>
         <span className="text-ink font-bold">May we count your visit?</span> Google Analytics shows us which pages get

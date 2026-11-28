@@ -81,12 +81,16 @@ const NEIGHBOURHOOD_SIZES = '(min-width: 1280px) 300px, (min-width: 768px) 25vw,
  * its image (the top row) and its caption (the lower left); the
  * neighbourhood's figure takes the lower right and is pulled up over the
  * image by a share of its own width.
+ *
+ * The block follows the hero, so the town's photograph is above the fold
+ * and on a phone the largest thing there: it is fetched eagerly and first.
+ * The neighbourhood's, a third of its size, stays lazy.
  */
 const Pair = ({ town, neighbourhood }: { town: Photo; neighbourhood: Photo }) => (
   <div className="grid grid-cols-[minmax(0,1fr)_44%] grid-rows-[auto_auto] gap-x-4 md:gap-x-6">
     <figure className="col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid">
       <div className="bg-tint col-span-2 aspect-[3/2] overflow-hidden rounded-lg">
-        <MediaImage media={town.image} sizes={TOWN_SIZES} className="size-full object-cover" />
+        <MediaImage media={town.image} sizes={TOWN_SIZES} priority className="size-full object-cover" />
       </div>
       <Caption photo={town} className="col-start-1 row-start-2" />
     </figure>
@@ -102,7 +106,7 @@ const Pair = ({ town, neighbourhood }: { town: Photo; neighbourhood: Photo }) =>
 const Single = ({ photo }: { photo: Photo }) => (
   <figure>
     <div className="bg-tint aspect-[3/2] overflow-hidden rounded-lg">
-      <MediaImage media={photo.image} sizes={TOWN_SIZES} className="size-full object-cover" />
+      <MediaImage media={photo.image} sizes={TOWN_SIZES} priority className="size-full object-cover" />
     </div>
     <Caption photo={photo} />
   </figure>

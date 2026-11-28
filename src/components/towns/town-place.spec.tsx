@@ -83,6 +83,30 @@ describe('TownPlace', () => {
     ]);
   });
 
+  // The block stands straight after the hero, so the town's photograph is
+  // above the fold and on a phone the largest thing there. The
+  // neighbourhood's is a third of its size and waits its turn.
+  it("loads the town's photograph eagerly and first, and the neighbourhood's lazily", () => {
+    render(<TownPlace town={WAKE_FOREST} />);
+
+    expect(
+      screen.getAllByRole('img').map((img) => [img.getAttribute('loading'), img.getAttribute('fetchpriority')])
+    ).toEqual([
+      ['eager', 'high'],
+      ['lazy', 'auto'],
+    ]);
+  });
+
+  it('loads a lone photograph eagerly and first', () => {
+    render(
+      <TownPlace town={{ ...WAKE_FOREST, photos: [{ id: 'p1', image: DOWNTOWN, caption: 'Downtown Wake Forest' }] }} />
+    );
+
+    const img = screen.getByRole('img');
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
+  });
+
   it('captions each photograph with the place it shows', () => {
     render(<TownPlace town={WAKE_FOREST} />);
 

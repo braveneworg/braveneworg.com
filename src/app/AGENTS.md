@@ -67,10 +67,12 @@ so that nothing under `app/` is anything but routing.
   leaves below itself. The home page keeps the boards' landing hero and is
   the one exception.
 - Performance is **not enforced automatically**. Lighthouse was removed from
-  CI, so the budgets (mobile preset, on `/`, `/services`,
-  `/work/north-carolina-pro-services` and `/web-design/wake-forest`:
-  performance ≥ 0.95, LCP ≤ 2000 ms, CLS = 0) are a manual check until the
-  owner adds a replacement: `pnpm run build && pnpm start`, then Lighthouse in
-  Chrome DevTools (Navigation mode, Mobile) on each route. README "Testing"
+  CI, so the budgets are a manual check until the owner adds a replacement:
+  mobile preset, on `/`, `/services`, `/work/north-carolina-pro-services`
+  and `/web-design/wake-forest`, performance 1, LCP ≤ 2000 ms, CLS = 0. A
+  score of 1 is the owner's bar since 2026-11-28 (0.95 before), and they
+  read it on PageSpeed Insights. To check: `pnpm run build && pnpm start`,
+  then Lighthouse in Chrome DevTools (Navigation mode, Mobile) on each
+  route. README "Testing"
   has the steps. Lighthouse's SEO score should be 1 (indexing:
   `src/lib/AGENTS.md`, "Security headers").

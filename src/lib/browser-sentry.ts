@@ -43,16 +43,24 @@ interface BrowserSentryDeps {
 interface BrowserSentry {
   /** Loads and starts the SDK, once; answers it, or `undefined` without a DSN or when the chunk fails. */
   start: () => Promise<BrowserSdk | undefined>;
-  /** Starts the SDK once the page has loaded and the browser is idle, or at the first uncaught error. */
+  /** Starts the SDK once the page has loaded, settled and the browser is idle, or at the first uncaught error. */
   watch: () => void;
   /** Reports an error an error boundary caught. */
   report: (error: unknown) => Promise<void>;
 }
 
-/** The longest the SDK waits for an idle moment once the page has loaded. */
+/**
+ * How long a loaded page is left alone before the SDK is fetched. The moment
+ * a page finishes loading is its busiest: it hydrates, draws, and fetches
+ * the pages it links. The first idle callback comes in the middle of that,
+ * and starting the SDK is the page's longest task (about 100 ms on a slow
+ * phone, more than hydration), so it stood right behind the first paint,
+ * where Lighthouse counts it as blocking time. Five seconds later the page
+ * is at rest. Nothing is lost by waiting: an error starts the SDK at once.
+ */
+export const SETTLE_DELAY_MS = 5000;
+/** The longest the SDK waits for an idle moment once the page has settled. */
 const IDLE_TIMEOUT_MS = 5000;
-/** Where there is no idle callback (Safari), the SDK starts this long after the page has loaded. */
-const NO_IDLE_DELAY_MS = 2000;
 
 const UNCAUGHT = ['error', 'unhandledrejection'] as const;
 
@@ -118,8 +126,9 @@ const initSdk = (sdk: BrowserSdk, { dsn, environment, getWindow }: InitDeps): vo
 
 /**
  * Sentry in the browser, kept off the page's critical path. The SDK is a
- * chunk of its own, fetched only once the page has loaded and the browser
- * is idle, so it costs a visitor's first paint nothing. Until then, a
+ * chunk of its own, fetched only once the page has loaded, has been left
+ * to settle (`SETTLE_DELAY_MS`) and the browser is idle, so it costs a
+ * visitor's first paint and first seconds nothing. Until then, a
  * listener holds any uncaught error and starts the SDK at once to report
  * it; it lets go as soon as Sentry's own handlers are in place, so nothing
  * is reported twice.
@@ -170,15 +179,20 @@ export const createBrowserSentry = ({ dsn, environment, load, getWindow }: Brows
     return starting;
   };
 
+  // Safari has no idle callback: there the SDK starts when the page has settled.
   const whenIdle = (): void => {
     const win = getWindow();
 
     if (win.requestIdleCallback === undefined) {
-      setTimeout(() => void start(), NO_IDLE_DELAY_MS);
+      void start();
       return;
     }
 
     win.requestIdleCallback(() => void start(), { timeout: IDLE_TIMEOUT_MS });
+  };
+
+  const whenSettled = (): void => {
+    setTimeout(whenIdle, SETTLE_DELAY_MS);
   };
 
   const watch = (): void => {
@@ -190,11 +204,11 @@ export const createBrowserSentry = ({ dsn, environment, load, getWindow }: Brows
     UNCAUGHT.forEach((type) => win.addEventListener(type, hold));
 
     if (win.document.readyState === 'complete') {
-      whenIdle();
+      whenSettled();
       return;
     }
 
-    win.addEventListener('load', whenIdle);
+    win.addEventListener('load', whenSettled);
   };
 
   const report = async (error: unknown): Promise<void> => {

@@ -61,6 +61,40 @@ export const closeConsentSettings = (): void => {
   notify();
 };
 
+/** The banner as the page marks it; the layout pads its scroll area by the same attribute. */
+export const CONSENT_BANNER_SELECTOR = '[data-consent-banner]';
+
+/**
+ * Hides the question from a visitor who has answered it, before the page is
+ * first drawn. The server cannot read the answer, so it sends the question
+ * to everyone: that puts it in the first paint for a new visitor, where one
+ * that arrived after hydration was the last thing drawn on every page and
+ * the largest on a short one (the Largest Contentful Paint of `/contact`).
+ *
+ * It reaches the page as text (`HIDE_ANSWERED_BANNER_SCRIPT`), so it reads
+ * nothing from this module: what it needs is handed in. It answers as
+ * `storedAnalyticsChoice` does, blocked storage included. React removes the
+ * hidden question once it has hydrated and read the answer for itself.
+ */
+export const hideAnsweredBanner = (key: string, selector: string): void => {
+  let answered = true;
+
+  try {
+    const value = globalThis.localStorage.getItem(key);
+
+    answered = value === 'granted' || value === 'denied';
+  } catch {
+    // Storage is blocked, which reads as a refusal: there is nothing to ask.
+  }
+
+  if (answered) {
+    document.querySelector(selector)?.setAttribute('hidden', '');
+  }
+};
+
+/** `hideAnsweredBanner` as the inline script that follows the banner in the server's HTML. */
+export const HIDE_ANSWERED_BANNER_SCRIPT = `(${hideAnsweredBanner.toString()})(${JSON.stringify(ANALYTICS_CONSENT_KEY)},${JSON.stringify(CONSENT_BANNER_SELECTOR)})`;
+
 /** For `useSyncExternalStore`: answers and settings from this tab, and answers from any other. */
 export const subscribeToAnalyticsConsent = (listener: () => void): (() => void) => {
   listeners.add(listener);

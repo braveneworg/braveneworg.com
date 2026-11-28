@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 
 import { ANALYTICS_CONSENT_KEY, closeConsentSettings, openConsentSettings } from '@/lib/analytics-consent';
 import { GOOGLE_TAG_BOOTSTRAP } from '@/lib/google-analytics';
@@ -46,6 +47,21 @@ describe('GoogleAnalytics', () => {
     Reflect.deleteProperty(globalThis, 'gtag');
     Reflect.deleteProperty(globalThis, DISABLE_FLAG);
     document.cookie = '_ga=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
+  });
+
+  // The question is part of the page the server sends, so it is in the
+  // first paint: arriving after hydration it was the last thing drawn, and
+  // on a short page the largest.
+  describe('on the server', () => {
+    it('sends the question', () => {
+      expect(renderToString(<GoogleAnalytics id={ID} />)).toContain('aria-label="Analytics cookies"');
+    });
+
+    it('sends nothing that loads from Google', () => {
+      renderToString(<GoogleAnalytics id={ID} />);
+
+      expect(loaded()).toEqual([]);
+    });
   });
 
   describe('on a first visit', () => {
