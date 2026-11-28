@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { isPromoCode, normalisePromoCode } from '@/lib/promo-code';
+import { looksLikePromoCode, normalisePromoCode } from '@/lib/promo-code';
 
 // Same reason as `form-fields.ts`: Zod 4 would probe `eval`, which the CSP refuses.
 z.config({ jitless: true });
@@ -12,8 +12,9 @@ export const NOT_A_PROMO_CODE = 'That code is not valid.';
 
 /**
  * The promo code field of the audit form: optional, read the way the form
- * shows it, and refused when it is not shaped like a code, so a typo is
- * caught in the browser before the server is asked whether the code exists.
+ * shows it, and refused when it could never be a code. This runs in the
+ * browser, which knows a code's outline and no more: whether the code
+ * exists is the server's to say.
  */
 export const promoCodeField = z
   .string()
@@ -27,7 +28,7 @@ export const promoCodeField = z
       return undefined;
     }
 
-    if (!isPromoCode(code)) {
+    if (!looksLikePromoCode(code)) {
       context.addIssue({ code: 'custom', message: NOT_A_PROMO_CODE });
       return z.NEVER;
     }

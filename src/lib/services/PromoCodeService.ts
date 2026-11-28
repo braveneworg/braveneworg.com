@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { discountedAmount, isPromoCode, normalisePromoCode, percentAfter } from '@/lib/promo-code';
+import { discountedAmount, looksLikePromoCode, normalisePromoCode, percentAfter } from '@/lib/promo-code';
 import { PromoCodesRepository } from '@/lib/repositories/PromoCodesRepository';
 
 /** What a code is worth to the next redemption: the percent, and the price after it. */
@@ -24,13 +24,13 @@ export interface OfferedCode {
 /**
  * The percent the next redemption of a code gets, from its ladder and a live
  * count of the audit requests that hold it. An unknown or switched-off code
- * has no quote. A string that is not shaped like a code never reaches the
+ * has no quote. A string that could never be a code never reaches the
  * database.
  */
 const quote = async (input: string, fullAmount: number): Promise<PromoQuote | null> => {
   const code = normalisePromoCode(input);
 
-  if (!isPromoCode(code)) {
+  if (!looksLikePromoCode(code)) {
     return null;
   }
 

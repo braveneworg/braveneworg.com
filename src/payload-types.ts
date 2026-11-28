@@ -1254,7 +1254,7 @@ export interface DocumentNumber {
 export interface PromoCode {
   id: string;
   /**
-   * Seven letters: EA, FF, TH, TW or FT, then five of C D F H J K M N P R T V W X.
+   * Six to 32 letters and digits.
    */
   code: string;
   /**

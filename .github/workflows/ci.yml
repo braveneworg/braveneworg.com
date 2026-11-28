@@ -85,9 +85,10 @@ jobs:
       NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000
       # Any value turns the pay button on; Stripe.js loads only when it is pressed, which e2e never does.
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
-      # The made-up codes the seed gives the throwaway database; the specs redeem two of them. Real codes are in no
-      # repository.
+      # The made-up codes the seed gives the throwaway database, and the made-up shapes it reads them by; the specs
+      # redeem two of the codes. Real codes and the shapes of real codes are in no repository.
       PROMO_CODES_DIR: e2e/promo-codes
+      PROMO_CODE_SHAPES: '[{"prefix":"EA","letters":"CDFHJKMNPRTVWX","length":5,"ladder":[{"redemptions":3,"percent":33},{"redemptions":3,"percent":20},{"redemptions":3,"percent":15}]},{"prefix":"FF","letters":"CDFHJKMNPRTVWX","length":5,"percent":50},{"prefix":"TH","letters":"CDFHJKMNPRTVWX","length":5,"percent":33},{"prefix":"TW","letters":"CDFHJKMNPRTVWX","length":5,"percent":20},{"prefix":"FT","letters":"CDFHJKMNPRTVWX","length":5,"percent":15}]'
       E2E_ADMIN_EMAIL: e2e@example.com
       E2E_ADMIN_PASSWORD: ci-only-admin-password
       # Not a secret: 32 zero bytes, for the throwaway server e2e runs against. Next puts this key into the version

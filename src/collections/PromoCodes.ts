@@ -8,14 +8,16 @@ import type {
 } from 'payload';
 
 import { authenticated } from '@/lib/access/authenticated';
-import { isPromoCode, type Ladder, normalisePromoCode, percentAfter, stepOf } from '@/lib/promo-code';
+import { type Ladder, looksLikePromoCode, normalisePromoCode, percentAfter, stepOf } from '@/lib/promo-code';
 
-const WRONG_SHAPE = 'Seven letters: EA, FF, TH, TW or FT, then five of C D F H J K M N P R T V W X.';
+/** The outline is all the admin checks: a code's shape is the owner's, set where they seed (`PROMO_CODE_SHAPES`). */
+const NOT_A_CODE = 'Six to 32 letters and digits.';
 
 /** The owner may type a code the way a visitor would; it is stored the way the form reads it. */
 const normaliseCode: FieldHook = ({ value }) => (typeof value === 'string' ? normalisePromoCode(value) : value);
 
-const validateCode: TextFieldValidation = (value) => (typeof value === 'string' && isPromoCode(value)) || WRONG_SHAPE;
+const validateCode: TextFieldValidation = (value) =>
+  (typeof value === 'string' && looksLikePromoCode(value)) || NOT_A_CODE;
 
 /** A Redemption by an audit request: one stored with the code, paid or not. */
 export const redemptionsOf = (code: string): Where => ({ 'promo.code': { equals: code } });
@@ -127,7 +129,7 @@ export const PromoCodes: CollectionConfig = {
       index: true,
       validate: validateCode,
       hooks: { beforeValidate: [normaliseCode] },
-      admin: { description: WRONG_SHAPE },
+      admin: { description: NOT_A_CODE },
     },
     {
       name: 'ladder',

@@ -26,11 +26,17 @@ before changing the seed.
   is public: a code that works on the site is a secret. The owner's lists
   are Markdown files in a folder outside it; `scripts/seed.ts` reads the
   folder `PROMO_CODES_DIR` names and `promoCodeSeedsFrom` gives each code
-  the ladder of its prefix. Never write a working code into a file, a
-  spec, a commit message or a pull request: specs and the e2e run use the
-  made-up codes in `e2e/promo-codes/codes.md`, and that folder is never
-  seeded into a database a real site reads.
+  the ladder of its shape. The shapes (prefix, letters, length, ladder)
+  are the owner's too, set as JSON in `PROMO_CODE_SHAPES` where the seed
+  runs: the site and the browser know only a code's outline
+  (`looksLikePromoCode`), so never write a real shape here either. Never
+  write a working code into a file, a spec, a commit message or a pull
+  request: specs and the e2e run use the made-up codes in
+  `e2e/promo-codes/codes.md` and the made-up shapes in the e2e job's
+  `env:`, and that folder is never seeded into a database a real site
+  reads.
   See `docs/lessons/git-workflow/working-promo-codes-were-committed.md`.
+  See `docs/lessons/git-workflow/the-shape-of-the-codes-went-public-with-the-repository.md`.
 - The seed is what CI builds its site from: before pushing a change to it,
   run the e2e specs that walk the sitemap against a site built and seeded
   from the branch.

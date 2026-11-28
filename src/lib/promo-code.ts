@@ -1,39 +1,37 @@
 /**
  * What a promo code is, as both the browser and the server read it: its
- * shape, and the ladder that gives a redemption its percent. Pure functions
+ * outline, and the ladder that gives a redemption its percent. Pure functions
  * only; the collection, the repository and the Stripe coupon are elsewhere.
  * The words are the glossary's (`CONTEXT.md`, "Promo code", "Ladder",
  * "Redemption").
+ *
+ * The repository is public, so the outline is all the site knows of a code:
+ * capitals and digits, six to 32 of them. Which prefixes and letters make a
+ * code, and what each gives, are the owner's: they are set where the seed
+ * runs (`PROMO_CODE_SHAPES`, read by `src/seed/promo-code-shapes.ts`) and
+ * reach neither this file nor the browser. Whether a code exists is the
+ * database's to say.
  */
 
-/** The consonants that look like no other letter or digit, on a phone screen or read aloud. */
-export const PROMO_CODE_LETTERS = 'CDFHJKMNPRTVWX';
+export const PROMO_CODE_MIN_LENGTH = 6;
 
-/**
- * The first two unambiguous letters of the discount: FF for fifty, TH for
- * thirty-three, TW for twenty, FT for fifteen (FF was taken), EA for the
- * tiered "early" code.
- */
-export const PROMO_CODE_PREFIXES = { EA: 'tiered', FF: 50, TH: 33, TW: 20, FT: 15 } as const;
+export const PROMO_CODE_MAX_LENGTH = 32;
 
-export type PromoCodePrefix = keyof typeof PROMO_CODE_PREFIXES;
+/** Capitals and digits, `PROMO_CODE_MIN_LENGTH` to `PROMO_CODE_MAX_LENGTH` of them; written out, since the linter refuses a built pattern. */
+const PROMO_CODE_OUTLINE = /^[A-Z0-9]{6,32}$/;
 
-const PREFIX_LENGTH = 2;
-const BODY_LENGTH = 5;
-
-export const PROMO_CODE_LENGTH = PREFIX_LENGTH + BODY_LENGTH;
-
-/** A prefix from `PROMO_CODE_PREFIXES` and five of `PROMO_CODE_LETTERS`; written out, since the linter refuses a built pattern. */
-const PROMO_CODE_SHAPE = /^(EA|FF|TH|TW|FT)[CDFHJKMNPRTVWX]{5}$/;
-
-/** The spaces and dashes a person types between groups. A digit stays, so a `0` for an `O` is still refused. */
+/** The spaces and dashes a person types between groups. */
 const GROUP_SEPARATORS = /[\s\-\u2013\u2014]/g;
 
 /** `"ff-kwt mc"` → `"FFKWTMC"`: what the input tolerates, so a code survives being read aloud. */
 export const normalisePromoCode = (input: string): string => input.replace(GROUP_SEPARATORS, '').toUpperCase();
 
-/** Whether a normalised string has the shape of a code. Says nothing about whether the code exists. */
-export const isPromoCode = (code: string): boolean => PROMO_CODE_SHAPE.test(code);
+/**
+ * Whether a normalised string could be a code at all. Says nothing about
+ * whether the code exists: it only keeps a string that could never be one
+ * from being looked up.
+ */
+export const looksLikePromoCode = (code: string): boolean => PROMO_CODE_OUTLINE.test(code);
 
 /** One step of a ladder: this many redemptions at this percent. */
 export interface LadderStep {
@@ -42,13 +40,6 @@ export interface LadderStep {
 }
 
 export type Ladder = readonly LadderStep[];
-
-/** The tiered ladder every EA code runs: three at 33%, three at 20%, three at 15%. */
-export const tieredLadder = (): LadderStep[] => [
-  { redemptions: 3, percent: 33 },
-  { redemptions: 3, percent: 20 },
-  { redemptions: 3, percent: 15 },
-];
 
 const EMPTY_LADDER = 'A promo code needs at least one step';
 

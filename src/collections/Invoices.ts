@@ -17,16 +17,16 @@ import {
   totalField,
 } from '@/lib/fields/invoicing';
 import { INVOICE_STATUSES } from '@/lib/invoicing';
-import { isPromoCode, normalisePromoCode } from '@/lib/promo-code';
+import { looksLikePromoCode, normalisePromoCode } from '@/lib/promo-code';
 import { invoicePath } from '@/lib/routes';
 
-const WRONG_SHAPE = 'Seven letters, as on the Promo codes list. Leave empty for no code.';
+const NOT_A_CODE = 'Six to 32 letters and digits, as on the Promo codes list. Leave empty for no code.';
 
 /** The owner may type a code the way a client would; it is stored the way the forms read it. */
 const normaliseCode: FieldHook = ({ value }) => (typeof value === 'string' ? normalisePromoCode(value) : value);
 
-/** Shape only. Whether the code exists and is switched on is asked when the invoice is sent. */
-const validateCode: TextFieldValidation = (value) => !value || isPromoCode(value) || WRONG_SHAPE;
+/** Outline only. Whether the code exists and is switched on is asked when the invoice is sent. */
+const validateCode: TextFieldValidation = (value) => !value || looksLikePromoCode(value) || NOT_A_CODE;
 
 /**
  * An invoice's Redemption: an invoice that holds the code and was not

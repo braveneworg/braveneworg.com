@@ -440,6 +440,7 @@ describe('the measured source set', () => {
       'src/seed/pages.ts',
       'src/seed/posts.ts',
       'src/seed/pricing.ts',
+      'src/seed/promo-code-shapes.ts',
       'src/seed/promo-codes.ts',
       'src/seed/refs.ts',
       'src/seed/run.ts',

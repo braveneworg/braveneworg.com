@@ -4,6 +4,7 @@ import type { Payload } from 'payload';
 
 import { categorySeeds } from './categories';
 import { mediaSeeds } from './media';
+import { promoCodeShapesFrom } from './promo-code-shapes';
 import { promoCodeSeedsFrom } from './promo-codes';
 import { runSeed } from './run';
 import { serviceSeeds } from './services';
@@ -290,7 +291,16 @@ describe('runSeed', () => {
   // codes off and offers one in the admin, and a re-seed must never switch
   // anything back.
   describe('promo codes', () => {
-    const promoCodes = promoCodeSeedsFrom([{ file: 'codes.md', text: '`EAKWTMC` `FFKWTMC` `THKWTMC`' }], '2026-11-28');
+    const shapes = promoCodeShapesFrom(
+      JSON.stringify(
+        ['EA', 'FF', 'TH'].map((prefix) => ({ prefix, letters: 'CDFHJKMNPRTVWX', length: 5, percent: 50 }))
+      )
+    );
+    const promoCodes = promoCodeSeedsFrom(
+      [{ file: 'codes.md', text: '`EAKWTMC` `FFKWTMC` `THKWTMC`' }],
+      shapes,
+      '2026-11-28'
+    );
 
     it('creates none when it is given none', async () => {
       const { payload, store } = fakePayload();
