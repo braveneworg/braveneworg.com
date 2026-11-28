@@ -244,7 +244,7 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   **Standing** column reads the live count ("4 redemptions, step 2 of 3: 20% off next"). A code is redeemed when an
   audit request is stored with it, paid or not, and the request's **Promo** group fixes the discount; deleting an
   unpaid request frees its slot. An invoice redeems one when you send it with a code placed on it, or when the client
-  enters one on its page; cancelling the invoice frees that slot. The fifty launch codes are listed in
+  enters one on its page; cancelling the invoice frees that slot. The eighty seeded codes are listed in
   [`docs/promo-codes-tiered.md`](docs/promo-codes-tiered.md) and [`docs/promo-codes-flat.md`](docs/promo-codes-flat.md);
   the seed creates them once and never changes them. `pnpm list:promo-codes` prints every code that is switched on,
   with its standing, whether it is the offered one, and its note. Code requests are emailed to `PROMO_NOTIFY_EMAIL`

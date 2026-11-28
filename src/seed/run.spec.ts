@@ -90,7 +90,7 @@ describe('runSeed', () => {
       pages: 9,
       categories: 1,
       posts: 4,
-      'promo-codes': 50,
+      'promo-codes': 80,
       'global:site-settings': 1,
       'global:header': 1,
       'global:footer': 1,
@@ -210,7 +210,7 @@ describe('runSeed', () => {
       pages: 9,
       categories: categorySeeds.length,
       posts: 4,
-      'promo-codes': 50,
+      'promo-codes': 80,
       globals: 4,
     });
   });
@@ -288,7 +288,7 @@ describe('runSeed', () => {
   // Launch copy too: the owner switches codes off and offers one in the
   // admin, and a re-seed must never switch anything back.
   describe('promo codes', () => {
-    it('creates the fifty codes, switched on and none offered', async () => {
+    it('creates the eighty codes, switched on and none offered', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
@@ -299,7 +299,7 @@ describe('runSeed', () => {
         count: codes.length,
         on: codes.every(({ active }) => active),
         offered: codes.some(({ offered }) => offered),
-      }).toEqual({ count: 50, on: true, offered: false });
+      }).toEqual({ count: 80, on: true, offered: false });
     });
 
     it('never updates a code that already exists', async () => {
