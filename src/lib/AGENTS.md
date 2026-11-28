@@ -103,6 +103,12 @@ invoicing).
   again, and a no on a page that has the tag reloads it, since nothing else
   unloads a script. Advertising storage stays denied. The banner sits on top
   of the action bar below `lg` and never over it.
+- The server sends the banner to every visitor, so a new one meets it in
+  the first paint: mounted after hydration it was the last thing drawn and,
+  on `/contact`, the Largest Contentful Paint. The inline script straight
+  after it (`hideAnsweredBanner`, under the nonce) hides it before that
+  paint from a visitor who answered, React removes it on hydration, and
+  `noscript:hidden` keeps it off a page whose scripts do not run.
 - A change to what is collected, to the cookies or to the banner's promise
   changes the privacy policy (`src/seed/legal.ts`) in the same pull request.
   `e2e/analytics-consent.spec.ts` holds all of it, with Google's hosts
@@ -143,8 +149,10 @@ invoicing).
   only; the edge runtime loads no logger), and the pino integration for
   Payload's own error messages. A line with an Error is reported as that
   Error, one without as an error message. The browser
-  fetches the SDK only once the page is idle (`src/lib/browser-sentry.ts`),
-  so nothing imports `@sentry/nextjs` in client code but that loader.
+  fetches the SDK only once the page has loaded, settled for five seconds
+  and is idle, or at the first error (`src/lib/browser-sentry.ts`): starting
+  it is the page's longest task, and at load it stood behind the first
+  paint. Nothing imports `@sentry/nextjs` in client code but that loader.
 - What a report may hold is `DATA_COLLECTION` and `scrubEvent`
   (`src/lib/sentry.ts`): SDK 11 collects bodies, cookies, headers and local
   variables unless told not to. A replay starts on no token page and blocks

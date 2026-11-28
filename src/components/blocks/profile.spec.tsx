@@ -97,6 +97,24 @@ describe('Profile', () => {
     );
   });
 
+  // Straight after the hero the photo is above the fold, and on a phone it
+  // is the largest thing there: fetched eagerly and first, never on scroll.
+  it('loads a lifted headshot eagerly, ahead of everything else', () => {
+    render(<Profile {...profileExample} image={HEADSHOT} lifted />);
+
+    const img = screen.getByRole('img', { name: 'The engineer at a desk' });
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
+  });
+
+  it('loads a headshot further down the page lazily', () => {
+    render(<Profile {...profileExample} image={HEADSHOT} />);
+
+    const img = screen.getByRole('img', { name: 'The engineer at a desk' });
+
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['lazy', 'auto']);
+  });
+
   it('drops the slot once the photo is uploaded', () => {
     render(<Profile {...profileExample} image={HEADSHOT} />);
 

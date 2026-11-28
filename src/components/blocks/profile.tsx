@@ -20,9 +20,11 @@ const Portrait = ({ image, imagePlaceholder, lifted }: PortraitProps) => {
   if (typeof image === 'object' && image !== null) {
     return (
       <div className={cn(SLOT, 'border-line overflow-hidden rounded-lg border bg-white', lifted && LIFT)}>
+        {/* Lifted, it stands straight after the hero: above the fold, and on a phone the largest thing there. */}
         <MediaImage
           media={image}
           sizes="(min-width: 768px) 320px, 100vw"
+          priority={lifted}
           className="size-full object-cover object-top"
         />
       </div>

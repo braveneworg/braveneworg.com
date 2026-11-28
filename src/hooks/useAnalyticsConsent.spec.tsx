@@ -17,10 +17,12 @@ describe('useAnalyticsConsent', () => {
     act(() => closeConsentSettings());
   });
 
-  // The server cannot read the browser's storage: it renders neither the
-  // question nor the tag, and the browser decides after hydration.
-  it('is pending on the server, asking nothing', () => {
-    expect(renderToString(<Probe />)).toContain('pending false');
+  // The server cannot read the browser's storage. It asks all the same, so
+  // the question is in the first paint and not a late arrival; a script
+  // hides it from a visitor who answered before anything is drawn
+  // (`hideAnsweredBanner`), and the browser decides after hydration.
+  it('is pending on the server, and asks', () => {
+    expect(renderToString(<Probe />)).toContain('pending true');
   });
 
   it('asks a visitor who has not answered', () => {

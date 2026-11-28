@@ -4,6 +4,16 @@ import { exampleCaseStudies } from './example-docs';
 import { Hero } from './hero';
 import { heroExample } from './hero.example';
 
+const SCREENSHOT = {
+  id: 'm1',
+  alt: 'A phone showing a fast site',
+  url: '/api/media/file/hero.jpg',
+  width: 1170,
+  height: 2340,
+  createdAt: '',
+  updatedAt: '',
+};
+
 describe('Hero', () => {
   it('is the page h1 on a navy band', () => {
     render(<Hero {...heroExample} />);
@@ -193,6 +203,20 @@ describe('Hero', () => {
       column?.classList.contains('w-full'),
       column?.classList.contains('hidden'),
     ]).toEqual([true, true, false]);
+  });
+
+  // The screenshot is eager, so a phone would download it for a column it never shows: 30 KB ahead of the page's
+  // own text and styles. Told the image is a pixel wide below md, the browser takes the optimiser's smallest file.
+  it('has a phone fetch next to nothing for the screenshot it does not show', () => {
+    render(<Hero {...heroExample} image={SCREENSHOT} />);
+
+    expect(screen.getByRole('img', { name: SCREENSHOT.alt })).toHaveAttribute('sizes', '(min-width: 768px) 280px, 1px');
+  });
+
+  it('has a phone fetch the screenshot whole where it shows it', () => {
+    render(<Hero {...heroExample} image={SCREENSHOT} phoneAtEveryWidth />);
+
+    expect(screen.getByRole('img', { name: SCREENSHOT.alt })).toHaveAttribute('sizes', '280px');
   });
 
   // Below md the band's bottom padding is 56px, not 72px, so the column's margin is 184px for the band to end the
