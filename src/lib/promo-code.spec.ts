@@ -1,31 +1,20 @@
 import {
   discountedAmount,
-  isPromoCode,
+  looksLikePromoCode,
   normalisePromoCode,
   percentAfter,
-  PROMO_CODE_LENGTH,
-  PROMO_CODE_LETTERS,
-  PROMO_CODE_PREFIXES,
+  PROMO_CODE_MAX_LENGTH,
+  PROMO_CODE_MIN_LENGTH,
   stepOf,
   storedPromo,
-  tieredLadder,
 } from './promo-code';
 
-describe('PROMO_CODE_LETTERS', () => {
-  // Decision: five letters from the consonants that look like nothing else, so
-  // a code survives a phone screen and a voice call. No vowels, no B/G/I/L/O/Q/S/U/Y/Z.
-  it('is the fourteen unambiguous consonants', () => {
-    expect(PROMO_CODE_LETTERS).toBe('CDFHJKMNPRTVWX');
-  });
-});
-
-describe('PROMO_CODE_PREFIXES', () => {
-  // Decision: the first two unambiguous letters of the discount. FT exists
-  // because "fifteen" and "fifty" both start FF.
-  it('names the five kinds of code', () => {
-    expect(PROMO_CODE_PREFIXES).toEqual({ EA: 'tiered', FF: 50, TH: 33, TW: 20, FT: 15 });
-  });
-});
+/** A three-step ladder for the tests below: three at 33%, three at 20%, three at 15%. */
+const tieredLadder = (): { redemptions: number; percent: number }[] => [
+  { redemptions: 3, percent: 33 },
+  { redemptions: 3, percent: 20 },
+  { redemptions: 3, percent: 15 },
+];
 
 describe('normalisePromoCode', () => {
   it.each([
@@ -40,41 +29,34 @@ describe('normalisePromoCode', () => {
   });
 });
 
-describe('isPromoCode', () => {
-  it('accepts seven letters: a known prefix and five code letters', () => {
-    expect(isPromoCode('FFKWTMC')).toBe(true);
-  });
-
-  it.each(['EAKWTMC', 'THKWTMC', 'TWKWTMC', 'FTKWTMC'])('accepts the %s prefix', (code) => {
-    expect(isPromoCode(code)).toBe(true);
+// Decision (2026-11-28): the repository is public, so the site knows no more
+// of a code than its outline. Which prefixes and letters make a code, and
+// what each gives, are the owner's, set where they seed (`PROMO_CODE_SHAPES`).
+describe('looksLikePromoCode', () => {
+  it.each([
+    ['capitals', 'FFKWTMC'],
+    ['capitals and digits', 'AB12CD34'],
+    ['the shortest a code may be', 'A'.repeat(6)],
+    ['the longest a code may be', 'A'.repeat(32)],
+  ])('accepts %s', (_reason, code) => {
+    expect(looksLikePromoCode(code)).toBe(true);
   });
 
   it.each([
-    ['too short', 'FFKWTM'],
-    ['too long', 'FFKWTMCX'],
-    ['an unknown prefix', 'ABKWTMC'],
-    ['a vowel', 'FFKWTMA'],
-    ['a lookalike letter', 'FFKWTM0'],
+    ['too short', 'FFKWT'],
+    ['too long', 'A'.repeat(33)],
     ['lowercase', 'ffkwtmc'],
     ['a hyphen', 'FF-KWTM'],
+    ['a space', 'FF KWTM'],
+    ['punctuation', 'FFKWTM!'],
+    ['a letter with an accent', 'FFKWTMÉ'],
     ['nothing', ''],
   ])('refuses %s', (_reason, code) => {
-    expect(isPromoCode(code)).toBe(false);
+    expect(looksLikePromoCode(code)).toBe(false);
   });
 
-  it('is seven letters long', () => {
-    expect(PROMO_CODE_LENGTH).toBe(7);
-  });
-});
-
-describe('tieredLadder', () => {
-  // Decision: three at 33%, three at 20%, three at 15%, then 15% for good.
-  it('is the early-bird ladder', () => {
-    expect(tieredLadder()).toEqual([
-      { redemptions: 3, percent: 33 },
-      { redemptions: 3, percent: 20 },
-      { redemptions: 3, percent: 15 },
-    ]);
+  it('takes a code of six to 32 characters', () => {
+    expect([PROMO_CODE_MIN_LENGTH, PROMO_CODE_MAX_LENGTH]).toEqual([6, 32]);
   });
 });
 

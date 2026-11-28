@@ -21,8 +21,17 @@ describe('promoCodeField', () => {
     expect(promoCodeField.safeParse(input)).toEqual({ success: true, data: undefined });
   });
 
-  it('refuses a string of the wrong shape, in the words the form shows', () => {
-    expect(promoCodeField.safeParse('FREE50').error?.issues[0]?.message).toBe('That code is not valid.');
+  it.each(['FREE', 'FREE50!', 'F'.repeat(33)])(
+    'refuses %j, which could never be a code, in the words the form shows',
+    (input) => {
+      expect(promoCodeField.safeParse(input).error?.issues[0]?.message).toBe('That code is not valid.');
+    }
+  );
+
+  // The browser knows a code's outline and no more, so the shape of the
+  // owner's codes is in no bundle: whether a code exists is the server's to say.
+  it('leaves a string with the outline of a code to the server', () => {
+    expect(promoCodeField.safeParse('FREE50').data).toBe('FREE50');
   });
 
   it('refuses an overlong string before reading it', () => {

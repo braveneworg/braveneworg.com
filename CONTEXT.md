@@ -260,7 +260,7 @@ _Avoid_: signup, subscriber, reservation, queue position
 ### Promo codes
 
 **Promo code**:
-Seven letters that take a percent off: off the audit fee, typed by a
+A short string of capitals and digits that takes a percent off: off the audit fee, typed by a
 requester on the audit form, or off an invoice, typed by the Owner in the
 admin or by the client where they pay. Reusable, not tied to a person, and
 any active code works on either; the owner switches it on and off. An

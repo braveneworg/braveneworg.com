@@ -155,8 +155,8 @@ describe('Invoices promo code', () => {
     expect(validate(value)).toBe(true);
   });
 
-  it('refuses letters that are not shaped like a code', () => {
-    expect(validate('SAVE20')).toBe('Seven letters, as on the Promo codes list. Leave empty for no code.');
+  it('refuses letters that could never be a code', () => {
+    expect(validate('SAVE')).toBe('Six to 32 letters and digits, as on the Promo codes list. Leave empty for no code.');
   });
 });
 

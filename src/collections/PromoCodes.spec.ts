@@ -97,12 +97,13 @@ describe('PromoCodes code', () => {
     expect(normalise(undefined)).toBeUndefined();
   });
 
-  it('accepts a code of the right shape', () => {
-    expect(validate('FFKWTMC')).toBe(true);
+  // The admin knows a code's outline and no more: its shape is the owner's, set where they seed.
+  it.each(['FFKWTMC', 'SAVE20', 'A1B2C3D4E5F6'])('accepts %s, which has the outline of a code', (value) => {
+    expect(validate(value)).toBe(true);
   });
 
-  it('refuses a code of the wrong shape, naming the shape', () => {
-    expect(validate('FREE50')).toBe('Seven letters: EA, FF, TH, TW or FT, then five of C D F H J K M N P R T V W X.');
+  it.each(['SAVE', 'SAVE-20', 'save20', 'A'.repeat(33)])('refuses %s, saying what a code is', (value) => {
+    expect(validate(value)).toBe('Six to 32 letters and digits.');
   });
 });
 

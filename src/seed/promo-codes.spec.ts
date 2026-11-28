@@ -1,43 +1,94 @@
 import { readFileSync } from 'node:fs';
 
-import { tieredLadder } from '@/lib/promo-code';
-
+import { promoCodeShapesFrom } from './promo-code-shapes';
 import { codesIn, promoCodeSeedsFrom } from './promo-codes';
+
+const LETTERS = 'CDFHJKMNPRTVWX';
+
+const TIERED_LADDER = [
+  { redemptions: 3, percent: 33 },
+  { redemptions: 3, percent: 20 },
+  { redemptions: 3, percent: 15 },
+];
+
+/** The made-up shapes of the made-up codes below: one tiered, four flat. */
+const SHAPES = promoCodeShapesFrom(
+  JSON.stringify([
+    { prefix: 'EA', letters: LETTERS, length: 5, ladder: TIERED_LADDER },
+    { prefix: 'FF', letters: LETTERS, length: 5, percent: 50 },
+    { prefix: 'TH', letters: LETTERS, length: 5, percent: 33 },
+    { prefix: 'TW', letters: LETTERS, length: 5, percent: 20 },
+    { prefix: 'FT', letters: LETTERS, length: 5, percent: 15 },
+  ])
+);
+
+/** `PROMO_CODE_SHAPES: '…'` in the workflow: the value the end-to-end job seeds with. */
+const WORKFLOW_SHAPES = /^\s*PROMO_CODE_SHAPES: '(.+)'$/m;
 
 const TABLE = ['| #   | Code      |', '| --- | --------- |', '| 1   | `EAKWTMC` |', '| 2   | `FFKWTMC` |'].join('\n');
 
 describe('codesIn', () => {
   it('reads each code written between backticks, in the order of the list', () => {
-    expect(codesIn({ file: 'codes.md', text: TABLE })).toEqual(['EAKWTMC', 'FFKWTMC']);
+    expect(codesIn({ file: 'codes.md', text: TABLE }, SHAPES)).toEqual(['EAKWTMC', 'FFKWTMC']);
   });
 
-  // The owner's lists explain the prefixes and the letters in backticks too.
+  // The owner's lists explain the prefixes and the letters in backticks too:
+  // only a run as long as a code of some shape is read as one.
   it('leaves the rest of the text alone', () => {
-    const text = 'Codes start `EA` or `FF`, from `C D F H J K M N P R T V W X`, in `/admin`.\n\n`THKWTMC`';
+    const text = 'Codes start `EA` or `FF`, from `CDFHJKMNPRTVWX`, see `PROMO_CODES_DIR` and `/admin`.\n\n`THKWTMC`';
 
-    expect(codesIn({ file: 'codes.md', text })).toEqual(['THKWTMC']);
+    expect(codesIn({ file: 'codes.md', text }, SHAPES)).toEqual(['THKWTMC']);
   });
 
   it('reads no code from a list that has none', () => {
-    expect(codesIn({ file: 'codes.md', text: 'Nothing yet.' })).toEqual([]);
+    expect(codesIn({ file: 'codes.md', text: 'Nothing yet.' }, SHAPES)).toEqual([]);
   });
 
   // An O for a 0, or a prefix no discount has: better no seed than a code nobody can redeem.
-  it.each(['`EAKWTMO`', '`XXKWTMC`'])('refuses %s, seven capitals that are no code, and names the file', (text) => {
-    expect(() => codesIn({ file: 'flat.md', text })).toThrow(`${text.slice(1, -1)} in flat.md is not a promo code`);
+  it.each(['`EAKWTMO`', '`XXKWTMC`', '`EAKWTM0`'])(
+    'refuses %s, as long as a code and not one, and names the file',
+    (text) => {
+      expect(() => codesIn({ file: 'flat.md', text }, SHAPES)).toThrow(
+        `${text.slice(1, -1)} in flat.md is not a promo code`
+      );
+    }
+  );
+
+  it('reads the codes of shapes of different lengths from one list', () => {
+    const shapes = promoCodeShapesFrom(
+      JSON.stringify([
+        { prefix: 'FF', letters: LETTERS, length: 5, percent: 50 },
+        { prefix: 'Q', letters: '2345679', length: 9, percent: 20 },
+      ])
+    );
+
+    expect(codesIn({ file: 'codes.md', text: '`FFKWTMC` `Q234567923`' }, shapes)).toEqual(['FFKWTMC', 'Q234567923']);
   });
 });
 
 describe('promoCodeSeedsFrom', () => {
   const seedsOf = (text: string): ReturnType<typeof promoCodeSeedsFrom> =>
-    promoCodeSeedsFrom([{ file: 'codes.md', text }], '2026-11-28');
+    promoCodeSeedsFrom([{ file: 'codes.md', text }], SHAPES, '2026-11-28');
 
   it('gives no seed for no list', () => {
-    expect(promoCodeSeedsFrom([], '2026-11-28')).toEqual([]);
+    expect(promoCodeSeedsFrom([], SHAPES, '2026-11-28')).toEqual([]);
   });
 
-  it('gives an EA code the tiered ladder', () => {
-    expect(seedsOf('`EAKWTMC`').map(({ ladder }) => ladder)).toEqual([tieredLadder()]);
+  // A site that only serves sets neither the folder nor the shapes.
+  it('gives no seed for no list and no shape', () => {
+    expect(promoCodeSeedsFrom([], [], '2026-11-28')).toEqual([]);
+  });
+
+  // Without a shape no string in a list is a code. A seed that then quietly
+  // made none would look like one that had none to make.
+  it('refuses lists when no shape is set, naming the variable', () => {
+    expect(() => promoCodeSeedsFrom([{ file: 'codes.md', text: '`FFKWTMC`' }], [], '2026-11-28')).toThrow(
+      'PROMO_CODE_SHAPES names no shape, so no code in codes.md can be read'
+    );
+  });
+
+  it('gives a code the ladder of its shape', () => {
+    expect(seedsOf('`EAKWTMC`').map(({ ladder }) => ladder)).toEqual([TIERED_LADDER]);
   });
 
   it.each([
@@ -64,6 +115,7 @@ describe('promoCodeSeedsFrom', () => {
         { file: 'tiered.md', text: '`EAKWTMC`' },
         { file: 'flat.md', text: '`FFKWTMC`' },
       ],
+      SHAPES,
       '2026-11-28'
     );
 
@@ -79,6 +131,7 @@ describe('promoCodeSeedsFrom', () => {
         { file: 'a.md', text: '`FFKWTMC`' },
         { file: 'b.md', text: '`FFKWTMC` `THKWTMC`' },
       ],
+      SHAPES,
       '2026-11-28'
     );
 
@@ -90,17 +143,32 @@ describe('promoCodeSeedsFrom', () => {
 });
 
 // A code that works on the site is a secret, and this repository is public:
-// the lists live in a folder outside it (`PROMO_CODES_DIR`).
+// the lists live in a folder outside it (`PROMO_CODES_DIR`), and so do the
+// shapes of the codes a site gives out (`PROMO_CODE_SHAPES`).
 // Literal paths from the repository root, where Vitest runs: the fs lint rule refuses a built one.
 describe('the repository', () => {
   it('writes no code into the seed', () => {
-    expect(readFileSync('src/seed/promo-codes.ts', 'utf8')).not.toMatch(/(EA|FF|TH|TW|FT)[CDFHJKMNPRTVWX]{5}/);
+    const sources = [
+      readFileSync('src/seed/promo-codes.ts', 'utf8'),
+      readFileSync('src/seed/promo-code-shapes.ts', 'utf8'),
+    ];
+
+    expect(sources.filter((source) => /[A-Z]{2}[CDFHJKMNPRTVWX]{5}/.test(source))).toEqual([]);
   });
 
   // `e2e/audit-form.spec.ts` redeems the tiered one and `e2e/invoice.spec.ts` a 50% one.
-  it('gives the end-to-end run one made-up code of each kind', () => {
+  // Read by the shapes the workflow itself sets, so a slip in either file fails here and not in the e2e job.
+  it('gives the end-to-end run one made-up code of each kind, and the shapes to read them by', () => {
     const text = readFileSync('e2e/promo-codes/codes.md', 'utf8');
+    const [, raw] = WORKFLOW_SHAPES.exec(readFileSync('.github/workflows/ci.yml', 'utf8')) ?? [];
+    const seeds = promoCodeSeedsFrom([{ file: 'codes.md', text }], promoCodeShapesFrom(raw), '2026-11-28');
 
-    expect(codesIn({ file: 'codes.md', text })).toEqual(['EAKWTMC', 'FFKWTMC', 'THKWTMC', 'TWKWTMC', 'FTKWTMC']);
+    expect(seeds.map(({ code, ladder }) => [code, ladder.map(({ percent }) => percent)])).toEqual([
+      ['EAKWTMC', [33, 20, 15]],
+      ['FFKWTMC', [50]],
+      ['THKWTMC', [33]],
+      ['TWKWTMC', [20]],
+      ['FTKWTMC', [15]],
+    ]);
   });
 });

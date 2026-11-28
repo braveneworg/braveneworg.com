@@ -86,8 +86,8 @@ describe('auditRequestSchema', () => {
     expect(parse({ promoCode: '' }).data?.promoCode).toBeUndefined();
   });
 
-  it('refuses a promo code of the wrong shape', () => {
-    expect(errorPaths({ promoCode: 'FREE50' })).toEqual(['promoCode']);
+  it('refuses a promo code that could never be one', () => {
+    expect(errorPaths({ promoCode: 'FREE' })).toEqual(['promoCode']);
   });
 
   it('keeps where the visitor came from', () => {

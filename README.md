@@ -117,13 +117,28 @@ is published on the live site the seed marks it published too, so a new database
 (both posts, since 2026-11-15). It does not expire the site's
 cache (it runs outside Next.js); restart the dev server after seeding.
 
-**Promo codes.** The seed creates the promo codes it is given and holds none itself. List them in Markdown files in
-a folder outside this repository, each code as seven capitals between backticks (`` `FFKWTMC` ``; a table works
-well), and name the folder in `PROMO_CODES_DIR`, as an absolute path: `pnpm seed` then creates every listed code the
-database lacks and leaves the rest as the admin has them. The prefix says what a code gives: `EA` the tiered ladder
-(three at 33%, three at 20%, then 15%), `FF` 50%, `TH` 33%, `TW` 20%, `FT` 15%, followed by five of the letters
-`C D F H J K M N P R T V W X`. With no folder named the seed creates no code. The end-to-end run names
-`e2e/promo-codes`, whose made-up codes are public: never seed that folder into a database a real site reads.
+**Promo codes.** The seed creates the promo codes it is given. It holds none itself, and no shape of one either: this
+repository is public. Two variables, read only by `pnpm seed`, tell it what to create:
+
+- `PROMO_CODES_DIR` names a folder outside this repository, as an absolute path. List the codes in Markdown files
+  there, each code between backticks (a table works well).
+- `PROMO_CODE_SHAPES` says what a code looks like and what it gives: a JSON list with one entry for each kind of code.
+  An entry has a `prefix` (what the code starts with; `""` for none), `letters` (the capitals and digits the rest is
+  drawn from), a `length` (how many of them follow the prefix), and either a `percent` (a flat code) or a `ladder`
+  (steps of `redemptions` at a `percent`; after the last step the code stays at that percent).
+
+```
+PROMO_CODE_SHAPES='[{"prefix":"XA","letters":"ABCDEFGH","length":8,"percent":50},{"prefix":"XB","letters":"ABCDEFGH","length":8,"ladder":[{"redemptions":3,"percent":33},{"redemptions":3,"percent":20}]}]'
+```
+
+`pnpm seed` then creates every listed code the database lacks, with the ladder of its shape, and leaves the rest as
+the admin has them. A string between backticks that is as long as a code and fits no shape stops the seed, and so do
+lists with no shape set. With no folder named the seed creates no code. The site itself needs neither variable, on
+Vercel or anywhere else: it knows only that a code is six to 32 letters and digits, and asks the database whether one
+exists. Keep the shapes private and give them letters enough: a shape allows as many codes as its `letters`, counted,
+to the power of its `length`, and guessing gets ten tries per address every ten minutes. The end-to-end run names
+`e2e/promo-codes` and the made-up shapes in its workflow, all public: never seed that folder into a database a real
+site reads.
 
 **Seeding the live database.** A new file in `src/seed/media/` is uploaded to the Blob store of the environment the
 seed runs in, and a shell is the development environment: from a checkout whose `.env` names the live database,
@@ -613,9 +628,10 @@ themselves in either state.
   and the labels under **Header**, **Footer** and **Pages** in `/admin`; the form button and the banner on routes with
   no CMS page (`src/lib/audit-cta.ts`) are in code.
 - **Promo codes are redeemed when the request is stored, not when it is paid.** The owner's decisions (2026-11-11):
-  a code is seven letters, a prefix for the discount (`EA` tiered, `FF` 50, `TH` 33, `TW` 20, `FT` 15) and five of the
-  consonants that look like nothing else; each tiered code runs its own 3 x 33% → 3 x 20% → 3 x 15% ladder and then
-  stays at 15% until switched off, so the on/off switch is the only way a code ends; the redemption count is derived
+  a code runs its own ladder and then stays at the last step's percent until switched off, so the on/off switch is
+  the only way a code ends; what a code looks like and what each kind gives are the owner's and, since the repository
+  became public (2026-11-28), no part of it: the site checks a code's outline only (`PROMO_CODE_SHAPES`, "Promo
+  codes" under Local setup); the redemption count is derived
   from the audit requests holding the code, never stored; the Checkout Session keeps the full-price line and takes the
   percent through one Stripe coupon per percent, made by the code on first use; the "Request one" modal emails the one
   code flagged offered on the site, goes through the lead gate with the contact form's refuse policy, and is kept

@@ -63,9 +63,10 @@ export const RateLimiter = createRateLimiter({ limit: 5, windowMs: TEN_MINUTES }
 
 /**
  * The promo code Apply button's own limiter: 10 tries per IP per 10 minutes.
- * Guessing is the one attack on a seven-letter code, and ten tries are
- * nothing against the 537,824 codes behind each prefix; a limiter of its own
- * keeps a typo from spending the lead gate's budget for the submission and
- * the payment that follow.
+ * Guessing is the one attack on a promo code, and ten tries are nothing
+ * against a shape with letters enough: how many strings a shape allows is
+ * the owner's choice (`PROMO_CODE_SHAPES`), and the limiter is no stand-in
+ * for it. A limiter of its own keeps a typo from spending the lead gate's
+ * budget for the submission and the payment that follow.
  */
 export const PromoRateLimiter = createRateLimiter({ limit: 10, windowMs: TEN_MINUTES });

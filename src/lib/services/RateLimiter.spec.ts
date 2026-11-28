@@ -78,9 +78,9 @@ describe('RateLimiter', () => {
 });
 
 describe('PromoRateLimiter', () => {
-  // Guessing is the one attack on a seven-letter code; ten tries per ten
-  // minutes is nothing against 537,824 codes per prefix, and it keeps a typo
-  // from spending the lead gate's budget for the submission and the payment.
+  // Guessing is the one attack on a promo code; ten tries per ten minutes
+  // is nothing against a shape with letters enough, and it keeps a typo from
+  // spending the lead gate's budget for the submission and the payment.
   it('allows 10 tries per IP per 10 minutes, apart from the app-wide limiter', () => {
     const results = Array.from({ length: 11 }, () => PromoRateLimiter.check('192.0.2.56').allowed);
 
