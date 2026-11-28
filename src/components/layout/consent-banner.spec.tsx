@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { ConsentBanner } from './consent-banner';
 
@@ -10,6 +12,35 @@ describe('ConsentBanner', () => {
     render(<ConsentBanner onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
     expect(banner()).toHaveClass('print:hidden');
+  });
+
+  // Its buttons do nothing without scripts, and nothing loads without a yes.
+  it('is left off a page whose scripts do not run', () => {
+    render(<ConsentBanner onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(banner()).toHaveClass('noscript:hidden');
+  });
+
+  // The server sends the question to everyone, and a script hides it before
+  // the first paint from a visitor who answered. React then meets a `hidden`
+  // it did not render.
+  it('hydrates without complaint over a question the page already hid', async () => {
+    const complaints = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const container = document.body.appendChild(document.createElement('div'));
+    const question = <ConsentBanner onChoose={vi.fn()} onDismiss={vi.fn()} />;
+
+    container.innerHTML = renderToString(question);
+    container.querySelector('section')?.setAttribute('hidden', '');
+    const root = await act(async () => hydrateRoot(container, question));
+
+    expect({ complaints: complaints.mock.calls, hidden: container.querySelector('section')?.hidden }).toEqual({
+      complaints: [],
+      hidden: true,
+    });
+
+    act(() => root.unmount());
+    container.remove();
+    complaints.mockRestore();
   });
 
   it('asks in a labelled region, so it is found among the landmarks', () => {
