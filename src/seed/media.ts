@@ -135,7 +135,8 @@ export const mediaSeeds: MediaSeed[] = [
   // key a re-seed matches on, so it is never tidied.
   { filename: 'fakefourrecords-mobile-1.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
   { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
-  // The Services hero's screenshot, the owner's PNG as uploaded (1.3 MB, a full-page capture).
+  // The Services hero's screenshot: the owner's capture of the whole page, cut to the 1170 × 2340 the phone frame
+  // shows (owner, 2026-11-28). Whole, it was 13212 rows tall and cost a phone 143 KB for the first 2340 of them.
   { filename: 'mkelley33-phone.png', alt: 'My professional development website' },
   // The same three sites on a desktop, for the Work page: the owner's uploads
   // (mirrored 2026-11-15), which replaced the captures the seed first shipped.
