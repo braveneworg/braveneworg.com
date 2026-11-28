@@ -177,6 +177,10 @@ const COLUMN_FROM_MD = 'hidden md:flex md:shrink md:grow-0 md:basis-85 md:flex-c
 // The same column, shown below md too: full width under the text, the frame centred.
 const COLUMN_EVERY_WIDTH = 'flex w-full flex-col items-center gap-3 md:w-auto md:shrink md:grow-0 md:basis-85';
 
+// The screenshot's `sizes` in a column hidden below md. It is eager, so a phone fetched all 30 KB of it for a frame
+// it never drew, ahead of the page's own text. A pixel wide there, it costs the optimiser's smallest file instead.
+const SIZES_FROM_MD = '(min-width: 768px) 280px, 1px';
+
 interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite'> {
   /** The case study to link below the frame, already narrowed to one a visitor can open. */
   caseStudy: CaseStudy | null;
@@ -190,7 +194,12 @@ interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 
 const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang, everyWidth }: HeroPhoneProps) => (
   <div className={cn('relative z-10', everyWidth ? COLUMN_EVERY_WIDTH : COLUMN_FROM_MD, hang)}>
     <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
-    <PhoneFrame image={image} placeholder={imagePlaceholder} className="shadow-lift" />
+    <PhoneFrame
+      image={image}
+      placeholder={imagePlaceholder}
+      sizes={everyWidth ? undefined : SIZES_FROM_MD}
+      className="shadow-lift"
+    />
     {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
   </div>
 );
