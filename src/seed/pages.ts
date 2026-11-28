@@ -32,7 +32,7 @@ const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];
 const ALL_SERVICES = ['website-audit', ...FEATURED_SERVICES, 'care-plan'];
 const ALL_TOWNS = ['wake-forest', 'raleigh', 'durham', 'cary', 'apex', 'chapel-hill'];
 
-// Copy is from `brave-new-org-business-plan.md`: the website table, the
+// Copy is from the owner's business plan: the website table, the
 // positioning section ("Lead with those four outcomes") and the sales
 // conversation, worded as the "3 · Blueprint" design words it. Answers in the
 // FAQ restate the proposal terms.

@@ -6,11 +6,11 @@ export type ServiceSeed = RequiredDataFromCollectionSlug<'services'>;
 
 const items = (...list: string[]): { item: string }[] => list.map((item) => ({ item }));
 
-// Verbatim from the "Services and pricing" table in
-// `brave-new-org-business-plan.md`, except that each price is named by its
-// token: the number is the Pricing global's, which starts at the plan's
-// price (`PLAN_PRICES`) and is the owner's to change. `seed-data.spec.ts`
-// checks the prices, read at the plan's, and the timelines against the plan.
+// Verbatim from the "Services and pricing" table in the owner's business
+// plan, except that each price is named by its token: the number is the
+// Pricing global's, which starts at the plan's price (`PLAN_PRICES`) and is
+// the owner's to change. `seed-data.spec.ts` holds the prices, read at the
+// plan's, and the timelines to the constants copied from the plan.
 //
 // The plan does not say who each package is for. The owner asked for the
 // package pages to be filled out (2026-11-19), so each `whoFor` is drawn
