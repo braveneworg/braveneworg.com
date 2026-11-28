@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { PLAN_PRICES, resolvePriceTokens } from '@/lib/price-tokens';
 import type { CaseStudy, Service, Testimonial, Town } from '@/payload-types';
 import { buildCaseStudies } from '@/seed/case-studies';

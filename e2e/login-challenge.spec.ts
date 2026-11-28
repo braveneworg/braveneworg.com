@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { type APIResponse, expect, test } from '@playwright/test';
 
 const LOGIN_MUTATION = 'mutation { loginUser(email: "nobody@example.com", password: "x") { token } }';

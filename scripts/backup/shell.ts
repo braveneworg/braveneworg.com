@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 /**
  * The few IO helpers the four entry scripts share: loading the env file the
  * `--env` flag names, and reporting. Everything with logic of its own lives in

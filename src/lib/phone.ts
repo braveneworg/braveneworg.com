@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 const NON_DIGITS = /\D/g;
 const US_NATIONAL_LENGTH = 10;
 const US_WITH_COUNTRY_CODE = /^1\d{10}$/;

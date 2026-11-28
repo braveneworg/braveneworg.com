@@ -1,6 +1,10 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
 # Agent & Contributor Guidelines
 
-Last updated: 2026-11-26
+Last updated: 2026-11-28
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -187,7 +191,9 @@ pnpm run format               # Prettier write (format:check = no write)
   never hardcoded. Auth cookies are `httpOnly`/`secure`/`sameSite`; web
   storage only for non-sensitive client state.
 - Dependencies: reuse an existing one before adding (check `package.json`);
-  weigh bundle size, maintenance, security, and MIT compatibility.
+  weigh bundle size, maintenance, security, and MPL-2.0 compatibility.
+- Every file that takes a comment opens with the MPL 2.0 notice:
+  `pnpm license:headers` adds it, `scripts/license-header.spec.ts` checks.
 - When editing a line, confirm nearby comments are still accurate.
 - Refactor with confidence — tests, types, and review catch mistakes. Update
   or remove tests to match the new structure; no orphaned tests or code.

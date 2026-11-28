@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { z } from 'zod';
 
 import { type LadderStep, PROMO_CODE_MAX_LENGTH, PROMO_CODE_MIN_LENGTH } from '@/lib/promo-code';

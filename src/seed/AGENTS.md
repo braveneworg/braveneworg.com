@@ -1,3 +1,7 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
 # src/seed/ — The seed and the owner's copy
 
 Read with [`src/AGENTS.md`](../AGENTS.md). Load `docs/lessons/payload/`

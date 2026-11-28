@@ -1,4 +1,8 @@
 #!/usr/bin/env tsx
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 /**
  * Template Initialisation Script
  *
@@ -7,7 +11,7 @@
  *     pnpm run init-template
  *
  * It rewrites the files that carry the template's identity — package.json,
- * README.md, LICENSE and COVERAGE_METRICS.md — with the new project's name,
+ * README.md and COVERAGE_METRICS.md — with the new project's name,
  * description and author; removes `docs/lessons/` along with every deep link
  * into it; then deletes itself and its spec, so a generated project carries no
  * trace of the bootstrap.
@@ -41,10 +45,8 @@ export interface ProjectMeta {
   name: string;
   /** One-line description for package.json and the README lead paragraph. */
   description: string;
-  /** Copyright holder for LICENSE and the README licence line. */
+  /** Copyright holder named in the README licence line. */
   author: string;
-  /** Four-digit copyright year. */
-  year: string;
 }
 
 /** The subset of {@link ProjectMeta} a caller may pass explicitly on the CLI. */
@@ -61,7 +63,6 @@ export interface MetaSources {
   remoteUrl: string | null;
   /** Basename of the project root, used as the last-resort name. */
   directoryName: string;
-  year: string;
 }
 
 /** Result of {@link validateProjectName} — a discriminated union, not a boolean. */
@@ -140,11 +141,11 @@ export const validateProjectName = (name: string): NameValidation => {
  * Pure — every source is passed in, so the precedence rules are testable
  * without a git repository or a filesystem.
  *
- * @param sources Explicit CLI values plus the discovered remote, directory and year.
+ * @param sources Explicit CLI values plus the discovered remote and directory.
  * @returns The fully resolved metadata.
  */
 export const buildProjectMeta = (sources: MetaSources): ProjectMeta => {
-  const { explicit, remoteUrl, directoryName, year } = sources;
+  const { explicit, remoteUrl, directoryName } = sources;
   const fromRemote = remoteUrl === null ? null : parseRepoName(remoteUrl);
   const name = explicit.name ?? fromRemote ?? directoryName;
 
@@ -152,7 +153,6 @@ export const buildProjectMeta = (sources: MetaSources): ProjectMeta => {
     name,
     description: explicit.description ?? `${name} — a Next.js application.`,
     author: explicit.author ?? '',
-    year,
   };
 };
 
@@ -200,6 +200,12 @@ export const rewritePackageJson = (content: string, meta: ProjectMeta): string =
 const INIT_SECTION_HEADING = /^##\s+Initialising a generated project\s*$/;
 
 /**
+ * The README's licence line, up to the holder. LICENSE itself is the MPL's own
+ * text, which names no holder, so it is copied as it is.
+ */
+const LICENSE_LINE = 'MPL-2.0 © ';
+
+/**
  * Drop a whole H2 section — its heading and every line up to the next H2.
  *
  * @param lines The document, split on newlines.
@@ -234,7 +240,8 @@ const dropSection = (lines: readonly string[], heading: RegExp): string[] => {
  *
  * The lead is Prettier-wrapped across several lines, so the whole paragraph is
  * swallowed up to the next blank line — replacing only its first line would
- * leave the remainder orphaned under the new description.
+ * leave the remainder orphaned under the new description. Whatever stands
+ * above the H1, the MPL notice, is kept as it is.
  *
  * @param lines The document, split on newlines.
  * @param meta Resolved project metadata.
@@ -242,6 +249,7 @@ const dropSection = (lines: readonly string[], heading: RegExp): string[] => {
  */
 const replaceTitleAndLead = (lines: readonly string[], meta: ProjectMeta): string[] => {
   const output: string[] = [];
+  let titled = false;
   let replacedLead = false;
   let skippingLead = false;
 
@@ -254,12 +262,13 @@ const replaceTitleAndLead = (lines: readonly string[], meta: ProjectMeta): strin
       continue;
     }
 
-    if (output.length === 0 && /^#\s+\S/.test(line)) {
-      output.push(`# ${meta.name}`);
+    if (!titled) {
+      titled = /^#\s+\S/.test(line);
+      output.push(titled ? `# ${meta.name}` : line);
       continue;
     }
 
-    if (!replacedLead && output.length > 0 && line.trim().length > 0 && !line.startsWith('#')) {
+    if (!replacedLead && line.trim().length > 0 && !line.startsWith('#')) {
       output.push(meta.description);
       replacedLead = true;
       skippingLead = true;
@@ -290,27 +299,12 @@ export const rewriteReadme = (content: string, meta: ProjectMeta): string => {
 
   return (
     retitled
-      .map((line) => (line.startsWith('MIT © ') ? `MIT © ${attribution}` : line))
+      .map((line) => (line.startsWith(LICENSE_LINE) ? `${LICENSE_LINE}${attribution}` : line))
       .join('\n')
       // Dropping lines can leave a run of blank lines behind; collapse any run
       // of three or more down to the single blank line Prettier would keep.
       .replace(/\n{3,}/g, '\n\n')
   );
-};
-
-/**
- * Rewrite the LICENSE copyright line for the new project.
- *
- * @param content Raw LICENSE text.
- * @param meta Resolved project metadata.
- * @returns The rewritten licence.
- */
-export const rewriteLicense = (content: string, meta: ProjectMeta): string => {
-  if (meta.author.length === 0) {
-    return content.replace(/^(Copyright \(c\) )\d{4}/m, `$1${meta.year}`);
-  }
-
-  return content.replace(/^Copyright \(c\) \d{4}.*$/m, `Copyright (c) ${meta.year} ${meta.author}`);
 };
 
 /**
@@ -400,8 +394,8 @@ const PRETTIER_EXTENSIONS = new Set(['.json', '.md']);
 /**
  * Whether Prettier can format a file, judged by extension.
  *
- * `LICENSE` has none, and Prettier exits non-zero with "No parser could be
- * inferred" when handed it — failing the whole `--write` invocation and leaving
+ * A file with none, like `LICENSE`, makes Prettier exit non-zero with "No
+ * parser could be inferred" — failing the whole `--write` invocation and leaving
  * the other files unformatted with only a warning to show for it.
  *
  * @param relativePath Path of a rewritten file, relative to the project root.
@@ -610,7 +604,6 @@ const resolveMeta = (flags: Map<string, string>, root: string): ProjectMeta => {
     },
     remoteUrl: readRemoteUrl(),
     directoryName: path.basename(root),
-    year: new Date().getFullYear().toString(),
   });
 
   const validation = validateProjectName(meta.name);
@@ -642,7 +635,6 @@ const resolveMeta = (flags: Map<string, string>, root: string): ProjectMeta => {
 export const buildRewrites = (meta: ProjectMeta, thresholds: CoverageMetrics, today: string): readonly Rewrite[] => [
   ['package.json', (content) => rewritePackageJson(content, meta)],
   ['README.md', (content) => stripLessonLinks(rewriteReadme(content, meta))],
-  ['LICENSE', (content) => rewriteLicense(content, meta)],
   ['COVERAGE_METRICS.md', (content) => rewriteCoverageMetrics(content, meta, thresholds, today)],
   // The other files carrying a deep link into the lessons directory.
   ...AGENTS_DOCUMENTS.map((file): Rewrite => [file, stripLessonLinks]),

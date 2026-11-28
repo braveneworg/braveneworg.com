@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 /**
  * Media restore: upload the files of one media archive into the production
  * Blob store. The env file supplies `BLOB_PROD_READ_WRITE_TOKEN` and

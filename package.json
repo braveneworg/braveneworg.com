@@ -15,7 +15,7 @@
     "tailwindcss"
   ],
   "author": "Michaux Kelley <me@mkelley33.com>",
-  "license": "MIT",
+  "license": "MPL-2.0",
   "scripts": {
     "init-template": "tsx scripts/init-from-template.ts",
     "dev": "next dev --turbopack",
@@ -26,6 +26,7 @@
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",
     "seed": "tsx --env-file=.env scripts/seed.ts",
+    "license:headers": "tsx scripts/add-license-headers.ts",
     "list:promo-codes": "tsx --env-file=.env scripts/list-promo-codes.ts",
     "backup:db": "tsx scripts/backup/backup-db.ts",
     "backup:media": "tsx scripts/backup/backup-media.ts",

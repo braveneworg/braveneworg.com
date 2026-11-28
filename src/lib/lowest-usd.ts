@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 // A dollar sign, digits with their commas, and cents if any. A comma or a full
 // stop that only ends the amount ("$4,500, then", "is $250.") is matched too
 // and changes nothing: `Number('250.')` is 250.

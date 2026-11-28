@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { blobOrigin, blobStoreId, extraBlobOrigins } from './blob-origin';
 
 // Low-entropy stand-ins in the token's shape: `vercel_blob_rw_<store>_<secret>`.
