@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 
 import { formatDate } from '@/lib/format-date';
 import { formatUsd } from '@/lib/format-usd';
@@ -21,10 +20,11 @@ import { siteSettingsSeed } from './site-settings';
 import { buildTowns } from './towns';
 
 /**
- * Copy and prices are owner decisions recorded in the business plan. The
- * constants below are copied from its "Services and pricing" table, and the
- * first test proves every one of them still appears there, so a price changed
- * in the seed without the plan (or the other way round) fails here.
+ * Copy and prices are owner decisions recorded in the business plan, which
+ * the owner keeps outside the repository (2026-11-28): the repository is
+ * public and the plan is not. The constants below were copied from its
+ * "Services and pricing" table and hold the seed to it, so a price changed
+ * in the plan is changed here and in the seed by hand.
  */
 const PLAN = {
   'website-audit': {
@@ -69,11 +69,6 @@ const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'
 /** The Maps URL API search for the town; "found in Google Maps" and every mention of the town link there. */
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
 
-const businessPlan = readFileSync(join(import.meta.dirname, '../../brave-new-org-business-plan.md'), 'utf-8');
-
-const planRow = (title: string): string =>
-  businessPlan.split('\n').find((line) => line.startsWith(`| ${title} `)) ?? '';
-
 /** The media the owner uploaded, keyed by file name as the seed keys it. */
 const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
@@ -110,20 +105,10 @@ const fakeRefs = (): SeedRefs => ({
   media: mediaIds(),
 });
 
-describe('the business-plan constants', () => {
-  it.each(Object.values(PLAN))('$title matches its row in the plan', ({ title, price, timeline }) => {
-    expect(planRow(title)).toEqual(expect.stringContaining(`| ${price}`));
-    expect(planRow(title)).toEqual(expect.stringContaining(`| ${timeline}`));
-  });
-
-  it('lists the add-ons as the plan prices them', () => {
-    const addOnsLine = (
-      businessPlan.split('\n').find((line) => line.startsWith('Add-ons, priced separately')) ?? ''
-    ).toLowerCase();
-
-    expect(PLAN_ADD_ONS.filter(({ name, price }) => !addOnsLine.includes(`${name.toLowerCase()} (${price})`))).toEqual(
-      []
-    );
+// Literal path from the repository root, where Vitest runs: the fs lint rule refuses a built one.
+describe('the business plan', () => {
+  it('is not in the repository', () => {
+    expect(existsSync('brave-new-org-business-plan.md')).toBe(false);
   });
 });
 
@@ -472,11 +457,6 @@ describe('case-study seeds', () => {
     );
   });
 
-  // The plan is the source of the copy, so it links every site a case study is about.
-  it('are each about a site the business plan links', () => {
-    expect(caseStudySeeds.map(({ website }) => businessPlan.includes(`(${website})`))).toEqual([true, true, true]);
-  });
-
   it('say what was built for each', () => {
     expect(caseStudySeeds.map(({ built }) => (built ?? []).length > 0)).toEqual([true, true, true]);
   });
@@ -749,24 +729,18 @@ describe('page seeds', () => {
     });
   });
 
-  // The plan's sales conversation: "Audit → 20-minute call about their
-  // business, not the site → one-page proposal with a single recommended
-  // package ***REMOVED*** → deposit."
+  // The four steps of the plan's sales conversation, in its order.
   it('walk the sales conversation of the plan in four steps', () => {
-    expect([
-      businessPlan.includes('Audit → 20-minute call about their business, not the site → one-page proposal'),
+    expect(
       (homeBlock('processSteps') as { steps: { title: string; icon: string }[] }).steps.map(({ title, icon }) => ({
         title,
         icon,
-      })),
-    ]).toEqual([
-      true,
-      [
-        { title: 'Audit', icon: 'video' },
-        { title: '20-minute call', icon: 'message-circle' },
-        { title: 'One-page proposal', icon: 'file-text' },
-        { title: 'Deposit', icon: 'wallet' },
-      ],
+      }))
+    ).toEqual([
+      { title: 'Audit', icon: 'video' },
+      { title: '20-minute call', icon: 'message-circle' },
+      { title: 'One-page proposal', icon: 'file-text' },
+      { title: 'Deposit', icon: 'wallet' },
     ]);
   });
 

@@ -9,10 +9,13 @@ before changing the seed.
   matched by slug and updated in place, media by file name (files in
   `src/seed/media/`, uploaded only when missing, never re-uploaded), and every
   write sets `context.disableRevalidate`.
-- Copy and prices come only from `brave-new-org-business-plan.md` (the six
-  price settings as tokens); anything the owner has not supplied stays a
-  marked placeholder, and what they have entered or uploaded in the admin is
-  mirrored back into the seed so a re-seed never undoes it.
+- Copy and prices come only from the owner's business plan (the six price
+  settings as tokens). The plan is private and kept outside the repository,
+  which is public: never commit it, and never quote a part of it that the
+  site does not already show. Ask the owner for what it says. Anything
+  the owner has not supplied stays a marked placeholder, and what they have
+  entered or uploaded in the admin is mirrored back into the seed so a
+  re-seed never undoes it.
 - Posts are the one exception: launch copy (`src/seed/posts.ts`), created
   only when their slug is missing and never updated, so the admin owns every
   article from its first publish on and a production re-seed can never

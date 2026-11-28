@@ -36,7 +36,7 @@ its first case study: the public site and the Payload admin run in one Next.js a
 town and post in `/admin`; the site reads that content through cached repositories and shows a change on the next page
 load after it is published.
 
-Copy, packages and prices come from [`brave-new-org-business-plan.md`](brave-new-org-business-plan.md). Nothing on the
+Copy, packages and prices come from the owner's business plan, which is kept outside this repository. Nothing on the
 site is invented; anything the owner has not supplied yet is a visible placeholder (see
 [Owner-supplied placeholders](#owner-supplied-placeholders)).
 

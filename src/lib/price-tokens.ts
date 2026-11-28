@@ -20,7 +20,7 @@ export type PriceField = (typeof PRICE_FIELDS)[number];
 export type Prices = Partial<Record<PriceField, number | null>>;
 
 /**
- * The "Services and pricing" table of `brave-new-org-business-plan.md`, in US
+ * The "Services and pricing" table of the owner's business plan, in US
  * dollars: what each price setting holds until the owner changes it.
  */
 export const PLAN_PRICES: Record<PriceField, number> = {
