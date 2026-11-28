@@ -249,6 +249,59 @@ test('the question is the first stop after the skip link for a keyboard user', a
   await expect(banner(page).getByRole('button', { name: 'Allow' })).toBeFocused();
 });
 
+/** Everything the page would hydrate with: without it the page stays as the server and its inline scripts left it. */
+const APP_SCRIPTS = '**/_next/static/chunks/**';
+
+// The question arriving after hydration was the last thing drawn on every
+// page and, on a short one, the largest (the Largest Contentful Paint of
+// `/contact`). The server sends it now, so it is in the first paint.
+test.describe('before the page has hydrated', () => {
+  test('a first visit already has the question', async ({ page }) => {
+    await page.route(APP_SCRIPTS, (route) => route.abort());
+    await page.goto('/contact');
+
+    await expect(banner(page)).toBeVisible();
+  });
+
+  test.describe('for a visitor who answered', () => {
+    test.use({
+      storageState: async ({ baseURL }, provide) => {
+        await provide({
+          cookies: [],
+          origins: [{ origin: baseURL ?? '', localStorage: [{ name: 'analytics-consent', value: 'denied' }] }],
+        });
+      },
+    });
+
+    // In the server's HTML all the same, and hidden by the script that follows it.
+    test('the question is on the page and never shown', async ({ page }) => {
+      await page.route(APP_SCRIPTS, (route) => route.abort());
+      await page.goto('/contact');
+
+      await expect(page.locator('[data-consent-banner]')).toHaveCount(1);
+      await expect(page.locator('[data-consent-banner]')).toBeHidden();
+    });
+
+    test('the question is gone once the page has hydrated', async ({ page }) => {
+      await page.goto('/contact');
+
+      await expect(page.locator('[data-consent-banner]')).toHaveCount(0);
+    });
+  });
+
+  test.describe('where scripts do not run', () => {
+    test.use({ javaScriptEnabled: false });
+
+    // Its buttons would do nothing there, and nothing loads without a yes.
+    test('the question is not shown', async ({ page }) => {
+      await page.goto('/contact');
+
+      await expect(page.locator('[data-consent-banner]')).toHaveCount(1);
+      await expect(page.locator('[data-consent-banner]')).toBeHidden();
+    });
+  });
+});
+
 const SCREENS = [
   { name: 'a phone', viewport: { width: 390, height: 844 } },
   { name: 'a tablet held upright', viewport: { width: 834, height: 1112 } },

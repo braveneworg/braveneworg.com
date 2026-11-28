@@ -32,6 +32,23 @@ describe('PhoneFrame', () => {
     expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high']);
   });
 
+  it('tells the browser the frame is 280px wide', () => {
+    render(<PhoneFrame image={IMAGE} />);
+
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toHaveAttribute('sizes', '280px');
+  });
+
+  // An eager image is fetched even where its column is hidden. Told it is a
+  // pixel wide there, the browser takes the smallest file the optimiser has.
+  it('takes the width it is told where the frame is not always shown', () => {
+    render(<PhoneFrame image={IMAGE} sizes="(min-width: 768px) 280px, 1px" />);
+
+    expect(screen.getByRole('img', { name: 'NCPS on a phone' })).toHaveAttribute(
+      'sizes',
+      '(min-width: 768px) 280px, 1px'
+    );
+  });
+
   // A narrower slot crops the screenshot from the bottom, never the site's header.
   it('keeps the top of the screenshot when the slot crops it', () => {
     render(<PhoneFrame image={IMAGE} />);

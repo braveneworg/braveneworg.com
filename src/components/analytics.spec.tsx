@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
+import { HIDE_ANSWERED_BANNER_SCRIPT } from '@/lib/analytics-consent';
+
 import { Analytics } from './analytics';
 
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => <div data-testid="vercel-analytics" /> }));
@@ -43,6 +45,22 @@ describe('Analytics', () => {
     render(<Analytics nonce="abc123" />);
 
     expect(screen.getByTestId('google-analytics').dataset).toMatchObject({ id: 'G-AB12CD34EF', nonce: 'abc123' });
+  });
+
+  // The question is in the server's HTML for everyone; this script, straight
+  // after it, hides it before the first paint from a visitor who answered.
+  it('follows Google Analytics with the script that hides an answered question, under the CSP nonce', () => {
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'G-AB12CD34EF');
+
+    const { container } = render(<Analytics nonce="abc123" />);
+    const script = screen.getByTestId('google-analytics').nextElementSibling;
+
+    expect([script?.tagName, script?.textContent, script?.getAttribute('nonce'), container.children]).toEqual([
+      'SCRIPT',
+      HIDE_ANSWERED_BANNER_SCRIPT,
+      'abc123',
+      expect.objectContaining({ length: 2 }),
+    ]);
   });
 
   // Off by default: no banner and no third-party request unless the owner turns it on.

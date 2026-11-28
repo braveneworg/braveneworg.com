@@ -3,7 +3,10 @@ import {
   ANALYTICS_CONSENT_KEY,
   chooseAnalytics,
   closeConsentSettings,
+  CONSENT_BANNER_SELECTOR,
   consentSettingsOpen,
+  HIDE_ANSWERED_BANNER_SCRIPT,
+  hideAnsweredBanner,
   openConsentSettings,
   storedAnalyticsChoice,
   subscribeToAnalyticsConsent,
@@ -106,5 +109,95 @@ describe('the analytics consent store', () => {
     globalThis.dispatchEvent(new StorageEvent('storage', { key: ANALYTICS_CONSENT_KEY }));
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+// The server cannot read the answer, so it sends the question to everyone
+// and this runs in the page before the first paint.
+describe('hiding the question from a visitor who answered', () => {
+  const serverBanner = (): HTMLElement => {
+    document.body.innerHTML = '<section data-consent-banner></section>';
+
+    return document.body.querySelector<HTMLElement>(CONSENT_BANNER_SELECTOR) ?? document.body;
+  };
+
+  /** Runs the text the page is sent, as the browser does on reaching the script. */
+  const runScript = (): void => {
+    const script = document.createElement('script');
+
+    script.textContent = HIDE_ANSWERED_BANNER_SCRIPT;
+    document.body.append(script);
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('leaves the question for a visitor who has not answered', () => {
+    const banner = serverBanner();
+
+    hideAnsweredBanner(ANALYTICS_CONSENT_KEY, CONSENT_BANNER_SELECTOR);
+
+    expect(banner.hidden).toBe(false);
+  });
+
+  it.each(['granted', 'denied'] as const)('hides it from a visitor who answered "%s"', (choice) => {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, choice);
+    const banner = serverBanner();
+
+    hideAnsweredBanner(ANALYTICS_CONSENT_KEY, CONSENT_BANNER_SELECTOR);
+
+    expect(banner.hidden).toBe(true);
+  });
+
+  // As `storedAnalyticsChoice` reads it: a value nobody chose is no answer.
+  it('leaves it when the stored value is not an answer', () => {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, 'yes');
+    const banner = serverBanner();
+
+    hideAnsweredBanner(ANALYTICS_CONSENT_KEY, CONSENT_BANNER_SELECTOR);
+
+    expect(banner.hidden).toBe(false);
+  });
+
+  // Blocked storage reads as a refusal, so there is nothing to ask.
+  it('hides it when the browser blocks storage', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    });
+    const banner = serverBanner();
+
+    hideAnsweredBanner(ANALYTICS_CONSENT_KEY, CONSENT_BANNER_SELECTOR);
+
+    expect(banner.hidden).toBe(true);
+  });
+
+  it('does nothing on a page without the question', () => {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, 'denied');
+
+    expect(() => hideAnsweredBanner(ANALYTICS_CONSENT_KEY, CONSENT_BANNER_SELECTOR)).not.toThrow();
+  });
+
+  // The page gets the function as text: it must stand on its own there.
+  it('works as the script the page is sent', () => {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, 'denied');
+    const banner = serverBanner();
+
+    runScript();
+
+    expect(banner.hidden).toBe(true);
+  });
+
+  it('as a script, leaves the question for a visitor who has not answered', () => {
+    const banner = serverBanner();
+
+    runScript();
+
+    expect(banner.hidden).toBe(false);
   });
 });
