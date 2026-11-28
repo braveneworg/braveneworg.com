@@ -1,4 +1,4 @@
-import { type BrowserSdk, type BrowserWindow, createBrowserSentry } from './browser-sentry';
+import { type BrowserSdk, type BrowserWindow, createBrowserSentry, SETTLE_DELAY_MS } from './browser-sentry';
 import { DATA_COLLECTION, dropAll, scrubBreadcrumb, scrubEvent } from './sentry';
 
 const DSN = 'https://abc123@o4501234.ingest.us.sentry.io/4507654321';
@@ -229,11 +229,20 @@ describe('createBrowserSentry', () => {
   });
 
   describe('watch', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it('loads nothing without a DSN', () => {
       const { win, load, sentry } = setup({ dsn: undefined });
 
       sentry.watch();
       win.fire('load');
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
       win.runIdle();
 
       expect(load).not.toHaveBeenCalled();
@@ -247,44 +256,92 @@ describe('createBrowserSentry', () => {
       expect(load).not.toHaveBeenCalled();
     });
 
-    it('waits for the browser to be idle after the page has loaded', () => {
+    // The moment a page finishes loading is its busiest: it hydrates, draws
+    // and fetches the pages it links. Starting the SDK then put the page's
+    // longest task right behind its first paint.
+    it('leaves the page alone while it settles after loading', () => {
       const { win, load, sentry } = setup();
 
       sentry.watch();
       win.fire('load');
+      vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
+      win.runIdle();
 
       expect(load).not.toHaveBeenCalled();
     });
 
-    it('loads the SDK once the browser is idle', () => {
+    it('waits for the browser to be idle once the page has settled', () => {
       const { win, load, sentry } = setup();
 
       sentry.watch();
       win.fire('load');
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('loads the SDK once the page has settled and the browser is idle', () => {
+      const { win, load, sentry } = setup();
+
+      sentry.watch();
+      win.fire('load');
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
       win.runIdle();
 
       expect(load).toHaveBeenCalledTimes(1);
     });
 
-    it('waits only for idle when the page has already loaded', () => {
+    it('lets a page that has already loaded settle too', () => {
       const { win, load, sentry } = setup();
       win.document.readyState = 'complete';
 
       sentry.watch();
       win.runIdle();
 
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('loads the SDK on a page that had already loaded, once it has settled and the browser is idle', () => {
+      const { win, load, sentry } = setup();
+      win.document.readyState = 'complete';
+
+      sentry.watch();
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+      win.runIdle();
+
       expect(load).toHaveBeenCalledTimes(1);
     });
 
-    it('falls back to a timer where there is no idle callback', () => {
-      vi.useFakeTimers();
+    // Safari has no idle callback: there the SDK starts when the page has settled.
+    it('starts once the page has settled where there is no idle callback', () => {
       const { win, load, sentry } = setup();
       win.requestIdleCallback = undefined;
       win.document.readyState = 'complete';
 
       sentry.watch();
-      vi.runAllTimers();
-      vi.useRealTimers();
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts nothing before then where there is no idle callback', () => {
+      const { win, load, sentry } = setup();
+      win.requestIdleCallback = undefined;
+      win.document.readyState = 'complete';
+
+      sentry.watch();
+      vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
+
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    // An error cannot wait for a quiet moment: it starts the SDK at once.
+    it('starts at once for an error thrown while the page settles', () => {
+      const { win, load, sentry } = setup();
+
+      sentry.watch();
+      win.fire('load');
+      win.fire('error', { error: new Error('early') });
 
       expect(load).toHaveBeenCalledTimes(1);
     });

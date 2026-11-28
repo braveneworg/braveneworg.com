@@ -149,8 +149,10 @@ invoicing).
   only; the edge runtime loads no logger), and the pino integration for
   Payload's own error messages. A line with an Error is reported as that
   Error, one without as an error message. The browser
-  fetches the SDK only once the page is idle (`src/lib/browser-sentry.ts`),
-  so nothing imports `@sentry/nextjs` in client code but that loader.
+  fetches the SDK only once the page has loaded, settled for five seconds
+  and is idle, or at the first error (`src/lib/browser-sentry.ts`): starting
+  it is the page's longest task, and at load it stood behind the first
+  paint. Nothing imports `@sentry/nextjs` in client code but that loader.
 - What a report may hold is `DATA_COLLECTION` and `scrubEvent`
   (`src/lib/sentry.ts`): SDK 11 collects bodies, cookies, headers and local
   variables unless told not to. A replay starts on no token page and blocks
