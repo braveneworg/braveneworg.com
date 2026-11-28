@@ -44,9 +44,11 @@ consent banner arrived after hydration.
   `observedFirstContentfulPaint`) and `audits['main-thread-tasks']`. A
   first paint long after the load event with nothing running between
   them is the test machine, not the page.
-- The budgets in `src/app/AGENTS.md` (performance 0.95 or more on a
-  phone) are what the site is held to. A phone score of 100 on every run
-  is not something a page can promise on that machine.
+- The owner holds the site to 100 on a phone, read on PageSpeed Insights
+  (2026-11-28; the budgets are in `src/app/AGENTS.md`). On the runs read
+  here the late first frame alone cost two to three points, so a run below
+  100 is first read for its observed timings: only what the page itself
+  adds to them is the page's to fix.
 
 ## Generalisation
 
