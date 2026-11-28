@@ -241,7 +241,7 @@ test('a payment the owner records turns the invoice paid and stops its page aski
 
 // Apply on the invoice page is the redemption itself: the code is fixed on the invoice and the field goes.
 test('a client applies a promo code on the invoice page, once', async ({ browser, baseURL, page, request }) => {
-  // A seeded flat code, and not the one `audit-form.spec.ts` redeems.
+  // The made-up 50% code of `e2e/promo-codes/codes.md`, and not the one `audit-form.spec.ts` redeems.
   const codes = await request.get('/api/promo-codes', {
     params: { 'where[code][like]': 'FF', 'where[active][equals]': 'true', sort: 'code', limit: '1' },
     headers: asAdmin(),

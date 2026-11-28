@@ -117,6 +117,14 @@ is published on the live site the seed marks it published too, so a new database
 (both posts, since 2026-11-15). It does not expire the site's
 cache (it runs outside Next.js); restart the dev server after seeding.
 
+**Promo codes.** The seed creates the promo codes it is given and holds none itself. List them in Markdown files in
+a folder outside this repository, each code as seven capitals between backticks (`` `FFKWTMC` ``; a table works
+well), and name the folder in `PROMO_CODES_DIR`, as an absolute path: `pnpm seed` then creates every listed code the
+database lacks and leaves the rest as the admin has them. The prefix says what a code gives: `EA` the tiered ladder
+(three at 33%, three at 20%, then 15%), `FF` 50%, `TH` 33%, `TW` 20%, `FT` 15%, followed by five of the letters
+`C D F H J K M N P R T V W X`. With no folder named the seed creates no code. The end-to-end run names
+`e2e/promo-codes`, whose made-up codes are public: never seed that folder into a database a real site reads.
+
 **Seeding the live database.** A new file in `src/seed/media/` is uploaded to the Blob store of the environment the
 seed runs in, and a shell is the development environment: from a checkout whose `.env` names the live database,
 `pnpm seed` writes the Media document to production and the file to this machine's `media/` folder, and the live site
@@ -244,9 +252,9 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   **Standing** column reads the live count ("4 redemptions, step 2 of 3: 20% off next"). A code is redeemed when an
   audit request is stored with it, paid or not, and the request's **Promo** group fixes the discount; deleting an
   unpaid request frees its slot. An invoice redeems one when you send it with a code placed on it, or when the client
-  enters one on its page; cancelling the invoice frees that slot. The eighty seeded codes are listed in
-  [`docs/promo-codes-tiered.md`](docs/promo-codes-tiered.md) and [`docs/promo-codes-flat.md`](docs/promo-codes-flat.md);
-  the seed creates them once and never changes them. `pnpm list:promo-codes` prints every code that is switched on,
+  enters one on its page; cancelling the invoice frees that slot. The codes themselves are not in this repository:
+  a code that works is a secret, so they are listed in a folder outside it, and the seed creates the listed codes
+  once and never changes them ("Promo codes", under Local setup). `pnpm list:promo-codes` prints every code that is switched on,
   with its standing, whether it is the offered one, and its note. Code requests are emailed to `PROMO_NOTIFY_EMAIL`
   and kept nowhere else.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to

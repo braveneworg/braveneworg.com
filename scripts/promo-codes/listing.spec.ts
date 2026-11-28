@@ -10,13 +10,13 @@ const fakePayload = (docs: ListedPromoCode[]): { payload: Payload; find: ReturnT
 };
 
 const tiered: ListedPromoCode = {
-  code: '***REMOVED***',
+  code: 'EAKWTMC',
   standing: '4 redemptions, step 2 of 3: 20% off next',
   offered: true,
   note: 'Handed out at the chamber breakfast.',
 };
 
-const flat: ListedPromoCode = { code: '***REMOVED***', standing: '0 redemptions: 50% off next', offered: false, note: null };
+const flat: ListedPromoCode = { code: 'FFKWTMC', standing: '0 redemptions: 50% off next', offered: false, note: null };
 
 describe('findAvailablePromoCodes', () => {
   it('reads every code that is switched on, in code order', async () => {
@@ -56,8 +56,8 @@ describe('formatPromoCodeListing', () => {
         '2 available promo codes',
         '',
         'CODE     STANDING                                  OFFERED  NOTE',
-        '***REMOVED***  4 redemptions, step 2 of 3: 20% off next  yes      Handed out at the chamber breakfast.',
-        '***REMOVED***  0 redemptions: 50% off next',
+        'EAKWTMC  4 redemptions, step 2 of 3: 20% off next  yes      Handed out at the chamber breakfast.',
+        'FFKWTMC  0 redemptions: 50% off next',
       ].join('\n')
     );
   });
@@ -70,12 +70,12 @@ describe('formatPromoCodeListing', () => {
     const listing = formatPromoCodeListing([{ ...flat, note: 'Chamber breakfast,\n  table 4.\n' }]);
 
     expect(listing.split('\n').at(-1)).toBe(
-      '***REMOVED***  0 redemptions: 50% off next           Chamber breakfast, table 4.'
+      'FFKWTMC  0 redemptions: 50% off next           Chamber breakfast, table 4.'
     );
   });
 
   it('leaves no trailing space on any line', () => {
-    const lines = formatPromoCodeListing([tiered, flat, { code: '***REMOVED***' }]).split('\n');
+    const lines = formatPromoCodeListing([tiered, flat, { code: 'TWKWTMC' }]).split('\n');
 
     expect(lines.filter((line) => line !== line.trimEnd())).toEqual([]);
   });

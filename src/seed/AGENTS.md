@@ -19,6 +19,15 @@ before changing the seed.
   rewrite or unpublish one. A post is written as a draft until the owner
   publishes it on the live site, and as published from then on, so a new
   database matches the site.
+- Promo codes are launch copy too, and no part of the repository, which
+  is public: a code that works on the site is a secret. The owner's lists
+  are Markdown files in a folder outside it; `scripts/seed.ts` reads the
+  folder `PROMO_CODES_DIR` names and `promoCodeSeedsFrom` gives each code
+  the ladder of its prefix. Never write a working code into a file, a
+  spec, a commit message or a pull request: specs and the e2e run use the
+  made-up codes in `e2e/promo-codes/codes.md`, and that folder is never
+  seeded into a database a real site reads.
+  See `docs/lessons/git-workflow/working-promo-codes-were-committed.md`.
 - The seed is what CI builds its site from: before pushing a change to it,
   run the e2e specs that walk the sitemap against a site built and seeded
   from the branch.

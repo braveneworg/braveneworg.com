@@ -9,7 +9,7 @@ import { mediaFilePath } from './media-files';
 import { buildPages } from './pages';
 import { buildPosts } from './posts';
 import { pricingSeed } from './pricing';
-import { promoCodeSeeds } from './promo-codes';
+import type { PromoCodeSeed } from './promo-codes';
 import type { SeedIds } from './refs';
 import { serviceSeeds } from './services';
 import { siteSettingsSeed } from './site-settings';
@@ -137,7 +137,7 @@ const upsertBySlug = async <TData extends { slug: string }>(
  * Returns how many were created.
  */
 const createMissing = async <TData>(
-  seeds: TData[],
+  seeds: readonly TData[],
   find: (data: TData) => Promise<string | undefined>,
   create: (data: TData) => Promise<{ id: string }>
 ): Promise<number> => {
@@ -153,7 +153,16 @@ const createMissing = async <TData>(
   return created;
 };
 
-export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
+export interface SeedOptions {
+  /**
+   * The promo codes to create where the database lacks them. None by
+   * default: the codes are no part of the repository, and `scripts/seed.ts`
+   * reads them from the owner's lists (`promoCodeSeedsFrom`).
+   */
+  promoCodes?: readonly PromoCodeSeed[];
+}
+
+export const runSeed = async (payload: Payload, { promoCodes = [] }: SeedOptions = {}): Promise<SeedSummary> => {
   const media = await upsertMedia(payload, mediaSeeds);
   const services = await upsertBySlug(payload, 'services', serviceSeeds, (data, id) =>
     id
@@ -186,8 +195,8 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
     ({ slug }) => findId(payload, 'posts', slug),
     (data) => payload.create({ collection: 'posts', data, depth: 0, context: seedContext() })
   );
-  const promoCodes = await createMissing(
-    promoCodeSeeds,
+  const promoCodesCreated = await createMissing(
+    promoCodes,
     ({ code }) => findPromoCodeId(payload, code),
     (data) => payload.create({ collection: 'promo-codes', data, depth: 0, context: seedContext() })
   );
@@ -205,7 +214,7 @@ export const runSeed = async (payload: Payload): Promise<SeedSummary> => {
     pages: pages.size,
     categories: categories.size,
     posts,
-    'promo-codes': promoCodes,
+    'promo-codes': promoCodesCreated,
     globals: 4,
   };
 };

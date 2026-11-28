@@ -4,6 +4,7 @@ import type { Payload } from 'payload';
 
 import { categorySeeds } from './categories';
 import { mediaSeeds } from './media';
+import { promoCodeSeedsFrom } from './promo-codes';
 import { runSeed } from './run';
 import { serviceSeeds } from './services';
 
@@ -90,7 +91,6 @@ describe('runSeed', () => {
       pages: 9,
       categories: 1,
       posts: 4,
-      'promo-codes': 80,
       'global:site-settings': 1,
       'global:header': 1,
       'global:footer': 1,
@@ -210,7 +210,7 @@ describe('runSeed', () => {
       pages: 9,
       categories: categorySeeds.length,
       posts: 4,
-      'promo-codes': 80,
+      'promo-codes': 0,
       globals: 4,
     });
   });
@@ -285,40 +285,64 @@ describe('runSeed', () => {
     });
   });
 
-  // Launch copy too: the owner switches codes off and offers one in the
-  // admin, and a re-seed must never switch anything back.
+  // The codes are no part of the repository: the seed script reads the
+  // owner's lists and hands them over. Launch copy too: the owner switches
+  // codes off and offers one in the admin, and a re-seed must never switch
+  // anything back.
   describe('promo codes', () => {
-    it('creates the eighty codes, switched on and none offered', async () => {
+    const promoCodes = promoCodeSeedsFrom([{ file: 'codes.md', text: '`EAKWTMC` `FFKWTMC` `THKWTMC`' }], '2026-11-28');
+
+    it('creates none when it is given none', async () => {
       const { payload, store } = fakePayload();
 
       await runSeed(payload);
 
-      const codes = store.get('promo-codes') ?? [];
+      expect(store.get('promo-codes') ?? []).toEqual([]);
+    });
 
-      expect({
-        count: codes.length,
-        on: codes.every(({ active }) => active),
-        offered: codes.some(({ offered }) => offered),
-      }).toEqual({ count: 80, on: true, offered: false });
+    it('creates the codes it is given, switched on and none offered', async () => {
+      const { payload, store } = fakePayload();
+
+      await runSeed(payload, { promoCodes });
+
+      expect((store.get('promo-codes') ?? []).map(({ code, active, offered }) => [code, active, offered])).toEqual([
+        ['EAKWTMC', true, false],
+        ['FFKWTMC', true, false],
+        ['THKWTMC', true, false],
+      ]);
+    });
+
+    it('reports how many it created', async () => {
+      const { payload } = fakePayload();
+
+      expect((await runSeed(payload, { promoCodes }))['promo-codes']).toBe(3);
     });
 
     it('never updates a code that already exists', async () => {
       const { payload, store } = fakePayload();
 
-      await runSeed(payload);
+      await runSeed(payload, { promoCodes });
       const [first, ...rest] = store.get('promo-codes') as StoredDoc[];
       store.set('promo-codes', [{ ...(first as StoredDoc), active: false }, ...rest]);
-      await runSeed(payload);
+      await runSeed(payload, { promoCodes });
 
       expect(store.get('promo-codes')?.[0]?.active).toBe(false);
+    });
+
+    it('creates only the codes a database lacks', async () => {
+      const { payload } = fakePayload();
+
+      await runSeed(payload, { promoCodes: promoCodes.slice(0, 2) });
+
+      expect((await runSeed(payload, { promoCodes }))['promo-codes']).toBe(1);
     });
 
     it('reports zero codes on a run that created none', async () => {
       const { payload } = fakePayload();
 
-      await runSeed(payload);
+      await runSeed(payload, { promoCodes });
 
-      expect((await runSeed(payload))['promo-codes']).toBe(0);
+      expect((await runSeed(payload, { promoCodes }))['promo-codes']).toBe(0);
     });
   });
 });

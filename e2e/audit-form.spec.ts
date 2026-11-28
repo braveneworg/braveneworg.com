@@ -45,8 +45,9 @@ test('an audit request travels from the form into the admin', async ({ page, req
   ]);
 });
 
-// The seeded codes are launch copy, so the first tiered code is known; its
-// first redemption in an empty e2e database gets the first step, 33% off.
+// The run is seeded with the made-up codes in `e2e/promo-codes/codes.md`, so
+// the tiered one is known; its first redemption in an empty e2e database gets
+// the first step, 33% off.
 test('a promo code is applied, redeemed with the request and fixed on it', async ({ page, request }) => {
   const businessName = `E2E promo ${Date.now()}`;
 
@@ -57,9 +58,9 @@ test('a promo code is applied, redeemed with the request and fixed on it', async
   await page.getByLabel('Email').fill('e2e-promo@example.com');
 
   await expect(page.getByRole('status')).toHaveText('$250 for the audit');
-  await page.getByLabel('Promo code (optional)').fill('***REMOVED***');
+  await page.getByLabel('Promo code (optional)').fill('ea kwt mc');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^\$\d+(\.\d\d)? with ***REMOVED***, \d+% off$/);
+  await expect(page.getByRole('status')).toHaveText(/^\$\d+(\.\d\d)? with EAKWTMC, \d+% off$/);
   await expect(page.getByRole('button', { name: 'Request one' })).toHaveCount(0);
 
   await expect(page.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
@@ -78,13 +79,13 @@ test('a promo code is applied, redeemed with the request and fixed on it', async
   expect(docs).toEqual([
     expect.objectContaining({
       businessName,
-      promo: expect.objectContaining({ code: '***REMOVED***', percent: expect.any(Number), amount: expect.any(Number) }),
+      promo: expect.objectContaining({ code: 'EAKWTMC', percent: expect.any(Number), amount: expect.any(Number) }),
     }),
   ]);
 
   // The pay page names the code and the percent the request was stored with.
   await page.goto(payHref ?? '/audit');
-  await expect(page.getByText(`Promo code ***REMOVED***: ${docs[0]?.promo?.percent}% off`)).toBeVisible();
+  await expect(page.getByText(`Promo code EAKWTMC: ${docs[0]?.promo?.percent}% off`)).toBeVisible();
 });
 
 test('the request-a-code modal opens from the form and asks for an email', async ({ page }) => {

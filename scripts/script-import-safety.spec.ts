@@ -29,6 +29,7 @@ const SCRIPTS = [
   'backup/media-archive.ts',
   'backup/shell.ts',
   'promo-codes/listing.ts',
+  'promo-codes/files.ts',
 ];
 
 describe('script import safety', () => {
