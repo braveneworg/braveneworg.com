@@ -1,82 +1,106 @@
 import { readFileSync } from 'node:fs';
 
-import { isPromoCode, tieredLadder } from '@/lib/promo-code';
+import { tieredLadder } from '@/lib/promo-code';
 
-import { FLAT_CODES, PROMO_CODE_DOCS, promoCodeSeeds, TIERED_CODES } from './promo-codes';
+import { codesIn, promoCodeSeedsFrom } from './promo-codes';
 
-// Literal paths from the repository root, where Vitest runs: the fs lint rule refuses a built one.
-const DOCS = {
-  tiered: readFileSync('docs/promo-codes-tiered.md', 'utf8'),
-  flat: readFileSync('docs/promo-codes-flat.md', 'utf8'),
-};
-const codesIn = (doc: string): string[] => [...doc.matchAll(/`([A-Z]{7})`/g)].map(([, code]) => code ?? '');
-const byPrefix = (prefix: string): string[] =>
-  promoCodeSeeds.map(({ code }) => code).filter((code) => code.startsWith(prefix));
+const TABLE = ['| #   | Code      |', '| --- | --------- |', '| 1   | `EAKWTMC` |', '| 2   | `FFKWTMC` |'].join('\n');
 
-describe('promoCodeSeeds', () => {
-  // The owner asked for thirty more at 50% on 2026-11-28.
-  it('is eighty codes: ten tiered, forty at 50% and ten per other flat discount', () => {
-    expect(['EA', 'FF', 'TH', 'TW', 'FT'].map((prefix) => byPrefix(prefix).length)).toEqual([10, 40, 10, 10, 10]);
+describe('codesIn', () => {
+  it('reads each code written between backticks, in the order of the list', () => {
+    expect(codesIn({ file: 'codes.md', text: TABLE })).toEqual(['EAKWTMC', 'FFKWTMC']);
   });
 
-  it('is eighty different codes of the right shape', () => {
-    const codes = promoCodeSeeds.map(({ code }) => code);
+  // The owner's lists explain the prefixes and the letters in backticks too.
+  it('leaves the rest of the text alone', () => {
+    const text = 'Codes start `EA` or `FF`, from `C D F H J K M N P R T V W X`, in `/admin`.\n\n`THKWTMC`';
 
-    expect({ unique: new Set(codes).size, shaped: codes.every(isPromoCode) }).toEqual({ unique: 80, shaped: true });
+    expect(codesIn({ file: 'codes.md', text })).toEqual(['THKWTMC']);
   });
 
-  // The note is what the admin and `pnpm list:promo-codes` show of where a code came from.
-  it('notes the day each code was drawn: the first fifty, then the thirty more at 50%', () => {
-    const days = promoCodeSeeds.map(({ note }) => note?.match(/^Seeded (\d{4}-\d{2}-\d{2})\. /)?.[1]);
-
-    expect([
-      days.filter((day) => day === '2026-11-11').length,
-      days.filter((day) => day === '2026-11-28').length,
-    ]).toEqual([50, 30]);
+  it('reads no code from a list that has none', () => {
+    expect(codesIn({ file: 'codes.md', text: 'Nothing yet.' })).toEqual([]);
   });
 
-  it('draws only 50% codes on the later day', () => {
-    const later = promoCodeSeeds.filter(({ note }) => note?.startsWith('Seeded 2026-11-28. '));
+  // An O for a 0, or a prefix no discount has: better no seed than a code nobody can redeem.
+  it.each(['`EAKWTMO`', '`XXKWTMC`'])('refuses %s, seven capitals that are no code, and names the file', (text) => {
+    expect(() => codesIn({ file: 'flat.md', text })).toThrow(`${text.slice(1, -1)} in flat.md is not a promo code`);
+  });
+});
 
-    expect([...new Set(later.map(({ code }) => code.slice(0, 2)))]).toEqual(['FF']);
+describe('promoCodeSeedsFrom', () => {
+  const seedsOf = (text: string): ReturnType<typeof promoCodeSeedsFrom> =>
+    promoCodeSeedsFrom([{ file: 'codes.md', text }], '2026-11-28');
+
+  it('gives no seed for no list', () => {
+    expect(promoCodeSeedsFrom([], '2026-11-28')).toEqual([]);
   });
 
-  it('gives every EA code the tiered ladder', () => {
-    expect(promoCodeSeeds.filter(({ code }) => code.startsWith('EA')).map(({ ladder }) => ladder)).toEqual(
-      Array.from({ length: 10 }, () => tieredLadder())
-    );
+  it('gives an EA code the tiered ladder', () => {
+    expect(seedsOf('`EAKWTMC`').map(({ ladder }) => ladder)).toEqual([tieredLadder()]);
   });
 
   it.each([
-    ['FF', 50, 40],
-    ['TH', 33, 10],
-    ['TW', 20, 10],
-    ['FT', 15, 10],
-  ])('gives every %s code one step at %i%%', (prefix, percent, count) => {
-    expect(promoCodeSeeds.filter(({ code }) => code.startsWith(prefix)).map(({ ladder }) => ladder)).toEqual(
-      Array.from({ length: count }, () => [{ redemptions: 1, percent }])
-    );
+    ['FF', 50],
+    ['TH', 33],
+    ['TW', 20],
+    ['FT', 15],
+  ])('gives a %s code one step at %i%%', (prefix, percent) => {
+    expect(seedsOf(`\`${prefix}KWTMC\``).map(({ ladder }) => ladder)).toEqual([[{ redemptions: 1, percent }]]);
   });
 
   // Decision: no code is offered until the owner flags one; every code starts switched on.
   it('starts every code switched on and none offered', () => {
-    expect(promoCodeSeeds.map(({ active, offered }) => [active, offered])).toEqual(
-      Array.from({ length: 80 }, () => [true, false])
+    expect(seedsOf(TABLE).map(({ code, active, offered }) => [code, active, offered])).toEqual([
+      ['EAKWTMC', true, false],
+      ['FFKWTMC', true, false],
+    ]);
+  });
+
+  // The note is what the admin and `pnpm list:promo-codes` show of where a code came from.
+  it('notes the day it was seeded and the list it is in', () => {
+    const seeds = promoCodeSeedsFrom(
+      [
+        { file: 'tiered.md', text: '`EAKWTMC`' },
+        { file: 'flat.md', text: '`FFKWTMC`' },
+      ],
+      '2026-11-28'
     );
+
+    expect(seeds.map(({ note }) => note)).toEqual([
+      'Seeded 2026-11-28. Listed in tiered.md.',
+      'Seeded 2026-11-28. Listed in flat.md.',
+    ]);
+  });
+
+  it('seeds a code once when two lists name it, under the first', () => {
+    const seeds = promoCodeSeedsFrom(
+      [
+        { file: 'a.md', text: '`FFKWTMC`' },
+        { file: 'b.md', text: '`FFKWTMC` `THKWTMC`' },
+      ],
+      '2026-11-28'
+    );
+
+    expect(seeds.map(({ code, note }) => [code, note])).toEqual([
+      ['FFKWTMC', 'Seeded 2026-11-28. Listed in a.md.'],
+      ['THKWTMC', 'Seeded 2026-11-28. Listed in b.md.'],
+    ]);
   });
 });
 
-// The owner reads the codes from the docs, so the docs and the seed must agree.
-describe('the promo code docs', () => {
-  it('are the two files the seed names', () => {
-    expect(PROMO_CODE_DOCS).toEqual({ tiered: 'docs/promo-codes-tiered.md', flat: 'docs/promo-codes-flat.md' });
+// A code that works on the site is a secret, and this repository is public:
+// the lists live in a folder outside it (`PROMO_CODES_DIR`).
+// Literal paths from the repository root, where Vitest runs: the fs lint rule refuses a built one.
+describe('the repository', () => {
+  it('writes no code into the seed', () => {
+    expect(readFileSync('src/seed/promo-codes.ts', 'utf8')).not.toMatch(/(EA|FF|TH|TW|FT)[CDFHJKMNPRTVWX]{5}/);
   });
 
-  it('list exactly the tiered codes', () => {
-    expect(codesIn(DOCS.tiered)).toEqual([...TIERED_CODES]);
-  });
+  // `e2e/audit-form.spec.ts` redeems the tiered one and `e2e/invoice.spec.ts` a 50% one.
+  it('gives the end-to-end run one made-up code of each kind', () => {
+    const text = readFileSync('e2e/promo-codes/codes.md', 'utf8');
 
-  it('list exactly the flat codes, by discount', () => {
-    expect(codesIn(DOCS.flat)).toEqual(FLAT_CODES.flatMap(({ codes }) => [...codes]));
+    expect(codesIn({ file: 'codes.md', text })).toEqual(['EAKWTMC', 'FFKWTMC', 'THKWTMC', 'TWKWTMC', 'FTKWTMC']);
   });
 });

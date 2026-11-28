@@ -98,8 +98,8 @@ const sweepOffered: CollectionAfterChangeHook = async ({ doc, context, req }) =>
  * The promo codes that take a percent off the audit fee or off an invoice (a
  * Promo Code in CONTEXT.md). Closed to everyone without an
  * admin session: the site reads them through the Local API. The
- * seeded codes are launch copy; the owner adds, switches off and offers
- * codes here.
+ * seeded codes are launch copy, read from the owner's lists outside the
+ * repository; the owner adds, switches off and offers codes here.
  */
 export const PromoCodes: CollectionConfig = {
   slug: 'promo-codes',

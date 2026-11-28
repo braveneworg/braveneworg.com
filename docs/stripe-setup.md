@@ -70,8 +70,8 @@ percent, and Checkout charges the discounted price. What to know and check:
    answers "Payment is unavailable right now"; Stripe's error in the logs
    names the permission to add.
 4. **Pay for one discounted audit and refund it.** Request an audit with one
-   of the codes from [`promo-codes-flat.md`](promo-codes-flat.md) or
-   [`promo-codes-tiered.md`](promo-codes-tiered.md), pay, and open the payment
+   of your codes (`pnpm list:promo-codes` prints the ones that are switched
+   on), pay, and open the payment
    in the dashboard: the line reads $250, the discount is the code's percent,
    the total is what the pay button said, and the metadata holds `promoCode`.
    Then refund it. A refund does not give the code its redemption back: the

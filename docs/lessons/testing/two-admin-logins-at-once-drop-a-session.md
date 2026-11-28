@@ -23,8 +23,8 @@ CI never shows it: its runner has two cores, so Playwright runs one worker
 and no two logins overlap. A laptop runs several.
 
 A first attempt to measure the flake used `--repeat-each=8` on the promo
-code test. That measures nothing: every repeat redeems the same seeded code
-(`***REMOVED***`), so the repeats fail on each other.
+code test. That measures nothing: every repeat redeems the same seeded
+code, so the repeats fail on each other.
 
 ## The fix
 
