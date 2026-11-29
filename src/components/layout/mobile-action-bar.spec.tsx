@@ -20,6 +20,24 @@ describe('MobileActionBar', () => {
     expect(screen.getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+19195550100');
   });
 
+  // 3e · 2: a mark is orange, and on white that is the deeper one, as on the footer's handset. The button
+  // itself stays the Call button: white, navy text.
+  it('leads the Call button with an orange handset that is not read out', () => {
+    render(<MobileActionBar phone="(919) 555-0100" />);
+
+    const icon = screen.getByRole('link', { name: 'Call' }).querySelector('svg');
+
+    expect([icon?.getAttribute('aria-hidden'), icon?.classList.contains('text-orange-deep')]).toEqual(['true', true]);
+  });
+
+  it('puts the handset to the left of the word', () => {
+    render(<MobileActionBar phone="(919) 555-0100" />);
+
+    const call = screen.getByRole('link', { name: 'Call' });
+
+    expect(call.firstChild).toBe(call.querySelector('svg'));
+  });
+
   it('offers the audit action', () => {
     render(<MobileActionBar phone="(919) 555-0100" />);
 
