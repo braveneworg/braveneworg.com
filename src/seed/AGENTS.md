@@ -1,3 +1,7 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
 # src/seed/ — The seed and the owner's copy
 
 Read with [`src/AGENTS.md`](../AGENTS.md). Load `docs/lessons/payload/`
@@ -43,6 +47,12 @@ before changing the seed.
   See `docs/lessons/testing/a-seed-change-met-a-rule-only-the-built-site-is-held-to.md`.
 
 ## Whose copy it is
+
+- The copy is Brave New Org, LLC's, all rights reserved, not MPL (owner,
+  2026-11-29; `NOTICE.md`). Every file here opens with a copyright notice but
+  the specs and the seed's code, `SEED_MACHINERY` in
+  `scripts/license-header.ts`, which carry the MPL's. A new code file joins
+  that list and `NOTICE.md`; a new copy file needs neither.
 
 - Two kinds of copy are not in the plan and were written at the owner's
   request for search (2026-11-19), each drawn from the plan and from public

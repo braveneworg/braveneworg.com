@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 Brave New Org, LLC. All rights reserved.
+ * This file is the site's content, not code, and is not covered by the
+ * Mozilla Public License 2.0. See NOTICE.md. */
+
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
 import { bold, italic, type LexicalContent, link, paragraph, richText } from './lexical';

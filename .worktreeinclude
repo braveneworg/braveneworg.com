@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 # Gitignored files the agent harness copies into every new worktree.
 # gitignore syntax; file names only, never values. The Read(.env*) deny
 # rules in .claude/settings.json still keep the copied files unreadable.

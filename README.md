@@ -1,3 +1,7 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
 # next-kitchen-sink
 
 The Brave New Org, LLC marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
@@ -16,7 +20,7 @@ pnpm run init-template  # rewrites the template's identity, then deletes itself
 
 `init-template` takes the project name from the `origin` remote — override it with `--name`, and set the blurb and
 copyright holder with `--description` and `--author`. It rewrites `package.json` (name, description, version reset to
-`0.1.0`, template-only keywords dropped), `README.md`, `LICENSE`, and `COVERAGE_METRICS.md` — reseeding the coverage
+`0.1.0`, template-only keywords dropped), `README.md`, and `COVERAGE_METRICS.md` — reseeding the coverage
 baseline from `vitest.config.ts`'s thresholds rather than inheriting this template's own numbers. It also removes
 `docs/lessons/` and every deep link into it — those files record incidents from this repository's history, not the new
 project's — leaving the convention in `AGENTS.md` so the new project writes its own. It then deletes itself, its spec,
@@ -725,6 +729,7 @@ case study's "Desktop Image" field in the admin.
 | `pnpm run generate:importmap`  | Regenerate the admin import map after adding admin components |
 | `pnpm run payload`             | The Payload CLI                                               |
 | `pnpm run typegen`             | Generate `.next/types` without starting a server or build     |
+| `pnpm license:headers`         | Add the MPL 2.0 notice to every file that lacks it            |
 | `pnpm backup:db`               | Gzipped `mongodump` archive of the database `.env` names      |
 | `pnpm backup:media`            | `.tar.gz` of every file in the production Blob store          |
 | `pnpm restore:db <archive>`    | `mongorestore --drop` into the database `.env` names          |
@@ -953,4 +958,12 @@ See [`docs/lessons/tooling/typescript-7-has-no-js-compiler-api.md`](docs/lessons
 
 ## License
 
-MIT © Michaux Kelley
+The code is under the [Mozilla Public License 2.0](LICENSE). The site's content is not: its copy, images, name and logo
+are all rights reserved, and [`NOTICE.md`](NOTICE.md) lists them, with the photographs and font that keep their own
+licences.
+
+Every file that can hold a comment opens with its notice: the MPL's on code, a copyright notice on the copy in
+`src/seed/`. `scripts/license-header.spec.ts` fails on a file without the right one; run `pnpm license:headers` to write
+it. JSON, images, fonts, plain text and the files a tool writes (the lockfile, Payload's generated files) carry none.
+
+MPL-2.0 © Brave New Org, LLC

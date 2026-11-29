@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { ADMIN_SOURCE, clientHintsForAdminOnly, type HeaderRule } from './client-hint-headers';
 
 /** The rule `withPayload` adds to `headers()`, as `@payloadcms/next` 3.94 writes it. */

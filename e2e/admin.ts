@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import type { APIRequestContext } from '@playwright/test';
 
 const required = (name: 'E2E_ADMIN_EMAIL' | 'E2E_ADMIN_PASSWORD', value: string | undefined): string => {

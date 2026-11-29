@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 Brave New Org, LLC. All rights reserved.
+ * This file is the site's content, not code, and is not covered by the
+ * Mozilla Public License 2.0. See NOTICE.md. */
+
 import { bold, bulletList, heading, type LexicalContent, link, paragraph, richText } from './lexical';
 import { siteSettingsSeed } from './site-settings';
 

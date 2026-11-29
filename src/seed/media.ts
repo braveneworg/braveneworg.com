@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 Brave New Org, LLC. All rights reserved.
+ * This file is the site's content, not code, and is not covered by the
+ * Mozilla Public License 2.0. See NOTICE.md. */
+
 /** What a photograph's licence asks to be shown with it (the Media document's `credit` group). */
 export interface MediaCredit {
   author: string;

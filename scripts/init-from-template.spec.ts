@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -12,18 +16,17 @@ import {
   parseArgs,
   parseRepoName,
   rewriteCoverageMetrics,
-  rewriteLicense,
   rewritePackageJson,
   rewriteReadme,
   stripLessonLinks,
   validateProjectName,
 } from './init-from-template';
+import { LICENSE_HEADERS } from './license-header';
 
 const META = {
   name: 'my-app',
   description: 'A very specific application.',
   author: 'Ada Lovelace <ada@example.com>',
-  year: '2027',
 };
 
 describe('parseRepoName', () => {
@@ -80,7 +83,6 @@ describe('buildProjectMeta', () => {
       explicit: { name: 'chosen' },
       remoteUrl: 'git@github.com:braveneworg/from-remote.git',
       directoryName: 'from-dir',
-      year: '2027',
     });
 
     expect(meta.name).toBe('chosen');
@@ -91,20 +93,19 @@ describe('buildProjectMeta', () => {
       explicit: {},
       remoteUrl: 'git@github.com:braveneworg/from-remote.git',
       directoryName: 'from-dir',
-      year: '2027',
     });
 
     expect(meta.name).toBe('from-remote');
   });
 
   it('falls back to the directory name when the remote is absent or unparseable', () => {
-    const meta = buildProjectMeta({ explicit: {}, remoteUrl: null, directoryName: 'from-dir', year: '2027' });
+    const meta = buildProjectMeta({ explicit: {}, remoteUrl: null, directoryName: 'from-dir' });
 
     expect(meta.name).toBe('from-dir');
   });
 
   it('derives a default description from the resolved name', () => {
-    const meta = buildProjectMeta({ explicit: {}, remoteUrl: null, directoryName: 'from-dir', year: '2027' });
+    const meta = buildProjectMeta({ explicit: {}, remoteUrl: null, directoryName: 'from-dir' });
 
     expect(meta.description).toContain('from-dir');
   });
@@ -114,7 +115,6 @@ describe('buildProjectMeta', () => {
       explicit: { description: 'Explicit.', author: 'Ada' },
       remoteUrl: null,
       directoryName: 'from-dir',
-      year: '2027',
     });
 
     expect(meta.description).toBe('Explicit.');
@@ -336,7 +336,7 @@ describe('rewriteReadme', () => {
     '',
     '## License',
     '',
-    'MIT © Michaux Kelley',
+    'MPL-2.0 © Brave New Org, LLC',
     '',
   ].join('\n');
 
@@ -349,6 +349,15 @@ describe('rewriteReadme', () => {
 
   it('replaces the lead paragraph with the project description', () => {
     expect(rewriteReadme(source, META)).toContain('A very specific application.');
+  });
+
+  // The real README opens with the MPL notice, an HTML comment, above its H1.
+  // The notice is not the title or the lead, and it stays where it is.
+  it('keeps a licence notice above the title', () => {
+    const result = rewriteReadme(`${LICENSE_HEADERS.markup}\n\n${source}`, META);
+
+    expect(result.startsWith(`${LICENSE_HEADERS.markup}\n\n# my-app\n\nA very specific application.\n`)).toBe(true);
+    expect(result).not.toContain('# next-kitchen-sink');
   });
 
   // The real README's lead is a Prettier-wrapped paragraph, not one line.
@@ -377,8 +386,8 @@ describe('rewriteReadme', () => {
   it('updates the license attribution to the author', () => {
     const result = rewriteReadme(source, META);
 
-    expect(result).toContain('MIT © Ada Lovelace <ada@example.com>');
-    expect(result).not.toContain('MIT © Michaux Kelley');
+    expect(result).toContain('MPL-2.0 © Ada Lovelace <ada@example.com>');
+    expect(result).not.toContain('MPL-2.0 © Brave New Org, LLC');
   });
 
   // The section documents a script that deletes itself, so it must go too —
@@ -397,36 +406,11 @@ describe('rewriteReadme', () => {
   });
 
   it('falls back to a generic attribution when no author is supplied', () => {
-    expect(rewriteReadme(source, { ...META, author: '' })).toContain('MIT © the project authors');
+    expect(rewriteReadme(source, { ...META, author: '' })).toContain('MPL-2.0 © the project authors');
   });
 
   it('collapses the blank-line runs left behind by removed lines', () => {
     expect(rewriteReadme(source, META)).not.toMatch(/\n{3,}/);
-  });
-});
-
-describe('rewriteLicense', () => {
-  const source = ['MIT License', '', 'Copyright (c) 2026 Michaux Kelley', '', 'Permission is hereby granted,'].join(
-    '\n'
-  );
-
-  it('rewrites the copyright year and holder', () => {
-    const result = rewriteLicense(source, META);
-
-    expect(result).toContain('Copyright (c) 2027 Ada Lovelace <ada@example.com>');
-    expect(result).not.toContain('2026 Michaux Kelley');
-  });
-
-  it('leaves the licence body untouched', () => {
-    expect(rewriteLicense(source, META)).toContain('Permission is hereby granted,');
-  });
-
-  // No --author means the template owner stays the copyright holder; only the
-  // year moves, so a January-generated project is not stamped with last year.
-  it('updates only the year when no author is supplied', () => {
-    const result = rewriteLicense(source, { ...META, author: '' });
-
-    expect(result).toContain('Copyright (c) 2027 Michaux Kelley');
   });
 });
 
@@ -501,7 +485,6 @@ describe('buildRewrites', () => {
     expect(buildRewrites(META, THRESHOLDS, '2027-01-09').map(([file]) => file)).toEqual([
       'package.json',
       'README.md',
-      'LICENSE',
       'COVERAGE_METRICS.md',
       ...AGENTS_DOCUMENTS,
       'lint-staged.config.mjs',
@@ -514,7 +497,7 @@ describe('buildRewrites', () => {
   it('pairs every file with a transform', () => {
     const transforms = buildRewrites(META, THRESHOLDS, '2027-01-09').map(([, transform]) => typeof transform);
 
-    expect(transforms).toEqual(Array.from({ length: AGENTS_DOCUMENTS.length + 5 }, () => 'function'));
+    expect(transforms).toEqual(Array.from({ length: AGENTS_DOCUMENTS.length + 4 }, () => 'function'));
   });
 
   it('threads the thresholds into the coverage transform', () => {

@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 /**
  * Shown above every page in draft mode, so a draft is never mistaken for the
  * live site. Leaving preview is an action on a route handler, so it is a form

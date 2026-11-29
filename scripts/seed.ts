@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 /**
  * Seeds the CMS with the business-plan copy, packages and towns. Safe to run
  * again: every document is matched by slug and updated in place, except blog

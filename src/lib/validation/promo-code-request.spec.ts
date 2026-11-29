@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { HONEYPOT_FIELD } from './form-fields';
 import { PROMO_REQUEST_FIELDS, promoCodeRequestSchema } from './promo-code-request';
 
