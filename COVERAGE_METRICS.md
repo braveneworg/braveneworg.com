@@ -4,7 +4,7 @@
 
 # Coverage Metrics
 
-Tracks test coverage for this template.
+Tracks test coverage for this project.
 
 ## Current Coverage Summary
 

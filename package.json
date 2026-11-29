@@ -1,5 +1,5 @@
 {
-  "name": "next-kitchen-sink",
+  "name": "braveneworg",
   "version": "1.0.0",
   "description": "Brave New Org, LLC marketing site: Next.js App Router with Payload CMS, React, TypeScript and Tailwind CSS.",
   "type": "module",
@@ -7,8 +7,6 @@
     "node": "^24.21.0"
   },
   "keywords": [
-    "starter",
-    "template",
     "nextjs",
     "react",
     "typescript",
