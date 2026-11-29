@@ -11,11 +11,11 @@ import { pathToFileURL } from 'node:url';
 /**
  * Importing a script must never touch the filesystem or end the process.
  *
- * `scripts/init-from-template.ts` imports pure helpers from the coverage gate.
- * When the gate resolved its thresholds at module scope, that import read
+ * The coverage gate's pure helpers are imported by other scripts. When the
+ * gate resolved its thresholds at module scope, that import read
  * `process.cwd()/vitest.config.ts` and called `process.exit(1)` when the file
- * was absent — so merely importing the initialiser could kill its host before a
- * single line of it ran.
+ * was absent — so merely importing a script that used them could kill its host
+ * before a single line of it ran.
  *
  * Each script is imported from a directory that deliberately contains no
  * `vitest.config.ts`. A script whose module scope is inert exits 0.
@@ -26,7 +26,6 @@ const TSX_BIN = path.join(REPO_ROOT, 'node_modules', '.bin', 'tsx');
 const SCRIPTS = [
   'coverage-gate.ts',
   'check-coverage-regression.ts',
-  'init-from-template.ts',
   'backup/cli.ts',
   'backup/mongo-target.ts',
   'backup/mongo-tools.ts',

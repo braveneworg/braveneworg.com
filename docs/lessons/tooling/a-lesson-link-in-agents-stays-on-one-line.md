@@ -53,3 +53,11 @@ the real documents to catch exactly that.
 A spec that guards a document is only as close as the trigger that runs it.
 When a hook selects tests by import graph, documents have no graph, so the
 check has to be a habit.
+
+## Retired (2026-11-29)
+
+The repository is the site itself now, not a template:
+`scripts/init-from-template.ts` and its spec were removed. Nothing strips
+lesson links any more, so nothing fails when "See" sits on the line before a
+path, and the spec this lesson says to run does not exist. The rule above no
+longer holds.
