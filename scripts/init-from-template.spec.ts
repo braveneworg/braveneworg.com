@@ -336,7 +336,7 @@ describe('rewriteReadme', () => {
     '',
     '## License',
     '',
-    'MPL-2.0 © Michaux Kelley',
+    'MPL-2.0 © Brave New Org, LLC',
     '',
   ].join('\n');
 
@@ -387,7 +387,7 @@ describe('rewriteReadme', () => {
     const result = rewriteReadme(source, META);
 
     expect(result).toContain('MPL-2.0 © Ada Lovelace <ada@example.com>');
-    expect(result).not.toContain('MPL-2.0 © Michaux Kelley');
+    expect(result).not.toContain('MPL-2.0 © Brave New Org, LLC');
   });
 
   // The section documents a script that deletes itself, so it must go too —

@@ -966,4 +966,4 @@ Every file that can hold a comment opens with its notice: the MPL's on code, a c
 `src/seed/`. `scripts/license-header.spec.ts` fails on a file without the right one; run `pnpm license:headers` to write
 it. JSON, images, fonts, plain text and the files a tool writes (the lockfile, Payload's generated files) carry none.
 
-MPL-2.0 © Michaux Kelley
+MPL-2.0 © Brave New Org, LLC

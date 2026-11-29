@@ -230,6 +230,11 @@ describe('the repository', () => {
     );
   });
 
+  // The owner (2026-11-29): the LLC holds the copyright in the code too.
+  it("names the LLC as the code's copyright holder in the README", () => {
+    expect(readFileSync(join(ROOT, 'README.md'), 'utf-8').split('\n')).toContain('MPL-2.0 © Brave New Org, LLC');
+  });
+
   it('names the licence in package.json', () => {
     const { license } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as { license: string };
 
