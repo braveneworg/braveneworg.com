@@ -66,10 +66,10 @@ a package with no icon falls back to its number.
 Row 3e offered six ways to warm the page. The owner chose two and asked for
 every orange change in both:
 
-| Pick   | Board                     | On the site                                                                                                                                                                              |
-| ------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3e · 1 | Orange for the audit only | `button.tsx`: every link to the audit page is the `audit` button, navy text on the orange, in the header, the hero, the accent band and the phone's action bar; the audit form's two too |
-| 3e · 2 | Orange accents throughout | The letterhead rule, both eyebrows, the stat icons, the package glyphs on a pale orange square, the Care Plan wrench, the first step's rule, the town pins, the footer's handset         |
+| Pick   | Board                     | On the site                                                                                                                                                                                                                   |
+| ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3e · 1 | Orange for the audit only | `button.tsx`: every link to the audit page is the `audit` button, navy text on the orange, in the header, the hero, the accent band and the phone's action bar; the audit form's two too                                      |
+| 3e · 2 | Orange accents throughout | The letterhead rule, both eyebrows, the stat icons, the package glyphs on a pale orange square, the Care Plan wrench, the first step's rule, the town pins, the footer's handset, the handset on the action bar's Call button |
 
 Links, every other button (Call, See our work, Send), the prices, the nav
 glow and the focus outlines stay the accent blue. Off the home page the same
@@ -117,6 +117,11 @@ the pointer and for text on a navy band.
   button; the icon-only menu keeps the other pages reachable. It lists the
   pages alone, closed by the header's hairline and a shadow that falls
   downward only; the audit CTA on a phone is the sticky bar's Get audit.
+- **A handset on the action bar's Call button.** Owner addition
+  (2026-11-29): the phone board's bar has the word alone. The handset
+  stands to the left of "Call" in `orange-deep`, the mark's orange on
+  white; the button keeps its white fill and navy text, and Get audit has
+  no icon.
 - **Footer links on a phone.** The phone board's footer is two lines; the
   company links and the email stay so Privacy and Terms are reachable from a
   phone.
