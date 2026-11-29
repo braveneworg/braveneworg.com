@@ -54,7 +54,7 @@ export type Notice = 'mpl' | 'content';
 
 /** The copy files' notice, in place of the MPL's. Every copy file is TypeScript. */
 export const CONTENT_HEADER = [
-  '/* Copyright (c) 2026 Michaux Kelley. All rights reserved.',
+  '/* Copyright (c) 2026 Brave New Org, LLC. All rights reserved.',
   " * This file is the site's content, not code, and is not covered by the",
   ' * Mozilla Public License 2.0. See NOTICE.md. */',
 ].join('\n');

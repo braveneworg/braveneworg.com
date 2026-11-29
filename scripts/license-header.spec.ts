@@ -148,6 +148,11 @@ describe('withLicenseHeader', () => {
     expect(withLicenseHeader('src/lib/a.ts', once)).toBe(once);
   });
 
+  // The owner (2026-11-29): the LLC holds the copyright in the site's content.
+  it("names the LLC as the copy's copyright holder", () => {
+    expect(CONTENT_HEADER.split('\n')[0]).toBe('/* Copyright (c) 2026 Brave New Org, LLC. All rights reserved.');
+  });
+
   it('writes the copyright notice into the copy', () => {
     expect(withLicenseHeader('src/seed/pages.ts', 'export {};\n')).toBe(`${CONTENT_HEADER}\n\nexport {};\n`);
   });
@@ -217,6 +222,12 @@ describe('the repository', () => {
     const notice = readFileSync(join(ROOT, 'NOTICE.md'), 'utf-8');
 
     expect(SEED_MACHINERY.filter((name) => !notice.includes(`\`${name}\``))).toEqual([]);
+  });
+
+  it("names the LLC as the content's copyright holder in NOTICE.md", () => {
+    expect(readFileSync(join(ROOT, 'NOTICE.md'), 'utf-8')).toContain(
+      '**Copyright (c) 2026 Brave New Org, LLC. All rights reserved.**'
+    );
   });
 
   it('names the licence in package.json', () => {

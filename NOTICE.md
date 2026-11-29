@@ -3,7 +3,7 @@
 The code in this repository is under the [Mozilla Public License 2.0](LICENSE). That covers every file that opens with
 the MPL's notice.
 
-The site's content is not. **Copyright (c) 2026 Michaux Kelley. All rights reserved.** It may not be copied, changed or
+The site's content is not. **Copyright (c) 2026 Brave New Org, LLC. All rights reserved.** It may not be copied, changed or
 published elsewhere without written permission. The content is:
 
 - **The copy in `src/seed/`**: the pages, the articles, the services and prices, the towns, the case studies, the
