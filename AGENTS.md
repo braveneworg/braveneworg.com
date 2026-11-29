@@ -192,8 +192,8 @@ pnpm run format               # Prettier write (format:check = no write)
   storage only for non-sensitive client state.
 - Dependencies: reuse an existing one before adding (check `package.json`);
   weigh bundle size, maintenance, security, and MPL-2.0 compatibility.
-- Every file that takes a comment opens with the MPL 2.0 notice:
-  `pnpm license:headers` adds it, `scripts/license-header.spec.ts` checks.
+- Code is MPL 2.0, the site's content all rights reserved (`NOTICE.md`); each
+  file's notice is written by `pnpm license:headers`, checked by its spec.
 - When editing a line, confirm nearby comments are still accurate.
 - Refactor with confidence — tests, types, and review catch mistakes. Update
   or remove tests to match the new structure; no orphaned tests or code.

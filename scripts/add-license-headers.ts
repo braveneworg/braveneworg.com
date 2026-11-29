@@ -3,7 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 /**
- * Write the MPL 2.0 notice into every file that takes one and lacks it.
+ * Write each file's notice, the MPL's or the copy's copyright one, where it is
+ * missing or is the other one.
  *
  *     pnpm license:headers
  *
@@ -32,4 +33,4 @@ const written = repositoryFiles(root).filter((file) => {
   return true;
 });
 
-console.info(written.length === 0 ? 'Every file has the notice.' : `Added the notice to ${written.length} files.`);
+console.info(written.length === 0 ? 'Every file has its notice.' : `Wrote the notice into ${written.length} files.`);

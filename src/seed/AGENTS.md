@@ -48,6 +48,12 @@ before changing the seed.
 
 ## Whose copy it is
 
+- The copy is the owner's and all rights reserved, not MPL (owner,
+  2026-11-29; `NOTICE.md`). Every file here opens with a copyright notice but
+  the specs and the seed's code, `SEED_MACHINERY` in
+  `scripts/license-header.ts`, which carry the MPL's. A new code file joins
+  that list and `NOTICE.md`; a new copy file needs neither.
+
 - Two kinds of copy are not in the plan and were written at the owner's
   request for search (2026-11-19), each drawn from the plan and from public
   record: every page's search description (`pages.ts`), and who each package

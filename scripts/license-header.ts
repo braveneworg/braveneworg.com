@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * The Mozilla Public License 2.0 notice every file opens with.
+ * The Mozilla Public License 2.0 notice every code file opens with.
  *
  * The words are Exhibit A of the licence, unchanged; the licence's own
  * definition of "Covered Software" is a file "to which the initial
@@ -31,7 +31,53 @@ export const LICENSE_HEADERS: Readonly<Record<CommentStyle, string>> = {
 };
 
 /**
- * The notice in a comment of the given style.
+ * The site's copy is not code, and not under the MPL (the owner,
+ * 2026-11-29): code under the MPL, content all rights reserved. `NOTICE.md`
+ * says what the content is; in the seed, every file is copy but the specs and
+ * these, which are the seed's own code.
+ */
+export const SEED_MACHINERY = [
+  'run.ts',
+  'lexical.ts',
+  'refs.ts',
+  'media-files.ts',
+  'promo-codes.ts',
+  'promo-code-shapes.ts',
+] as const;
+
+const SEED_DIRECTORY = 'src/seed/';
+
+const SEED_COPY_FILE = /^[^/]+\.tsx?$/;
+
+/** What a file's notice says: the MPL's, or that its content is reserved. */
+export type Notice = 'mpl' | 'content';
+
+/** The copy files' notice, in place of the MPL's. Every copy file is TypeScript. */
+export const CONTENT_HEADER = [
+  '/* Copyright (c) 2026 Michaux Kelley. All rights reserved.',
+  " * This file is the site's content, not code, and is not covered by the",
+  ' * Mozilla Public License 2.0. See NOTICE.md. */',
+].join('\n');
+
+/**
+ * Whether a file is code under the MPL or the site's reserved copy.
+ *
+ * @param file Path relative to the repository root, with `/` separators.
+ * @returns `content` for the copy in `src/seed/`, `mpl` for everything else.
+ */
+export const noticeFor = (file: string): Notice => {
+  if (!file.startsWith(SEED_DIRECTORY)) {
+    return 'mpl';
+  }
+
+  const name = file.slice(SEED_DIRECTORY.length);
+  const isCode = name.includes('.spec.') || SEED_MACHINERY.some((machinery) => machinery === name);
+
+  return SEED_COPY_FILE.test(name) && !isCode ? 'content' : 'mpl';
+};
+
+/**
+ * The MPL notice in a comment of the given style.
  *
  * @param style The comment style.
  * @returns The notice, three lines, with no newline after it.
@@ -78,6 +124,9 @@ const HASH_COMMENT_FILES = new Set([
  */
 const TOOL_WRITTEN = new Set(['pnpm-lock.yaml', 'importMap.js']);
 
+/** The licences themselves, which carry no notice of their own. */
+const LICENCE_FILES = new Set(['NOTICE.md']);
+
 /**
  * Payload writes its admin routes, import map and types, and writes them again
  * whenever it likes ("IT COULD BE REWRITTEN AT ANY TIME"), so a notice added
@@ -104,7 +153,7 @@ const isPayloadGenerated = (content: string): boolean =>
 export const licenseCommentFor = (file: string, content: string): CommentStyle | undefined => {
   const name = path.posix.basename(file);
 
-  if (TOOL_WRITTEN.has(name) || isPayloadGenerated(content)) {
+  if (TOOL_WRITTEN.has(name) || LICENCE_FILES.has(file) || isPayloadGenerated(content)) {
     return undefined;
   }
 
@@ -118,6 +167,17 @@ export const licenseCommentFor = (file: string, content: string): CommentStyle |
   }
 
   return STYLE_BY_EXTENSION.get(path.posix.extname(name));
+};
+
+/** The notice a file opens with: the copyright one for the copy, the MPL's for the rest. */
+const expectedHeader = (file: string, style: CommentStyle): string =>
+  style === 'block' && noticeFor(file) === 'content' ? CONTENT_HEADER : headerFor(style);
+
+/** The body with whichever of the two notices it opens with taken off. */
+const withoutHeader = (body: string, style: CommentStyle): string => {
+  const found = [headerFor(style), CONTENT_HEADER].find((header) => body.startsWith(`${header}\n`));
+
+  return found === undefined ? body : body.slice(found.length);
 };
 
 /** A file's text split into its shebang line (or nothing) and the rest. */
@@ -137,13 +197,14 @@ const splitShebang = (content: string): { shebang: string; body: string } => {
 export const hasLicenseHeader = (file: string, content: string): boolean => {
   const style = licenseCommentFor(file, content);
 
-  return style !== undefined && splitShebang(content).body.startsWith(`${headerFor(style)}\n`);
+  return style !== undefined && splitShebang(content).body.startsWith(`${expectedHeader(file, style)}\n`);
 };
 
 /**
  * The file's text with the notice at the top: after a shebang, which has to
  * stay the first line, and before one blank line and the rest of the file.
- * A file that already has it, or takes none, comes back unchanged.
+ * A file that opens with the other notice has it swapped. A file that already
+ * has its notice, or takes none, comes back unchanged.
  *
  * @param file Path relative to the repository root.
  * @param content The file's text.
@@ -158,7 +219,7 @@ export const withLicenseHeader = (file: string, content: string): string => {
 
   const { shebang, body } = splitShebang(content);
 
-  return `${shebang}${headerFor(style)}\n\n${body.replace(/^\n+/, '')}`;
+  return `${shebang}${expectedHeader(file, style)}\n\n${withoutHeader(body, style).replace(/^\n+/, '')}`;
 };
 
 /**

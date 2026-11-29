@@ -958,9 +958,12 @@ See [`docs/lessons/tooling/typescript-7-has-no-js-compiler-api.md`](docs/lessons
 
 ## License
 
-The [Mozilla Public License 2.0](LICENSE). Every file that can hold a comment opens with the licence's notice, and
-`scripts/license-header.spec.ts` fails on one that does not: run `pnpm license:headers` to add it. JSON, images, fonts,
-plain text and the files a tool writes (the lockfile, Payload's generated files) carry none. The Manrope font is under
-its own SIL Open Font License, in `assets/fonts/Manrope-OFL.txt`.
+The code is under the [Mozilla Public License 2.0](LICENSE). The site's content is not: its copy, images, name and logo
+are all rights reserved, and [`NOTICE.md`](NOTICE.md) lists them, with the photographs and font that keep their own
+licences.
+
+Every file that can hold a comment opens with its notice: the MPL's on code, a copyright notice on the copy in
+`src/seed/`. `scripts/license-header.spec.ts` fails on a file without the right one; run `pnpm license:headers` to write
+it. JSON, images, fonts, plain text and the files a tool writes (the lockfile, Payload's generated files) carry none.
 
 MPL-2.0 © Michaux Kelley

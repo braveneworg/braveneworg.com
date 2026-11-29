@@ -6,10 +6,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  CONTENT_HEADER,
   hasLicenseHeader,
   LICENSE_HEADERS,
   licenseCommentFor,
+  noticeFor,
   repositoryFiles,
+  SEED_MACHINERY,
   withLicenseHeader,
 } from './license-header';
 
@@ -18,6 +21,10 @@ import {
  * Public License 2.0, and every file opens with its Exhibit A notice. A file
  * with no notice is not "Covered Software" under the licence's own
  * definition, so nothing but a scan of every file says the rule held.
+ *
+ * The owner's decision (2026-11-29): code under the MPL, content all rights
+ * reserved. The site's copy in `src/seed/` opens with a copyright notice in
+ * place of the MPL's, and `NOTICE.md` says what else is reserved.
  */
 const ROOT = join(import.meta.dirname, '..');
 
@@ -58,6 +65,7 @@ describe('licenseCommentFor', () => {
     'tsconfig.json',
     '.claude/settings.json',
     'LICENSE',
+    'NOTICE.md',
     'pnpm-lock.yaml',
     'src/app/(payload)/admin/importMap.js',
     'public/imgs/bno.svg',
@@ -88,6 +96,31 @@ describe('licenseCommentFor', () => {
   });
 });
 
+describe('noticeFor', () => {
+  it.each(['src/seed/pages.ts', 'src/seed/posts.ts', 'src/seed/towns.ts', 'src/seed/legal.ts', 'src/seed/media.ts'])(
+    'reserves the copy in %s',
+    (file) => {
+      expect(noticeFor(file)).toBe('content');
+    }
+  );
+
+  // A copy file added later is the owner's until someone says it is code.
+  it('reserves a new file in the seed', () => {
+    expect(noticeFor('src/seed/new-copy.ts')).toBe('content');
+  });
+
+  it.each([
+    ...SEED_MACHINERY.map((name) => `src/seed/${name}`),
+    'src/seed/pages.spec.ts',
+    'src/seed/AGENTS.md',
+    'src/seed/media/raleigh-skyline.webp',
+    'src/lib/seo/metadata.ts',
+    'scripts/seed.ts',
+  ])('puts %s under the MPL', (file) => {
+    expect(noticeFor(file)).toBe('mpl');
+  });
+});
+
 describe('withLicenseHeader', () => {
   it('puts the notice and a blank line before the first line', () => {
     expect(withLicenseHeader('src/lib/a.ts', "'use client';\n")).toBe(`${BLOCK}\n\n'use client';\n`);
@@ -115,6 +148,20 @@ describe('withLicenseHeader', () => {
     expect(withLicenseHeader('src/lib/a.ts', once)).toBe(once);
   });
 
+  it('writes the copyright notice into the copy', () => {
+    expect(withLicenseHeader('src/seed/pages.ts', 'export {};\n')).toBe(`${CONTENT_HEADER}\n\nexport {};\n`);
+  });
+
+  it('swaps the MPL notice on the copy for the copyright one', () => {
+    expect(withLicenseHeader('src/seed/pages.ts', `${BLOCK}\n\nexport {};\n`)).toBe(
+      `${CONTENT_HEADER}\n\nexport {};\n`
+    );
+  });
+
+  it('swaps the copyright notice on code for the MPL one', () => {
+    expect(withLicenseHeader('src/seed/run.ts', `${CONTENT_HEADER}\n\nexport {};\n`)).toBe(`${BLOCK}\n\nexport {};\n`);
+  });
+
   it('adds nothing to a file that takes no notice', () => {
     expect(withLicenseHeader('package.json', '{}\n')).toBe('{}\n');
   });
@@ -127,6 +174,10 @@ describe('hasLicenseHeader', () => {
 
   it('refuses a notice further down the file', () => {
     expect(hasLicenseHeader('scripts/a.ts', `export {};\n${BLOCK}\n`)).toBe(false);
+  });
+
+  it('refuses the MPL notice on the copy', () => {
+    expect(hasLicenseHeader('src/seed/posts.ts', `${BLOCK}\n\nexport {};\n`)).toBe(false);
   });
 
   it('refuses a notice in the wrong comment style', () => {
@@ -144,7 +195,7 @@ describe('the repository', () => {
 
   // Fix with `pnpm license:headers`, which writes the notice into every file
   // this names.
-  it('opens every file that takes a comment with the MPL notice', () => {
+  it('opens every file that takes a comment with its notice', () => {
     const missing = repositoryFiles(ROOT).filter((file) => {
       const content = readFileSync(join(ROOT, file), 'utf-8');
 
@@ -159,6 +210,13 @@ describe('the repository', () => {
 
     expect(licence.startsWith('Mozilla Public License Version 2.0\n')).toBe(true);
     expect(licence).toContain('Exhibit A - Source Code Form License Notice');
+  });
+
+  // NOTICE.md tells a reader which seed files are code; it and the code agree.
+  it('names the seed files that are code in NOTICE.md', () => {
+    const notice = readFileSync(join(ROOT, 'NOTICE.md'), 'utf-8');
+
+    expect(SEED_MACHINERY.filter((name) => !notice.includes(`\`${name}\``))).toEqual([]);
   });
 
   it('names the licence in package.json', () => {
