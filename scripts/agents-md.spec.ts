@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AGENTS_DOCUMENTS, MAX_AGENTS_LINES } from './init-from-template';
+/** The owner's limit on every guide (root AGENTS.md, "Keeping these guides short"). */
+const MAX_AGENTS_LINES = 200;
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -39,11 +40,5 @@ describe('AGENTS.md guides', () => {
   // "Keeping these guides short").
   it.each(guidesOnDisk())(`keeps %s at ${MAX_AGENTS_LINES} lines or fewer`, (file) => {
     expect(lineCount(readFileSync(join(ROOT, file), 'utf-8'))).toBeLessThanOrEqual(MAX_AGENTS_LINES);
-  });
-
-  // `init-from-template` strips lesson links from exactly the guides it names,
-  // so a guide it does not know about keeps links to a deleted directory.
-  it('names every guide on disk in AGENTS_DOCUMENTS', () => {
-    expect([...AGENTS_DOCUMENTS].toSorted()).toEqual(guidesOnDisk());
   });
 });

@@ -2,36 +2,10 @@
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 
-# next-kitchen-sink
+# braveneworg.com
 
 The Brave New Org, LLC marketing site — Next.js App Router, React 19, TypeScript 7, Tailwind v4 and Payload CMS 3, wired up
 with a full test and quality-gate toolchain.
-
-## Initialising a generated project
-
-This is a GitHub template repository. Generate a project from it, then run the one-shot initialiser:
-
-```bash
-gh repo create <org>/my-app --template braveneworg/next-kitchen-sink --private --clone
-cd my-app
-pnpm install            # also installs the Husky hooks via `prepare`
-pnpm run init-template  # rewrites the template's identity, then deletes itself
-```
-
-`init-template` takes the project name from the `origin` remote — override it with `--name`, and set the blurb and
-copyright holder with `--description` and `--author`. It rewrites `package.json` (name, description, version reset to
-`0.1.0`, template-only keywords dropped), `README.md`, and `COVERAGE_METRICS.md` — reseeding the coverage
-baseline from `vitest.config.ts`'s thresholds rather than inheriting this template's own numbers. It also removes
-`docs/lessons/` and every deep link into it — those files record incidents from this repository's history, not the new
-project's — leaving the convention in `AGENTS.md` so the new project writes its own. It then deletes itself, its spec,
-and this section. Preview the whole thing with `--dry-run`.
-
-The coverage baseline matters most here: a generated project inherits `COVERAGE_METRICS.md`, and the template's own
-100% is not the new project's achievement. `init-template` reseeds it from the thresholds, so the regression gate is
-meaningful from the first run without failing the moment an uncovered line appears.
-
-> Generated projects are one-way copies. They share no history with this template and have no upstream link, so
-> improvements made here do not flow into projects already generated.
 
 ## What this is
 

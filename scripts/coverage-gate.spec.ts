@@ -9,9 +9,7 @@ import {
   compareCoverage,
   effectiveFloor,
   evaluateMetric,
-  formatHistoryRow,
   hasImprovement,
-  isHistoryRow,
   parseBaselineMetrics,
   parsePct,
   parseThresholdsFromConfig,
@@ -321,8 +319,8 @@ describe('parseThresholdsFromConfig', () => {
     expect(() => parseThresholdsFromConfig('thresholds: { statements: 95,')).toThrowError(/thresholds block/i);
   });
 
-  // The whole point of the export: a generated project's seeded baseline must
-  // be the same numbers the gate itself enforces. Asserted as exact values, not
+  // The floor the gate reports must be the numbers Vitest itself enforces, so
+  // they are parsed from the config, never restated. Asserted as exact values, not
   // merely positive — a 95→5 typo has to fail here. Raising the bar in
   // vitest.config.ts is meant to fail this test, so the matching edit to
   // COVERAGE_METRICS.md's "Minimum" line cannot be forgotten.
@@ -465,37 +463,7 @@ describe('hasImprovement', () => {
   });
 });
 
-describe('the Coverage History row format', () => {
-  const METRICS = { statements: 95, branches: 95, functions: 95, lines: 95 };
-
-  // The point of exporting both halves: whatever the writer emits, the reader
-  // recognises. Two hand-written regexes in two files cannot promise that, and
-  // the pair that used to exist here disagreed — one tolerated `\s*`, the other
-  // demanded literal single spaces.
-  it('recognises a row it just built', () => {
-    expect(isHistoryRow(formatHistoryRow('2027-01-09', METRICS, 'Initialised'))).toBe(true);
-  });
-
-  it('recognises a row after Prettier has aligned it', () => {
-    expect(isHistoryRow('| 2026-08-16 | 100.00%    | 100.00%  | 100.00%   | 100.00% | note |')).toBe(true);
-  });
-
-  it.each([
-    ['a summary-table row', '| Statements | 98.98%   |'],
-    ['the history header', '| Date       | Statements | Branches | Functions | Lines  | Notes |'],
-    ['the separator', '| ---------- | ---------- | -------- | --------- | ------ | ----- |'],
-    ['prose', 'Tracks test coverage for this template.'],
-    ['an empty line', ''],
-  ])('rejects %s', (_label, line) => {
-    expect(isHistoryRow(line)).toBe(false);
-  });
-
-  it('carries the date, all four percentages, and the note', () => {
-    const row = formatHistoryRow('2027-01-09', { statements: 95, branches: 85, functions: 90.5, lines: 99 }, 'Seeded');
-
-    expect(row).toBe('| 2027-01-09 | 95.00% | 85.00% | 90.50% | 99.00% | Seeded |');
-  });
-
+describe('a Coverage History row', () => {
   // A history row must never be mistaken for the summary table. That is now
   // guaranteed by the section anchor rather than by row shape, so this pins the
   // belt as well as the braces.
@@ -512,7 +480,7 @@ describe('the Coverage History row format', () => {
       '',
       '## Coverage History',
       '',
-      formatHistoryRow('2027-01-09', METRICS, 'Seeded'),
+      '| 2027-01-09 | 95.00% | 95.00% | 95.00% | 95.00% | Seeded |',
     ].join('\n');
 
     expect(parseBaselineMetrics(document)).toEqual({

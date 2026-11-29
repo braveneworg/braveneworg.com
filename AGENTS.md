@@ -63,15 +63,12 @@ never preload everything.
 ## Keeping these guides short
 
 - No `AGENTS.md`, root or nested, may grow past 200 lines
-  (`MAX_AGENTS_LINES`). `scripts/agents-md.spec.ts` fails when one does, and
-  when a guide on disk is missing from `AGENTS_DOCUMENTS`
-  (`scripts/init-from-template.ts`), which strips its lesson links from a
-  generated project.
+  (`MAX_AGENTS_LINES`). `scripts/agents-md.spec.ts` fails when one does.
 - Before an edit would take a guide past 200 lines, tighten it (merge
   repeated rules, point at the code or a lesson instead of restating it) or
   move a section to the `AGENTS.md` of the directory that owns that code,
   itself held to 200 lines. A new guide gets a `CLAUDE.md` beside it holding
-  `@AGENTS.md`, a row in the table below and an entry in `AGENTS_DOCUMENTS`.
+  `@AGENTS.md` and a row in the table below.
 - When an addition cannot fit under 200 lines anywhere, ask the owner what
   to do. Never drop the addition, ignore it or break the limit.
 
