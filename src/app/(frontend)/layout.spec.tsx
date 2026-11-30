@@ -157,6 +157,18 @@ describe('FrontendLayout', () => {
     expect(document.documentElement).toHaveClass('scroll-pt-24');
   });
 
+  // The stylesheets are written into the page (`inlineCss`, `next.config.ts`), so nothing makes a browser wait
+  // before it paints, and it would paint a page that is still arriving: a header with no hero under it, then
+  // everything moved. The head holds the first paint for the page's last element instead.
+  // The render puts what the layout writes into `<body>` in its own container, so the container's last element
+  // is the page's.
+  it('holds the first paint until the last element of the page has arrived', async () => {
+    const { container } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+    const holds = [...document.head.querySelectorAll('link[rel="expect"][blocking="render"]')];
+
+    expect(holds.map((link) => link.getAttribute('href'))).toEqual([`#${container.lastElementChild?.id}`]);
+  });
+
   it('opens the footer with the legal name', async () => {
     const { getByRole } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
 

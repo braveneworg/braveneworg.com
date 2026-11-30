@@ -13,6 +13,7 @@ import { Analytics } from '@/components/analytics';
 import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
 import { MobileActionBar } from '@/components/layout/mobile-action-bar';
 import { OutsideLinkTips } from '@/components/layout/outside-link-tips';
+import { PageEnd, WaitForPageEnd } from '@/components/layout/page-end';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
@@ -106,6 +107,8 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
     >
       {/* The design's root type: 16px/1.5 on a phone, 17px/1.55 from md up. */}
       <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">
+        {/* The styles are in the page, so the first paint waits for the page's last element instead. */}
+        <WaitForPageEnd />
         <JsonLd data={professionalService(settings, towns, prices)} nonce={nonce} />
         <SkipLink />
         {/* Straight after the skip link, so the consent question is the next stop for a keyboard user. */}
@@ -146,6 +149,7 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
             nonce={nonce}
           />
         ) : null}
+        <PageEnd />
       </body>
     </html>
   );
