@@ -186,6 +186,21 @@ describe('next.config client hints', () => {
   );
 });
 
+describe('next.config stylesheets', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // A linked stylesheet is one more thing to fetch before the first paint. PageSpeed Insights' phone run draws a
+  // page at once only when the document alone can be painted, and a second later otherwise
+  // (`docs/lessons/tooling/pagespeed-draws-a-phone-pages-first-frame-late.md`).
+  it('writes the stylesheets into the page instead of linking them', async () => {
+    const { experimental } = await loadConfig('');
+
+    expect(experimental?.inlineCss).toBe(true);
+  });
+});
+
 describe('next.config output file tracing', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

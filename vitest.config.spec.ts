@@ -274,6 +274,7 @@ describe('the measured source set', () => {
       'src/components/layout/mobile-action-bar.tsx',
       'src/components/layout/mobile-menu.tsx',
       'src/components/layout/outside-link-tips.tsx',
+      'src/components/layout/page-end.tsx',
       'src/components/layout/site-footer.tsx',
       'src/components/layout/site-header.tsx',
       'src/components/layout/skip-link.tsx',

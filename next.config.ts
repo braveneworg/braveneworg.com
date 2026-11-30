@@ -44,6 +44,12 @@ const config = withPayload({
     instantInsights: {
       validationLevel: 'manual-warning',
     },
+    // The stylesheets are written into each page's `<head>` instead of linked, so the document alone is enough
+    // to paint it: no stylesheet is fetched first. PageSpeed Insights' phone run draws such a page at once and
+    // any other a second later (`docs/lessons/tooling/pagespeed-draws-a-phone-pages-first-frame-late.md`). A
+    // browser would then paint a page that is still arriving; `WaitForPageEnd` in the frontend layout holds
+    // the first paint for the whole of it. The flag is for every route, the admin's included (`inlineCss.md`).
+    inlineCss: true,
   },
   // Metadata blocks for every client instead of streaming. Streamed metadata
   // starts the response inside a Suspense boundary, so a `notFound()` from a

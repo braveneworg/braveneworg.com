@@ -54,6 +54,15 @@ so that nothing under `app/` is anything but routing.
 - Use `next/image` for images. Memoize (`memo` / `useCallback` / `useMemo`)
   only where profiling shows it helps — never by default. Content is cached
   on the server by the repositories; never add a client-side content cache.
+- A page is painted from its document alone: the styles are written into it
+  (`inlineCss`, `next.config.ts`), and the head holds the first paint for
+  the page's last element (`WaitForPageEnd` and `PageEnd`,
+  `src/components/layout/page-end.tsx`). `PageEnd` stays the last thing a
+  root layout of the site writes, and no linked stylesheet goes between a
+  visitor and that paint. `e2e/first-paint.spec.ts` holds every sitemap
+  route to both. The fonts stay preloaded; turning that off moves the page
+  when they swap in.
+  See `docs/lessons/tooling/pagespeed-gives-a-phone-page-one-prompt-frame.md`.
 
 ## Accessibility and performance budgets
 
