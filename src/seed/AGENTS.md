@@ -41,6 +41,13 @@ before changing the seed.
   reads.
   See `docs/lessons/git-workflow/working-promo-codes-were-committed.md`.
   See `docs/lessons/git-workflow/the-shape-of-the-codes-went-public-with-the-repository.md`.
+- A file in `src/seed/media/` is stored as it is only when it is a PNG or a
+  JPEG: Payload encodes every WebP upload again, at its own quality. A
+  screenshot of flat colour and type goes in as a palette PNG, a picture
+  with a photograph in it as a WebP. A new picture of the same thing takes
+  a new file name, since a file whose name the database has is never
+  uploaded again.
+  See `docs/lessons/payload/a-webp-upload-is-not-stored-as-it-was-sent.md`.
 - The seed is what CI builds its site from: before pushing a change to it,
   run the e2e specs that walk the sitemap against a site built and seeded
   from the branch.
