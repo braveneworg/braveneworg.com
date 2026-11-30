@@ -9,8 +9,8 @@ import { OG_SIZE } from '@/lib/seo/og-card';
 
 /**
  * `src/app/(frontend)/opengraph-image.png` is the site's social card: a
- * 1200×630 screenshot of the live home page, the owner's own capture
- * (`docs/design/blueprint-boards.md`, "The social card"). Next reads the
+ * 1200×630 screenshot of the home page, framed as the owner's own capture
+ * was (`docs/design/blueprint-boards.md`, "The social card"). Next reads the
  * file by its name and writes the `og:image` tags of the root layout's segment from it;
  * the alt text comes from the `.alt.txt` beside it. A page that states its
  * own `openGraph` carries the card on with `parentCard`
