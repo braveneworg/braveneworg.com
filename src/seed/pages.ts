@@ -26,7 +26,7 @@ const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
 const NCPS = 'north-carolina-pro-services';
 const MKELLEY33 = 'mkelley33';
 const FAKE_FOUR = 'fake-four-inc';
-const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
@@ -79,8 +79,8 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     subheading: 'Fast, mobile-first, accessible, and built by a senior engineer in Wake Forest.',
     primaryCta: AUDIT_CTA,
     secondaryCta: { label: 'See our work', href: '/work' },
-    // The phone screenshot of ncpsweb.com the owner uploaded; the placeholder
-    // holds the frame if the image is ever removed.
+    // The phone screenshot of ncpsweb.com, captured from the live site
+    // (`media.ts`); the placeholder holds the frame if the image is ever removed.
     image: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
     imagePlaceholder: 'Phone screenshot: client site, above the fold',
     // The live site link above the frame and the case study link below it.
