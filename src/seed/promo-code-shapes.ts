@@ -97,8 +97,9 @@ const parseJson = (raw: string): unknown => {
 
 /**
  * The shapes the variable names, in its order. Unset or blank names none:
- * a site that only serves needs none. Anything else that is not a list of
- * shapes stops the seed with the entry and the field that is wrong.
+ * a site that only serves needs none, and a seed with none runs and makes
+ * no code. Anything else that is not a list of shapes stops the seed with
+ * the entry and the field that is wrong.
  */
 export const promoCodeShapesFrom = (raw: string | undefined): PromoCodeShape[] => {
   if (!raw?.trim()) {
