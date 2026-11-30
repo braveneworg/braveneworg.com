@@ -9,7 +9,9 @@
  *
  * The promo codes are not in the repository: they are read from the Markdown
  * files in the folder `PROMO_CODES_DIR` names, by the shapes
- * `PROMO_CODE_SHAPES` names, and with no folder named the seed creates none.
+ * `PROMO_CODE_SHAPES` names. With no folder named the seed creates none, and
+ * with a folder and no shape it creates none and warns of the lists it left
+ * unread.
  *
  *   pnpm seed        # reads .env through `tsx --env-file`
  */
@@ -17,7 +19,7 @@ import config from '@payload-config';
 import { getPayload } from 'payload';
 
 import { promoCodeShapesFrom } from '@/seed/promo-code-shapes';
-import { promoCodeSeedsFrom } from '@/seed/promo-codes';
+import { promoCodeSeedsFrom, unreadListsWarning } from '@/seed/promo-codes';
 import { runSeed } from '@/seed/run';
 
 import { readPromoCodeFiles } from './promo-codes/files';
@@ -32,6 +34,14 @@ try {
   const today = new Date().toISOString().slice(0, ISO_DAY_LENGTH);
   const summary = await runSeed(payload, { promoCodes: promoCodeSeedsFrom(lists, shapes, today) });
   payload.logger.info({ summary }, 'Seed complete');
+
+  // Last, so it is the line the run ends on and not one the summary scrolls away.
+  const warning = unreadListsWarning(lists, shapes);
+
+  if (warning) {
+    payload.logger.warn(warning);
+  }
+
   process.exit(0);
 } catch (error) {
   payload.logger.error({ err: error }, 'Seed failed');

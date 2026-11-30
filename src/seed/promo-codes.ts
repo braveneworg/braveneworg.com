@@ -66,9 +66,9 @@ export const codesIn = (list: PromoCodeList, shapes: readonly PromoCodeShape[]):
  * one, and a note of the day and the list. A code two lists name is seeded
  * once, under the first.
  *
- * Lists with no shape to read them by stop the seed: without one no string
- * is a code, and a seed that quietly made none would look like one that had
- * none to make.
+ * Lists with no shape to read them by give none: without one no string is
+ * a code. The seed runs all the same (owner, 2026-11-30), and says which
+ * lists it left unread (`unreadListsWarning`).
  *
  * Launch copy, not seeded content: the seed creates a code once and never
  * touches it again, so switching one off, offering one or editing a ladder
@@ -79,12 +79,6 @@ export const promoCodeSeedsFrom = (
   shapes: readonly PromoCodeShape[],
   seededOn: string
 ): PromoCodeSeed[] => {
-  const [first] = lists;
-
-  if (first && shapes.length === 0) {
-    throw new Error(`PROMO_CODE_SHAPES names no shape, so no code in ${first.file} can be read`);
-  }
-
   const seeds = new Map<string, PromoCodeSeed>();
 
   for (const list of lists) {
@@ -102,4 +96,21 @@ export const promoCodeSeedsFrom = (
   }
 
   return [...seeds.values()];
+};
+
+/**
+ * What the seed says when it has lists and no shape to read them by: the
+ * variable and every list left unread, or nothing when there is nothing to
+ * say. A seed that quietly made no code would look like one that had none
+ * to make, so `scripts/seed.ts` logs this as a warning.
+ */
+export const unreadListsWarning = (
+  lists: readonly PromoCodeList[],
+  shapes: readonly PromoCodeShape[]
+): string | undefined => {
+  if (lists.length === 0 || shapes.length > 0) {
+    return undefined;
+  }
+
+  return `PROMO_CODE_SHAPES names no shape, so no promo code was read from ${lists.map(({ file }) => file).join(', ')}`;
 };

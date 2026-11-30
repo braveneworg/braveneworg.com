@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 
 import { promoCodeShapesFrom } from './promo-code-shapes';
-import { codesIn, promoCodeSeedsFrom } from './promo-codes';
+import { codesIn, promoCodeSeedsFrom, unreadListsWarning } from './promo-codes';
 
 const LETTERS = 'CDFHJKMNPRTVWX';
 
@@ -83,12 +83,10 @@ describe('promoCodeSeedsFrom', () => {
     expect(promoCodeSeedsFrom([], [], '2026-11-28')).toEqual([]);
   });
 
-  // Without a shape no string in a list is a code. A seed that then quietly
-  // made none would look like one that had none to make.
-  it('refuses lists when no shape is set, naming the variable', () => {
-    expect(() => promoCodeSeedsFrom([{ file: 'codes.md', text: '`FFKWTMC`' }], [], '2026-11-28')).toThrow(
-      'PROMO_CODE_SHAPES names no shape, so no code in codes.md can be read'
-    );
+  // Without a shape no string in a list is a code. The seed runs all the
+  // same (owner, 2026-11-30): the rest of the site is seeded, and no code.
+  it('gives no seed for lists when no shape is set', () => {
+    expect(promoCodeSeedsFrom([{ file: 'codes.md', text: '`FFKWTMC`' }], [], '2026-11-28')).toEqual([]);
   });
 
   it('gives a code the ladder of its shape', () => {
@@ -143,6 +141,30 @@ describe('promoCodeSeedsFrom', () => {
       ['FFKWTMC', 'Seeded 2026-11-28. Listed in a.md.'],
       ['THKWTMC', 'Seeded 2026-11-28. Listed in b.md.'],
     ]);
+  });
+});
+
+// A seed that quietly made no code would look like one that had none to
+// make, so the lists left unread are said, by name.
+describe('unreadListsWarning', () => {
+  const LISTS = [
+    { file: 'tiered.md', text: '`EAKWTMC`' },
+    { file: 'flat.md', text: '`FFKWTMC`' },
+  ];
+
+  it('names the variable and every list left unread when no shape is set', () => {
+    expect(unreadListsWarning(LISTS, [])).toBe(
+      'PROMO_CODE_SHAPES names no shape, so no promo code was read from tiered.md, flat.md'
+    );
+  });
+
+  it('says nothing when a shape is set', () => {
+    expect(unreadListsWarning(LISTS, SHAPES)).toBeUndefined();
+  });
+
+  // A site that only serves sets neither the folder nor the shapes.
+  it('says nothing when there is no list to read', () => {
+    expect(unreadListsWarning([], [])).toBeUndefined();
   });
 });
 

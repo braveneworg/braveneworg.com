@@ -110,8 +110,10 @@ PROMO_CODE_SHAPES='[{"prefix":"XA","letters":"ABCDEFGH","length":8,"percent":50}
 ```
 
 `pnpm seed` then creates every listed code the database lacks, with the ladder of its shape, and leaves the rest as
-the admin has them. A string between backticks that is as long as a code and fits no shape stops the seed, and so do
-lists with no shape set. With no folder named the seed creates no code. The site itself needs neither variable, on
+the admin has them. A string between backticks that is as long as a code and fits no shape stops the seed. With no
+folder named the seed creates no code. With a folder named and `PROMO_CODE_SHAPES` unset or empty it still runs: it
+seeds everything else, creates no code, and ends on a warning that names the lists it left unread. Set the shapes and
+run it again to create them. The site itself needs neither variable, on
 Vercel or anywhere else: it knows only that a code is six to 32 letters and digits, and asks the database whether one
 exists. Keep the shapes private and give them letters enough: a shape allows as many codes as its `letters`, counted,
 to the power of its `length`, and guessing gets ten tries per address every ten minutes. The end-to-end run names
