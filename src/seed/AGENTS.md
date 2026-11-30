@@ -35,7 +35,13 @@ before changing the seed.
   runs: the site and the browser know only a code's outline
   (`looksLikePromoCode`), so never write a real shape here either. With
   lists and no shape the seed still runs (owner, 2026-11-30): it makes no
-  code and warns of the lists left unread, and must never do so quietly. Never
+  code and warns of the lists left unread, and must never do so quietly.
+  `pnpm generate:promo-codes` draws new codes from the shapes
+  (`promo-code-draw.ts`) into that folder as lists of a new version
+  (`promo-codes-flat-v2.md`), and the seed reads those in place of the
+  older ones (owner, 2026-11-30): only the lists of the folder's newest
+  version (`scripts/promo-codes/files.ts`). The script prints no code and
+  no shape, and neither may anything added to it. Never
   write a working code into a file, a spec, a commit message or a pull
   request: specs and the e2e run use the made-up codes in
   `e2e/promo-codes/codes.md` and the made-up shapes in the e2e job's

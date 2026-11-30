@@ -23,6 +23,12 @@ export interface PromoCodeList {
 /** What a list writes between backticks that could be a code: capitals and digits, nothing else. */
 const LISTED = /`([A-Z0-9]+)`/g;
 
+/**
+ * Every run of capitals and digits a list writes between backticks, in its
+ * order: the codes, and whatever else the list explains in backticks.
+ */
+export const writtenIn = (text: string): string[] => [...text.matchAll(LISTED)].map(([, run = '']) => run);
+
 const codeLength = ({ prefix, length }: PromoCodeShape): number => prefix.length + length;
 
 /** A code a list names, with the shape it has. */
@@ -42,8 +48,7 @@ interface ListedCode {
 const listedIn = ({ file, text }: PromoCodeList, shapes: readonly PromoCodeShape[]): ListedCode[] => {
   const lengths = new Set(shapes.map(codeLength));
 
-  return [...text.matchAll(LISTED)]
-    .map(([, code = '']) => code)
+  return writtenIn(text)
     .filter((code) => lengths.has(code.length))
     .map((code) => {
       const shape = shapeOf(code, shapes);

@@ -113,7 +113,19 @@ PROMO_CODE_SHAPES='[{"prefix":"XA","letters":"ABCDEFGH","length":8,"percent":50}
 the admin has them. A string between backticks that is as long as a code and fits no shape stops the seed. With no
 folder named the seed creates no code. With a folder named and `PROMO_CODE_SHAPES` unset or empty it still runs: it
 seeds everything else, creates no code, and ends on a warning that names the lists it left unread. Set the shapes and
-run it again to create them. The site itself needs neither variable, on
+run it again to create them.
+
+`pnpm generate:promo-codes` draws new codes from the shapes and writes them into that folder as new lists: the flat
+codes in `promo-codes-flat-v2.md`, the tiered ones in `promo-codes-tiered-v2.md`, ten of each shape unless
+`--count 30` says otherwise. It prints where the lists went and how many codes each holds, never a code or a shape,
+and touches no database: a code works once `pnpm seed` has created it. The number is the list's version: a name with
+no `-v<n>` before `.md` is a first version, and each run writes the version after the folder's newest, so no list is
+ever written over. The seed reads only the lists of the folder's newest version and names them when it finishes, so
+after a run the older lists are left unread. Their codes are not switched off: the seed never changes a code the
+database has, so a code from an older list works until you switch it off in the admin. The script refuses a folder
+inside this repository, draws no code a list already holds, and uses the system's cryptographic random numbers.
+
+The site itself needs neither variable, on
 Vercel or anywhere else: it knows only that a code is six to 32 letters and digits, and asks the database whether one
 exists. Keep the shapes private and give them letters enough: a shape allows as many codes as its `letters`, counted,
 to the power of its `length`, and guessing gets ten tries per address every ten minutes. The end-to-end run names
@@ -249,7 +261,8 @@ Everything is edited at `/admin`. Nothing needs a developer or a redeploy.
   unpaid request frees its slot. An invoice redeems one when you send it with a code placed on it, or when the client
   enters one on its page; cancelling the invoice frees that slot. The codes themselves are not in this repository:
   a code that works is a secret, so they are listed in a folder outside it, and the seed creates the listed codes
-  once and never changes them ("Promo codes", under Local setup). `pnpm list:promo-codes` prints every code that is switched on,
+  once and never changes them ("Promo codes", under Local setup). `pnpm generate:promo-codes` draws new ones into
+  that folder. `pnpm list:promo-codes` prints every code that is switched on,
   with its standing, whether it is the offered one, and its note. Code requests are emailed to `PROMO_NOTIFY_EMAIL`
   and kept nowhere else.
 - **Contact messages** from the form at `/contact` are not kept in the admin. Each one is emailed to
@@ -708,6 +721,7 @@ photograph in part, is a plain WebP and no larger than it needs to be.
 | `pnpm run start`               | Serve the production build                                    |
 | `pnpm seed`                    | Load the business-plan content into the database (idempotent) |
 | `pnpm list:promo-codes`        | List the promo codes that are switched on, with standing      |
+| `pnpm generate:promo-codes`    | Draw new promo codes into the lists folder, as a new version  |
 | `pnpm run stripe:listen`       | Forward Stripe's sandbox webhooks to the dev server           |
 | `pnpm run generate:types`      | Regenerate `src/payload-types.ts` after a collection change   |
 | `pnpm run generate:importmap`  | Regenerate the admin import map after adding admin components |
