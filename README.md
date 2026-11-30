@@ -785,6 +785,11 @@ affect them:
 4. Compare the performance score, LCP and CLS with the budgets above. Accessibility and best practices should also be
    1, and so should SEO after launch.
 
+A local run says whether a change helps, never what PageSpeed Insights will print: its phone run draws a page at
+once only when the document alone can be painted, and a second or two later otherwise, which a local run does not
+show. The styles are therefore written into each page (`inlineCss` in `next.config.ts`), and `e2e/first-paint.spec.ts`
+holds every route to it. After a deployment, read the phone run on PageSpeed Insights itself.
+
 Coverage thresholds are 95% for statements, branches, functions, and lines, with a 2% regression tolerance. See
 [`COVERAGE_METRICS.md`](COVERAGE_METRICS.md) for the full policy.
 

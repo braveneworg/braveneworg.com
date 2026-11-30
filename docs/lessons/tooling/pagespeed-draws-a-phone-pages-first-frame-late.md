@@ -54,6 +54,14 @@ consent banner arrived after hydration.
   100 is first read for its observed timings: only what the page itself
   adds to them is the page's to fix.
 
+## Corrected (2026-11-29)
+
+"The test machine, not the page" was half of it. Eleven more pages run on
+PageSpeed showed which pages that machine draws at once: those whose
+document is enough to paint them. The page has a part in it after all, and
+`pagespeed-gives-a-phone-page-one-prompt-frame.md` has the table, what was
+changed and how to read a run. The rules above still hold.
+
 ## Generalisation
 
 A lab score is a measurement of a page on a machine. Before changing the
