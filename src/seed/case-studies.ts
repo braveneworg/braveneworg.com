@@ -8,19 +8,20 @@ import { idsFor, type SeedIds } from './refs';
 
 export type CaseStudySeed = RequiredDataFromCollectionSlug<'case-studies'>;
 
-const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 
-const NCPS_DESKTOP = 'ncpsweb-desktop-2.webp';
+const NCPS_DESKTOP = 'ncpsweb-desktop-2026-11-30.webp';
 const MKELLEY33_DESKTOP = 'mkelley33-desktop-2.webp';
 const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
 // From the business plan's "Case studies" section. Nothing here is invented:
 // the before/after numbers and the owner quotes do not exist yet. Each hero
-// image is the phone screenshot of the site the owner uploaded; each desktop
-// image is the owner's screenshot of the same site, shown beside the summary
-// on the Work page.
+// image is the phone screenshot of the site; each desktop image is the
+// screenshot of the same site shown beside the summary on the Work page. They
+// are the owner's uploads, but for the two of ncpsweb.com, which are captures
+// of the live site (`media.ts`).
 //
 // The order here is the order of the Work page, which lists case studies as
 // they were written (owner, 2026-11-14): NCPS, the flagship the home page and

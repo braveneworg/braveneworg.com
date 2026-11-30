@@ -73,14 +73,17 @@ const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'
 /** The Maps URL API search for the town; "found in Google Maps" and every mention of the town link there. */
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
 
-/** The media the owner uploaded, keyed by file name as the seed keys it. */
-const NCPS_SCREENSHOT = 'ncpsweb-phone-1.webp';
+/**
+ * The media the owner uploaded, keyed by file name as the seed keys it. The two of ncpsweb.com are the one
+ * exception: captures of the live site taken for the seed at the owner's request (2026-11-30), named for their day.
+ */
+const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
 const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
-/** The desktop screenshots of the same three sites the owner uploaded for the Work page, as the database names them. */
-const NCPS_DESKTOP = 'ncpsweb-desktop-2.webp';
+/** The desktop screenshots of the same three sites for the Work page: the owner's uploads, as the database names them, and the ncpsweb.com capture. */
+const NCPS_DESKTOP = 'ncpsweb-desktop-2026-11-30.webp';
 const MKELLEY33_DESKTOP = 'mkelley33-desktop-2.webp';
 const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
@@ -474,7 +477,7 @@ describe('case-study seeds', () => {
     ]);
   });
 
-  it('open each with the phone screenshot of its site the owner uploaded', () => {
+  it('open each with the phone screenshot of its site', () => {
     expect(caseStudySeeds.map(({ heroImage }) => heroImage)).toEqual([
       `${NCPS_SCREENSHOT}-id`,
       `${MKELLEY33_SCREENSHOT}-id`,
@@ -501,11 +504,12 @@ describe('case-study seeds', () => {
   });
 });
 
-// The seven files the owner uploaded through the admin, mirrored into
+// The five files the owner uploaded through the admin, mirrored into
 // `src/seed/media/` under the file names the database holds, so a re-seed
-// finds each one and never uploads it again. The alt text is theirs, word for
-// word. The three desktop screenshots follow the phone ones: the owner's
-// uploads for the Work page (mirrored 2026-11-15).
+// finds each one and never uploads it again, and the two captures of
+// ncpsweb.com taken for the seed (2026-11-30), under names no database holds
+// yet, so a re-seed uploads them. The alt text is the owner's, word for word.
+// The three desktop screenshots follow the phone ones, for the Work page.
 describe('media seeds', () => {
   // An upload of the owner's has no credit; a photograph from elsewhere always has one (the town seeds hold that).
   it('carry the NCPS, Fake Four and mkelley33 screenshots and the headshot, then the desktop screenshots', () => {
@@ -654,7 +658,7 @@ describe('page seeds', () => {
 
   // The "3 · Blueprint" design: the location linked to its map, the eyebrow
   // the owner extended, a second CTA to the work page and the phone frame,
-  // showing the NCPS screenshot the owner uploaded, with the placeholder kept
+  // showing the NCPS screenshot, with the placeholder kept
   // for a frame whose image is ever removed.
   it('dress the home hero as the design does', () => {
     expect(homeBlock('hero')).toMatchObject({

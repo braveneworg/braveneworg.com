@@ -180,12 +180,12 @@ describe('runSeed', () => {
     );
   });
 
-  it('points the home hero and the case study at the uploaded NCPS screenshot', async () => {
+  it('points the home hero and the case study at the NCPS screenshot', async () => {
     const { payload, store } = fakePayload();
 
     await runSeed(payload);
 
-    const screenshot = store.get('media')?.find(({ filename }) => filename === 'ncpsweb-phone-1.webp')?.id;
+    const screenshot = store.get('media')?.find(({ filename }) => filename === 'ncpsweb-phone-2026-11-30.png')?.id;
     const home = store.get('pages')?.find(({ slug }) => slug === 'home') as
       { layout: { image?: string }[] } | undefined;
     const ncps = store.get('case-studies')?.[0] as { heroImage?: string } | undefined;

@@ -677,15 +677,23 @@ mailing address for the privacy policy and terms, "who it's for" on each package
 whether a fee applies, marked "Owner to set" in the plan), and every credential above. The design also tags one
 package "Most chosen"; the plan does not say which, so a service's `highlight` field stays empty until it is true.
 
-Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the ncpsweb.com phone
-screenshot in the home hero and on the case study, the About hero (its heading and the line under it, the LinkedIn
+Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the About hero (its heading and the line under it, the LinkedIn
 and mkelley33.com links, the Fake Four screenshot), the six town pages (headline, intro, heading, copy, search title
 and description, mirrored on 2026-11-21), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
-(`mkelley33`, `fake-four-inc`) beside the NCPS one. The three desktop screenshots on the Work page
-(`*-desktop-2.webp`) are the owner's uploads too, mirrored on 2026-11-15: replace one by uploading another to the
-case study's "Desktop Image" field in the admin.
+(`mkelley33`, `fake-four-inc`) beside the NCPS one. The mkelley33.com and Fake Four desktop screenshots on the Work
+page (`*-desktop-2.webp`) are the owner's uploads too, mirrored on 2026-11-15: replace one by uploading another to
+the case study's "Desktop Image" field in the admin.
+
+The two screenshots of ncpsweb.com (the phone one in the home hero and on the case study, the desktop one on the
+Work page) are captures of the live site, taken on 2026-11-30 after its redesign: the home page above the fold,
+cookie banner declined, at 390 × 780 on a 3× screen (1170 × 2340, the phone frame's shape) and at 1440 × 900 (the
+browser window's). The seed uploads a file only when no Media document has its name, so a new capture goes in under
+a new file name (`ncpsweb-phone-<date>.png`, `ncpsweb-desktop-<date>.webp`) and reaches the live site with the
+next re-seed ("Seeding the live database"). The phone capture is a palette PNG, which Payload stores as it is; a
+WebP upload is re-encoded at Payload's own quality whatever is sent, which is why the desktop capture, a
+photograph in part, is a plain WebP and no larger than it needs to be.
 
 ## Scripts
 

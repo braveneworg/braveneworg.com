@@ -26,10 +26,15 @@ the result at 390, 834 and 1280 beside the site.
 
 ## The social card
 
-`src/app/(frontend)/opengraph-image.png` is a screenshot of the live home
-page at 1200 × 630: the header and the hero with its glow, rings, wedge and
-phone. It is the owner's own capture (2026-11-26) and has no source in the
-repository; a new one replaces the file. Next reads the file by its name;
+`src/app/(frontend)/opengraph-image.png` is a screenshot of the home page
+at 1200 × 630: the header and the hero with its glow, rings, wedge and
+phone. The first was the owner's own capture of the live site (2026-11-26).
+This one was taken on 2026-11-30, when the phone's screenshot of ncpsweb.com
+changed, from the site built and seeded from the repository and framed as
+the owner's was: a window of 1400 × 735, the whole hero in view, scaled down
+to the card's size. It has no source in the repository; a new one replaces
+the file, and the card is taken again whenever the home hero changes, the
+phone's screenshot included. Next reads the file by its name;
 its alt text is `opengraph-image.alt.txt` beside it, with no closing
 newline. A service, a case study, a town and a post each draw a card of
 their own; every other page shows this one, carried on by `parentCard`
