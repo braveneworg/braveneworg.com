@@ -43,6 +43,7 @@ export const SEED_MACHINERY = [
   'media-files.ts',
   'promo-codes.ts',
   'promo-code-shapes.ts',
+  'promo-code-draw.ts',
 ] as const;
 
 const SEED_DIRECTORY = 'src/seed/';

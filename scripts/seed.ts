@@ -9,9 +9,11 @@
  *
  * The promo codes are not in the repository: they are read from the Markdown
  * files in the folder `PROMO_CODES_DIR` names, by the shapes
- * `PROMO_CODE_SHAPES` names. With no folder named the seed creates none, and
- * with a folder and no shape it creates none and warns of the lists it left
- * unread.
+ * `PROMO_CODE_SHAPES` names. Only the lists of the folder's newest version
+ * are read (`flat-v2.md` over `flat.md`): `pnpm generate:promo-codes` writes
+ * a new version, and the older lists hold codes of shapes that were
+ * replaced. With no folder named the seed creates none, and with a folder
+ * and no shape it creates none and warns of the lists it left unread.
  *
  *   pnpm seed        # reads .env through `tsx --env-file`
  */
@@ -33,7 +35,8 @@ try {
   const shapes = promoCodeShapesFrom(process.env.PROMO_CODE_SHAPES);
   const today = new Date().toISOString().slice(0, ISO_DAY_LENGTH);
   const summary = await runSeed(payload, { promoCodes: promoCodeSeedsFrom(lists, shapes, today) });
-  payload.logger.info({ summary }, 'Seed complete');
+  // By name, so which version of the lists the codes came from is never a guess.
+  payload.logger.info({ summary, promoCodeLists: lists.map(({ file }) => file) }, 'Seed complete');
 
   // Last, so it is the line the run ends on and not one the summary scrolls away.
   const warning = unreadListsWarning(lists, shapes);

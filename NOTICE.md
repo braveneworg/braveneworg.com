@@ -9,7 +9,7 @@ published elsewhere without written permission. The content is:
 - **The copy in `src/seed/`**: the pages, the articles, the services and prices, the towns, the case studies, the
   privacy policy and terms, the header, footer and site settings, and the images' alt text. Each of these files opens
   with a notice that says so. The specs there, and the seed's own code, are under the MPL: `run.ts`, `lexical.ts`,
-  `refs.ts`, `media-files.ts`, `promo-codes.ts` and `promo-code-shapes.ts`.
+  `refs.ts`, `media-files.ts`, `promo-codes.ts`, `promo-code-shapes.ts` and `promo-code-draw.ts`.
 - **The images**: the photographs and screenshots in `src/seed/media/`, `public/imgs/` and `public/media/`, the social
   card `src/app/(frontend)/opengraph-image.png` and its alt text, and the icons `src/app/icon.svg`,
   `src/app/apple-icon.png` and `src/app/favicon.ico`.
