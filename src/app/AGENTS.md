@@ -60,9 +60,14 @@ so that nothing under `app/` is anything but routing.
   `src/components/layout/page-end.tsx`). `PageEnd` stays the last thing a
   root layout of the site writes, and no linked stylesheet goes between a
   visitor and that paint. `e2e/first-paint.spec.ts` holds every sitemap
-  route to both. The fonts stay preloaded; turning that off moves the page
-  when they swap in.
+  route to both. Neither font is preloaded: a preloaded font holds the
+  first paint on every screen, and a phone is painted at once, in the
+  fallback face. From `md` up the paint still waits for the fonts:
+  `HoldPaintForFonts` stays in the `<head>` and `StartFontLoads` first in
+  `<body>` (`src/components/layout/font-loads.tsx`), and the same spec
+  holds every route to both.
   See `docs/lessons/tooling/pagespeed-gives-a-phone-page-one-prompt-frame.md`.
+  See `docs/lessons/tooling/a-preloaded-font-held-the-phones-first-frame.md`.
 
 ## Accessibility and performance budgets
 

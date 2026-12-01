@@ -89,6 +89,16 @@ blocks (`kMaxFCPDelay` in `render_blocking_resource_manager.cc`).
   PageSpeed run of the deployed page. If it does not, the two fonts are
   what the first paint still waits for.
 
+## Corrected (2026-11-30)
+
+Read on PageSpeed after the deployment, the page made the prompt frame in
+nineteen runs of thirty; in the other eleven the two preloaded fonts, or
+the first layout after them, came too late for it. The rule above that
+keeps the fonts preloaded is withdrawn, and so is its reason: the shift of
+0.14 on a phone was measured once and could not be found again.
+`a-preloaded-font-held-the-phones-first-frame.md` has the runs, the
+measurements and what replaced the preload. The other rules stand.
+
 ## Generalisation
 
 Two samples that differ in everything explain nothing. Before calling a

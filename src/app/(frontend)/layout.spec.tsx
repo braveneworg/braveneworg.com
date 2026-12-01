@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import { runInNewContext } from 'node:vm';
+
 import { draftMode } from 'next/headers';
 
 import { fireEvent, render, within } from '@testing-library/react';
@@ -19,11 +21,21 @@ import { siteSettingsSeed } from '@/seed/site-settings';
 
 import FrontendLayout, { metadata } from './layout';
 
-// Vitest hoists vi.mock above the import, so the fonts never hit the network.
-vi.mock('next/font/google', () => {
-  const font = (): { variable: string } => ({ variable: '' });
+/** What the layout asked `next/font` for, one entry a font, kept from the import that asks. */
+const fonts = vi.hoisted(() => ({ asked: [] as { preload?: boolean }[] }));
 
-  return { IBM_Plex_Sans: font, Manrope: font };
+// Vitest hoists vi.mock above the import, so the fonts never hit the network. Each font answers with the
+// family `next/font` would name it by.
+vi.mock('next/font/google', () => {
+  const font =
+    (fontFamily: string) =>
+    (options: { preload?: boolean }): { variable: string; style: { fontFamily: string } } => {
+      fonts.asked.push(options);
+
+      return { variable: '', style: { fontFamily } };
+    };
+
+  return { IBM_Plex_Sans: font("'IBM Plex Sans'"), Manrope: font("'Manrope'") };
 });
 vi.mock('next/headers', () => ({ draftMode: vi.fn() }));
 vi.mock('@/lib/nonce', () => ({ getNonce: vi.fn() }));
@@ -37,6 +49,18 @@ vi.mock('@/components/layout/audits-full-intercept', () => ({
 }));
 
 const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
+
+/** The fonts a script asks the browser to load, on a screen every media query answers `wide` for. */
+const fontLoads = (script: Element | null | undefined, wide: boolean): string[] => {
+  const loads: string[] = [];
+
+  runInNewContext(script?.innerHTML ?? '', {
+    document: { fonts: { load: (font: string): number => loads.push(font) } },
+    matchMedia: (): { matches: boolean } => ({ matches: wide }),
+  });
+
+  return loads;
+};
 
 const DESCRIPTION =
   'Brave New Org, LLC builds fast, mobile-first websites for local service businesses in the Triangle of NC and beyond.';
@@ -167,6 +191,34 @@ describe('FrontendLayout', () => {
     const holds = [...document.head.querySelectorAll('link[rel="expect"][blocking="render"]')];
 
     expect(holds.map((link) => link.getAttribute('href'))).toEqual([`#${container.lastElementChild?.id}`]);
+  });
+
+  // A font the response preloads holds Chromium's first paint until it arrives, for 100 ms at most. PageSpeed
+  // Insights' phone run gives a page about that long to draw its first frame, and draws a page that misses it a
+  // second or two later. See `docs/lessons/tooling/a-preloaded-font-held-the-phones-first-frame.md`.
+  it('asks for neither font to be preloaded', () => {
+    expect(fonts.asked.map(({ preload }) => preload)).toEqual([false, false]);
+  });
+
+  // The script has to run before `<body>` opens to hold the paint, so it is written into the head.
+  it('holds the first paint for both fonts from the head, on a screen from md up', async () => {
+    render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(fontLoads(document.head.querySelector('script'), true)).toEqual(["1em 'Manrope'", "1em 'IBM Plex Sans'"]);
+  });
+
+  it('holds a phone’s first paint for neither font', async () => {
+    render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(fontLoads(document.head.querySelector('script'), false)).toEqual([]);
+  });
+
+  // The render puts what the layout writes into `<body>` in its own container, so the container's first element
+  // is the body's.
+  it('asks for both fonts as the body opens, on a phone too', async () => {
+    const { container } = render(await FrontendLayout({ children: <p>Body</p>, params: Promise.resolve({}) }));
+
+    expect(fontLoads(container.firstElementChild, false)).toEqual(["1em 'Manrope'", "1em 'IBM Plex Sans'"]);
   });
 
   it('opens the footer with the legal name', async () => {
