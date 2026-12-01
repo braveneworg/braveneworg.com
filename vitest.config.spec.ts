@@ -270,7 +270,6 @@ describe('the measured source set', () => {
       'src/components/layout/brand-link.tsx',
       'src/components/layout/consent-banner.tsx',
       'src/components/layout/consent-settings-button.tsx',
-      'src/components/layout/font-loads.tsx',
       'src/components/layout/main-nav.tsx',
       'src/components/layout/mobile-action-bar.tsx',
       'src/components/layout/mobile-menu.tsx',
