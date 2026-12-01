@@ -697,9 +697,9 @@ and mkelley33.com links, the Fake Four screenshot), the six town pages (headline
 and description, mirrored on 2026-11-21), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
 and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
 above the frame and its case study below it, so the Services and About screenshots each have a case study
-(`mkelley33`, `fake-four-inc`) beside the NCPS one. The mkelley33.com and Fake Four desktop screenshots on the Work
-page (`*-desktop-2.webp`) are the owner's uploads too, mirrored on 2026-11-15: replace one by uploading another to
-the case study's "Desktop Image" field in the admin.
+(`mkelley33`, `fake-four-inc`) beside the NCPS one. The Fake Four desktop screenshot on the Work
+page (`fakefourrecords-desktop-2.webp`) is the owner's upload too, mirrored on 2026-11-15: replace it by uploading
+another to the case study's "Desktop Image" field in the admin.
 
 The two screenshots of ncpsweb.com (the phone one in the home hero and on the case study, the desktop one on the
 Work page) are captures of the live site, taken on 2026-11-30 after its redesign: the home page above the fold,
@@ -709,6 +709,13 @@ a new file name (`ncpsweb-phone-<date>.png`, `ncpsweb-desktop-<date>.webp`) and 
 next re-seed ("Seeding the live database"). The phone capture is a palette PNG, which Payload stores as it is; a
 WebP upload is re-encoded at Payload's own quality whatever is sent, which is why the desktop capture, a
 photograph in part, is a plain WebP and no larger than it needs to be.
+
+The two screenshots of mkelley33.com (the phone one in the Services hero and on the case study, the desktop one on
+the Work page) are captures of the live site too, taken the same day and the same way, in the site's dark scheme
+once the line it types has finished. They replace the owner's uploads and keep the alt text the owner wrote. Both
+show the headshot, a photograph, so both are WebP. Their names put the day before the word
+(`mkelley33-<date>-phone.webp`, `mkelley33-<date>-desktop.webp`): when a name is taken, Payload adds one to the
+number it ends in, and a name that ends in its day comes back as the day after.
 
 ## Scripts
 

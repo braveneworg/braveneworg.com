@@ -28,7 +28,7 @@ const MKELLEY33 = 'mkelley33';
 const FAKE_FOUR = 'fake-four-inc';
 const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
-const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
+const MKELLEY33_SCREENSHOT = 'mkelley33-2026-11-30-phone.webp';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 /** The owner's eyebrow line, on the home, about and contact heroes. */
 const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
