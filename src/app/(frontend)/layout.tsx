@@ -11,7 +11,6 @@ import type { Metadata } from 'next';
 
 import { Analytics } from '@/components/analytics';
 import { AuditsFullIntercept } from '@/components/layout/audits-full-intercept';
-import { HoldPaintForFonts, StartFontLoads } from '@/components/layout/font-loads';
 import { MobileActionBar } from '@/components/layout/mobile-action-bar';
 import { OutsideLinkTips } from '@/components/layout/outside-link-tips';
 import { PageEnd, WaitForPageEnd } from '@/components/layout/page-end';
@@ -39,17 +38,12 @@ import { cn } from '@/lib/utils';
 // node_modules/next/dist/docs). Content stays fast: the repositories cache it.
 export const instant = false;
 
-// Neither font is preloaded. A preload in the response holds the first paint for the font on every screen,
-// and on a phone the page is better painted at once in the fallback face, which sets every line where the font
-// will. `HoldPaintForFonts` keeps the wait from `md` up, where a late font moves the page, and `StartFontLoads`
-// asks for both as the body opens (`src/components/layout/font-loads.tsx`).
 const manrope = Manrope({
   subsets: ['latin'],
   weight: ['600', '700', '800'],
   variable: '--font-manrope',
   display: 'swap',
   adjustFontFallback: true,
-  preload: false,
 });
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -58,11 +52,7 @@ const ibmPlexSans = IBM_Plex_Sans({
   variable: '--font-ibm-plex-sans',
   display: 'swap',
   adjustFontFallback: true,
-  preload: false,
 });
-
-/** Each font's `font-family` value, the font and then its fallback face: what the two scripts ask for. */
-const FONT_FAMILIES = [manrope.style.fontFamily, ibmPlexSans.style.fontFamily];
 
 const siteUrl = absoluteUrl('/');
 
@@ -115,14 +105,8 @@ export default async function FrontendLayout({ children }: LayoutProps<'/'>) {
         ibmPlexSans.variable
       )}
     >
-      <head>
-        {/* In the head, where a font load holds the first paint: from md up the page waits for its fonts. */}
-        <HoldPaintForFonts families={FONT_FAMILIES} nonce={nonce} />
-      </head>
       {/* The design's root type: 16px/1.5 on a phone, 17px/1.55 from md up. */}
       <body className="font-text text-ink md:text-17 flex min-h-full flex-col bg-white text-base leading-normal md:leading-[1.55]">
-        {/* First in the body, where a load holds nothing: a phone's fonts are on their way before its layout. */}
-        <StartFontLoads families={FONT_FAMILIES} nonce={nonce} />
         {/* The styles are in the page, so the first paint waits for the page's last element instead. */}
         <WaitForPageEnd />
         <JsonLd data={professionalService(settings, towns, prices)} nonce={nonce} />

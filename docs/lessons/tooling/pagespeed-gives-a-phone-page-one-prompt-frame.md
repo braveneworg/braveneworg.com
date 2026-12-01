@@ -93,11 +93,12 @@ blocks (`kMaxFCPDelay` in `render_blocking_resource_manager.cc`).
 
 Read on PageSpeed after the deployment, the page made the prompt frame in
 nineteen runs of thirty; in the other eleven the two preloaded fonts, or
-the first layout after them, came too late for it. The rule above that
-keeps the fonts preloaded is withdrawn, and so is its reason: the shift of
-0.14 on a phone was measured once and could not be found again.
-`a-preloaded-font-held-the-phones-first-frame.md` has the runs, the
-measurements and what replaced the preload. The other rules stand.
+the first layout after them, came too late for it. The preload was then
+taken out for phones, and that was a mistake: eight runs of thirty were
+still late, and `/services` moved by 0.136 when its fonts swapped in, the
+shift this lesson had measured. The preload was put back the same evening
+and every rule above stands.
+`a-preloaded-font-held-the-phones-first-frame.md` has both sets of runs.
 
 ## Generalisation
 
