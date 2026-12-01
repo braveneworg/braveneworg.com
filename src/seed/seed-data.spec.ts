@@ -74,17 +74,18 @@ const TOWNS = ['Wake Forest', 'Raleigh', 'Durham', 'Cary', 'Apex', 'Chapel Hill'
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Wake+Forest%2C+NC';
 
 /**
- * The media the owner uploaded, keyed by file name as the seed keys it. The two of ncpsweb.com are the one
- * exception: captures of the live site taken for the seed at the owner's request (2026-11-30), named for their day.
+ * The media the owner uploaded, keyed by file name as the seed keys it. The two of ncpsweb.com and the two of
+ * mkelley33.com are the exception: captures of the live sites taken for the seed at the owner's request
+ * (2026-11-30), named for their day.
  */
 const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
 const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
-const MKELLEY33_SCREENSHOT = 'mkelley33-phone.png';
+const MKELLEY33_SCREENSHOT = 'mkelley33-2026-11-30-phone.webp';
 const HEADSHOT = '2026-20-31-headshot.jpg';
 
-/** The desktop screenshots of the same three sites for the Work page: the owner's uploads, as the database names them, and the ncpsweb.com capture. */
+/** The desktop screenshots of the same three sites for the Work page: the two captures, and the owner's upload of Fake Four as the database names it. */
 const NCPS_DESKTOP = 'ncpsweb-desktop-2026-11-30.webp';
-const MKELLEY33_DESKTOP = 'mkelley33-desktop-2.webp';
+const MKELLEY33_DESKTOP = 'mkelley33-2026-11-30-desktop.webp';
 const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
 /** The Lexical text-format bit for bold. */
@@ -504,11 +505,12 @@ describe('case-study seeds', () => {
   });
 });
 
-// The five files the owner uploaded through the admin, mirrored into
+// The three files the owner uploaded through the admin, mirrored into
 // `src/seed/media/` under the file names the database holds, so a re-seed
-// finds each one and never uploads it again, and the two captures of
-// ncpsweb.com taken for the seed (2026-11-30), under names no database holds
-// yet, so a re-seed uploads them. The alt text is the owner's, word for word.
+// finds each one and never uploads it again, and the four captures of
+// ncpsweb.com and mkelley33.com taken for the seed (2026-11-30), under names
+// no database held, so a re-seed uploads them. The alt text is the owner's,
+// word for word.
 // The three desktop screenshots follow the phone ones, for the Work page.
 describe('media seeds', () => {
   // An upload of the owner's has no credit; a photograph from elsewhere always has one (the town seeds hold that).

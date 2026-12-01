@@ -99,3 +99,26 @@ tail -n +3 <message-file> | grep -nE '^[^ :]+: '
 ```
 
 and it is the one that went into the commit's repair.
+
+## The length check alone is half of it (2026-11-30)
+
+This lesson had been read a few minutes before, with the rest of the
+category. The body was then checked with `awk 'length > 72'` only, and the
+first words of its lines were read by eye and passed. One of them was
+
+```
+screenshots: a phone now gets a menu button in place of the row of
+```
+
+and the commit carried the warning. It was not pushed, and
+`git reset --soft HEAD~1` with a full stop in place of the colon put it
+right.
+
+- The two checks are one step and are run together, every time:
+  `awk 'length > 72' <message-file>` and
+  `tail -n +3 <message-file> | grep -nE '^[^ :]+: '`, then the `echo`.
+  Reading the lines is not the second check: the eye passes a sentence
+  that makes sense, and this one did.
+- A colon in the middle of a sentence is where the wrap will find it.
+  Writing the body with full stops in place of colons leaves the wrap
+  nothing to find.

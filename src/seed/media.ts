@@ -129,21 +129,31 @@ const townPhotos: MediaSeed[] = [
 // the owner's, word for word. The headshot is the one the About profile
 // block shows.
 //
-// The two of ncpsweb.com are the exception: captures of the live site, taken
-// for the seed at the owner's request (2026-11-30) once the site had a new
-// design. Each is the home page above the fold with the cookie banner
-// declined: 390 × 780 on a 3× screen for the phone frame (1170 × 2340), and
-// 1440 × 900 for the browser window. A re-seed uploads a file only when no
-// Media document has its name, so a new capture takes a new name (its day)
-// and never the name of the one it replaces.
+// The two of ncpsweb.com and the two of mkelley33.com are the exception:
+// captures of the live sites, taken for the seed at the owner's request
+// (2026-11-30) once each site had changed. Each is the home page above the
+// fold with the cookie banner declined: 390 × 780 on a 3× screen for the
+// phone frame (1170 × 2340), and 1440 × 900 for the browser window.
+// mkelley33.com is taken in its dark scheme, as the owner's own captures of
+// it were, once its typed line has finished. A re-seed uploads a file only
+// when no Media document has its name, so a new capture takes a new name (its
+// day) and never the name of the one it replaces.
 //
-// The phone capture is a PNG and the desktop one a WebP, by what Payload does
-// with each. It re-encodes every WebP upload at its own quality, and stores a
-// PNG as it is: the phone capture is flat colour and type, 91 KB as a palette
-// PNG and exact, where the same picture sent as a lossless WebP was stored at
-// 115 KB and lossy. The desktop capture holds a photograph, which a palette
-// cannot carry, so it goes the WebP way and is stored at about 71 KB.
+// The ncpsweb.com phone capture is a PNG and the other three are WebP, by
+// what Payload does with each. It re-encodes every WebP upload at its own
+// quality, and stores a PNG as it is: the ncpsweb.com phone capture is flat
+// colour and type, 91 KB as a palette PNG and exact, where the same picture
+// sent as a lossless WebP was stored at 115 KB and lossy. The other three
+// hold a photograph, which a palette cannot carry (the headshot on
+// mkelley33.com came out in bands), so they go the WebP way.
 // See `docs/lessons/payload/a-webp-upload-is-not-stored-as-it-was-sent.md`.
+//
+// The mkelley33.com names put the day before the word. When a name is taken,
+// Payload adds one to the number it ends in (`incrementName`), so a name
+// that ends in its day comes back as the day after: an upload of
+// `ncpsweb-phone-2026-11-30.png` in the admin was stored as
+// `…-2026-11-31.png`. The ncpsweb.com names are older than that and are the
+// database's key, so they stay.
 //
 // Data only: the styleguide's block examples bundle this module, and a path
 // resolved here would run inside webpack, where `import.meta.dirname` is
@@ -155,15 +165,15 @@ export const mediaSeeds: MediaSeed[] = [
   // key a re-seed matches on, so it is never tidied.
   { filename: 'fakefourrecords-mobile-1.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
   { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
-  // The Services hero's screenshot: the owner's capture of the whole page, cut to the 1170 × 2340 the phone frame
-  // shows (owner, 2026-11-28). Whole, it was 13212 rows tall and cost a phone 143 KB for the first 2340 of them.
-  { filename: 'mkelley33-phone.png', alt: 'My professional development website' },
-  // The same three sites on a desktop, for the Work page: the ncpsweb.com
-  // capture, then the owner's uploads (mirrored 2026-11-15), which replaced
-  // the captures the seed first shipped. The `-2` is Payload's, for a third
-  // file of that name.
+  // The Services hero's screenshot. The alt text is the owner's, written for the upload this capture replaces: a
+  // capture of the whole page, 13212 rows tall, of which the phone frame shows the first 2340.
+  { filename: 'mkelley33-2026-11-30-phone.webp', alt: 'My professional development website' },
+  // The same three sites on a desktop, for the Work page: the two captures,
+  // each under the alt text the owner gave the upload it replaced, then the
+  // owner's upload of Fake Four (mirrored 2026-11-15). The `-2` is Payload's,
+  // for a third file of that name.
   { filename: 'ncpsweb-desktop-2026-11-30.webp', alt: 'NCPS desktop site image' },
-  { filename: 'mkelley33-desktop-2.webp', alt: 'mkelley33.com my professional development site' },
+  { filename: 'mkelley33-2026-11-30-desktop.webp', alt: 'mkelley33.com my professional development site' },
   { filename: 'fakefourrecords-desktop-2.webp', alt: 'Fake Four Inc. (WIP) record label site' },
   ...townPhotos,
 ];
