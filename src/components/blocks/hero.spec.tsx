@@ -105,12 +105,14 @@ describe('Hero', () => {
     );
   });
 
-  it('starts 20px sooner still above a lifted block when the case study link stands above the frame', () => {
+  // The case study link above the frame is a 24px text link, as tall as the live site link that stood there until
+  // 2026-12-04, so the band starts where it does without it. The 44px button it was for a day started it 20px sooner.
+  it('starts no sooner above a lifted block for the case study link above the frame', () => {
     render(<Hero {...heroExample} overlapped />);
 
     const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
 
-    expect(['md:pt-5', 'md:pt-10', 'md:pb-20'].map((name) => band?.classList.contains(name))).toEqual([
+    expect(['md:pt-10', 'md:pt-5', 'md:pb-20'].map((name) => band?.classList.contains(name))).toEqual([
       true,
       false,
       true,
@@ -299,15 +301,15 @@ describe('Hero', () => {
     );
   });
 
-  // The case study link above the frame is 44px tall and stands 12px clear of it. The live site link that stood
-  // there was 20px shorter, so the band starts 20px sooner for the button, 20px under the header: the frame and the
-  // page's content stay where they were, and the Services packages stay above the fold of a laptop.
-  it('starts the band 20px sooner still when the case study link stands above the frame', () => {
+  // The case study link above the frame is 24px tall and stands 12px clear of it, the 36px the live site link took
+  // there before it. The band starts 40px under the header with it as without it, so the frame and the page's
+  // content stay where they were, and the Services packages stay above the fold of a laptop.
+  it('starts the band no sooner when the case study link stands above the frame', () => {
     render(<Hero {...heroExample} />);
 
     const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
 
-    expect(['md:pt-5', 'md:pt-10', 'md:pb-18'].map((name) => band?.classList.contains(name))).toEqual([
+    expect(['md:pt-10', 'md:pt-5', 'md:pb-18'].map((name) => band?.classList.contains(name))).toEqual([
       true,
       false,
       true,
@@ -318,9 +320,7 @@ describe('Hero', () => {
   it('keeps the landing band where it starts, with or without the case study link', () => {
     render(<Hero {...heroExample} landing />);
 
-    const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
-
-    expect(['md:pt-14', 'md:pt-5'].map((name) => band?.classList.contains(name))).toEqual([true, false]);
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass('md:pt-14');
   });
 
   // The block below reads the hang from the band: that a phone hangs over its top right corner from md up, and
@@ -557,16 +557,53 @@ describe('Hero', () => {
     ]);
   });
 
-  // Above the frame the case study link is always on the navy band: the white button, outlined in white when
-  // focused, the outline that shows there. The hairline and the shadow it wore to show on the white page are gone.
-  it('draws the case study link as the white button, which reads on the band', () => {
+  // Owner request (2026-12-04): the case study link is a white link, not the white button. Above the frame it is
+  // always on the navy band, where white text reads and the white outline shows a keyboard's focus.
+  it('draws the case study link as a white link, not a button', () => {
     render(<Hero {...heroExample} />);
 
     const link = screen.getByRole('link', { name: /case study$/ });
 
     expect(
-      ['bg-white', 'focus-visible:outline-white', 'border', 'shadow-lift'].map((name) => link.classList.contains(name))
+      ['text-white', 'focus-visible:outline-white', 'bg-white', 'min-h-11'].map((name) => link.classList.contains(name))
     ).toEqual([true, true, false, false]);
+  });
+
+  it('underlines the case study link under the pointer and not at rest', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: /case study$/ });
+
+    expect(['hover:underline', 'underline'].map((name) => link.classList.contains(name))).toEqual([true, false]);
+  });
+
+  // The arrow is the icon the Work page's case study links end in, and a screen reader is not told of it.
+  it('closes the case study link with the arrow icon', () => {
+    render(<Hero {...heroExample} />);
+
+    const arrows = screen.getByRole('link', { name: /case study$/ }).querySelectorAll('svg.lucide-arrow-right');
+
+    expect([arrows.length, arrows[0]?.getAttribute('aria-hidden')]).toEqual([1, 'true']);
+  });
+
+  // The link is a flex container, so its words are one inline box: as bare text runs beside the hidden client name
+  // they lose the spaces between them.
+  it('keeps the words of the case study link in one box beside the arrow', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: /case study$/ });
+
+    expect([link.children.length, link.firstElementChild?.textContent]).toEqual([
+      2,
+      'Read the North Carolina Pro Services case study',
+    ]);
+  });
+
+  // 24px is the smallest target WCAG 2.2 AA allows, and what the band's start is worked out from.
+  it('keeps the case study link 24px tall', () => {
+    render(<Hero {...heroExample} />);
+
+    expect(screen.getByRole('link', { name: /case study$/ })).toHaveClass('min-h-6');
   });
 
   // Below the frame the live site link stands on the white the phone hangs into, off the band, where white text
