@@ -45,7 +45,7 @@ export const Hero: Block = {
       validate: validateWebsite,
       admin: {
         description:
-          'The site in the screenshot, starting with https://. Shown above the frame as a link that opens in a new tab. Leave empty for no link.',
+          'The site in the screenshot, starting with https://. Shown below the frame as a link that opens in a new tab. Leave empty for no link.',
       },
     },
     {
@@ -54,7 +54,7 @@ export const Hero: Block = {
       relationTo: 'case-studies',
       admin: {
         description:
-          'The case study about the site in the screenshot. Linked below the frame once it is published. Leave empty for no link.',
+          'The case study about the site in the screenshot. Linked above the frame once it is published. Leave empty for no link.',
       },
     },
   ],

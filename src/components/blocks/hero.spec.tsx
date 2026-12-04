@@ -96,7 +96,7 @@ describe('Hero', () => {
   // The About page: the profile below lifts its photo over the band's edge, so
   // the band ends sooner than on other inner pages, and starts sooner too.
   it('ends sooner when the block below lifts its image over the edge', () => {
-    render(<Hero {...heroExample} overlapped />);
+    render(<Hero {...heroExample} imageCaseStudy={null} overlapped />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
       'md:pt-10',
@@ -105,22 +105,34 @@ describe('Hero', () => {
     );
   });
 
+  it('starts 20px sooner still above a lifted block when the case study link stands above the frame', () => {
+    render(<Hero {...heroExample} overlapped />);
+
+    const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
+
+    expect(['md:pt-5', 'md:pt-10', 'md:pb-20'].map((name) => band?.classList.contains(name))).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
+
   // From md up, where the phone shows, a third of it hangs past the band's edge here too: the band
   // ends 128px above the frame's foot, so the column's margin is the band's 80px bottom padding, those 128px and the
-  // 56px of the case study link. It stands on the foot of its row, as on any other inner page.
+  // 36px of the live site link. It stands on the foot of its row, as on any other inner page.
   it('hangs a third of the phone past the edge when the block below is lifted', () => {
     render(<Hero {...heroExample} overlapped />);
 
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
       'relative',
       'z-10',
-      'md:-mb-66',
+      'md:-mb-61',
       'md:self-end'
     );
   });
 
-  it('hangs the frame as far above a lifted block when no case study link stands below it', () => {
-    render(<Hero {...heroExample} imageCaseStudy={null} overlapped />);
+  it('hangs the frame as far above a lifted block when no live site link stands below it', () => {
+    render(<Hero {...heroExample} imageWebsite={null} overlapped />);
 
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement).toHaveClass(
       'md:-mb-52',
@@ -132,7 +144,7 @@ describe('Hero', () => {
   // deep under the frame, so about a third of the 560px frame stands on the white page. The column's negative margin
   // is the band's 72px bottom padding and those 128px.
   it('hangs a third of the phone past the bottom edge on an inner page nothing overlaps', () => {
-    render(<Hero {...heroExample} imageCaseStudy={null} />);
+    render(<Hero {...heroExample} imageWebsite={null} />);
 
     expect(screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className).toEqual(
       expect.stringMatching(/\brelative\b.*\bz-10\b.*\bmd:-mb-50\b/)
@@ -141,20 +153,30 @@ describe('Hero', () => {
 
   // The white the phone hangs into is the band's own bottom margin: the 128px and 40px clear of the next block.
   it('leaves the white the phone hangs into below the band', () => {
-    render(<Hero {...heroExample} imageCaseStudy={null} />);
+    render(<Hero {...heroExample} imageWebsite={null} />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass('md:mb-42');
   });
 
-  // The case study link stands 12px under the frame and is 44px tall, so the column hangs 56px further for the
-  // frame to cross the edge at the same place, and the band leaves 56px more white.
-  it('hangs the frame as far when the case study link stands below it', () => {
+  // The live site link stands 12px under the frame and is 24px tall, so the column hangs 36px further for the
+  // frame to cross the edge at the same place, and the band leaves 36px more white.
+  it('hangs the frame as far when the live site link stands below it', () => {
     render(<Hero {...heroExample} />);
 
     expect([
-      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.className,
-      screen.getByRole('heading', { level: 1 }).closest('section')?.className,
-    ]).toEqual([expect.stringMatching(/\bmd:-mb-64\b/), expect.stringMatching(/\bmd:mb-56\b/)]);
+      screen.getByText('Phone screenshot: client site, above the fold').parentElement?.classList.contains('md:-mb-59'),
+      screen.getByRole('heading', { level: 1 }).closest('section')?.classList.contains('md:mb-51'),
+    ]).toEqual([true, true]);
+  });
+
+  // The case study link stands above the frame, inside the band, so it takes nothing from the hang.
+  it('hangs the frame no further for the case study link above it', () => {
+    render(<Hero {...heroExample} imageWebsite={null} />);
+
+    expect([
+      screen.getByRole('link', { name: /case study$/ }).parentElement?.classList.contains('md:-mb-50'),
+      screen.getByRole('heading', { level: 1 }).closest('section')?.classList.contains('md:mb-42'),
+    ]).toEqual([true, true]);
   });
 
   // Beside text taller than the band's share of the phone, a centred column would ride up and hang less than its
@@ -175,7 +197,7 @@ describe('Hero', () => {
 
     expect(
       [landing, screen.getByRole('heading', { level: 1 }).closest('section')?.className].map((classes) =>
-        /(^|\s)(md:)?mb-(42|56)(\s|$)/.test(classes ?? '')
+        /(^|\s)(md:)?mb-(42|51)(\s|$)/.test(classes ?? '')
       )
     ).toEqual([false, false]);
   });
@@ -226,7 +248,7 @@ describe('Hero', () => {
   // Below md the band's bottom padding is 56px, not 72px, so the column's margin is 184px for the band to end the
   // same 128px above the frame's foot, and the band leaves the same 168px of white at every width.
   it('hangs the phone as far past the edge below md when it shows there', () => {
-    render(<Hero {...heroExample} imageCaseStudy={null} phoneAtEveryWidth />);
+    render(<Hero {...heroExample} imageWebsite={null} phoneAtEveryWidth />);
 
     const column = screen.getByText(heroExample.imagePlaceholder ?? '').parentElement;
     const band = screen.getByRole('heading', { level: 1 }).closest('section');
@@ -238,16 +260,16 @@ describe('Hero', () => {
     ]).toEqual([true, true, true]);
   });
 
-  it('hangs the frame as far below md when the case study link stands below it', () => {
+  it('hangs the frame as far below md when the live site link stands below it', () => {
     render(<Hero {...heroExample} phoneAtEveryWidth />);
 
     const column = screen.getByText(heroExample.imagePlaceholder ?? '').parentElement;
     const band = screen.getByRole('heading', { level: 1 }).closest('section');
 
     expect([
-      column?.classList.contains('-mb-60'),
-      column?.classList.contains('md:-mb-64'),
-      band?.classList.contains('mb-56'),
+      column?.classList.contains('-mb-55'),
+      column?.classList.contains('md:-mb-59'),
+      band?.classList.contains('mb-51'),
     ]).toEqual([true, true, true]);
   });
 
@@ -269,7 +291,7 @@ describe('Hero', () => {
   // The phone's column sets the band's height, so every pixel above the frame pushes the page's content down by
   // one. With a phone the band starts 40px under the header from md up, as it does above a lifted block.
   it('starts the band sooner on an inner page whose phone hangs', () => {
-    render(<Hero {...heroExample} />);
+    render(<Hero {...heroExample} imageCaseStudy={null} />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild).toHaveClass(
       'md:pt-10',
@@ -277,13 +299,37 @@ describe('Hero', () => {
     );
   });
 
+  // The case study link above the frame is 44px tall and stands 12px clear of it. The live site link that stood
+  // there was 20px shorter, so the band starts 20px sooner for the button, 20px under the header: the frame and the
+  // page's content stay where they were, and the Services packages stay above the fold of a laptop.
+  it('starts the band 20px sooner still when the case study link stands above the frame', () => {
+    render(<Hero {...heroExample} />);
+
+    const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
+
+    expect(['md:pt-5', 'md:pt-10', 'md:pb-18'].map((name) => band?.classList.contains(name))).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  // The landing page is the boards' design and is not held to the fold: its band starts where it did.
+  it('keeps the landing band where it starts, with or without the case study link', () => {
+    render(<Hero {...heroExample} landing />);
+
+    const band = screen.getByRole('heading', { level: 1 }).closest('section')?.firstElementChild;
+
+    expect(['md:pt-14', 'md:pt-5'].map((name) => band?.classList.contains(name))).toEqual([true, false]);
+  });
+
   // The block below reads the hang from the band: that a phone hangs over its top right corner from md up, and
-  // whether the case study link under the frame makes the hang 56px deeper.
+  // whether the live site link under the frame makes the hang 36px deeper.
   it('tells the block below what hangs past its edge', () => {
     const { rerender } = render(<Hero {...heroExample} />);
     const captioned = screen.getByRole('heading', { level: 1 }).closest('section')?.getAttribute('data-hang');
 
-    rerender(<Hero {...heroExample} imageCaseStudy={null} />);
+    rerender(<Hero {...heroExample} imageWebsite={null} />);
 
     expect([
       captioned,
@@ -295,6 +341,13 @@ describe('Hero', () => {
     render(<Hero {...heroExample} overlapped />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveAttribute('data-hang', 'captioned');
+  });
+
+  // An address the live site link cannot be drawn for leaves nothing under the frame, and so no deeper hang.
+  it('names the frame alone when the address is not one the live site link shows', () => {
+    render(<Hero {...heroExample} imageWebsite="http://ncpsweb.com" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveAttribute('data-hang', 'frame');
   });
 
   it('names no hang on the landing page, where the phone overlaps the wedge', () => {
@@ -315,7 +368,7 @@ describe('Hero', () => {
     render(<Hero {...heroExample} />);
 
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveClass(
-      'md:mb-56',
+      'md:mb-51',
       'md:has-[+.beside-hang]:mb-0'
     );
   });
@@ -481,26 +534,53 @@ describe('Hero', () => {
   const follows = (later: Element, earlier: Element): boolean =>
     Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-  it('names the pictured site above the frame, linked to it in a new tab', () => {
+  // Owner request (2026-12-04): the case study link stands above the frame and the live site link below it.
+  it('links the case study above the frame, by the client for a screen reader', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: 'Read the North Carolina Pro Services case study' });
+
+    expect([link.getAttribute('href'), follows(screen.getByText(PLACEHOLDER), link)]).toEqual([
+      '/work/north-carolina-pro-services',
+      true,
+    ]);
+  });
+
+  it('names the pictured site below the frame, linked to it in a new tab', () => {
     render(<Hero {...heroExample} />);
 
     const link = screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' });
 
-    expect([link.getAttribute('href'), follows(screen.getByText(PLACEHOLDER), link)]).toEqual([
+    expect([link.getAttribute('href'), follows(link, screen.getByText(PLACEHOLDER))]).toEqual([
       'https://ncpsweb.com',
       true,
     ]);
   });
 
-  it('links the case study below the frame, by the client for a screen reader', () => {
+  // Above the frame the case study link is always on the navy band: the white button, outlined in white when
+  // focused, the outline that shows there. The hairline and the shadow it wore to show on the white page are gone.
+  it('draws the case study link as the white button, which reads on the band', () => {
     render(<Hero {...heroExample} />);
 
-    const link = screen.getByRole('link', { name: 'Read the North Carolina Pro Services case study' });
+    const link = screen.getByRole('link', { name: /case study$/ });
 
-    expect([link.getAttribute('href'), follows(link, screen.getByText(PLACEHOLDER))]).toEqual([
-      '/work/north-carolina-pro-services',
-      true,
-    ]);
+    expect(
+      ['bg-white', 'focus-visible:outline-white', 'border', 'shadow-lift'].map((name) => link.classList.contains(name))
+    ).toEqual([true, true, false, false]);
+  });
+
+  // Below the frame the live site link stands on the white the phone hangs into, off the band, where white text
+  // would not show: it is the accent blue of every link on white.
+  it('sets the live site link in the accent blue, which reads on the white under the frame', () => {
+    render(<Hero {...heroExample} />);
+
+    const link = screen.getByRole('link', { name: /^Visit ncpsweb\.com/ });
+
+    expect([
+      link.classList.contains('text-accent'),
+      link.classList.contains('focus-visible:outline-accent'),
+      link.classList.contains('text-white'),
+    ]).toEqual([true, true, false]);
   });
 
   // The two links caption the frame, so they come and go with it: hidden on a phone.

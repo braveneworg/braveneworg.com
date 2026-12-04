@@ -31,7 +31,7 @@ describe('CaseStudyTeaser', () => {
   });
 
   // The phone is lifted over the band's edge, so the live site link stands with
-  // the text, after the case study button, not above the frame.
+  // the text, after the case study button, not under the frame.
   it('names the live site beside the case study link, opened in a new tab', () => {
     render(<CaseStudyTeaser {...caseStudyTeaserExample} />);
 

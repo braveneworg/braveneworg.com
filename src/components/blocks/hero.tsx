@@ -6,7 +6,7 @@ import { AnyLink } from '@/components/ui/any-link';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Heading } from '@/components/ui/heading';
-import { LiveSiteLink } from '@/components/ui/live-site-link';
+import { hasLiveSiteLink, LiveSiteLink } from '@/components/ui/live-site-link';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { Text } from '@/components/ui/text';
 import { caseStudyPath } from '@/lib/routes';
@@ -86,11 +86,11 @@ const publishedCaseStudy = (caseStudy: HeroBlock['imageCaseStudy']): CaseStudy |
   typeof caseStudy === 'object' && caseStudy !== null && caseStudy._status === 'published' ? caseStudy : null;
 
 /**
- * The case study link: from the phone screenshot to the case study about the site it pictures. The phone can hang
- * past the band's edge, so the link is the white button, which reads on the navy band and on the white page alike.
+ * The case study link: from the phone screenshot to the case study about the site it pictures. It stands above the
+ * frame, which is always inside the navy band, so it is the white button, outlined in white when focused.
  */
 const CaseStudyLink = ({ caseStudy }: { caseStudy: CaseStudy }) => (
-  <Button href={caseStudyPath(caseStudy.slug)} size="sm" variant="white" className="border-line shadow-lift border">
+  <Button href={caseStudyPath(caseStudy.slug)} size="sm" variant="white">
     {/* One inline box, so the button's flex layout keeps the spaces between the words. */}
     <span>
       Read the <span className="sr-only">{caseStudy.client} </span>case study
@@ -107,7 +107,7 @@ interface Standing {
 
 /** What the phone's column carries, which decides how far it hangs. */
 interface Phone {
-  /** The case study link stands under the frame. */
+  /** The live site link stands under the frame. */
   captioned: boolean;
   /** The column shows below md too. */
   everyWidth: boolean;
@@ -118,7 +118,7 @@ interface Hang {
   column: string;
   /** The band's bottom margin: the white the phone hangs into, when no block below makes room for it. */
   below?: string;
-  /** What hangs over the block below, for it to read from the band: the frame, or the frame over its case study link. */
+  /** What hangs over the block below, for it to read from the band: the frame, or the frame over its live site link. */
   mark?: 'frame' | 'captioned';
 }
 
@@ -133,9 +133,10 @@ const NO_WHITE_BESIDE_THE_HANG = 'md:has-[+.beside-hang]:mb-0';
  * How the phone crosses the band's bottom edge. On the landing page it overlaps the deeper wedge. On any other
  * page a third of the frame stands on the white. The frame is 560px tall and the angled edge is about 58px deep
  * under it, so the band ends 128px above the frame's foot: the column's margin cancels the band's bottom padding
- * and those 128px. The case study link adds 56px under the frame (a 12px gap and the 44px button), so with it the
- * margin is 56px more. The column stands on the foot of its row, not its centre, so text taller than the band's
- * share of the phone cannot lift the frame back into the band.
+ * and those 128px. The live site link adds 36px under the frame (a 12px gap and the 24px link), so with it the
+ * margin is 36px more. The case study link stands above the frame, inside the band, and takes nothing from the
+ * hang. The column stands on the foot of its row, not its centre, so text taller than the band's share of the
+ * phone cannot lift the frame back into the band.
  *
  * What the phone hangs into is the block below. A block that takes `beside-hang` (a section, whose heading stands
  * to the left of the phone) starts straight under the band from md up, where the phone stands beside the text.
@@ -155,17 +156,17 @@ const phoneHang = ({ landing, overlapped }: Standing, { captioned, everyWidth }:
   const mark = captioned ? 'captioned' : 'frame';
 
   if (overlapped) {
-    return { mark, column: captioned ? 'md:-mb-66 md:self-end' : 'md:-mb-52 md:self-end' };
+    return { mark, column: captioned ? 'md:-mb-61 md:self-end' : 'md:-mb-52 md:self-end' };
   }
 
   if (everyWidth) {
     return captioned
-      ? { mark, column: '-mb-60 md:-mb-64 md:self-end', below: cn('mb-56', NO_WHITE_BESIDE_THE_HANG) }
+      ? { mark, column: '-mb-55 md:-mb-59 md:self-end', below: cn('mb-51', NO_WHITE_BESIDE_THE_HANG) }
       : { mark, column: '-mb-46 md:-mb-50 md:self-end', below: cn('mb-42', NO_WHITE_BESIDE_THE_HANG) };
   }
 
   return captioned
-    ? { mark, column: 'md:-mb-64 md:self-end', below: cn('md:mb-56', NO_WHITE_BESIDE_THE_HANG) }
+    ? { mark, column: 'md:-mb-59 md:self-end', below: cn('md:mb-51', NO_WHITE_BESIDE_THE_HANG) }
     : { mark, column: 'md:-mb-50 md:self-end', below: cn('md:mb-42', NO_WHITE_BESIDE_THE_HANG) };
 };
 
@@ -186,7 +187,7 @@ const COLUMN_EVERY_WIDTH = 'flex w-full flex-col items-center gap-3 md:w-auto md
 const SIZES_FROM_MD = '(min-width: 768px) 280px, 1px';
 
 interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 'imageWebsite'> {
-  /** The case study to link below the frame, already narrowed to one a visitor can open. */
+  /** The case study to link above the frame, already narrowed to one a visitor can open. */
   caseStudy: CaseStudy | null;
   /** The column's negative bottom margin. */
   hang: string;
@@ -194,19 +195,34 @@ interface HeroPhoneProps extends Pick<HeroBlock, 'image' | 'imagePlaceholder' | 
   everyWidth: boolean;
 }
 
-/** The phone screenshot's column: the live site link, the frame, the case study link. From md up unless told otherwise. */
+/**
+ * The phone screenshot's column: the case study link, the frame, the live site link (owner's order, 2026-12-04).
+ * From md up unless told otherwise. The live site link stands under the frame's foot, on the white the phone hangs
+ * into and off the band, so it is the accent blue of a link on white.
+ */
 const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang, everyWidth }: HeroPhoneProps) => (
   <div className={cn('relative z-10', everyWidth ? COLUMN_EVERY_WIDTH : COLUMN_FROM_MD, hang)}>
-    <LiveSiteLink website={imageWebsite} className="text-white focus-visible:outline-white" />
+    {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
     <PhoneFrame
       image={image}
       placeholder={imagePlaceholder}
       sizes={everyWidth ? undefined : SIZES_FROM_MD}
       className="shadow-lift"
     />
-    {caseStudy ? <CaseStudyLink caseStudy={caseStudy} /> : null}
+    <LiveSiteLink website={imageWebsite} className="text-accent hover:text-accent-deep focus-visible:outline-accent" />
   </div>
 );
+
+/** What heads the phone's column: there is no column, the frame, or the case study link above the frame. */
+type ColumnHead = 'none' | 'frame' | 'link';
+
+const columnHead = (framed: boolean, caseStudy: CaseStudy | null): ColumnHead => {
+  if (!framed) {
+    return 'none';
+  }
+
+  return caseStudy ? 'link' : 'frame';
+};
 
 /**
  * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
@@ -214,18 +230,23 @@ const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang, eve
  * block below lifts its image over the edge, the band keeps 24px between the lede and that image and starts sooner.
  * On any other page the bottom padding is the same with or without a phone: the phone's margin alone shortens the
  * band. With a phone the band starts sooner there too, 40px under the header from md up: the phone's column sets
- * the band's height, so every pixel above the frame pushes the page's content down by one.
+ * the band's height, so every pixel above the frame pushes the page's content down by one. The case study link
+ * above the frame is 56px of that (the 44px button and a 12px gap), 20px more than the live site link that stood
+ * there before it, so with it the band starts 20px under the header and the frame stays where it was. The landing
+ * page is not held to the fold and keeps its start.
  */
-const bandPadding = ({ landing, overlapped }: Standing, framed: boolean): string => {
+const bandPadding = ({ landing, overlapped }: Standing, head: ColumnHead): string => {
   if (landing) {
     return 'pb-14 md:pt-14 md:pb-8';
   }
 
+  const start = head === 'link' ? 'md:pt-5' : 'md:pt-10';
+
   if (overlapped) {
-    return 'pb-12 md:pt-10 md:pb-20';
+    return cn('pb-12 md:pb-20', start);
   }
 
-  return framed ? 'pb-14 md:pt-10 md:pb-18' : 'pb-14 md:pt-14 md:pb-18';
+  return head === 'none' ? 'pb-14 md:pt-14 md:pb-18' : cn('pb-14 md:pb-18', start);
 };
 
 interface HeadlineProps {
@@ -275,8 +296,8 @@ interface HeroProps extends HeroBlock {
  * The page's h1 on the navy band. One per page, first in the layout. The
  * band carries the chosen boards' accent glow and signal rings and ends on
  * the angled edge; the phone frame beside the headline shows from md up, and
- * only when there is an image or a placeholder to hold its place. The live
- * site link above the frame and the case study link below it show with it.
+ * only when there is an image or a placeholder to hold its place. The case
+ * study link above the frame and the live site link below it show with it.
  * Off the landing page the phone stands beside the text from md up, not
  * from lg as on the boards' landing page, and a third of the frame hangs
  * past the edge, over the block below: a section starts straight under the
@@ -308,8 +329,9 @@ export const Hero = ({
     </Text>
   ) : null;
   const caseStudy = publishedCaseStudy(imageCaseStudy);
+  const head = columnHead(framed, caseStudy);
   const hang = framed
-    ? phoneHang({ landing, overlapped }, { captioned: caseStudy !== null, everyWidth: phoneAtEveryWidth })
+    ? phoneHang({ landing, overlapped }, { captioned: hasLiveSiteLink(imageWebsite), everyWidth: phoneAtEveryWidth })
     : NO_HANG;
 
   return (
@@ -326,9 +348,7 @@ export const Hero = ({
         hang.below
       )}
     >
-      <Container
-        className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }, framed))}
-      >
+      <Container className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }, head))}>
         <div className={textColumn(landing)}>
           <Opener location={location} eyebrow={eyebrow} />
           {landing ? (

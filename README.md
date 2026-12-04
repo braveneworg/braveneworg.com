@@ -695,8 +695,8 @@ package "Most chosen"; the plan does not say which, so a service's `highlight` f
 Already supplied and seeded from the owner's admin edits: the phone number in Site settings, the About hero (its heading and the line under it, the LinkedIn
 and mkelley33.com links, the Fake Four screenshot), the six town pages (headline, intro, heading, copy, search title
 and description, mirrored on 2026-11-21), the Services hero (eyebrow, subheading and the mkelley33.com screenshot), the home packages heading
-and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with the pictured site
-above the frame and its case study below it, so the Services and About screenshots each have a case study
+and the headshot in `src/seed/media/`. Every hero that shows a phone screenshot is seeded with its case study
+above the frame and the pictured site below it, so the Services and About screenshots each have a case study
 (`mkelley33`, `fake-four-inc`) beside the NCPS one. The Fake Four desktop screenshot on the Work
 page (`fakefourrecords-desktop-2.webp`) is the owner's upload too, mirrored on 2026-11-15: replace it by uploading
 another to the case study's "Desktop Image" field in the admin.

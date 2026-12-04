@@ -31,6 +31,9 @@ const hostnameOf = (website: string | null | undefined): string | null => {
   return protocol === SECURE ? hostname.replace(WWW, '') : null;
 };
 
+/** Whether the link is drawn for this address, for a caller that makes room for it. */
+export const hasLiveSiteLink = (website: string | null | undefined): boolean => hostnameOf(website) !== null;
+
 /**
  * The live site link: from a phone or desktop screenshot to the site it
  * pictures. An outside link that shows the bare address as its text, so it

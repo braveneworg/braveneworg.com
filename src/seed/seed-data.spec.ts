@@ -831,8 +831,8 @@ describe('page seeds', () => {
     });
   });
 
-  // Owner rule (2026-11-14): a phone screenshot never stands alone. Every hero that shows one names the pictured
-  // site above the frame and links the case study below it, and both agree with the case study itself.
+  // Owner rule (2026-11-14): a phone screenshot never stands alone. Every hero that shows one links the case study
+  // above the frame and names the pictured site below it, and both agree with the case study itself.
   it('caption every hero screenshot with the site and the case study of that screenshot', () => {
     const captions = pages
       .flatMap(({ layout }) => layout)

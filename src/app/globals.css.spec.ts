@@ -28,7 +28,7 @@ describe('the angled edge', () => {
  * A hero's phone hangs past its band's edge, over the top right corner of
  * the block below. That block reads the hang from the band it follows, and
  * the sizes are the hero's: a 340px column and a 48px gap, the frame 128px
- * past the edge, and 56px more with the case study link under it.
+ * past the edge, and 36px more with the live site link under it.
  */
 describe('the hang', () => {
   it('tells the block after a hanging phone how wide the phone’s column is and how far it hangs', () => {
@@ -37,8 +37,8 @@ describe('the hang', () => {
     );
   });
 
-  it('hangs 56px further with the case study link under the frame', () => {
-    expect(utility('beside-hang')).toMatch(/\[data-hang='captioned'\] \+ & \{[^}]*--hang-depth: 11\.5rem;/);
+  it('hangs 36px further with the live site link under the frame', () => {
+    expect(utility('beside-hang')).toMatch(/\[data-hang='captioned'\] \+ & \{[^}]*--hang-depth: 10\.25rem;/);
   });
 
   // Below md the phone is hidden, or sits under the text, and nothing stands beside it.

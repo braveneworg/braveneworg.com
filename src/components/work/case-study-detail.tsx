@@ -50,7 +50,7 @@ const Metrics = ({ metrics }: Pick<CaseStudy, 'metrics'>) =>
 
 /**
  * The hero of an inner page, made of the case study: the client as eyebrow, the title, the summary, and the phone
- * frame under its live site link. The band ends on the angled edge and the frame hangs past it, as on Services;
+ * frame over its live site link. The band ends on the angled edge and the frame hangs past it, as on Services;
  * the screenshot is the subject here, so the phone shows on a phone too.
  */
 const Intro = ({ title, client, summary, website, heroImage }: CaseStudy) => (
