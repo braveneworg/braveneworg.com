@@ -4,7 +4,7 @@
 
 import { render, screen } from '@testing-library/react';
 
-import { LiveSiteLink } from './live-site-link';
+import { hasLiveSiteLink, LiveSiteLink } from './live-site-link';
 
 describe('LiveSiteLink', () => {
   beforeEach(() => {
@@ -108,6 +108,18 @@ describe('LiveSiteLink', () => {
     const { container } = render(<LiveSiteLink website={null} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  // A caller that makes room for the link asks first whether there will be one.
+  it.each([
+    ['https://ncpsweb.com', true],
+    ['http://ncpsweb.com', false],
+    ['ncpsweb.com', false],
+    ['', false],
+    [null, false],
+    [undefined, false],
+  ])('says whether %j is an address it draws a link for', (website, drawn) => {
+    expect(hasLiveSiteLink(website)).toBe(drawn);
   });
 
   // Under a screenshot the address is a caption and needs no mark. On a line of its own a globe says what it is.

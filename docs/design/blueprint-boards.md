@@ -206,7 +206,7 @@ the pointer and for text on a navy band.
   shows a phone no longer holds the whole 560px frame inside the band. The
   band ends 128px above the frame's foot, and with the angled edge about 58px
   deep under the frame, about a third of it stands on the white. With the
-  case study link under the frame the column hangs 56px further, so the
+  live site link under the frame the column hangs 36px further, so the
   frame crosses the edge at the same place.
 - **The page's content starts above the fold.** Owner request (2026-11-15),
   made of the Services page, whose "Packages" heading stood at 893px on a
@@ -242,18 +242,24 @@ the pointer and for text on a navy band.
   (`phoneAtEveryWidth`), under the text, and hangs as far: the band ends
   128px above the frame's foot at every width.
 - **Links around the phone screenshot.** Owner request (2026-11-10): the
-  boards draw the phone alone. The live site link names the pictured site
-  above the frame ("ncpsweb.com ↗", a new tab) in the hero and on the case
-  study page; in the case-study band, where the phone is lifted over the
-  edge, it stands after the button instead. The hero also links the case
-  study below the frame, as the white button, because the phone can hang past
-  the band onto the white page. Both hero links are in the frame's column, so
-  they take room: the band is taller by their height, and they hide with the
-  frame below `md`. The hero's `imageWebsite` and `imageCaseStudy` fields
-  carry them; an empty field or an unpublished case study shows nothing.
-  Since 2026-11-14 every seeded hero that shows a phone carries both (owner
-  rule): Home, Services and About. A case study's own page shows the live
-  site link alone.
+  boards draw the phone alone. The hero links the case study above the
+  frame, as the white button, and names the pictured site below it with the
+  live site link ("ncpsweb.com ↗", a new tab). That order is the owner's
+  (2026-12-04); until then the live site link stood above the frame and the
+  button below it. The button is always inside the navy band. The live site
+  link stands under the frame's foot, on the white the phone hangs into, so
+  it is the accent blue there, not white. In the case-study band, where the
+  phone is lifted over the edge, the live site link stands after the button
+  in the text column instead. Both hero links are in the frame's column, so
+  they take room, and they hide with the frame below `md`. Off the home
+  page the band starts 20px under the header when the button is there, not
+  40px: the button is 20px taller than the link that stood above the frame
+  before it, and the frame and the page's content stay where they were. The
+  hero's `imageWebsite` and `imageCaseStudy` fields carry the two links; an
+  empty field or an unpublished case study shows nothing. Since 2026-11-14
+  every seeded hero that shows a phone carries both (owner rule): Home,
+  Services and About. A case study's own page shows the live site link
+  alone, below the frame as in every hero.
 - **The Work page lists case studies in browser windows.** Owner request
   (2026-11-15); the boards draw the home page only. Each case study is a row
   between hairlines: the site on a desktop in a browser window

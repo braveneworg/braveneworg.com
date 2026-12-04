@@ -32,8 +32,8 @@ describe('CaseStudyDetail', () => {
   });
 
   // The live site link captions the phone screenshot: it stands in the phone's
-  // column, above the frame, at every width.
-  it('names the live site above the phone screenshot, linked to it in a new tab', () => {
+  // column, below the frame, at every width.
+  it('names the live site below the phone screenshot, linked to it in a new tab', () => {
     render(<CaseStudyDetail caseStudy={NCPS} />);
 
     const link = screen.getByRole('link', { name: 'Visit ncpsweb.com (opens in a new tab)' });
@@ -42,7 +42,7 @@ describe('CaseStudyDetail', () => {
     expect([
       link.getAttribute('href'),
       link.parentElement === slot.parentElement,
-      Boolean(link.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING),
+      Boolean(slot.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING),
     ]).toEqual(['https://ncpsweb.com', true, true]);
   });
 
@@ -69,7 +69,7 @@ describe('CaseStudyDetail', () => {
   });
 
   // The frame crosses the angled edge as it does on Services: the band ends 128px above the frame's foot at every
-  // width, and leaves that white, and 40px more, below itself.
+  // width, and leaves that white, the 36px of the live site link under the frame and 40px more below itself.
   it('hangs the phone past the angled edge onto white the band leaves below', () => {
     render(<CaseStudyDetail caseStudy={NCPS} />);
 
@@ -77,9 +77,21 @@ describe('CaseStudyDetail', () => {
     const band = screen.getByRole('heading', { level: 1 }).closest('section');
 
     expect([
-      ...['relative', 'z-10', '-mb-46', 'md:-mb-50', 'md:self-end'].map((name) => column?.classList.contains(name)),
-      band?.classList.contains('mb-42'),
+      ...['relative', 'z-10', '-mb-55', 'md:-mb-59', 'md:self-end'].map((name) => column?.classList.contains(name)),
+      band?.classList.contains('mb-51'),
     ]).toEqual([true, true, true, true, true, true]);
+  });
+
+  it('hangs the phone no further when the case study names no site', () => {
+    render(<CaseStudyDetail caseStudy={{ ...NCPS, website: null }} />);
+
+    const column = screen.getByText('Phone screenshot').parentElement;
+    const band = screen.getByRole('heading', { level: 1 }).closest('section');
+
+    expect([
+      ...['-mb-46', 'md:-mb-50'].map((name) => column?.classList.contains(name)),
+      band?.classList.contains('mb-42'),
+    ]).toEqual([true, true, true]);
   });
 
   it('shows the phone alone when the case study names no site', () => {

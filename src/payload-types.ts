@@ -236,11 +236,11 @@ export interface HeroBlock {
    */
   imagePlaceholder?: string | null;
   /**
-   * The site in the screenshot, starting with https://. Shown above the frame as a link that opens in a new tab. Leave empty for no link.
+   * The site in the screenshot, starting with https://. Shown below the frame as a link that opens in a new tab. Leave empty for no link.
    */
   imageWebsite?: string | null;
   /**
-   * The case study about the site in the screenshot. Linked below the frame once it is published. Leave empty for no link.
+   * The case study about the site in the screenshot. Linked above the frame once it is published. Leave empty for no link.
    */
   imageCaseStudy?: (string | null) | CaseStudy;
   id?: string | null;

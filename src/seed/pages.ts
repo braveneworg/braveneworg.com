@@ -83,7 +83,7 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
     // (`media.ts`); the placeholder holds the frame if the image is ever removed.
     image: idsFor(media, 'media', [NCPS_SCREENSHOT])[0],
     imagePlaceholder: 'Phone screenshot: client site, above the fold',
-    // The live site link above the frame and the case study link below it.
+    // The case study link above the frame and the live site link below it.
     imageWebsite: 'https://ncpsweb.com',
     imageCaseStudy: idsFor(caseStudies, 'case-studies', [NCPS])[0],
   },
@@ -136,8 +136,9 @@ const homeLayout = ({ services, caseStudies, towns, media }: SeedRefs): Layout =
 ];
 
 // The hero is the owner's, as edited in the admin (mirrored 2026-11-10): the
-// eyebrow, their subheading and the mkelley33.com screenshot in the phone frame. The live site link above the
-// frame and the case study link below it are the owner's rule for every phone screenshot (2026-11-14).
+// eyebrow, their subheading and the mkelley33.com screenshot in the phone frame. The case study link above the
+// frame and the live site link below it are the owner's rule for every phone screenshot (2026-11-14; the order is
+// theirs too, 2026-12-04).
 const servicesLayout = ({ services, caseStudies, media }: SeedRefs): Layout => [
   {
     blockType: 'hero',
