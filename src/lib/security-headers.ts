@@ -116,6 +116,9 @@ export const buildCsp = ({
     ...(sentryIngest ? ["worker-src 'self' blob:"] : []),
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
+    // Nothing on the site uses `<object>` or `<embed>`; left out, they would
+    // fall back to `default-src` and load anything the site itself serves.
+    "object-src 'none'",
     // 'self', not 'none': the admin's Live Preview pane frames site pages
     // from the same origin. No other site may frame them.
     "frame-ancestors 'self'",
