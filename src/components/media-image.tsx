@@ -39,6 +39,13 @@ const sitePath = (url: string): string => {
  * upload shown lazily further down the page (the hero's screenshot, again in
  * the case study teaser) wrote over the eager one's record and got it
  * reported. Its own `src` keeps an eager image out of that lookup.
+ *
+ * An above-the-fold upload is also decoded with the frame that shows it
+ * (`decoding="sync"`). Next's default, `async`, lets the browser show the
+ * frame first and the picture in a later one: on the Work page the first
+ * screenshot had arrived and was still painted a frame after the page's
+ * first, by which time Next's own script had started, and Lighthouse then
+ * counts that script against the Largest Contentful Paint.
  */
 export const MediaImage = ({
   media: { url, alt, width, height },
@@ -62,6 +69,7 @@ export const MediaImage = ({
       sizes={sizes}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
+      decoding={priority ? 'sync' : 'async'}
       className={className}
     />
   );

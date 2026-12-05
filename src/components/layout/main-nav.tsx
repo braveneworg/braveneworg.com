@@ -69,13 +69,22 @@ const STATIC_GLOW = 'before:nav-glow before:absolute before:-inset-x-6 before:-i
  * under a pointer (or keyboard focus) the glow slides to the link in question
  * and slides back when the pointer leaves. On a page outside the nav, such as
  * the audit page, it fades in under the pointer and out again. The server
- * HTML lights the current page without any script; once mounted, one moving
- * element takes over.
+ * HTML lights the current page without any script; once that item has been
+ * measured, one moving element takes over.
+ *
+ * The first measuring is the browser's to start: a `ResizeObserver` reports
+ * the item after the page's own layout. Reading the item's box as the nav
+ * mounts made the browser lay the whole page out in the middle of hydration,
+ * which on a slow phone comes before the first frame (a forced reflow of
+ * 30 ms on PageSpeed Insights), and on a phone the nav is not even shown.
+ * There the observer still reports, an empty box, and the glow stands hidden
+ * in it with the nav.
  */
 export const MainNav = ({ navItems }: MainNavProps) => {
   const pathname = usePathname();
   const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const wasLit = useRef(false);
+  const hydrated = useRef(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [box, setBox] = useState<GlowBox | null>(null);
@@ -83,11 +92,17 @@ export const MainNav = ({ navItems }: MainNavProps) => {
 
   const activeHref = navItems.find(({ href }) => isActivePath(pathname, href))?.href ?? null;
   const target = hovered ?? activeHref;
+  // The moving glow takes over once it has a box to stand in. A page outside the nav lights no item, so there
+  // it waits, faded out, from the moment the nav has mounted.
+  const moving = box !== null || (mounted && activeHref === null);
 
   useLayoutEffect(() => setMounted(true), []);
 
   // Place the glow under its target, and again when the item's size changes
   // (the web fonts arriving) or the viewport does (the header wraps on a tablet).
+  // The observer's first report places it on the page as it loads; a target
+  // that changes later (the pointer, the keyboard, another page) is read at
+  // once, when the page is already laid out.
   useLayoutEffect(() => {
     const item = target === null ? undefined : itemRefs.current.get(target);
 
@@ -100,7 +115,10 @@ export const MainNav = ({ navItems }: MainNavProps) => {
       setBox((previous) => (previous !== null && boxKey(previous) === boxKey(next) ? previous : next));
     };
 
-    place();
+    if (hydrated.current) {
+      place();
+    }
+
     const observer = new ResizeObserver(place);
     observer.observe(item);
     globalThis.addEventListener('resize', place);
@@ -122,6 +140,11 @@ export const MainNav = ({ navItems }: MainNavProps) => {
     wasLit.current = lit;
   }, [target]);
 
+  // Declared after the effect that places the glow, so that effect's first run finds this still unset.
+  useLayoutEffect(() => {
+    hydrated.current = true;
+  }, []);
+
   const leave = (href: string): void => setHovered((current) => (current === href ? null : current));
 
   return (
@@ -138,7 +161,7 @@ export const MainNav = ({ navItems }: MainNavProps) => {
               ref={(item) => {
                 itemRefs.current.set(href, item as HTMLLIElement);
               }}
-              className={cn(active && !mounted && STATIC_GLOW)}
+              className={cn(active && !moving && STATIC_GLOW)}
             >
               <AnyLink
                 href={href}
@@ -154,7 +177,7 @@ export const MainNav = ({ navItems }: MainNavProps) => {
           );
         })}
       </ul>
-      {mounted ? (
+      {moving ? (
         <span
           key={appearance}
           data-nav-glow=""
