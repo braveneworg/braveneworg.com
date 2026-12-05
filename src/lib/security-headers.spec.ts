@@ -66,6 +66,11 @@ describe('buildCsp', () => {
     });
   });
 
+  // Without the directive `<object>` and `<embed>` fall back to `default-src 'self'`.
+  it('loads no plugin content, not even from the site', () => {
+    expect(csp.get('object-src')).toBe("'none'");
+  });
+
   it('never allows eval in production', () => {
     expect(csp.get('script-src')).not.toContain('unsafe-eval');
   });
