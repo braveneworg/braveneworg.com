@@ -56,6 +56,21 @@ describe('MediaImage', () => {
     );
   });
 
+  // With `async` the browser may show a frame before the picture is decoded. On PageSpeed Insights' phone the
+  // Work page's first screenshot had arrived and was still painted a frame after the page's first, behind
+  // Next's own script, which then counted against the Largest Contentful Paint.
+  it('decodes an above-the-fold upload with the frame that shows it', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" priority />);
+
+    expect(screen.getByRole('img')).toHaveAttribute('decoding', 'sync');
+  });
+
+  it('decodes any other upload off the frame', () => {
+    render(<MediaImage media={MEDIA} sizes="100vw" />);
+
+    expect(screen.getByRole('img')).toHaveAttribute('decoding', 'async');
+  });
+
   it('loads any other upload lazily', () => {
     render(<MediaImage media={MEDIA} sizes="100vw" />);
 
