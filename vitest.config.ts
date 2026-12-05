@@ -17,6 +17,31 @@ import packageJson from './package.json' with { type: 'json' };
 //   { extends: true, test: { name: 'node-forks', environment: 'node',
 //     pool: 'forks', include: ['**/my-native.spec.ts'] } }
 
+/** The measured source set, written from the project's root: first-party `.ts`/`.tsx` under `src/`. */
+export const COVERAGE_SOURCE_GLOB = 'src/**/*.{ts,tsx}';
+
+/**
+ * tinyglobby's own `escapePath` for POSIX, copied character for character:
+ * it is no direct dependency, and it turns an absolute pattern back into a
+ * relative one by comparing it with the root escaped THIS way.
+ */
+const UNESCAPED_GLOB_SYMBOLS = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|]))/g;
+
+const escapeGlobSymbols = (directory: string): string => directory.replace(UNESCAPED_GLOB_SYMBOLS, String.raw`\$&`);
+
+/**
+ * `coverage.include` for a project at `root`: the source glob, anchored there.
+ *
+ * Vitest matches the glob against each file's ABSOLUTE path and lets it begin
+ * anywhere in that path (`isIncluded` hands picomatch `contains: true`). A
+ * bare `src/**` therefore also matches `…/fix-csp-object-src/next.config.ts`,
+ * from the last three letters of the directory, and every file under a
+ * checkout in `~/src/`: the report then counts `next.config.ts`, `e2e/` and
+ * `scripts/`. Starting the glob at the root leaves it one place to begin.
+ * `scripts/coverage-gate-fixture.spec.ts` runs it in such a checkout.
+ */
+export const coverageInclude = (root: string): string[] => [`${escapeGlobSymbols(root)}/${COVERAGE_SOURCE_GLOB}`];
+
 // https://vitejs.dev/config/
 export default defineConfig((): ViteUserConfig => {
   const withCoverage = process.argv.includes('--coverage');
@@ -172,7 +197,7 @@ export default defineConfig((): ViteUserConfig => {
         // outside it (config, scripts, build output, node_modules) and every
         // other extension (`.js`, `.jsx`, `.cjs`, `.mjs`, `.json`, `.css`) is
         // already unreachable, so excluding it would be decoration.
-        include: ['src/**/*.{ts,tsx}'],
+        include: coverageInclude(import.meta.dirname),
 
         // Vitest 4's `coverageConfigDefaults.exclude` is `[]` — nothing is
         // inherited, so this list is the whole list. An entry earns its place

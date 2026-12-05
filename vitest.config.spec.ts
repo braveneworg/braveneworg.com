@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { ViteUserConfig } from 'vitest/config';
 
 import { parseThresholdsFromConfig } from './scripts/coverage-gate';
-import vitestConfig from './vitest.config';
+import vitestConfig, { COVERAGE_SOURCE_GLOB, coverageInclude } from './vitest.config';
 
 /**
  * The coverage gate has two halves that must agree: the `coverage` block Vitest
@@ -52,11 +52,13 @@ const resolveInclude = (): readonly string[] => {
 };
 
 /**
- * The set of files the coverage report actually measures: `coverage.include`
- * minus `coverage.exclude`, resolved against the real working tree.
+ * The set of files the coverage report actually measures: the source glob
+ * minus `coverage.exclude`, resolved against the real working tree. The glob
+ * is read from the root here; `coverage.include` is the same glob with the
+ * root written in front, which is how Vitest has to be given it.
  */
 const measuredFiles = (exclude: readonly string[]): readonly string[] =>
-  globSync([...resolveInclude()], { cwd: REPO_ROOT, exclude: [...exclude] }).sort();
+  globSync(COVERAGE_SOURCE_GLOB, { cwd: REPO_ROOT, exclude: [...exclude] }).sort();
 
 describe('coverage.thresholds', () => {
   // Exact values, not `toBeGreaterThanOrEqual`. RAISING THE BAR IS MEANT TO FAIL
@@ -91,7 +93,23 @@ describe('coverage.include', () => {
   // becomes unfailable. `scripts/coverage-gate-fixture.spec.ts` proves that
   // failure mode end-to-end against a real child `vitest --coverage`.
   it('names the first-party source set', () => {
-    expect(resolveInclude()).toEqual(['src/**/*.{ts,tsx}']);
+    expect(COVERAGE_SOURCE_GLOB).toBe('src/**/*.{ts,tsx}');
+  });
+
+  // Vitest matches the glob against each file's absolute path and lets it begin
+  // anywhere in it, so a bare `src/**` also matches `…/fix-csp-object-src/
+  // next.config.ts`. `scripts/coverage-gate-fixture.spec.ts` runs a real child
+  // in such a checkout; these pin the shape that run depends on.
+  it('starts the glob at the root it is given', () => {
+    expect(coverageInclude('/work/site')).toEqual(['/work/site/src/**/*.{ts,tsx}']);
+  });
+
+  it('escapes what a glob would read as syntax in the root', () => {
+    expect(coverageInclude('/work/site (copy) [2]')).toEqual([String.raw`/work/site \(copy\) \[2\]/src/**/*.{ts,tsx}`]);
+  });
+
+  it('is anchored at this checkout in the config Vitest runs with', () => {
+    expect(resolveInclude()).toEqual(coverageInclude(REPO_ROOT));
   });
 });
 
@@ -128,15 +146,14 @@ describe('coverage.exclude', () => {
   // that cannot match a `.ts`/`.tsx` file under `src/` excludes nothing from
   // anything. Such entries read as protection that isn't there.
   it('contains no entry that neither removes a file nor guards a future one', () => {
-    const include = [...resolveInclude()];
-    const everySourceFile = globSync(include, { cwd: REPO_ROOT });
+    const everySourceFile = globSync(COVERAGE_SOURCE_GLOB, { cwd: REPO_ROOT });
 
     const inert = resolveExclude().filter((entry) => {
       if (GUARD_GLOBS.has(entry)) {
         return false;
       }
 
-      return globSync(include, { cwd: REPO_ROOT, exclude: [entry] }).length === everySourceFile.length;
+      return globSync(COVERAGE_SOURCE_GLOB, { cwd: REPO_ROOT, exclude: [entry] }).length === everySourceFile.length;
     });
 
     expect(inert).toEqual([]);
