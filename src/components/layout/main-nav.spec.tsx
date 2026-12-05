@@ -21,6 +21,9 @@ let step = 120;
 const ITEM_WIDTH = 80;
 const ITEM_HEIGHT = 24;
 
+// How many times a list item's box has been read: each read makes the browser lay the page out first.
+let reads = 0;
+
 const indexOf = (element: HTMLElement): number =>
   element.parentElement ? [...element.parentElement.children].indexOf(element) : -1;
 
@@ -42,7 +45,13 @@ const layOut = (): (() => void) => {
     Object.defineProperty(HTMLElement.prototype, name, {
       configurable: true,
       get(this: HTMLElement) {
-        return this.tagName === 'LI' ? size(this) : 0;
+        if (this.tagName !== 'LI') {
+          return 0;
+        }
+
+        reads += 1;
+
+        return size(this);
       },
     });
   }
@@ -56,15 +65,68 @@ const layOut = (): (() => void) => {
   };
 };
 
+/**
+ * The browser's part of a `ResizeObserver`: it reports an item once the page has been laid out. Nothing is
+ * reported here until a test lays the page out.
+ */
+class LayoutObserver {
+  static readonly live = new Set<LayoutObserver>();
+
+  private readonly report: () => void;
+
+  private observing = false;
+
+  constructor(report: () => void) {
+    this.report = report;
+    LayoutObserver.live.add(this);
+  }
+
+  observe(): void {
+    this.observing = true;
+  }
+
+  unobserve(): void {
+    this.observing = false;
+  }
+
+  disconnect(): void {
+    LayoutObserver.live.delete(this);
+  }
+
+  deliver(): void {
+    if (this.observing) {
+      this.report();
+    }
+  }
+}
+
+/** The browser lays the page out and every observer reports its item. */
+const layOutPage = (): void => {
+  act(() => {
+    for (const observer of LayoutObserver.live) {
+      observer.deliver();
+    }
+  });
+};
+
 const glow = (): HTMLElement | null =>
   screen.getByRole('navigation', { name: 'Main' }).querySelector('[data-nav-glow]');
 
 const positionOf = (element: HTMLElement | null): string[] =>
   ['--glow-x', '--glow-y', '--glow-w', '--glow-h'].map((name) => element?.style.getPropertyValue(name) ?? '');
 
-const renderNav = (pathname: string): ReturnType<typeof userEvent.setup> => {
+interface RenderNavOptions {
+  /** Whether the browser has laid the page out since the nav mounted. `false` stops at the moment of hydration. */
+  laidOut?: boolean;
+}
+
+const renderNav = (pathname: string, { laidOut = true }: RenderNavOptions = {}): ReturnType<typeof userEvent.setup> => {
   vi.mocked(usePathname).mockReturnValue(pathname);
   render(<MainNav navItems={NAV} />);
+
+  if (laidOut) {
+    layOutPage();
+  }
 
   return userEvent.setup();
 };
@@ -77,10 +139,16 @@ describe('MainNav', () => {
 
   beforeEach(() => {
     step = 120;
+    reads = 0;
     restoreLayout = layOut();
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
   });
 
-  afterEach(() => restoreLayout());
+  afterEach(() => {
+    restoreLayout();
+    LayoutObserver.live.clear();
+    vi.unstubAllGlobals();
+  });
 
   it('lists the nav items in order', () => {
     renderNav('/');
@@ -145,9 +213,38 @@ describe('MainNav', () => {
     expect([items, html.includes('data-nav-glow')]).toEqual([[false, true, false], false]);
   });
 
-  // Once mounted, one moving element takes over from the item's own glow, so
-  // the two never show at once.
-  it('hands the glow to one moving element once mounted', () => {
+  // Reading an item's box makes the browser lay the whole page out there and then. While the page hydrates
+  // that is the middle of Next's own work, before the first frame on a slow phone: PageSpeed Insights reported
+  // it as a forced reflow of 30 ms. The first placing waits for the browser's own layout instead.
+  it('reads no layout while it mounts', () => {
+    renderNav('/work', { laidOut: false });
+
+    expect(reads).toBe(0);
+  });
+
+  // Between hydration and the browser's layout the moving glow has no box yet, so the item still draws its own.
+  it('leaves the current page its own glow until the browser has laid the page out', () => {
+    renderNav('/work', { laidOut: false });
+
+    const items = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('listitem');
+
+    expect([items.map((item) => item.className.includes('before:nav-glow')), glow()]).toEqual([
+      [false, true, false],
+      null,
+    ]);
+  });
+
+  it('measures a hovered item at once, with no layout to wait for', async () => {
+    const user = renderNav('/work', { laidOut: false });
+
+    await user.hover(link('About'));
+
+    expect(positionOf(glow())).toEqual(['240px', '0px', '80px', '24px']);
+  });
+
+  // Once its item is measured, one moving element takes over from the item's
+  // own glow, so the two never show at once.
+  it('hands the glow to one moving element once its item is measured', () => {
     renderNav('/work');
 
     const items = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('listitem');
