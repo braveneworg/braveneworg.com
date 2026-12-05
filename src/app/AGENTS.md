@@ -66,6 +66,14 @@ so that nothing under `app/` is anything but routing.
   See `docs/lessons/tooling/pagespeed-gives-a-phone-page-one-prompt-frame.md`.
   See `docs/lessons/tooling/a-preloaded-font-held-the-phones-first-frame.md`.
   See `docs/lessons/testing/a-layout-shift-read-on-a-mac-was-not-the-phones.md`.
+- PageSpeed's phone score falls two to three points whenever Next's main
+  script starts before the largest paint, so nothing of ours stands
+  between the two: an above-the-fold upload is decoded with its frame
+  (`MediaImage`, `priority`), a component reads no box as it mounts (it
+  waits for a `ResizeObserver`'s first report, as `MainNav` does), and no
+  module a client chunk can hold does costly work as it loads.
+  See `docs/lessons/tooling/pagespeed-counts-scripts-run-before-the-largest-paint.md`.
+  See `docs/lessons/react-nextjs/a-box-read-at-mount-laid-the-page-out-during-hydration.md`.
 
 ## Accessibility and performance budgets
 
