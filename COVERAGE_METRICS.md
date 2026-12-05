@@ -30,7 +30,10 @@ Tracks test coverage for this project.
 
 ## What is measured
 
-`vitest.config.ts` sets `coverage.include: ['src/**/*.{ts,tsx}']`. **Do not remove
+`vitest.config.ts` sets `coverage.include` to `src/**/*.{ts,tsx}` with the
+checkout's own root written in front (`coverageInclude`). Vitest matches the
+glob anywhere in a file's absolute path, so the bare glob also counted every
+file of a checkout whose path holds a directory ending in `src`. **Do not remove
 it.** Without `include`, the v8 provider reports only files that a test happened
 to load, so an untested module is absent from the report rather than scored 0% —
 and every threshold below becomes unfailable. That was the case until this was

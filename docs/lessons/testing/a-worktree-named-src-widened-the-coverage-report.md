@@ -51,3 +51,21 @@ again, in a glob. A pattern written as if from the project's root is
 matched against whatever path the tool holds, and the checkout's own name
 is part of that path. A change named after a directory the project already
 has (`src`, `e2e`, `scripts`) is the name most likely to match.
+
+## Since the glob starts at the root (2026-12-04)
+
+`coverage.include` is now `coverageInclude(root)` (`vitest.config.ts`): the
+same glob with the checkout's root written in front, its glob characters
+escaped. A directory ending in `src`, or a clone under `~/src/`, no longer
+widens the report, and `scripts/coverage-gate-fixture.spec.ts` runs a real
+child Vitest in both a `…-src` directory and one named with parentheses
+and brackets. The first and third rules above have nothing left to catch.
+The second stands: read the file column before the percentages.
+
+- A glob handed to Vitest's coverage is written from the root it is given,
+  never bare. `coverage.exclude` is matched the same way, anywhere in the
+  path, so an entry there is checked against a path that holds its words
+  before it is trusted.
+- A spec that runs a child in the temp directory names it by its real path
+  (`realpathSync`): on macOS `/var` is a link to `/private/var`, and a glob
+  anchored at the link matches no file the child reports.
