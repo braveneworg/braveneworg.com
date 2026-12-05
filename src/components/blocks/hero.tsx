@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import Link from 'next/link';
+
+import { ArrowRight } from 'lucide-react';
+
 import { AnyLink } from '@/components/ui/any-link';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
@@ -86,17 +90,23 @@ const publishedCaseStudy = (caseStudy: HeroBlock['imageCaseStudy']): CaseStudy |
   typeof caseStudy === 'object' && caseStudy !== null && caseStudy._status === 'published' ? caseStudy : null;
 
 /**
- * The case study link: from the phone screenshot to the case study about the site it pictures. It stands above the
- * frame, which is always inside the navy band, so it is the white button, outlined in white when focused.
+ * The case study link: from the phone screenshot to the case study about the site it pictures. A white link,
+ * underlined only under the pointer and closed by the arrow (owner request, 2026-12-04; it was the white button for
+ * a day). It stands above the frame, which is always inside the navy band, so white reads and the focus outline is
+ * white. Its path is built here and cannot leave the site, so it is a plain link. 24px tall, the height the band's
+ * start is worked out from.
  */
 const CaseStudyLink = ({ caseStudy }: { caseStudy: CaseStudy }) => (
-  <Button href={caseStudyPath(caseStudy.slug)} size="sm" variant="white">
-    {/* One inline box, so the button's flex layout keeps the spaces between the words. */}
+  <Link
+    href={caseStudyPath(caseStudy.slug)}
+    className="text-15 inline-flex min-h-6 items-center gap-1 font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+  >
+    {/* One inline box, so the flex layout keeps the spaces around the screen-reader text. */}
     <span>
       Read the <span className="sr-only">{caseStudy.client} </span>case study
-      <span aria-hidden="true"> →</span>
     </span>
-  </Button>
+    <ArrowRight aria-hidden="true" size={16} className="shrink-0" />
+  </Link>
 );
 
 /** Where the hero stands, which decides how its phone meets the band's bottom edge. */
@@ -213,17 +223,6 @@ const HeroPhone = ({ image, imagePlaceholder, imageWebsite, caseStudy, hang, eve
   </div>
 );
 
-/** What heads the phone's column: there is no column, the frame, or the case study link above the frame. */
-type ColumnHead = 'none' | 'frame' | 'link';
-
-const columnHead = (framed: boolean, caseStudy: CaseStudy | null): ColumnHead => {
-  if (!framed) {
-    return 'none';
-  }
-
-  return caseStudy ? 'link' : 'frame';
-};
-
 /**
  * The band's vertical padding. The wedge overlays the bottom 72px from md up (40px on a phone), so the bottom
  * padding is what keeps the text above it. On the landing page the phone hangs over the deeper wedge; when the
@@ -231,22 +230,19 @@ const columnHead = (framed: boolean, caseStudy: CaseStudy | null): ColumnHead =>
  * On any other page the bottom padding is the same with or without a phone: the phone's margin alone shortens the
  * band. With a phone the band starts sooner there too, 40px under the header from md up: the phone's column sets
  * the band's height, so every pixel above the frame pushes the page's content down by one. The case study link
- * above the frame is 56px of that (the 44px button and a 12px gap), 20px more than the live site link that stood
- * there before it, so with it the band starts 20px under the header and the frame stays where it was. The landing
- * page is not held to the fold and keeps its start.
+ * above the frame is 36px of that (the 24px link and a 12px gap). A taller link there needs a sooner start, or it
+ * pushes the Services packages under the fold of a laptop.
  */
-const bandPadding = ({ landing, overlapped }: Standing, head: ColumnHead): string => {
+const bandPadding = ({ landing, overlapped }: Standing, framed: boolean): string => {
   if (landing) {
     return 'pb-14 md:pt-14 md:pb-8';
   }
 
-  const start = head === 'link' ? 'md:pt-5' : 'md:pt-10';
-
   if (overlapped) {
-    return cn('pb-12 md:pb-20', start);
+    return 'pb-12 md:pt-10 md:pb-20';
   }
 
-  return head === 'none' ? 'pb-14 md:pt-14 md:pb-18' : cn('pb-14 md:pb-18', start);
+  return framed ? 'pb-14 md:pt-10 md:pb-18' : 'pb-14 md:pt-14 md:pb-18';
 };
 
 interface HeadlineProps {
@@ -329,7 +325,6 @@ export const Hero = ({
     </Text>
   ) : null;
   const caseStudy = publishedCaseStudy(imageCaseStudy);
-  const head = columnHead(framed, caseStudy);
   const hang = framed
     ? phoneHang({ landing, overlapped }, { captioned: hasLiveSiteLink(imageWebsite), everyWidth: phoneAtEveryWidth })
     : NO_HANG;
@@ -348,7 +343,9 @@ export const Hero = ({
         hang.below
       )}
     >
-      <Container className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }, head))}>
+      <Container
+        className={cn('flex flex-wrap items-center gap-12 pt-9', bandPadding({ landing, overlapped }, framed))}
+      >
         <div className={textColumn(landing)}>
           <Opener location={location} eyebrow={eyebrow} />
           {landing ? (

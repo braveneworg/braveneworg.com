@@ -243,18 +243,20 @@ the pointer and for text on a navy band.
   128px above the frame's foot at every width.
 - **Links around the phone screenshot.** Owner request (2026-11-10): the
   boards draw the phone alone. The hero links the case study above the
-  frame, as the white button, and names the pictured site below it with the
-  live site link ("ncpsweb.com ↗", a new tab). That order is the owner's
-  (2026-12-04); until then the live site link stood above the frame and the
-  button below it. The button is always inside the navy band. The live site
-  link stands under the frame's foot, on the white the phone hangs into, so
-  it is the accent blue there, not white. In the case-study band, where the
-  phone is lifted over the edge, the live site link stands after the button
-  in the text column instead. Both hero links are in the frame's column, so
-  they take room, and they hide with the frame below `md`. Off the home
-  page the band starts 20px under the header when the button is there, not
-  40px: the button is 20px taller than the link that stood above the frame
-  before it, and the frame and the page's content stay where they were. The
+  frame and names the pictured site below it with the live site link
+  ("ncpsweb.com ↗", a new tab). That order is the owner's (2026-12-04);
+  until then the live site link stood above the frame and the case study
+  link below it, as the white button. Above the frame the case study link
+  is a white link ("Read the case study →"), underlined only under the
+  pointer and closed by the arrow icon (owner request, 2026-12-04): it is
+  always inside the navy band. The live site link stands under the frame's
+  foot, on the white the phone hangs into, so it is the accent blue there,
+  not white. In the case-study band, where the phone is lifted over the
+  edge, the live site link stands after the button in the text column
+  instead. Both hero links are in the frame's column, so they take room,
+  and they hide with the frame below `md`. Each is 24px tall with 12px
+  between it and the frame, so the band starts 40px under the header with
+  the case study link as without it. The
   hero's `imageWebsite` and `imageCaseStudy` fields carry the two links; an
   empty field or an unpublished case study shows nothing. Since 2026-11-14
   every seeded hero that shows a phone carries both (owner rule): Home,
