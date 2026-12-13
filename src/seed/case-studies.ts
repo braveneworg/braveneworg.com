@@ -4,17 +4,20 @@
 
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import {
+  FAKE_FOUR,
+  FAKE_FOUR_DESKTOP,
+  FAKE_FOUR_SCREENSHOT,
+  MKELLEY33,
+  MKELLEY33_DESKTOP,
+  MKELLEY33_SCREENSHOT,
+  NCPS,
+  NCPS_DESKTOP,
+  NCPS_SCREENSHOT,
+} from './catalogue';
 import { idsFor, type SeedIds } from './refs';
 
 export type CaseStudySeed = RequiredDataFromCollectionSlug<'case-studies'>;
-
-const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
-const MKELLEY33_SCREENSHOT = 'mkelley33-2026-11-30-phone.webp';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
-
-const NCPS_DESKTOP = 'ncpsweb-desktop-2026-11-30.webp';
-const MKELLEY33_DESKTOP = 'mkelley33-2026-11-30-desktop.webp';
-const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 
 // From the business plan's "Case studies" section. Nothing here is invented:
 // the before/after numbers and the owner quotes do not exist yet. Each hero
@@ -32,7 +35,7 @@ const FAKE_FOUR_DESKTOP = 'fakefourrecords-desktop-2.webp';
 export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[] => [
   {
     title: 'North Carolina Pro Services',
-    slug: 'north-carolina-pro-services',
+    slug: NCPS,
     client: 'North Carolina Pro Services',
     website: 'https://ncpsweb.com',
     summary:
@@ -59,7 +62,7 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
   },
   {
     title: 'mkelley33.com',
-    slug: 'mkelley33',
+    slug: MKELLEY33,
     client: 'Michaux Kelley',
     website: 'https://mkelley33.com',
     summary:
@@ -83,7 +86,7 @@ export const buildCaseStudies = ({ media }: { media: SeedIds }): CaseStudySeed[]
     // the staging site of the redesign (owner, 2026-11-10): the public site is still fakefourinc.com, and this
     // moves there with the About hero's link once the redesign launches.
     title: 'Fake Four Inc.',
-    slug: 'fake-four-inc',
+    slug: FAKE_FOUR,
     client: 'Fake Four Inc.',
     website: 'https://fakefourrecords.com',
     summary:

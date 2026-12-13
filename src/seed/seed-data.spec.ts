@@ -5,7 +5,6 @@
 import { existsSync } from 'node:fs';
 
 import { formatDate } from '@/lib/format-date';
-import { formatUsd } from '@/lib/format-usd';
 import { isOutsideLink } from '@/lib/outside-link';
 import { PLAN_PRICES, resolvePriceTokens } from '@/lib/price-tokens';
 
@@ -19,6 +18,7 @@ import { mediaSeeds } from './media';
 import { buildPages, type SeedRefs } from './pages';
 import { buildPosts } from './posts';
 import { pricingSeed } from './pricing';
+import { seedViolations } from './seed-invariants';
 import { serviceSeeds } from './services';
 import { siteSettingsSeed } from './site-settings';
 import { buildTowns } from './towns';
@@ -120,6 +120,29 @@ describe('the business plan', () => {
   });
 });
 
+/**
+ * The rules that hold whatever the copy says: prices by token, links by
+ * path, the towns apart, every description a result can show, every
+ * photograph of a town credited. `seed-invariants.spec.ts` shows each one
+ * able to fail; this is the seed held to all of them.
+ */
+describe('the seed', () => {
+  it('keeps every rule a seed set must', () => {
+    expect(
+      seedViolations({
+        services: serviceSeeds,
+        pages: buildPages(fakeRefs()),
+        posts: buildPosts({ categories: ids(categorySeeds.map(({ slug }) => slug)) }),
+        towns: buildTowns({ caseStudies: ids(['north-carolina-pro-services']), media: mediaIds() }),
+        caseStudies: caseStudySeeds,
+        media: mediaSeeds,
+        mediaIds: mediaIds(),
+        globals: [siteSettingsSeed, headerSeed, footerSeed],
+      })
+    ).toEqual([]);
+  });
+});
+
 describe('service seeds', () => {
   it('seeds the four products and the Care Plan, in plan order', () => {
     expect(serviceSeeds.map(({ slug }) => slug)).toEqual(Object.keys(PLAN));
@@ -179,37 +202,6 @@ describe('price settings', () => {
   // database starts at the plan's prices, and a changed price survives.
   it('are left out of the seed, so a re-seed never undoes a price the owner changed', () => {
     expect(Object.keys(pricingSeed)).toEqual(['addOns']);
-  });
-
-  const seededCopy = (): string =>
-    JSON.stringify([
-      serviceSeeds,
-      buildPages(fakeRefs()),
-      buildPosts({ categories: ids(categorySeeds.map(({ slug }) => slug)) }),
-      siteSettingsSeed,
-      headerSeed,
-      footerSeed,
-    ]);
-
-  /** `$250` is stated by "is $250." but not by an add-on's "$2,500" or by "$250,000". */
-  const states = (copy: string, amount: string): boolean =>
-    copy
-      .split(amount)
-      .slice(1)
-      .some((rest) => !/^[\d,]/.test(rest));
-
-  it('are never stated as a number in seeded copy', () => {
-    const copy = seededCopy();
-
-    expect(
-      Object.values(PLAN_PRICES)
-        .map(formatUsd)
-        .filter((amount) => states(copy, amount))
-    ).toEqual([]);
-  });
-
-  it('are named only by tokens the Pricing global has', () => {
-    expect(atPlanPrices(seededCopy())).not.toContain('{{');
   });
 });
 
@@ -289,58 +281,6 @@ describe('town seeds', () => {
     ]);
   });
 
-  // Six pages that differ by the town's name alone read to a search engine as one page six times. The intro
-  // was each page's description in a search result until the owner wrote every town one of its own
-  // (2026-11-21), so the intro is held to naming its town and no longer to a result's length.
-  it('introduce every town in a sentence of its own that names it', () => {
-    expect(towns.filter(({ name, intro }) => !intro?.includes(name)).map(({ slug }) => slug)).toEqual([]);
-  });
-
-  it('give every town a search title and a description of its own that name it', () => {
-    const named = towns.filter(
-      ({ name, meta }) => (meta?.title ?? '').includes(name) && (meta?.description ?? '').includes(name)
-    );
-
-    expect({
-      named: named.length,
-      titles: new Set(towns.map(({ meta }) => meta?.title)).size,
-      descriptions: new Set(towns.map(({ meta }) => meta?.description)).size,
-    }).toEqual({ named: towns.length, titles: towns.length, descriptions: towns.length });
-  });
-
-  // A title or a description is one line in a result: a space at either end is a slip of the keyboard.
-  it('keep every search title and description trimmed', () => {
-    expect(
-      towns
-        .flatMap(({ meta }) => [meta?.title ?? '', meta?.description ?? ''])
-        .filter((value) => value !== value.trim())
-    ).toEqual([]);
-  });
-
-  it('introduce no two towns alike', () => {
-    expect(new Set(towns.map(({ intro }) => intro)).size).toBe(towns.length);
-  });
-
-  it("head every town's own copy with a heading of its own", () => {
-    expect(new Set(towns.map(({ localHeading }) => localHeading).filter(Boolean)).size).toBe(towns.length);
-  });
-
-  it('write every town at least two paragraphs that are about it', () => {
-    expect(
-      towns.filter(({ name, localBody }) => {
-        const paragraphs = paragraphsOf(localBody);
-
-        return paragraphs.length < 2 || !paragraphs.join(' ').includes(name);
-      })
-    ).toEqual([]);
-  });
-
-  it('give no two towns the same paragraph', () => {
-    const all = towns.flatMap(({ localBody }) => paragraphsOf(localBody));
-
-    expect(new Set(all).size).toBe(all.length);
-  });
-
   // The owner's copy (mirrored 2026-11-21) points to local businesses whose websites do it well, and says
   // of each town's that they are someone else's work. An outside link opens a new tab because of where it
   // goes (`isOutsideLink`), so the node states the address and nothing about a tab.
@@ -386,35 +326,12 @@ describe('town seeds', () => {
     ]);
   });
 
-  // Asterisks typed for bold in the editor stay asterisks on the page.
-  it('leave no Markdown in the copy', () => {
-    expect(towns.flatMap(({ localBody }) => paragraphsOf(localBody)).filter((text) => text.includes('**'))).toEqual([]);
-  });
-
   it.each(TOWNS.map((name) => ({ name, slug: name.toLowerCase().replace(' ', '-') })))(
     'picture $name twice, the town and then a neighborhood, each captioned with its name',
     ({ name, slug }) => {
       expect(photosOf(slug).map(({ caption }) => caption.includes(name))).toEqual([true, true]);
     }
   );
-
-  // Every one is someone else's photograph, from Wikimedia Commons, under a licence that asks for credit.
-  it('credit every photograph of a town to its author, its licence and its source', () => {
-    const townPhotoIds = new Set(towns.flatMap(({ photos }) => (photos ?? []).map(({ image }) => image)));
-    const townPhotos = mediaSeeds.filter(({ filename }) => townPhotoIds.has(`${filename}-id`));
-
-    expect(
-      townPhotos
-        .filter(
-          ({ credit }) =>
-            !credit?.author ||
-            !credit.license ||
-            !credit.licenseUrl?.startsWith('https://') ||
-            !credit.sourceUrl?.startsWith('https://commons.wikimedia.org/wiki/File:')
-        )
-        .map(({ filename }) => filename)
-    ).toEqual([]);
-  });
 
   it('use twelve photographs, none of them twice', () => {
     expect(new Set(towns.flatMap(({ photos }) => (photos ?? []).map(({ image }) => image))).size).toBe(12);
@@ -1363,12 +1280,6 @@ describe('post seeds', () => {
       ]);
     });
   });
-
-  // The editor leaves a non-breaking space beside a link or a bold run. The seed writes ordinary spaces, as it
-  // does for the towns.
-  it('hold no non-breaking space', () => {
-    expect(posts.filter(({ content, excerpt }) => `${excerpt}${textOf(content)}`.includes('\u00A0'))).toEqual([]);
-  });
 });
 
 /**
@@ -1379,7 +1290,6 @@ describe('post seeds', () => {
 describe('what a search result shows', () => {
   const TITLE_SUFFIX = ' | Brave New Org, LLC';
   const TITLE_LIMIT = 60;
-  const DESCRIPTION_LENGTH = { min: 70, max: 160 };
 
   const searchTitle = ({ title, meta }: { title: string; meta?: { title?: string | null } }): string =>
     `${meta?.title || title}${TITLE_SUFFIX}`;
@@ -1389,26 +1299,6 @@ describe('what a search result shows', () => {
 
   const pages = buildPages(fakeRefs());
   const posts = buildPosts({ categories: ids(['for-owners']) });
-
-  it.each(pages.map(({ slug, meta }) => ({ slug, description: meta?.description ?? '' })))(
-    'describes the $slug page in a sentence or two',
-    ({ description }) => {
-      expect({
-        longEnough: description.length >= DESCRIPTION_LENGTH.min,
-        shortEnough: description.length <= DESCRIPTION_LENGTH.max,
-      }).toEqual({ longEnough: true, shortEnough: true });
-    }
-  );
-
-  it('gives no two pages the same description', () => {
-    const descriptions = pages.map(({ meta }) => meta?.description);
-
-    expect(new Set(descriptions).size).toBe(descriptions.length);
-  });
-
-  it('titles every package within what a result shows', () => {
-    expect(tooLong(serviceSeeds)).toEqual([]);
-  });
 
   // "Rebuild" and "Launch Site" are this business's names for its packages; nobody searches for them.
   it('titles every package with the word people search for', () => {
@@ -1426,27 +1316,6 @@ describe('what a search result shows', () => {
       'Your Website at Launch: Why Updates and Backups Matter | Brave New Org, LLC',
       'How We Get Your Business Found in Local Search and Beyond | Brave New Org, LLC',
     ]);
-  });
-
-  // Without a description of its own a document is described by its summary, its excerpt or its intro.
-  it('describes every package, case study, town and article within what a result shows', () => {
-    const described = [
-      ...serviceSeeds.map(({ slug, meta, summary }) => ({ slug, description: meta?.description || summary })),
-      ...caseStudySeeds.map(({ slug, meta, summary }) => ({ slug, description: meta?.description || summary })),
-      ...buildTowns({ caseStudies: ids(['north-carolina-pro-services']), media: mediaIds() }).map(
-        ({ slug, meta, intro }) => ({ slug, description: meta?.description || intro || '' })
-      ),
-      ...posts.map(({ slug, meta, excerpt }) => ({ slug, description: meta?.description || excerpt })),
-    ];
-
-    expect(
-      described
-        .filter(
-          ({ description }) =>
-            description.length < DESCRIPTION_LENGTH.min || description.length > DESCRIPTION_LENGTH.max
-        )
-        .map(({ slug, description }) => `${slug}: ${description.length}`)
-    ).toEqual([]);
   });
 
   // The accessibility article's description is the owner's, with the line break they typed in the admin.
