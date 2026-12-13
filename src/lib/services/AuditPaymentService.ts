@@ -4,9 +4,8 @@
 
 import 'server-only';
 
-import type Stripe from 'stripe';
-
 import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
+import type { ConfirmedPayment } from '@/lib/checkout-session';
 import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
@@ -18,7 +17,7 @@ import { CheckoutService, type NewSession, type Payable } from '@/lib/services/C
 import { EmailService } from '@/lib/services/EmailService';
 import type { AuditRequest } from '@/payload-types';
 
-export type RecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-request';
+export type RecordOutcome = 'recorded' | 'already-recorded' | 'unknown-request';
 
 /**
  * The audit's price is the `auditPrice` setting in the Pricing global, the
@@ -149,19 +148,13 @@ const bill = async (payToken: string): Promise<AuditBill | null> => {
 
 /**
  * The webhook's write, and the only path that turns an Audit Request into a
- * Paid Audit. Idempotent on the request: Stripe retries, and a request that
+ * Paid Audit: what a completed session collected, as `CheckoutService` read
+ * it. Idempotent on the request: Stripe retries, and a request that
  * is already paid is left alone. The emails follow the write and never undo
  * it; a failed send is logged.
  */
-const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: string): Promise<RecordOutcome> => {
-  const completed = CheckoutService.completed(session, paidAt);
-
-  if (!completed || !('auditRequestId' in completed.owner)) {
-    return 'ignored';
-  }
-
-  const { owner, payment } = completed;
-  const request = await AuditRequestsRepository.findById(owner.auditRequestId);
+const recordPayment = async (auditRequestId: string, payment: ConfirmedPayment): Promise<RecordOutcome> => {
+  const request = await AuditRequestsRepository.findById(auditRequestId);
 
   if (!request) {
     return 'unknown-request';
@@ -172,7 +165,7 @@ const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: 
   }
 
   const paid = await AuditRequestsRepository.recordPayment(request.id, payment);
-  const options = { amount: payment.amount, paidAt };
+  const options = { amount: payment.amount, paidAt: payment.paidAt };
   const sends = await Promise.allSettled([
     EmailService.sendRequesterPaidConfirmation(paid, options),
     EmailService.sendOwnerPaidNotification(paid, options),
@@ -189,4 +182,4 @@ const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: 
   return 'recorded';
 };
 
-export const AuditPaymentService = { price, startCheckout, state, bill, recordCompletedSession };
+export const AuditPaymentService = { price, startCheckout, state, bill, recordPayment };

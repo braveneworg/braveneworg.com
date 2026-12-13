@@ -4,9 +4,7 @@
 
 import 'server-only';
 
-import type Stripe from 'stripe';
-
-import type { SettledKind } from '@/lib/checkout-session';
+import type { ConfirmedPayment, SettledKind } from '@/lib/checkout-session';
 import { invoiceView } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type InvoicePaymentState, totalOf } from '@/lib/invoicing';
 import { logger } from '@/lib/logger';
@@ -25,7 +23,7 @@ import type { Invoice } from '@/payload-types';
  * for an invoice that was already paid another way or had been cancelled:
  * the invoice is left as it was and the owner is warned.
  */
-export type InvoiceRecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-invoice' | 'not-payable';
+export type InvoiceRecordOutcome = 'recorded' | 'already-recorded' | 'unknown-invoice' | 'not-payable';
 
 /** What the client's Apply came to: the code was taken, the code is not valid, or the invoice takes none. */
 export type PromoApplication = { kind: 'applied' } | { kind: 'invalid' } | { kind: 'closed' };
@@ -159,12 +157,11 @@ const applyPromo = async (token: string, input: string): Promise<PromoApplicatio
   return { kind: 'applied' };
 };
 
-interface Collected {
-  /** US dollars, as Stripe totalled it. */
-  amount: number;
-  /** ISO 8601, from the webhook event. */
-  paidAt: string;
-}
+/** As much of a payment as the owner's notice states: what Stripe totalled, and when the event says it was paid. */
+const collectedOf = ({ amount, paidAt }: ConfirmedPayment): Pick<ConfirmedPayment, 'amount' | 'paidAt'> => ({
+  amount,
+  paidAt,
+});
 
 /** The emails that follow a payment. They never undo the write; a failed send is logged. */
 const sendAll = async (invoiceId: string, sends: Promise<void>[]): Promise<void> => {
@@ -186,18 +183,18 @@ const publicEmail = async (): Promise<string> => (await GlobalsRepository.siteSe
  * real, so nothing is written over what the owner did; it is logged, and
  * the owner is told at the public email what to do about it.
  */
-const warnNotPayable = async (invoice: Invoice, checkoutSessionId: string, collected: Collected): Promise<void> => {
+const warnNotPayable = async (invoice: Invoice, payment: ConfirmedPayment): Promise<void> => {
   logger.error('Stripe collected an invoice that was not payable', {
     invoiceId: invoice.id,
-    checkoutSessionId,
+    checkoutSessionId: payment.checkoutSessionId,
     status: invoice.status,
   });
   await sendAll(invoice.id, [
     publicEmail().then((to) =>
-      EmailService.sendInvoicePaidNotice(invoiceView(invoice, collected.paidAt), {
+      EmailService.sendInvoicePaidNotice(invoiceView(invoice, payment.paidAt), {
         to,
         replyTo: invoice.clientEmail,
-        ...collected,
+        ...collectedOf(payment),
         conflict: invoice.status === 'paid' ? 'paid' : 'cancelled',
       })
     ),
@@ -214,18 +211,8 @@ const paidBy = ({ status, payment }: Invoice, checkoutSessionId: string): boolea
  * Stripe retries. An invoice that is no longer `sent` is never written over.
  * The client's receipt and the owner's notice follow the write.
  */
-const recordCompletedSession = async (
-  session: Stripe.Checkout.Session,
-  paidAt: string
-): Promise<InvoiceRecordOutcome> => {
-  const completed = CheckoutService.completed(session, paidAt);
-
-  if (!completed || !('invoiceId' in completed.owner)) {
-    return 'ignored';
-  }
-
-  const { owner, payment } = completed;
-  const invoice = await InvoicesRepository.findById(owner.invoiceId);
+const recordPayment = async (invoiceId: string, payment: ConfirmedPayment): Promise<InvoiceRecordOutcome> => {
+  const invoice = await InvoicesRepository.findById(invoiceId);
 
   if (!invoice) {
     return 'unknown-invoice';
@@ -235,10 +222,8 @@ const recordCompletedSession = async (
     return 'already-recorded';
   }
 
-  const collected: Collected = { amount: payment.amount, paidAt };
-
   if (invoice.status !== 'sent') {
-    await warnNotPayable(invoice, payment.checkoutSessionId, collected);
+    await warnNotPayable(invoice, payment);
 
     return 'not-payable';
   }
@@ -247,7 +232,7 @@ const recordCompletedSession = async (
     status: 'paid',
     payment: { method: 'stripe', ...payment },
   });
-  const view = invoiceView(paid, paidAt);
+  const view = invoiceView(paid, payment.paidAt);
 
   await sendAll(paid.id, [
     EmailService.sendInvoiceReceipt(view, {
@@ -255,18 +240,11 @@ const recordCompletedSession = async (
       url: absoluteUrl(invoicePath(paid.token ?? '')),
     }),
     publicEmail().then((to) =>
-      EmailService.sendInvoicePaidNotice(view, { to, replyTo: paid.clientEmail, ...collected })
+      EmailService.sendInvoicePaidNotice(view, { to, replyTo: paid.clientEmail, ...collectedOf(payment) })
     ),
   ]);
 
   return 'recorded';
 };
 
-export const InvoicePaymentService = {
-  standing,
-  startCheckout,
-  state,
-  closeCheckout,
-  applyPromo,
-  recordCompletedSession,
-};
+export const InvoicePaymentService = { standing, startCheckout, state, closeCheckout, applyPromo, recordPayment };
