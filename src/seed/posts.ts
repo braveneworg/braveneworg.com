@@ -460,7 +460,7 @@ const LOCAL_SEARCH_POST: PostSeed = {
 /**
  * Launch copy, not seeded content: the seed writes a post once and never
  * updates it, so the admin owns every article from its first publish on
- * (`CONTEXT.md`, "Launch copy"). All four posts are published on the live
+ * (`GLOSSARY.md`, "Launch copy"). All four posts are published on the live
  * site, so a new database starts with them published too, in the order of
  * their dates. A post the owner has not published yet is written here as a
  * draft, for them to date and publish.

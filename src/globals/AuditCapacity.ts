@@ -41,7 +41,7 @@ const readStanding: FieldHook = async ({ data, req, context }) => {
 
 /**
  * How many Paid Audits the owner takes on at once (Audit capacity in
- * CONTEXT.md), and what a visitor reads while every slot is held. Unlike the
+ * GLOSSARY.md), and what a visitor reads while every slot is held. Unlike the
  * other globals it is closed to the public: the site reads it through the
  * Local API, past the access rules. It is not seeded: the limit starts at
  * its default and is the owner's to change.

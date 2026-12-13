@@ -27,6 +27,41 @@ The Vercel Blob bucket that holds the media files for one environment.
 Each environment has its own.
 _Avoid_: bucket, CDN, storage
 
+### The business and what it sells
+
+**Legal name**:
+"Brave New Org, LLC", the name the business is written by wherever copy
+written here names it. The header's logo and brand alone say "Brave New
+Org", and the Owner's own wording is never changed to add it.
+_Avoid_: company name, brand name, BNO
+
+**Website Audit**:
+The fixed-fee service a visitor asks for with an audit request: the Owner
+reviews their website and records a video of what they found. Its fee is the
+audit price setting.
+_Avoid_: free audit, site review, consultation
+
+**Package**:
+One of the three fixed-scope website projects the business sells: Launch
+Site, Rebuild and Growth Site. Each has a price setting and is billed by
+invoice.
+_Avoid_: plan, tier, product, offering
+
+**Care Plan**:
+The monthly upkeep a client can take after a package, at one of two tiers,
+Essential and Plus, each with a price setting.
+_Avoid_: maintenance plan, retainer, subscription
+
+**Town page**:
+The page for one town the business serves, with copy and photographs that
+are that town's own and no other's.
+_Avoid_: location page, landing page, city page
+
+**Case study**:
+The story of one client's website: what was wrong, what was built and what
+came of it, with a phone screenshot of the result. The Work page lists them.
+_Avoid_: portfolio item, project, work sample
+
 ### Seed
 
 **Seeded content**:
@@ -206,6 +241,37 @@ A form's decision about a submission that carried no Turnstile token
 quote form, the contact form, the request-a-code form and the waitlist form
 refuse.
 _Avoid_: No-JS mode, fallback, captcha bypass
+
+### Analytics
+
+**Consent**:
+A visitor's answer to the banner that asks whether Google Analytics may
+run: allow or refuse. Nothing is requested from Google before a yes, and the
+visitor can change the answer from the footer.
+_Avoid_: cookie consent, opt-in, tracking permission
+
+**Key event**:
+One of the ten things a visitor does that the site tells Google Analytics
+about, by name alone: a press on a phone, email, audit or quote link, a lead
+form the site accepted, or a paid audit fee. Sent only after consent.
+_Avoid_: conversion, goal, tracking event
+
+### Page layout
+
+**Band**:
+One full-width strip of a page, with a ground of its own. A page is a stack
+of bands, and the band that holds the page's heading comes first.
+_Avoid_: section, row, strip, panel
+
+**Hang**:
+The part of a hero's phone screenshot that crosses the bottom edge of its
+band and lies over the band below, which makes room beside it.
+_Avoid_: overlap, overflow, bleed
+
+**Fold**:
+The bottom edge of what a visitor sees before scrolling. On every page but
+the home page, the first content after the heading's band starts above it.
+_Avoid_: viewport bottom, first screen
 
 ### Header
 

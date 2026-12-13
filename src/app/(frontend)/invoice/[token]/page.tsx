@@ -52,7 +52,7 @@ const checkoutSettings = async (token: string): Promise<InvoiceCheckoutSettings 
 };
 
 /**
- * The invoice page (CONTEXT.md): where a client reads an invoice and pays
+ * The invoice page (GLOSSARY.md): where a client reads an invoice and pays
  * it, reached only by the link their email carries, and where a
  * redirect-based payment method returns. The page reads no invoice and works
  * out nothing itself: `DocumentPageService` answers what to show. It is in

@@ -32,7 +32,7 @@ import type { Estimate, Invoice } from '@/payload-types';
  * from an estimate. The collections' field access closes a sent document to
  * the admin and the API, so these are the only writes it ever gets, and the
  * rules of each are stated here and nowhere else. The words are the
- * glossary's (`CONTEXT.md`, "Invoicing").
+ * glossary's (`GLOSSARY.md`, "Invoicing").
  *
  * Every function answers the owner in words: what was done, or why nothing
  * was. The caller has already checked that an admin is asking.

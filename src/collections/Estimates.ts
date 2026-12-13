@@ -27,7 +27,7 @@ const preview = ({ token }: Record<string, unknown>): string | null =>
 
 /**
  * What the owner expects a job to cost, sent before the work is agreed (an
- * Estimate in CONTEXT.md). Never payable: it has no date due, takes no promo
+ * Estimate in GLOSSARY.md). Never payable: it has no date due, takes no promo
  * code and records no payment, and the site records no acceptance. Closed
  * and fixed once sent exactly as an invoice is (`Invoices.ts`).
  */

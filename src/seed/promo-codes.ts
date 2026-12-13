@@ -77,7 +77,7 @@ export const codesIn = (list: PromoCodeList, shapes: readonly PromoCodeShape[]):
  *
  * Launch copy, not seeded content: the seed creates a code once and never
  * touches it again, so switching one off, offering one or editing a ladder
- * in the admin survives every re-seed (`CONTEXT.md`, "Launch copy").
+ * in the admin survives every re-seed (`GLOSSARY.md`, "Launch copy").
  */
 export const promoCodeSeedsFrom = (
   lists: readonly PromoCodeList[],

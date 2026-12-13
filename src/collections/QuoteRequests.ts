@@ -16,7 +16,7 @@ import { fullName } from '@/lib/full-name';
 const writeFullName: FieldHook = ({ siblingData, originalDoc }) => fullName({ ...originalDoc, ...siblingData });
 
 /**
- * Leads from the `/quote` form (a Quote Request in CONTEXT.md): what a
+ * Leads from the `/quote` form (a Quote Request in GLOSSARY.md): what a
  * visitor wants for their website, in their own words. Closed to everyone
  * without an admin session: the server action writes through the Local API
  * with `overrideAccess: true`, so the REST and GraphQL endpoints never
