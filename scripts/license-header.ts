@@ -44,6 +44,8 @@ export const SEED_MACHINERY = [
   'promo-codes.ts',
   'promo-code-shapes.ts',
   'promo-code-draw.ts',
+  'seed-invariants.ts',
+  'seed-town-invariants.ts',
 ] as const;
 
 const SEED_DIRECTORY = 'src/seed/';

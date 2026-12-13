@@ -474,6 +474,8 @@ describe('the measured source set', () => {
       'src/seed/promo-codes.ts',
       'src/seed/refs.ts',
       'src/seed/run.ts',
+      'src/seed/seed-invariants.ts',
+      'src/seed/seed-town-invariants.ts',
       'src/seed/services.ts',
       'src/seed/site-settings.ts',
       'src/seed/towns.ts',
