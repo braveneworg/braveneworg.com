@@ -300,6 +300,18 @@ the money has not settled) or paid. Only the Stripe webhook moves a request
 to paid. A Paid Audit is an audit request whose payment state is paid.
 _Avoid_: payment status, standing, checkout status
 
+**Payable**:
+Something the site takes a payment for through Stripe: an audit request,
+for its fee, or an invoice. It has an **Amount owed**, and at most one
+**Checkout** open at a time.
+_Avoid_: order, charge, billable, purchase
+
+**Checkout**:
+The card form a payable is paid through, drawn on the site by Stripe, and
+the Stripe session behind it. It is shut before anything changes what it
+would charge, and a payable that is paid or settling is never given one.
+_Avoid_: payment form, cart, pay modal, checkout page
+
 **Amount owed**:
 What is still to be paid. For an unpaid audit request: the audit price
 setting now, less the percent its promo code fixed at submission. For an
