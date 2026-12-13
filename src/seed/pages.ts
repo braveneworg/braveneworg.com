@@ -4,9 +4,19 @@
 
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { AUDIT_CTA } from '@/lib/audit-cta';
 import { priceToken } from '@/lib/price-tokens';
 import type { QuoteBandBlock } from '@/payload-types';
 
+import {
+  FAKE_FOUR,
+  FAKE_FOUR_SCREENSHOT,
+  HEADSHOT,
+  MKELLEY33,
+  MKELLEY33_SCREENSHOT,
+  NCPS,
+  NCPS_SCREENSHOT,
+} from './catalogue';
 import { privacyPolicy, termsOfService } from './legal';
 import { bold, paragraph, paragraphs, richText } from './lexical';
 import { idsFor, type SeedIds } from './refs';
@@ -22,14 +32,6 @@ export interface SeedRefs {
   media: SeedIds;
 }
 
-const AUDIT_CTA = { label: 'Request a website audit', href: '/audit' };
-const NCPS = 'north-carolina-pro-services';
-const MKELLEY33 = 'mkelley33';
-const FAKE_FOUR = 'fake-four-inc';
-const NCPS_SCREENSHOT = 'ncpsweb-phone-2026-11-30.png';
-const FAKE_FOUR_SCREENSHOT = 'fakefourrecords-mobile-1.webp';
-const MKELLEY33_SCREENSHOT = 'mkelley33-2026-11-30-phone.webp';
-const HEADSHOT = '2026-20-31-headshot.jpg';
 /** The owner's eyebrow line, on the home, about and contact heroes. */
 const EYEBROW = 'Serving the Triangle, surrounding communities, and beyond';
 const FEATURED_SERVICES = ['launch-site', 'rebuild', 'growth-site'];

@@ -458,6 +458,7 @@ describe('the measured source set', () => {
       'src/lib/webpack-deployment-cache.ts',
       'src/proxy.ts',
       'src/seed/case-studies.ts',
+      'src/seed/catalogue.ts',
       'src/seed/categories.ts',
       'src/seed/footer.ts',
       'src/seed/header.ts',

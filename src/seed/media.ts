@@ -2,6 +2,16 @@
  * This file is the site's content, not code, and is not covered by the
  * Mozilla Public License 2.0. See NOTICE.md. */
 
+import {
+  FAKE_FOUR_DESKTOP,
+  FAKE_FOUR_SCREENSHOT,
+  HEADSHOT,
+  MKELLEY33_DESKTOP,
+  MKELLEY33_SCREENSHOT,
+  NCPS_DESKTOP,
+  NCPS_SCREENSHOT,
+} from './catalogue';
+
 /** What a photograph's licence asks to be shown with it (the Media document's `credit` group). */
 export interface MediaCredit {
   author: string;
@@ -159,21 +169,21 @@ const townPhotos: MediaSeed[] = [
 // resolved here would run inside webpack, where `import.meta.dirname` is
 // undefined. `media-files.ts` resolves the files for the seed.
 export const mediaSeeds: MediaSeed[] = [
-  { filename: 'ncpsweb-phone-2026-11-30.png', alt: 'ncpsweb.com screenshot' },
+  { filename: NCPS_SCREENSHOT, alt: 'ncpsweb.com screenshot' },
   // The owner's own WebP upload, under the name the database gave it (the
   // `-1` is Payload's, for a second file of that name). The file name is the
   // key a re-seed matches on, so it is never tidied.
-  { filename: 'fakefourrecords-mobile-1.webp', alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
-  { filename: '2026-20-31-headshot.jpg', alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
+  { filename: FAKE_FOUR_SCREENSHOT, alt: 'Redesign and development of Fake Four Inc. (Work in Progress)' },
+  { filename: HEADSHOT, alt: 'Michaux Kelley, Founder and Principal Engineer of Brave New Org, LLC' },
   // The Services hero's screenshot. The alt text is the owner's, written for the upload this capture replaces: a
   // capture of the whole page, 13212 rows tall, of which the phone frame shows the first 2340.
-  { filename: 'mkelley33-2026-11-30-phone.webp', alt: 'My professional development website' },
+  { filename: MKELLEY33_SCREENSHOT, alt: 'My professional development website' },
   // The same three sites on a desktop, for the Work page: the two captures,
   // each under the alt text the owner gave the upload it replaced, then the
   // owner's upload of Fake Four (mirrored 2026-11-15). The `-2` is Payload's,
   // for a third file of that name.
-  { filename: 'ncpsweb-desktop-2026-11-30.webp', alt: 'NCPS desktop site image' },
-  { filename: 'mkelley33-2026-11-30-desktop.webp', alt: 'mkelley33.com my professional development site' },
-  { filename: 'fakefourrecords-desktop-2.webp', alt: 'Fake Four Inc. (WIP) record label site' },
+  { filename: NCPS_DESKTOP, alt: 'NCPS desktop site image' },
+  { filename: MKELLEY33_DESKTOP, alt: 'mkelley33.com my professional development site' },
+  { filename: FAKE_FOUR_DESKTOP, alt: 'Fake Four Inc. (WIP) record label site' },
   ...townPhotos,
 ];
