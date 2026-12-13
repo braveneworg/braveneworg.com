@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import type { RecordedMethod } from '@/lib/invoicing';
 import { logger } from '@/lib/logger';
 import { EstimatesRepository } from '@/lib/repositories/EstimatesRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
@@ -11,7 +12,7 @@ import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import type { Estimate, Invoice, SiteSetting } from '@/payload-types';
 
-import { InvoicingService } from './InvoicingService';
+import { type InvoicingResult, InvoicingService } from './InvoicingService';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('server-only', () => ({}));
@@ -91,10 +92,31 @@ const estimateIs = (estimate: Estimate | null): void => {
 const invoiceWrites = (): number => vi.mocked(InvoicesRepository.update).mock.calls.length;
 const estimateWrites = (): number => vi.mocked(EstimatesRepository.update).mock.calls.length;
 
+// The clock is handed in, so no test moves the system's.
+const AT = new Date(NOW);
+const sendInvoice = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'send', kind: 'invoice', id }, AT);
+const sendInvoiceAgain = (id: string, email?: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'send-again', kind: 'invoice', id, email }, AT);
+const cancelInvoice = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'cancel', kind: 'invoice', id }, AT);
+const duplicateInvoice = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'duplicate', kind: 'invoice', id }, AT);
+const recordPayment = (id: string, payment: { method: RecordedMethod; day: string }): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'record-payment', id, ...payment }, AT);
+const sendEstimate = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'send', kind: 'estimate', id }, AT);
+const sendEstimateAgain = (id: string, email?: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'send-again', kind: 'estimate', id, email }, AT);
+const cancelEstimate = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'cancel', kind: 'estimate', id }, AT);
+const duplicateEstimate = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'duplicate', kind: 'estimate', id }, AT);
+const invoiceFromEstimate = (id: string): Promise<InvoicingResult> =>
+  InvoicingService.perform({ action: 'invoice-from-estimate', id }, AT);
+
 describe('InvoicingService', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(NOW));
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.example.com');
     vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue(SETTINGS);
     invoiceIs(DRAFT);
@@ -120,14 +142,13 @@ describe('InvoicingService', () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 
   describe('sendInvoice', () => {
     // The stamp: the moment, who it is from as Site settings read now, and the day it is due.
     it('marks the draft sent, stamped with the moment, the sender and a date due seven days on', async () => {
-      await InvoicingService.sendInvoice('i1');
+      await sendInvoice('i1');
 
       expect(InvoicesRepository.update).toHaveBeenCalledWith('i1', {
         status: 'sent',
@@ -140,13 +161,13 @@ describe('InvoicingService', () => {
     it('keeps the date due the owner set before sending', async () => {
       invoiceIs({ ...DRAFT, dateDue: '2026-12-15T12:00:00.000Z' });
 
-      await InvoicingService.sendInvoice('i1');
+      await sendInvoice('i1');
 
       expect(vi.mocked(InvoicesRepository.update).mock.calls[0]?.[1].dateDue).toBe('2026-12-15T12:00:00.000Z');
     });
 
     it('emails the invoice to the client, with the link to its page', async () => {
-      await InvoicingService.sendInvoice('i1');
+      await sendInvoice('i1');
 
       expect(vi.mocked(EmailService.sendInvoice).mock.calls[0]).toEqual([
         expect.objectContaining({ number: 'INV-1001', status: 'sent', from: SENDER, total: 1575.5 }),
@@ -155,7 +176,7 @@ describe('InvoicingService', () => {
     });
 
     it('tells the owner it went', async () => {
-      expect(await InvoicingService.sendInvoice('i1')).toEqual({
+      expect(await sendInvoice('i1')).toEqual({
         ok: true,
         message: 'INV-1001 was sent to casey@example.com.',
       });
@@ -165,7 +186,7 @@ describe('InvoicingService', () => {
     it('takes the promo code the owner placed, at what it is worth against the total', async () => {
       invoiceIs({ ...DRAFT, promoCode: 'TWKWTMC' });
 
-      await InvoicingService.sendInvoice('i1');
+      await sendInvoice('i1');
 
       expect({
         quoted: vi.mocked(PromoCodeService.quote).mock.calls[0],
@@ -174,7 +195,7 @@ describe('InvoicingService', () => {
     });
 
     it('asks about no code for an invoice the owner placed none on', async () => {
-      await InvoicingService.sendInvoice('i1');
+      await sendInvoice('i1');
 
       expect(vi.mocked(PromoCodeService.quote).mock.calls.length).toBe(0);
     });
@@ -184,7 +205,7 @@ describe('InvoicingService', () => {
       invoiceIs({ ...DRAFT, promoCode: 'TWKWTMC' });
       vi.mocked(PromoCodeService.quote).mockResolvedValue(null);
 
-      expect({ result: await InvoicingService.sendInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await sendInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: {
           ok: false,
           message:
@@ -198,7 +219,7 @@ describe('InvoicingService', () => {
     it('refuses to send until the owner’s name is in Site settings', async () => {
       vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ ...SETTINGS, ownerName: '' });
 
-      expect({ result: await InvoicingService.sendInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await sendInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: {
           ok: false,
           message: 'Add your name in Site settings first: a document names you as the person to contact.',
@@ -210,7 +231,7 @@ describe('InvoicingService', () => {
     it('refuses to send an invoice that comes to nothing', async () => {
       invoiceIs({ ...DRAFT, lineItems: [{ description: 'To be agreed', amount: 0 }] });
 
-      expect({ result: await InvoicingService.sendInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await sendInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: { ok: false, message: 'Give the line items a cost first: INV-1001 comes to nothing.' },
         written: 0,
       });
@@ -224,7 +245,7 @@ describe('InvoicingService', () => {
       invoiceIs(invoice);
 
       expect({
-        result: await InvoicingService.sendInvoice('i1'),
+        result: await sendInvoice('i1'),
         written: invoiceWrites(),
         emails: vi.mocked(EmailService.sendInvoice).mock.calls.length,
       }).toEqual({
@@ -237,7 +258,7 @@ describe('InvoicingService', () => {
     it('says so when the invoice no longer exists', async () => {
       invoiceIs(null);
 
-      expect(await InvoicingService.sendInvoice('i1')).toEqual({
+      expect(await sendInvoice('i1')).toEqual({
         ok: false,
         message: 'That invoice no longer exists.',
       });
@@ -248,7 +269,7 @@ describe('InvoicingService', () => {
     it('says the invoice is sent but not delivered when the email fails, and logs why', async () => {
       vi.mocked(EmailService.sendInvoice).mockRejectedValue(new Error('Resend: down'));
 
-      const result = await InvoicingService.sendInvoice('i1');
+      const result = await sendInvoice('i1');
 
       expect({ result, written: invoiceWrites(), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
         result: {
@@ -269,7 +290,7 @@ describe('InvoicingService', () => {
 
     // Send again re-delivers a sent document unchanged, and does not move the date sent.
     it('emails the invoice as it stands and writes nothing', async () => {
-      const result = await InvoicingService.sendInvoiceAgain('i1');
+      const result = await sendInvoiceAgain('i1');
 
       expect({
         result,
@@ -287,7 +308,7 @@ describe('InvoicingService', () => {
 
     // The one thing about a sent document the owner may correct: where it goes.
     it('sends to a corrected address, and keeps it on the invoice', async () => {
-      const result = await InvoicingService.sendInvoiceAgain('i1', 'casey@example.org');
+      const result = await sendInvoiceAgain('i1', 'casey@example.org');
 
       expect({
         result,
@@ -301,7 +322,7 @@ describe('InvoicingService', () => {
     });
 
     it('writes nothing when the address given is the one it has', async () => {
-      await InvoicingService.sendInvoiceAgain('i1', 'casey@example.com');
+      await sendInvoiceAgain('i1', 'casey@example.com');
 
       expect(invoiceWrites()).toBe(0);
     });
@@ -314,7 +335,7 @@ describe('InvoicingService', () => {
       invoiceIs(invoice);
 
       expect({
-        result: await InvoicingService.sendInvoiceAgain('i1'),
+        result: await sendInvoiceAgain('i1'),
         emails: vi.mocked(EmailService.sendInvoice).mock.calls.length,
       }).toEqual({
         result: { ok: false, message: 'Only a sent, unpaid invoice is sent again.' },
@@ -325,7 +346,7 @@ describe('InvoicingService', () => {
     it('says so when the email fails', async () => {
       vi.mocked(EmailService.sendInvoice).mockRejectedValue(new Error('Resend: down'));
 
-      expect(await InvoicingService.sendInvoiceAgain('i1')).toEqual({
+      expect(await sendInvoiceAgain('i1')).toEqual({
         ok: false,
         message: 'The email to casey@example.com failed. INV-1001 is unchanged: try again.',
       });
@@ -338,7 +359,7 @@ describe('InvoicingService', () => {
     });
 
     it('marks a sent invoice cancelled', async () => {
-      const result = await InvoicingService.cancelInvoice('i1');
+      const result = await cancelInvoice('i1');
 
       expect({ result, written: vi.mocked(InvoicesRepository.update).mock.calls[0] }).toEqual({
         result: {
@@ -351,7 +372,7 @@ describe('InvoicingService', () => {
 
     // An open card form could still take money for an invoice that has been withdrawn.
     it('shuts the card form before cancelling', async () => {
-      await InvoicingService.cancelInvoice('i1');
+      await cancelInvoice('i1');
 
       expect(InvoicePaymentService.closeCheckout).toHaveBeenCalledWith(SENT);
     });
@@ -359,7 +380,7 @@ describe('InvoicingService', () => {
     it('refuses while Stripe has the invoice’s money or is settling it, and changes nothing', async () => {
       vi.mocked(InvoicePaymentService.closeCheckout).mockResolvedValue('collected');
 
-      expect({ result: await InvoicingService.cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: {
           ok: false,
           message: 'Stripe has collected INV-1001, or is settling it. Reload in a moment: it will show as paid.',
@@ -371,7 +392,7 @@ describe('InvoicingService', () => {
     it('refuses to cancel a paid invoice', async () => {
       invoiceIs(PAID);
 
-      expect({ result: await InvoicingService.cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: { ok: false, message: 'A paid invoice cannot be cancelled.' },
         written: 0,
       });
@@ -383,7 +404,7 @@ describe('InvoicingService', () => {
     ])('refuses to cancel %s', async (_, invoice) => {
       invoiceIs(invoice);
 
-      expect({ result: await InvoicingService.cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
+      expect({ result: await cancelInvoice('i1'), written: invoiceWrites() }).toEqual({
         result: { ok: false, message: 'Only a sent invoice is cancelled. A draft is deleted.' },
         written: 0,
       });
@@ -397,7 +418,7 @@ describe('InvoicingService', () => {
 
     // A sent document is corrected this way and no other: cancelled, then sent again as a new one.
     it('makes a new draft with the same client, lines and placed code, and nothing sending stamped', async () => {
-      await InvoicingService.duplicateInvoice('i1');
+      await duplicateInvoice('i1');
 
       expect(InvoicesRepository.create).toHaveBeenCalledWith({
         status: 'draft',
@@ -413,7 +434,7 @@ describe('InvoicingService', () => {
     });
 
     it('names the new draft, which has a number of its own, and where to open it', async () => {
-      expect(await InvoicingService.duplicateInvoice('i1')).toEqual({
+      expect(await duplicateInvoice('i1')).toEqual({
         ok: true,
         message: 'INV-1002 is a new draft with the lines of INV-1001.',
         open: { collection: 'invoices', id: 'i2' },
@@ -423,7 +444,7 @@ describe('InvoicingService', () => {
     it('carries the estimate over when the read populated it', async () => {
       invoiceIs({ ...CANCELLED, estimate: ESTIMATE_SENT });
 
-      await InvoicingService.duplicateInvoice('i1');
+      await duplicateInvoice('i1');
 
       expect(vi.mocked(InvoicesRepository.create).mock.calls[0]?.[0].estimate).toBe('e1');
     });
@@ -431,7 +452,7 @@ describe('InvoicingService', () => {
     it('carries over no code and no estimate for an invoice that had neither', async () => {
       invoiceIs(CANCELLED);
 
-      await InvoicingService.duplicateInvoice('i1');
+      await duplicateInvoice('i1');
 
       expect(Object.keys(vi.mocked(InvoicesRepository.create).mock.calls[0]?.[0] ?? {})).toEqual([
         'status',
@@ -449,7 +470,7 @@ describe('InvoicingService', () => {
       invoiceIs(invoice);
 
       expect({
-        result: await InvoicingService.duplicateInvoice('i1'),
+        result: await duplicateInvoice('i1'),
         created: vi.mocked(InvoicesRepository.create).mock.calls.length,
       }).toEqual({ result: { ok: false, message: 'Only a cancelled invoice is duplicated.' }, created: 0 });
     });
@@ -464,7 +485,7 @@ describe('InvoicingService', () => {
 
     // The second of the two writes that turn an invoice paid.
     it('marks the invoice paid, by the method and on the day the owner gives, for what was owed', async () => {
-      await InvoicingService.recordPayment('i1', CHECK);
+      await recordPayment('i1', CHECK);
 
       expect(InvoicesRepository.update).toHaveBeenCalledWith('i1', {
         status: 'paid',
@@ -475,14 +496,14 @@ describe('InvoicingService', () => {
     it('records what was owed after the promo code the invoice took', async () => {
       invoiceIs({ ...SENT, promo: { code: 'TWKWTMC', percent: 20 } });
 
-      await InvoicingService.recordPayment('i1', CHECK);
+      await recordPayment('i1', CHECK);
 
       expect(vi.mocked(InvoicesRepository.update).mock.calls[0]?.[1].payment?.amount).toBe(1260.4);
     });
 
     // The client is sent a receipt whether Stripe collected or the owner recorded. The owner is told nothing.
     it('sends the client their receipt', async () => {
-      await InvoicingService.recordPayment('i1', CHECK);
+      await recordPayment('i1', CHECK);
 
       expect(vi.mocked(EmailService.sendInvoiceReceipt).mock.calls[0]).toEqual([
         expect.objectContaining({
@@ -495,7 +516,7 @@ describe('InvoicingService', () => {
     });
 
     it('tells the owner it is done', async () => {
-      expect(await InvoicingService.recordPayment('i1', CHECK)).toEqual({
+      expect(await recordPayment('i1', CHECK)).toEqual({
         ok: true,
         message: 'INV-1001 is marked paid. A receipt went to casey@example.com.',
       });
@@ -503,7 +524,7 @@ describe('InvoicingService', () => {
 
     // The invoice page must stop asking for payment: an open card form is shut first.
     it('shuts the card form before recording', async () => {
-      await InvoicingService.recordPayment('i1', CHECK);
+      await recordPayment('i1', CHECK);
 
       expect(InvoicePaymentService.closeCheckout).toHaveBeenCalledWith(SENT);
     });
@@ -512,7 +533,7 @@ describe('InvoicingService', () => {
     it('refuses while Stripe has the invoice’s money or is settling it, and changes nothing', async () => {
       vi.mocked(InvoicePaymentService.closeCheckout).mockResolvedValue('collected');
 
-      expect({ result: await InvoicingService.recordPayment('i1', CHECK), written: invoiceWrites() }).toEqual({
+      expect({ result: await recordPayment('i1', CHECK), written: invoiceWrites() }).toEqual({
         result: {
           ok: false,
           message: 'Stripe has collected INV-1001, or is settling it. Reload in a moment: it will show as paid.',
@@ -523,13 +544,13 @@ describe('InvoicingService', () => {
 
     it('refuses a day that has not come yet', async () => {
       expect({
-        result: await InvoicingService.recordPayment('i1', { method: 'cash', day: '2026-11-23' }),
+        result: await recordPayment('i1', { method: 'cash', day: '2026-11-23' }),
         written: invoiceWrites(),
       }).toEqual({ result: { ok: false, message: 'The payment date cannot be in the future.' }, written: 0 });
     });
 
     it('takes today, as Wake Forest counts it', async () => {
-      expect((await InvoicingService.recordPayment('i1', { method: 'cash', day: '2026-11-22' })).ok).toBe(true);
+      expect((await recordPayment('i1', { method: 'cash', day: '2026-11-22' })).ok).toBe(true);
     });
 
     it.each([
@@ -539,7 +560,7 @@ describe('InvoicingService', () => {
     ])('refuses for %s', async (_, invoice) => {
       invoiceIs(invoice);
 
-      expect({ result: await InvoicingService.recordPayment('i1', CHECK), written: invoiceWrites() }).toEqual({
+      expect({ result: await recordPayment('i1', CHECK), written: invoiceWrites() }).toEqual({
         result: { ok: false, message: 'A payment is recorded on a sent, unpaid invoice only.' },
         written: 0,
       });
@@ -548,7 +569,7 @@ describe('InvoicingService', () => {
     it('says the invoice is paid but the receipt failed when the email fails', async () => {
       vi.mocked(EmailService.sendInvoiceReceipt).mockRejectedValue(new Error('Resend: down'));
 
-      expect(await InvoicingService.recordPayment('i1', CHECK)).toEqual({
+      expect(await recordPayment('i1', CHECK)).toEqual({
         ok: false,
         message: 'INV-1001 is marked paid, but the receipt to casey@example.com failed. Tell them yourself.',
       });
@@ -558,13 +579,13 @@ describe('InvoicingService', () => {
   describe('sendEstimate', () => {
     // An estimate has a date sent and no date due, and takes no promo code.
     it('marks the draft sent, stamped with the moment and the sender, and nothing about paying', async () => {
-      await InvoicingService.sendEstimate('e1');
+      await sendEstimate('e1');
 
       expect(EstimatesRepository.update).toHaveBeenCalledWith('e1', { status: 'sent', dateSent: NOW, from: SENDER });
     });
 
     it('emails the estimate to the client, with the link to its page', async () => {
-      await InvoicingService.sendEstimate('e1');
+      await sendEstimate('e1');
 
       expect(vi.mocked(EmailService.sendEstimate).mock.calls[0]).toEqual([
         expect.objectContaining({ number: 'EST-1003', status: 'sent', from: SENDER, total: 1575.5 }),
@@ -573,7 +594,7 @@ describe('InvoicingService', () => {
     });
 
     it('tells the owner it went', async () => {
-      expect(await InvoicingService.sendEstimate('e1')).toEqual({
+      expect(await sendEstimate('e1')).toEqual({
         ok: true,
         message: 'EST-1003 was sent to casey@example.com.',
       });
@@ -582,7 +603,7 @@ describe('InvoicingService', () => {
     it('refuses to send until the owner’s name is in Site settings', async () => {
       vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ ...SETTINGS, ownerName: null });
 
-      expect({ result: await InvoicingService.sendEstimate('e1'), written: estimateWrites() }).toEqual({
+      expect({ result: await sendEstimate('e1'), written: estimateWrites() }).toEqual({
         result: {
           ok: false,
           message: 'Add your name in Site settings first: a document names you as the person to contact.',
@@ -594,7 +615,7 @@ describe('InvoicingService', () => {
     it('refuses to send an estimate that is no longer a draft', async () => {
       estimateIs(ESTIMATE_SENT);
 
-      expect(await InvoicingService.sendEstimate('e1')).toEqual({
+      expect(await sendEstimate('e1')).toEqual({
         ok: false,
         message: 'Only a draft is sent. EST-1003 is no longer one.',
       });
@@ -603,7 +624,7 @@ describe('InvoicingService', () => {
     it('refuses to send an estimate that comes to nothing', async () => {
       estimateIs({ ...ESTIMATE_DRAFT, lineItems: [] });
 
-      expect(await InvoicingService.sendEstimate('e1')).toEqual({
+      expect(await sendEstimate('e1')).toEqual({
         ok: false,
         message: 'Give the line items a cost first: EST-1003 comes to nothing.',
       });
@@ -612,7 +633,7 @@ describe('InvoicingService', () => {
     it('says so when the estimate no longer exists', async () => {
       estimateIs(null);
 
-      expect(await InvoicingService.sendEstimate('e1')).toEqual({
+      expect(await sendEstimate('e1')).toEqual({
         ok: false,
         message: 'That estimate no longer exists.',
       });
@@ -621,7 +642,7 @@ describe('InvoicingService', () => {
     it('says the estimate is sent but not delivered when the email fails', async () => {
       vi.mocked(EmailService.sendEstimate).mockRejectedValue(new Error('Resend: down'));
 
-      expect(await InvoicingService.sendEstimate('e1')).toEqual({
+      expect(await sendEstimate('e1')).toEqual({
         ok: false,
         message:
           'EST-1003 is sent and its page is live, but the email to casey@example.com failed. Press Send again to deliver it.',
@@ -635,7 +656,7 @@ describe('InvoicingService', () => {
     });
 
     it('emails the estimate as it stands and writes nothing', async () => {
-      const result = await InvoicingService.sendEstimateAgain('e1');
+      const result = await sendEstimateAgain('e1');
 
       expect({
         result,
@@ -649,7 +670,7 @@ describe('InvoicingService', () => {
     });
 
     it('sends to a corrected address, and keeps it on the estimate', async () => {
-      await InvoicingService.sendEstimateAgain('e1', 'casey@example.org');
+      await sendEstimateAgain('e1', 'casey@example.org');
 
       expect({
         written: vi.mocked(EstimatesRepository.update).mock.calls[0],
@@ -660,7 +681,7 @@ describe('InvoicingService', () => {
     it('says so when the email fails', async () => {
       vi.mocked(EmailService.sendEstimate).mockRejectedValue(new Error('Resend: down'));
 
-      expect(await InvoicingService.sendEstimateAgain('e1')).toEqual({
+      expect(await sendEstimateAgain('e1')).toEqual({
         ok: false,
         message: 'The email to casey@example.com failed. EST-1003 is unchanged: try again.',
       });
@@ -672,7 +693,7 @@ describe('InvoicingService', () => {
     ])('refuses for %s', async (_, estimate) => {
       estimateIs(estimate);
 
-      expect(await InvoicingService.sendEstimateAgain('e1')).toEqual({
+      expect(await sendEstimateAgain('e1')).toEqual({
         ok: false,
         message: 'Only a sent estimate is sent again.',
       });
@@ -683,7 +704,7 @@ describe('InvoicingService', () => {
     it('marks a sent estimate cancelled', async () => {
       estimateIs(ESTIMATE_SENT);
 
-      const result = await InvoicingService.cancelEstimate('e1');
+      const result = await cancelEstimate('e1');
 
       expect({ result, written: vi.mocked(EstimatesRepository.update).mock.calls[0] }).toEqual({
         result: { ok: true, message: 'EST-1003 is cancelled. Its page says so.' },
@@ -697,7 +718,7 @@ describe('InvoicingService', () => {
     ])('refuses to cancel %s', async (_, estimate) => {
       estimateIs(estimate);
 
-      expect({ result: await InvoicingService.cancelEstimate('e1'), written: estimateWrites() }).toEqual({
+      expect({ result: await cancelEstimate('e1'), written: estimateWrites() }).toEqual({
         result: { ok: false, message: 'Only a sent estimate is cancelled. A draft is deleted.' },
         written: 0,
       });
@@ -708,7 +729,7 @@ describe('InvoicingService', () => {
     it('makes a new draft with the same client and lines', async () => {
       estimateIs(ESTIMATE_CANCELLED);
 
-      const result = await InvoicingService.duplicateEstimate('e1');
+      const result = await duplicateEstimate('e1');
 
       expect({ result, created: vi.mocked(EstimatesRepository.create).mock.calls[0]?.[0] }).toEqual({
         result: {
@@ -731,7 +752,7 @@ describe('InvoicingService', () => {
     it('refuses for an estimate that was not cancelled', async () => {
       estimateIs(ESTIMATE_SENT);
 
-      expect(await InvoicingService.duplicateEstimate('e1')).toEqual({
+      expect(await duplicateEstimate('e1')).toEqual({
         ok: false,
         message: 'Only a cancelled estimate is duplicated.',
       });
@@ -746,7 +767,7 @@ describe('InvoicingService', () => {
     // An invoice made from an estimate copies its lines (time spent included), the client name and the email,
     // has a number of its own and names the estimate it came from.
     it('makes a draft invoice with the estimate’s client and lines, naming the estimate', async () => {
-      await InvoicingService.invoiceFromEstimate('e1');
+      await invoiceFromEstimate('e1');
 
       expect(InvoicesRepository.create).toHaveBeenCalledWith({
         status: 'draft',
@@ -761,7 +782,7 @@ describe('InvoicingService', () => {
     });
 
     it('names the new draft and where to open it', async () => {
-      expect(await InvoicingService.invoiceFromEstimate('e1')).toEqual({
+      expect(await invoiceFromEstimate('e1')).toEqual({
         ok: true,
         message: 'INV-1002 is a new draft made from EST-1003. Edit its lines, then send it.',
         open: { collection: 'invoices', id: 'i2' },
@@ -770,7 +791,7 @@ describe('InvoicingService', () => {
 
     // The estimate stays as it was sent, and any number of invoices can be made from it.
     it('leaves the estimate as it was', async () => {
-      await InvoicingService.invoiceFromEstimate('e1');
+      await invoiceFromEstimate('e1');
 
       expect(estimateWrites()).toBe(0);
     });
@@ -782,7 +803,7 @@ describe('InvoicingService', () => {
       estimateIs(estimate);
 
       expect({
-        result: await InvoicingService.invoiceFromEstimate('e1'),
+        result: await invoiceFromEstimate('e1'),
         created: vi.mocked(InvoicesRepository.create).mock.calls.length,
       }).toEqual({
         result: { ok: false, message: 'An invoice is made from a sent estimate only.' },

@@ -78,6 +78,14 @@ feature reaches: its collections, pages, actions and components.
   `InvoicingService` (the owner's actions) and `InvoicePaymentService` (the
   client's payment and the webhook), which state every rule once and answer
   the owner in words.
+- Which of the owner's actions a status opens is the lifecycle, one pure
+  table in `src/lib/document-lifecycle.ts`. `InvoicingService.perform`, the
+  service's one entry, refuses from it, and `DocumentActions` draws its
+  buttons from it: a new action or status is a row there first, never a
+  status check in either. Each action is written once for both kinds; what
+  differs between an invoice and an estimate is a `DocumentKind` in
+  `invoicing-kinds.ts`. The service reads no clock: the action hands it the
+  moment.
 - The rules that are pure are in `src/lib/invoicing.ts` (statuses, total,
   date due, overdue, which is worked out and never stored) and
   `src/lib/business-day.ts` (days are counted in Wake Forest).
