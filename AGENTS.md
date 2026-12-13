@@ -85,7 +85,7 @@ live with the code that owns it and hold wherever the feature reaches.
 | [`src/app/AGENTS.md`](src/app/AGENTS.md)                           | Components, forms, styling, accessibility and performance budgets, the fold                  |
 | [`src/components/AGENTS.md`](src/components/AGENTS.md)             | Design system: the boards, orange, the legal name, links, the quote band, blocks             |
 | [`src/lib/AGENTS.md`](src/lib/AGENTS.md)                           | Server Actions, logging, lead forms, quote requests, CSP, indexing, Google Analytics, Sentry |
-| [`src/lib/repositories/AGENTS.md`](src/lib/repositories/AGENTS.md) | Content reads, cache tags, routed collections, price tokens                                  |
+| [`src/lib/repositories/AGENTS.md`](src/lib/repositories/AGENTS.md) | Content reads, closed collections, cache tags, routed collections, price tokens              |
 | [`src/lib/services/AGENTS.md`](src/lib/services/AGENTS.md)         | The Stripe audit fee, audit capacity, invoices and estimates                                 |
 | [`src/collections/AGENTS.md`](src/collections/AGENTS.md)           | Payload setup, generated files, client hints, Payload email, the login challenge             |
 | [`src/seed/AGENTS.md`](src/seed/AGENTS.md)                         | The seed, the owner's copy, rich text links, town pages                                      |

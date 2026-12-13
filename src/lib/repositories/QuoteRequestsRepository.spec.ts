@@ -25,7 +25,12 @@ describe('QuoteRequestsRepository.create', () => {
 
     await QuoteRequestsRepository.create(REQUEST);
 
-    expect(create).toHaveBeenCalledWith({ collection: 'quote-requests', data: REQUEST, overrideAccess: true });
+    expect(create).toHaveBeenCalledWith({
+      collection: 'quote-requests',
+      data: REQUEST,
+      depth: 0,
+      overrideAccess: true,
+    });
   });
 
   it('answers with the stored request', async () => {
