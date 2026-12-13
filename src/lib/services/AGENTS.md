@@ -14,6 +14,14 @@ feature reaches: its collections, pages, actions and components.
   request is stored first; `startAuditCheckout` opens a session, unless
   audits are full; the webhook at `/api/stripe/webhook` is the only writer of
   the request's `payment` group, and `auditPaymentState` only reads.
+- How a payment is taken through Checkout is stated once, in
+  `CheckoutService`, for the audit's fee and for an invoice: where a payment
+  stands (`read`), the one session a payable has open (`sessionFor`),
+  shutting it (`close`) and what a completed session collected
+  (`completed`). A payment service says only what is its payable's own: what
+  it charges, where it remembers its session, what "paid" writes. Never call
+  `StripeService` from one, and Stripe's types go no further than
+  `CheckoutService`, `StripeService` and the webhook route.
 - What "paid" means and what a requester owes are stated once, in the pure
   module `src/lib/audit-payment.ts` (`isPaid`, `PAID`, `amountOwed`): the
   audit slot rule, the admin's Paid column, the submit action and the pay
@@ -59,7 +67,7 @@ feature reaches: its collections, pages, actions and components.
 
 ## Invoices and estimates
 
-- Invoices and estimates (CONTEXT.md, "Invoicing"; why here and not Stripe
+- Invoices and estimates (GLOSSARY.md, "Invoicing"; why here and not Stripe
   Invoicing: `docs/adr/0003-invoicing-in-the-site-over-stripe-invoicing.md`)
   are two collections closed to the public, `invoices` and `estimates`,
   built from the fields in `src/lib/fields/invoicing.ts`.
@@ -70,6 +78,14 @@ feature reaches: its collections, pages, actions and components.
   `InvoicingService` (the owner's actions) and `InvoicePaymentService` (the
   client's payment and the webhook), which state every rule once and answer
   the owner in words.
+- Which of the owner's actions a status opens is the lifecycle, one pure
+  table in `src/lib/document-lifecycle.ts`. `InvoicingService.perform`, the
+  service's one entry, refuses from it, and `DocumentActions` draws its
+  buttons from it: a new action or status is a row there first, never a
+  status check in either. Each action is written once for both kinds; what
+  differs between an invoice and an estimate is a `DocumentKind` in
+  `invoicing-kinds.ts`. The service reads no clock: the action hands it the
+  moment.
 - The rules that are pure are in `src/lib/invoicing.ts` (statuses, total,
   date due, overdue, which is worked out and never stored) and
   `src/lib/business-day.ts` (days are counted in Wake Forest).
@@ -83,7 +99,9 @@ feature reaches: its collections, pages, actions and components.
   payment: both go through `InvoicePaymentService.closeCheckout` or its
   reading of Stripe first, and the webhook never writes over an invoice that
   is no longer `sent`. The webhook tells an invoice's session from an audit's
-  by the id in its metadata (`SessionOwner` in `StripeService`).
+  by the id in its metadata (`SessionOwner` in `StripeService`), which
+  `CheckoutService.completed` reads, and hands the payment to that payable's
+  `recordPayment`.
 - A number comes from a run in `document-numbers`, moved and read back in one
   step of the database (`takeNumber`); never read a counter and then write it.
   See `docs/lessons/payload/a-counter-read-then-written-gave-two-drafts-one-number.md`.

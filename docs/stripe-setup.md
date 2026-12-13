@@ -398,9 +398,10 @@ not on Stripe Invoicing is in
    discount and what was paid.
 2. **Whose payment it is.** The session's metadata carries `invoiceId` where
    an audit's carries `auditRequestId`. The webhook reads which of the two is
-   there and hands the session to the service that owns the write
-   (`InvoicePaymentService.recordCompletedSession`). Nothing else tells an
-   invoice's payment from an audit's.
+   there (`CheckoutService.completed`) and hands what the session collected
+   to the service that owns the write
+   (`InvoicePaymentService.recordPayment`). Nothing else tells an invoice's
+   payment from an audit's.
 3. **Never twice.** A paid invoice is given no session. Neither is one whose
    remembered session Stripe already reports as paid or settling, which
    covers the seconds before the webhook lands. A session that would charge

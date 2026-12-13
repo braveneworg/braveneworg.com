@@ -33,6 +33,8 @@ never preload everything.
   Every feature and bug fix ships with tests.
 - Quality over speed. These guidelines are binding — when code can't comply,
   say so rather than silently working around them.
+- The domain's words are in `GLOSSARY.md`: use them, and add a term there
+  when a new concept is named.
 - Reuse before you create — search for an existing component, type, field, or
   util before adding one. Server Components, Server Actions for mutations, and
   named exports are the default posture.

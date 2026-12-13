@@ -47,7 +47,7 @@ const fields = z.strictObject({
   ladder: z.array(step).min(1).optional(),
 });
 
-/** A flat code is a one-step ladder at its percent (`CONTEXT.md`, "Ladder"). */
+/** A flat code is a one-step ladder at its percent (`GLOSSARY.md`, "Ladder"). */
 const ladderOf = (flat: number | undefined, ladder: LadderStep[] | undefined): LadderStep[] | undefined =>
   flat === undefined ? ladder : [{ redemptions: 1, percent: flat }];
 

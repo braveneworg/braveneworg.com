@@ -11,7 +11,7 @@ import { storedPromo } from '@/lib/promo-code';
  * pages a client reads all state it: the states a document goes through,
  * its number, its total, when it is due and when it is overdue. Types and
  * pure functions only, since the collection configs and client components
- * both import it. The words are the glossary's (`CONTEXT.md`, "Invoicing").
+ * both import it. The words are the glossary's (`GLOSSARY.md`, "Invoicing").
  */
 
 /** An invoice is a draft until it is sent, then sent until it is paid or cancelled. */

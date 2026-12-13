@@ -11,6 +11,17 @@ import type Stripe from 'stripe';
  */
 export type SettledKind = 'paid' | 'processing' | 'unpaid';
 
+/** What a paid Checkout Session collected, as the webhook confirms it and a payable stores it. */
+export interface ConfirmedPayment {
+  checkoutSessionId: string;
+  paymentIntentId: string;
+  customerId: string;
+  /** US dollars, as Stripe totalled it. */
+  amount: number;
+  /** ISO 8601. */
+  paidAt: string;
+}
+
 /** Stripe's view of a Checkout Session, read only. Recording a payment is the webhook's. */
 export const sessionKind = (session: Stripe.Checkout.Session): SettledKind => {
   if (session.payment_status === 'paid') {

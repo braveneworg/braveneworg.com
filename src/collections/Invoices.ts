@@ -47,7 +47,7 @@ const preview = ({ token }: Record<string, unknown>): string | null =>
   typeof token === 'string' && token ? `${process.env.NEXT_PUBLIC_SERVER_URL ?? ''}${invoicePath(token)}` : null;
 
 /**
- * Bills the owner sends a client (an Invoice in CONTEXT.md). Closed to
+ * Bills the owner sends a client (an Invoice in GLOSSARY.md). Closed to
  * everyone without an admin session: the client reads an invoice on the
  * site's own page, through its token.
  *

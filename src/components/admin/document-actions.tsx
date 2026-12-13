@@ -4,139 +4,29 @@
 
 'use client';
 
-import { type ReactNode, useId, useState, useTransition } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import { Button, useConfig, useDocumentInfo, useFormFields, useFormModified } from '@payloadcms/ui';
 
 import { runInvoicingAction } from '@/lib/actions/invoicing';
-import { businessDay } from '@/lib/business-day';
-import type { RecordedMethod } from '@/lib/invoicing';
+import { actionsOpenTo, type OwnerAction } from '@/lib/document-lifecycle';
 import type { InvoicingResult } from '@/lib/services/InvoicingService';
 import type { InvoicingActionInput } from '@/lib/validation/invoicing';
 
 import styles from './document-actions.module.css';
-
-/** The document the panel stands in, as the admin's form describes it. */
-interface Subject {
-  kind: 'invoice' | 'estimate';
-  id: string;
-  number: string;
-  clientEmail: string;
-}
+import { Confirm, RecordPayment, type Runner, SendAgain, type Subject } from './document-questions';
 
 /** Which of the panel's questions is open. One at a time. */
 type Open = 'send' | 'send-again' | 'record-payment' | 'cancel' | null;
 
-interface Runner {
-  run: (input: InvoicingActionInput) => void;
-  pending: boolean;
-}
-
-/** The ways money arrives outside Stripe, as the owner chooses among them. A payment by Stripe is the webhook's. */
-const METHODS: readonly { value: RecordedMethod; label: string }[] = [
-  { value: 'check', label: 'Check' },
-  { value: 'bank-transfer', label: 'Bank transfer' },
-  { value: 'cash', label: 'Cash' },
-];
-
 const asText = (value: unknown): string => (typeof value === 'string' ? value : '');
-
-interface ConfirmProps extends Pick<Runner, 'pending'> {
-  question: string;
-  yes: string;
-  no: string;
-  onYes: () => void;
-  onNo: () => void;
-}
-
-/** A question the owner answers before anything that cannot be taken back. Inline, never a browser dialog. */
-const Confirm = ({ question, yes, no, onYes, onNo, pending }: ConfirmProps) => (
-  <>
-    <p className={styles.words}>{question}</p>
-    <div className={styles.row}>
-      <Button onClick={onYes} disabled={pending}>
-        {yes}
-      </Button>
-      <Button buttonStyle="secondary" onClick={onNo} disabled={pending}>
-        {no}
-      </Button>
-    </div>
-  </>
-);
-
-interface AskProps extends Runner {
-  subject: Subject;
-  onClose: () => void;
-}
-
-/** Send again: the same document, to the address it has or one the owner corrects. */
-const SendAgain = ({ subject: { kind, id, clientEmail }, run, pending, onClose }: AskProps) => {
-  const [email, setEmail] = useState(clientEmail);
-  const inputId = useId();
-
-  return (
-    <div className={styles.row}>
-      <div className={styles.field}>
-        <label htmlFor={inputId}>Send to</label>
-        <input id={inputId} type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-      </div>
-      <Button onClick={() => run({ action: 'send-again', kind, id, email })} disabled={pending}>
-        Send again
-      </Button>
-      <Button buttonStyle="secondary" onClick={onClose} disabled={pending}>
-        Not now
-      </Button>
-    </div>
-  );
-};
-
-/** Record a payment that arrived outside Stripe: how it came, and the day. */
-const RecordPayment = ({ subject: { id, number }, run, pending, onClose }: AskProps) => {
-  const [method, setMethod] = useState<RecordedMethod>('check');
-  const [day, setDay] = useState(() => businessDay(new Date()));
-  const methodId = useId();
-  const dayId = useId();
-
-  return (
-    <>
-      <p className={styles.words}>
-        For money that arrived outside Stripe. It marks {number} paid, stops its page asking for payment and emails the
-        client a receipt.
-      </p>
-      <div className={styles.row}>
-        <div className={styles.field}>
-          <label htmlFor={methodId}>How it came</label>
-          <select
-            id={methodId}
-            value={method}
-            onChange={(event) => setMethod(METHODS.find(({ value }) => value === event.target.value)?.value ?? method)}
-          >
-            {METHODS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor={dayId}>Date it arrived</label>
-          <input id={dayId} type="date" value={day} onChange={(event) => setDay(event.target.value)} />
-        </div>
-        <Button onClick={() => run({ action: 'record-payment', id, method, day })} disabled={pending}>
-          Record payment
-        </Button>
-        <Button buttonStyle="secondary" onClick={onClose} disabled={pending}>
-          Not now
-        </Button>
-      </div>
-    </>
-  );
-};
 
 interface StageProps extends Runner {
   subject: Subject;
+  /** What the lifecycle opens to the document as it stands. */
+  offered: readonly OwnerAction[];
   open: Open;
   setOpen: (open: Open) => void;
 }
@@ -167,7 +57,7 @@ const Draft = ({ subject: { kind, id, number, clientEmail }, run, pending, open,
 };
 
 /** A sent document: send it again or cancel it; an invoice also takes a payment, an estimate gives an invoice. */
-const Sent = ({ subject, run, pending, open, setOpen }: StageProps) => {
+const Sent = ({ subject, offered, run, pending, open, setOpen }: StageProps) => {
   const { kind, id, number } = subject;
   const close = (): void => setOpen(null);
 
@@ -190,53 +80,68 @@ const Sent = ({ subject, run, pending, open, setOpen }: StageProps) => {
     default:
       return (
         <div className={styles.row}>
-          <Button buttonStyle="secondary" onClick={() => setOpen('send-again')} disabled={pending}>
-            Send again…
-          </Button>
-          {kind === 'invoice' ? (
+          {offered.includes('send-again') ? (
+            <Button buttonStyle="secondary" onClick={() => setOpen('send-again')} disabled={pending}>
+              Send again…
+            </Button>
+          ) : null}
+          {offered.includes('record-payment') ? (
             <Button onClick={() => setOpen('record-payment')} disabled={pending}>
               Record a payment…
             </Button>
-          ) : (
+          ) : null}
+          {offered.includes('invoice-from-estimate') ? (
             <Button onClick={() => run({ action: 'invoice-from-estimate', id })} disabled={pending}>
               Make an invoice from it
             </Button>
-          )}
-          <Button buttonStyle="secondary" onClick={() => setOpen('cancel')} disabled={pending}>
-            Cancel…
-          </Button>
+          ) : null}
+          {offered.includes('cancel') ? (
+            <Button buttonStyle="secondary" onClick={() => setOpen('cancel')} disabled={pending}>
+              Cancel…
+            </Button>
+          ) : null}
         </div>
       );
   }
 };
 
-/** What the panel offers for the document's status. */
+/**
+ * What the panel offers a document: whatever the lifecycle opens to it
+ * (`src/lib/document-lifecycle.ts`), and nothing of its own deciding. The
+ * server refuses by the same table.
+ */
 const Stage = (props: StageProps & { status: string }): ReactNode => {
-  const { status, subject, run, pending } = props;
+  const { status, subject, offered, run, pending } = props;
 
-  switch (status) {
-    case 'sent':
-      return <Sent {...props} />;
-    case 'paid':
-      return <p className={styles.words}>{subject.number} is paid. There is nothing more to do here.</p>;
-    case 'cancelled':
-      return (
-        <div className={styles.row}>
-          <Button onClick={() => run({ action: 'duplicate', kind: subject.kind, id: subject.id })} disabled={pending}>
-            Duplicate as a new draft
-          </Button>
-        </div>
-      );
-    default:
-      return <Draft {...props} />;
+  if (offered.includes('send')) {
+    return <Draft {...props} />;
   }
+
+  if (offered.includes('duplicate')) {
+    return (
+      <div className={styles.row}>
+        <Button onClick={() => run({ action: 'duplicate', kind: subject.kind, id: subject.id })} disabled={pending}>
+          Duplicate as a new draft
+        </Button>
+      </div>
+    );
+  }
+
+  if (offered.length > 0) {
+    return <Sent {...props} />;
+  }
+
+  return status === 'paid' && subject.kind === 'invoice' ? (
+    <p className={styles.words}>{subject.number} is paid. There is nothing more to do here.</p>
+  ) : null;
 };
 
 /**
  * The actions of an invoice or an estimate, in the Payload admin: send,
  * send again, cancel, duplicate, record a payment, make an invoice from an
  * estimate. A sent document cannot be edited in the form around this panel,
- * so these buttons are the only things that change one, and each goes
+ * so these buttons are the only things that change one. Which are offered
+ * is the lifecycle's to say, and each goes
  * through the one Server Action, which checks the session and the rule
  * again. Anything that cannot be taken back asks first, inline. After an
  * action the document is drawn again, whatever the answer: a refusal may
@@ -288,7 +193,15 @@ export const DocumentActions = () => {
 
   return (
     <div className={styles.panel}>
-      <Stage status={status} subject={subject} run={run} pending={pending} open={open} setOpen={setOpen} />
+      <Stage
+        status={status}
+        subject={subject}
+        offered={actionsOpenTo(subject.kind, status)}
+        run={run}
+        pending={pending}
+        open={open}
+        setOpen={setOpen}
+      />
       {result ? (
         <p role={result.ok ? 'status' : 'alert'} className={result.ok ? styles.result : styles.refusal}>
           {result.message}

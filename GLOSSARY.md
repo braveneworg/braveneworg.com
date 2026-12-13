@@ -27,6 +27,41 @@ The Vercel Blob bucket that holds the media files for one environment.
 Each environment has its own.
 _Avoid_: bucket, CDN, storage
 
+### The business and what it sells
+
+**Legal name**:
+"Brave New Org, LLC", the name the business is written by wherever copy
+written here names it. The header's logo and brand alone say "Brave New
+Org", and the Owner's own wording is never changed to add it.
+_Avoid_: company name, brand name, BNO
+
+**Website Audit**:
+The fixed-fee service a visitor asks for with an audit request: the Owner
+reviews their website and records a video of what they found. Its fee is the
+audit price setting.
+_Avoid_: free audit, site review, consultation
+
+**Package**:
+One of the three fixed-scope website projects the business sells: Launch
+Site, Rebuild and Growth Site. Each has a price setting and is billed by
+invoice.
+_Avoid_: plan, tier, product, offering
+
+**Care Plan**:
+The monthly upkeep a client can take after a package, at one of two tiers,
+Essential and Plus, each with a price setting.
+_Avoid_: maintenance plan, retainer, subscription
+
+**Town page**:
+The page for one town the business serves, with copy and photographs that
+are that town's own and no other's.
+_Avoid_: location page, landing page, city page
+
+**Case study**:
+The story of one client's website: what was wrong, what was built and what
+came of it, with a phone screenshot of the result. The Work page lists them.
+_Avoid_: portfolio item, project, work sample
+
 ### Seed
 
 **Seeded content**:
@@ -207,6 +242,37 @@ quote form, the contact form, the request-a-code form and the waitlist form
 refuse.
 _Avoid_: No-JS mode, fallback, captcha bypass
 
+### Analytics
+
+**Consent**:
+A visitor's answer to the banner that asks whether Google Analytics may
+run: allow or refuse. Nothing is requested from Google before a yes, and the
+visitor can change the answer from the footer.
+_Avoid_: cookie consent, opt-in, tracking permission
+
+**Key event**:
+One of the ten things a visitor does that the site tells Google Analytics
+about, by name alone: a press on a phone, email, audit or quote link, a lead
+form the site accepted, or a paid audit fee. Sent only after consent.
+_Avoid_: conversion, goal, tracking event
+
+### Page layout
+
+**Band**:
+One full-width strip of a page, with a ground of its own. A page is a stack
+of bands, and the band that holds the page's heading comes first.
+_Avoid_: section, row, strip, panel
+
+**Hang**:
+The part of a hero's phone screenshot that crosses the bottom edge of its
+band and lies over the band below, which makes room beside it.
+_Avoid_: overlap, overflow, bleed
+
+**Fold**:
+The bottom edge of what a visitor sees before scrolling. On every page but
+the home page, the first content after the heading's band starts above it.
+_Avoid_: viewport bottom, first screen
+
 ### Header
 
 **Hairline**:
@@ -233,6 +299,18 @@ Where an audit request's fee stands: unpaid, processing (Checkout finished,
 the money has not settled) or paid. Only the Stripe webhook moves a request
 to paid. A Paid Audit is an audit request whose payment state is paid.
 _Avoid_: payment status, standing, checkout status
+
+**Payable**:
+Something the site takes a payment for through Stripe: an audit request,
+for its fee, or an invoice. It has an **Amount owed**, and at most one
+**Checkout** open at a time.
+_Avoid_: order, charge, billable, purchase
+
+**Checkout**:
+The card form a payable is paid through, drawn on the site by Stripe, and
+the Stripe session behind it. It is shut before anything changes what it
+would charge, and a payable that is paid or settling is never given one.
+_Avoid_: payment form, cart, pay modal, checkout page
 
 **Amount owed**:
 What is still to be paid. For an unpaid audit request: the audit price
@@ -318,6 +396,19 @@ once it is sent. It is paid in full or not at all: a deposit is an invoice
 of its own. It becomes paid when Stripe collects it or when the Owner
 records a payment.
 _Avoid_: bill, statement, receipt, true invoice
+
+**Document**:
+An **Invoice** or an **Estimate**: what the Owner writes in the admin and
+sends a client. The two share a lifecycle and differ in whether money is
+owed.
+_Avoid_: record, paperwork, billing document
+
+**Lifecycle**:
+The statuses a document passes through, and what the Owner may do to it in
+each: a draft is sent; a sent document is sent again or cancelled, a sent
+invoice takes a payment and a sent estimate gives an invoice; a paid invoice
+is closed; a cancelled document is duplicated as a new draft.
+_Avoid_: workflow, state machine, status flow
 
 **Invoice number**, **Estimate number**:
 What the Owner and the client call a document by: `INV-1001` for an invoice,

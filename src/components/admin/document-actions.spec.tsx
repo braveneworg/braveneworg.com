@@ -9,6 +9,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { runInvoicingAction } from '@/lib/actions/invoicing';
+import { actionsOpenTo, type OwnerAction } from '@/lib/document-lifecycle';
+import { ESTIMATE_STATUSES, INVOICE_STATUSES } from '@/lib/invoicing';
 
 import { DocumentActions } from './document-actions';
 
@@ -311,6 +313,40 @@ describe('DocumentActions', () => {
         address: null,
         buttons: ['Cancel it', 'Keep it'],
       });
+    });
+  });
+
+  // The server refuses by the same table (`InvoicingService`), so the owner is never offered what it will not do.
+  describe('against the lifecycle', () => {
+    const LABELS = new Map<OwnerAction, string>([
+      ['send', 'Send…'],
+      ['send-again', 'Send again…'],
+      ['record-payment', 'Record a payment…'],
+      ['invoice-from-estimate', 'Make an invoice from it'],
+      ['cancel', 'Cancel…'],
+      ['duplicate', 'Duplicate as a new draft'],
+    ]);
+    const offered = (): (string | null)[] => screen.queryAllByRole('button').map(({ textContent }) => textContent);
+
+    it.each([
+      ...INVOICE_STATUSES.map((status) => ['invoices', 'invoice', status] as const),
+      ...ESTIMATE_STATUSES.map((status) => ['estimates', 'estimate', status] as const),
+    ])('offers in %s exactly what the lifecycle opens to an %s that is %s', (collectionSlug, kind, status) => {
+      renderPanel({ collectionSlug, status });
+
+      expect(offered()).toEqual(actionsOpenTo(kind, status).map((action) => LABELS.get(action)));
+    });
+
+    it('offers nothing on a status that is no word of ours', () => {
+      renderPanel({ status: 'archived' });
+
+      expect(offered()).toEqual([]);
+    });
+
+    it('takes no payment on an estimate, whatever it says its status is', () => {
+      renderPanel({ collectionSlug: 'estimates', status: 'paid' });
+
+      expect({ buttons: offered(), words: screen.queryByText(/is paid/) }).toEqual({ buttons: [], words: null });
     });
   });
 

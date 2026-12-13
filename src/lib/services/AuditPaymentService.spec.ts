@@ -13,6 +13,7 @@ import { EmailService } from '@/lib/services/EmailService';
 import { StripeService } from '@/lib/services/StripeService';
 
 import { AuditPaymentService } from './AuditPaymentService';
+import { CheckoutService } from './CheckoutService';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/repositories/AuditRequestsRepository', () => ({
@@ -68,6 +69,15 @@ const COMPLETE_SESSION = {
 } as unknown as Stripe.Checkout.Session;
 const PRICING = { id: 'pricing', ...PLAN_PRICES };
 const FULL = { heading: 'Audits are full right now', message: 'Every audit slot is taken. Leave your email.' };
+
+/** A completed session as the webhook route hands it over: read once by the checkout module, then recorded. */
+const recordCompletedSession = async (stripeSession: Stripe.Checkout.Session, paidAt: string): Promise<string> => {
+  const completed = CheckoutService.completed(stripeSession, paidAt);
+
+  return completed && 'auditRequestId' in completed.owner
+    ? AuditPaymentService.recordPayment(completed.owner.auditRequestId, completed.payment)
+    : 'ignored';
+};
 
 describe('AuditPaymentService', () => {
   beforeEach(() => {
@@ -451,7 +461,7 @@ describe('AuditPaymentService', () => {
     const PAID_AT = '2026-11-08T17:05:00.000Z';
 
     it('writes what Stripe confirmed onto the request', async () => {
-      await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(AuditRequestsRepository.recordPayment).toHaveBeenCalledWith('a1', {
         checkoutSessionId: 'cs_1',
@@ -463,11 +473,11 @@ describe('AuditPaymentService', () => {
     });
 
     it('reports the payment recorded', async () => {
-      expect(await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('recorded');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('recorded');
     });
 
     it('emails the requester and the owner once the write succeeded', async () => {
-      await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({
         requester: vi.mocked(EmailService.sendRequesterPaidConfirmation).mock.calls[0],
@@ -481,7 +491,7 @@ describe('AuditPaymentService', () => {
     it('logs a failed email and still counts the payment as recorded', async () => {
       vi.mocked(EmailService.sendOwnerPaidNotification).mockRejectedValue(new Error('Resend: down'));
 
-      const outcome = await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({ outcome, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         outcome: 'recorded',
@@ -496,7 +506,7 @@ describe('AuditPaymentService', () => {
     it('records nothing twice: a request already paid is left alone, with no second email', async () => {
       vi.mocked(AuditRequestsRepository.findById).mockResolvedValue(PAID_REQUEST);
 
-      const outcome = await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({
         outcome,
@@ -506,7 +516,7 @@ describe('AuditPaymentService', () => {
     });
 
     it('ignores a session that is not paid yet, leaving it to the async-payment event', async () => {
-      const outcome = await AuditPaymentService.recordCompletedSession(
+      const outcome = await recordCompletedSession(
         { ...COMPLETE_SESSION, payment_status: 'unpaid' } as unknown as Stripe.Checkout.Session,
         PAID_AT
       );
@@ -518,7 +528,7 @@ describe('AuditPaymentService', () => {
     });
 
     it('ignores a session that names no request', async () => {
-      const outcome = await AuditPaymentService.recordCompletedSession(
+      const outcome = await recordCompletedSession(
         { ...COMPLETE_SESSION, metadata: {} } as unknown as Stripe.Checkout.Session,
         PAID_AT
       );
@@ -529,11 +539,11 @@ describe('AuditPaymentService', () => {
     it('reports a session whose request no longer exists', async () => {
       vi.mocked(AuditRequestsRepository.findById).mockResolvedValue(null);
 
-      expect(await AuditPaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('unknown-request');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('unknown-request');
     });
 
     it('records empty ids and a zero amount when Stripe leaves them out, rather than failing the event', async () => {
-      await AuditPaymentService.recordCompletedSession(
+      await recordCompletedSession(
         {
           ...COMPLETE_SESSION,
           payment_intent: null,
@@ -550,7 +560,7 @@ describe('AuditPaymentService', () => {
     });
 
     it('reads expanded Stripe objects as well as bare ids', async () => {
-      await AuditPaymentService.recordCompletedSession(
+      await recordCompletedSession(
         {
           ...COMPLETE_SESSION,
           payment_intent: { id: 'pi_expanded' },

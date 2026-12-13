@@ -8,6 +8,7 @@ import type Stripe from 'stripe';
 
 import { logger } from '@/lib/logger';
 import { AuditPaymentService } from '@/lib/services/AuditPaymentService';
+import { CheckoutService } from '@/lib/services/CheckoutService';
 import { InvoicePaymentService } from '@/lib/services/InvoicePaymentService';
 import { StripeService } from '@/lib/services/StripeService';
 import { PAID_CHECKOUT_EVENTS } from '@/lib/stripe-webhook-events';
@@ -22,13 +23,24 @@ const ORPHANED: ReadonlySet<string> = new Set(['unknown-request', 'unknown-invoi
 
 /**
  * A session pays for an Audit Request or for an Invoice, and says which by
- * the id its metadata carries (`SessionOwner` in `StripeService`). Each
- * service checks its own id again and ignores a session that names nothing.
+ * the id its metadata carries (`SessionOwner` in `StripeService`).
+ * `CheckoutService` reads the session once, and what it collected is handed
+ * to the payable it names. One that is not paid yet, or names nothing the
+ * site has, is ignored.
  */
-const record = (session: Stripe.Checkout.Session, paidAt: string): Promise<string> =>
-  session.metadata?.invoiceId
-    ? InvoicePaymentService.recordCompletedSession(session, paidAt)
-    : AuditPaymentService.recordCompletedSession(session, paidAt);
+const record = async (session: Stripe.Checkout.Session, paidAt: string): Promise<string> => {
+  const completed = CheckoutService.completed(session, paidAt);
+
+  if (!completed) {
+    return 'ignored';
+  }
+
+  const { owner, payment } = completed;
+
+  return 'invoiceId' in owner
+    ? InvoicePaymentService.recordPayment(owner.invoiceId, payment)
+    : AuditPaymentService.recordPayment(owner.auditRequestId, payment);
+};
 
 /**
  * Stripe's one way into the site: the only writer of an Audit Request's

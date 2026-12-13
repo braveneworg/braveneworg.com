@@ -8,7 +8,7 @@ import { authenticated } from '@/lib/access/authenticated';
 
 /**
  * Who asked to hear when an audit slot opens (a Waitlist Entry in
- * CONTEXT.md): an email address, and a phone number if given, left while
+ * GLOSSARY.md): an email address, and a phone number if given, left while
  * audits are full. Closed to everyone without an admin session: the waitlist
  * form's server action writes through the Local API with
  * `overrideAccess: true`. Reopening is by hand: the owner works down the
