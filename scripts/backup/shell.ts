@@ -3,17 +3,17 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 /**
- * The few IO helpers the four entry scripts share: loading the env file the
- * `--env` flag names, and reporting. Everything with logic of its own lives in
- * the pure modules beside this one.
+ * The IO the entry scripts share: loading the env file the `--env` flag
+ * names, reporting, and the real ports of the database commands. Everything
+ * with logic of its own lives in the modules beside this one.
  */
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
-import { mergeEnv, type ScriptEnv } from './cli';
-import { type MongoTarget, parseMongoTarget } from './mongo-target';
-
-export type LoadEnvResult = { ok: true; env: ScriptEnv } | { ok: false; error: string };
+import { type CommandOutput, type LoadEnvResult, mergeEnv } from './cli';
+import type { DatabaseCommandPorts } from './database-commands';
+import { runTool, verifyGzip, withToolConfig } from './mongo-tools';
 
 /** `process.env` with the named env file laid over it. The file must exist: a silent fallback would back up the wrong database. */
 export const loadScriptEnv = async (envFile: string): Promise<LoadEnvResult> => {
@@ -26,30 +26,27 @@ export const loadScriptEnv = async (envFile: string): Promise<LoadEnvResult> => 
   }
 };
 
-/** Print a failure and hand back the exit code the caller returns. */
-export const fail = (message: string): number => {
-  console.error(`✖ ${message}`);
-
-  return 1;
+/** The terminal, as a command writes to it: progress on stdout, failures on stderr behind a cross. */
+export const terminal: CommandOutput = {
+  info: (message) => {
+    console.info(message);
+  },
+  error: (message) => {
+    console.error(`✖ ${message}`);
+  },
+  detail: (message) => {
+    console.error(`  ${message}`);
+  },
 };
 
-/** Print a progress line. */
-export const info = (message: string): void => {
-  console.info(message);
-};
-
-export type LoadDatabaseTargetResult =
-  { ok: true; env: ScriptEnv; url: string; target: MongoTarget } | { ok: false; error: string };
-
-/** The env file, and the database its `DATABASE_URL` names, in one step for the two database scripts. */
-export const loadDatabaseTarget = async (envFile: string): Promise<LoadDatabaseTargetResult> => {
-  const loaded = await loadScriptEnv(envFile);
-  if (!loaded.ok) {
-    return loaded;
-  }
-
-  const url = loaded.env.DATABASE_URL ?? '';
-  const parsed = parseMongoTarget(url);
-
-  return parsed.ok ? { ok: true, env: loaded.env, url, target: parsed.target } : parsed;
-};
+/** What `pnpm backup:db` and `pnpm restore:db` run against: this machine, now. */
+export const databasePorts = (): DatabaseCommandPorts => ({
+  loadEnv: loadScriptEnv,
+  withToolConfig,
+  runTool: (bin, args) => runTool(bin, args),
+  verifyGzip,
+  makeDir: (dir) => mkdir(dir, { recursive: true }),
+  homedir: homedir(),
+  now: new Date(),
+  out: terminal,
+});

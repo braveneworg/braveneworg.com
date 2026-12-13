@@ -34,6 +34,16 @@ export interface BackupArgs {
   flags: Readonly<Record<string, boolean>>;
 }
 
+/** What reading an env file came to: the environment with the file laid over it, or why it could not be read. */
+export type LoadEnvResult = { ok: true; env: ScriptEnv } | { ok: false; error: string };
+
+/** Where a command's lines go: `info` for progress, `error` for the failure it exits 1 after, `detail` for a line under one. */
+export interface CommandOutput {
+  info: (message: string) => void;
+  error: (message: string) => void;
+  detail: (message: string) => void;
+}
+
 export type ParseBackupArgsResult = { ok: true; args: BackupArgs } | { ok: false; error: string };
 
 const DEFAULT_ENV_FILE = '.env';
