@@ -6,7 +6,7 @@ import { BoldFeature, InlineToolbarFeature, lexicalEditor, ParagraphFeature } fr
 import type { Block } from 'payload';
 
 /**
- * The quote band (CONTEXT.md): the navy band under a list of packages, for a
+ * The quote band (GLOSSARY.md): the navy band under a list of packages, for a
  * visitor a package does not fit. The block holds its sentence and nothing
  * else. The two buttons and the words before the email are fixed, and the
  * phone and the public email come from Site settings when the band is drawn.

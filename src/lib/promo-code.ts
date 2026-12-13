@@ -6,7 +6,7 @@
  * What a promo code is, as both the browser and the server read it: its
  * outline, and the ladder that gives a redemption its percent. Pure functions
  * only; the collection, the repository and the Stripe coupon are elsewhere.
- * The words are the glossary's (`CONTEXT.md`, "Promo code", "Ladder",
+ * The words are the glossary's (`GLOSSARY.md`, "Promo code", "Ladder",
  * "Redemption").
  *
  * The repository is public, so the outline is all the site knows of a code:

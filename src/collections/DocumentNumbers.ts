@@ -11,7 +11,7 @@ const never = (): boolean => false;
 
 /**
  * The two runs of numbers: invoices and estimates, one document a run, each
- * holding how many numbers the run has given (CONTEXT.md, "Invoice number").
+ * holding how many numbers the run has given (GLOSSARY.md, "Invoice number").
  * A stored count, never worked out from the documents that exist: a number
  * is never used again, so deleting a draft must leave a gap.
  *

@@ -13,7 +13,7 @@ import { revalidateAuditCapacityAfterChange, revalidateAuditCapacityAfterDelete 
 const readPaymentState: FieldHook = ({ data }) => (isPaid(data) ? 'Paid' : 'Unpaid');
 
 /**
- * Leads from the `/audit` form (an Audit Request in CONTEXT.md). Closed to
+ * Leads from the `/audit` form (an Audit Request in GLOSSARY.md). Closed to
  * everyone without an admin session: the server action writes through the
  * Local API with `overrideAccess: true`, so the REST and GraphQL endpoints
  * never accept a public write. The `payment` group is written only by the

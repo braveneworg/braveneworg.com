@@ -59,7 +59,7 @@ feature reaches: its collections, pages, actions and components.
 
 ## Invoices and estimates
 
-- Invoices and estimates (CONTEXT.md, "Invoicing"; why here and not Stripe
+- Invoices and estimates (GLOSSARY.md, "Invoicing"; why here and not Stripe
   Invoicing: `docs/adr/0003-invoicing-in-the-site-over-stripe-invoicing.md`)
   are two collections closed to the public, `invoices` and `estimates`,
   built from the fields in `src/lib/fields/invoicing.ts`.

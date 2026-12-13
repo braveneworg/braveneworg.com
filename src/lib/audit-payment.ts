@@ -13,7 +13,7 @@ import type { AuditRequest } from '@/payload-types';
  * owes until it is: the one statement of each, as the browser, the server
  * and the collection read them. Types and pure functions only, since the
  * collection config and client components both import it. The words are the
- * glossary's (`CONTEXT.md`, "Payment state", "Amount owed", "Paid Audit").
+ * glossary's (`GLOSSARY.md`, "Payment state", "Amount owed", "Paid Audit").
  */
 
 /** As much of an audit request as "paid" reads. */
