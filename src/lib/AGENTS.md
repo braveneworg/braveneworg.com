@@ -62,6 +62,19 @@ invoicing).
   (`src/lib/fields/source.ts`), and the line that offers the email and phone
   after an error in `OtherChannels`.
 
+## Emails after a write
+
+- An email that follows a write never undoes it. Hand the sends to
+  `emailsAfterWrite` (`services/emails-after-write.ts`) with the words for
+  the log and the id of what was stored: it waits for every send, logs each
+  failure once and never throws. Never write that `try`/`catch` or
+  `Promise.allSettled` at a call site. A send that is the whole of the
+  action (the contact message, the visitor's promo code) is awaited bare,
+  so its failure is the action's failure.
+- Which notification address an email goes to is `EmailService`'s to know,
+  the public email from Site settings included: a caller never passes the
+  owner's address.
+
 ## Quote requests
 
 - A quote request (`/quote`, `QuoteForm`, `submitQuoteRequest`) is a lead
