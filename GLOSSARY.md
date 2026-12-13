@@ -385,6 +385,19 @@ of its own. It becomes paid when Stripe collects it or when the Owner
 records a payment.
 _Avoid_: bill, statement, receipt, true invoice
 
+**Document**:
+An **Invoice** or an **Estimate**: what the Owner writes in the admin and
+sends a client. The two share a lifecycle and differ in whether money is
+owed.
+_Avoid_: record, paperwork, billing document
+
+**Lifecycle**:
+The statuses a document passes through, and what the Owner may do to it in
+each: a draft is sent; a sent document is sent again or cancelled, a sent
+invoice takes a payment and a sent estimate gives an invoice; a paid invoice
+is closed; a cancelled document is duplicated as a new draft.
+_Avoid_: workflow, state machine, status flow
+
 **Invoice number**, **Estimate number**:
 What the Owner and the client call a document by: `INV-1001` for an invoice,
 `EST-1001` for an estimate, each kind counting up on its own. The site gives
