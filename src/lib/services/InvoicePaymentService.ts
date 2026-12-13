@@ -6,7 +6,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
-import { sessionKind, type SettledKind } from '@/lib/checkout-session';
+import type { SettledKind } from '@/lib/checkout-session';
 import { invoiceView } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type InvoicePaymentState, totalOf } from '@/lib/invoicing';
 import { logger } from '@/lib/logger';
@@ -15,13 +15,10 @@ import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
 import { invoicePath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
+import { type CheckoutClosure, CheckoutService, type NewSession, type Payable } from '@/lib/services/CheckoutService';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
-import { type SessionPromo, StripeService } from '@/lib/services/StripeService';
-import { invoiceSessionMetadataSchema } from '@/lib/validation/invoicing';
 import type { Invoice } from '@/payload-types';
-
-const CENTS = 100;
 
 /**
  * What the webhook's write came to. `not-payable` is money Stripe collected
@@ -30,83 +27,41 @@ const CENTS = 100;
  */
 export type InvoiceRecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-invoice' | 'not-payable';
 
-/** Whether an invoice's card form is shut (`closed`), or Stripe has the money or is settling it (`collected`). */
-export type CheckoutClosure = 'closed' | 'collected';
-
 /** What the client's Apply came to: the code was taken, the code is not valid, or the invoice takes none. */
 export type PromoApplication = { kind: 'applied' } | { kind: 'invalid' } | { kind: 'closed' };
 
-/** One read of an invoice's payment: where it stands, and the session Stripe was asked about. */
-interface PaymentReading {
-  kind: SettledKind;
-  session?: Stripe.Checkout.Session;
-}
-
 /**
- * Where a sent or paid invoice's payment stands. The invoice's own word is
- * taken first: paid is paid, whoever wrote it. Otherwise Stripe is asked
- * about the session the invoice remembers, since the webhook can be seconds
- * behind Checkout. Nothing is written.
+ * As much of an invoice as its payment is read from. The invoice's own word
+ * is taken first: paid is paid, whoever wrote it, the webhook or the owner.
  */
-const readPayment = async (invoice: Invoice): Promise<PaymentReading> => {
-  if (invoice.status === 'paid') {
-    return { kind: 'paid' };
-  }
-
-  const remembered = invoice.payment?.checkoutSessionId;
-
-  if (!remembered) {
-    return { kind: 'unpaid' };
-  }
-
-  const session = await StripeService.retrieveCheckoutSession(remembered);
-
-  return { kind: sessionKind(session), session };
-};
+const payableOf = (invoice: Invoice): Payable => ({
+  paid: invoice.status === 'paid',
+  checkoutSessionId: invoice.payment?.checkoutSessionId,
+});
 
 /** For the invoice page: where the payment of an invoice it is about to draw stands. */
-const standing = async (invoice: Invoice): Promise<SettledKind> => (await readPayment(invoice)).kind;
-
-/** The coupon for the percent the invoice took; nothing for an invoice with no code. */
-const sessionPromo = async (invoice: Invoice): Promise<SessionPromo | undefined> => {
-  const promo = storedPromo(invoice);
-
-  return promo ? { couponId: await StripeService.ensureCoupon(promo.percent), code: promo.code } : undefined;
-};
+const standing = async (invoice: Invoice): Promise<SettledKind> =>
+  (await CheckoutService.read(payableOf(invoice))).kind;
 
 /**
- * One line at the invoice's total, the percent taken through the coupon as
- * for an audit: Stripe rounds the discount exactly as `invoiceAmountOwed`
- * does, so the receipt and the invoice agree to the cent.
+ * What a new session for an invoice charges: one line at the invoice's
+ * total, the percent it took riding as a coupon as for an audit. Stripe
+ * rounds the discount exactly as `invoiceAmountOwed` does, so the receipt
+ * and the invoice agree to the cent.
  */
-const openSession = async (invoice: Invoice, token: string): Promise<Stripe.Checkout.Session> => {
+const chargeFor = (invoice: Invoice, token: string): NewSession => {
   const { id, number, clientName, clientEmail, lineItems } = invoice;
-  const session = await StripeService.createCheckoutSession({
+
+  return {
     owner: { invoiceId: id },
     email: clientEmail,
     amount: totalOf(lineItems),
     returnUrl: absoluteUrl(invoicePath(token)),
-    promo: await sessionPromo(invoice),
+    promo: storedPromo(invoice),
     line: { name: `Invoice ${number}`, description: `Billed to ${clientName}` },
     paymentDescription: `Invoice ${number} for ${clientName}`,
-  });
-
-  await InvoicesRepository.update(id, { payment: { checkoutSessionId: session.id } });
-
-  return session;
+  };
 };
-
-const checkoutFor = (session: Stripe.Checkout.Session): InvoicePaymentState => {
-  if (!session.client_secret) {
-    throw new Error(`Checkout Session ${session.id} has no client secret`);
-  }
-
-  return { kind: 'checkout', clientSecret: session.client_secret };
-};
-
-/** Whether an open session charges what the invoice now shows as owed. */
-const chargesWhatIsOwed = (session: Stripe.Checkout.Session, invoice: Invoice): boolean =>
-  session.amount_total === Math.round(invoiceAmountOwed(invoice) * CENTS);
 
 /** The invoice a client may read through a token: a sent, paid or cancelled one. A draft has no public page. */
 const findSent = async (token: string): Promise<Invoice | null> => {
@@ -134,21 +89,17 @@ const startCheckout = async (token: string): Promise<InvoicePaymentState> => {
     return { kind: 'cancelled' };
   }
 
-  const { kind, session } = await readPayment(invoice);
+  const reading = await CheckoutService.read(payableOf(invoice));
 
-  if (kind !== 'unpaid') {
-    return { kind };
+  if (reading.kind !== 'unpaid') {
+    return { kind: reading.kind };
   }
 
-  if (session?.status === 'open') {
-    if (chargesWhatIsOwed(session, invoice)) {
-      return checkoutFor(session);
-    }
-
-    await StripeService.expireCheckoutSession(session.id);
-  }
-
-  return checkoutFor(await openSession(invoice, token));
+  return CheckoutService.sessionFor(reading, {
+    owed: invoiceAmountOwed(invoice),
+    charge: async () => chargeFor(invoice, token),
+    remember: (checkoutSessionId) => InvoicesRepository.update(invoice.id, { payment: { checkoutSessionId } }),
+  });
 };
 
 /**
@@ -173,19 +124,8 @@ const state = async (token: string): Promise<InvoicePaymentState> => {
  * session that completed in the meantime, and that failure is the caller's
  * to meet: nothing has been changed yet.
  */
-const closeCheckout = async (invoice: Invoice): Promise<CheckoutClosure> => {
-  const { kind, session } = await readPayment(invoice);
-
-  if (kind !== 'unpaid') {
-    return 'collected';
-  }
-
-  if (session?.status === 'open') {
-    await StripeService.expireCheckoutSession(session.id);
-  }
-
-  return 'closed';
-};
+const closeCheckout = async (invoice: Invoice): Promise<CheckoutClosure> =>
+  CheckoutService.close(await CheckoutService.read(payableOf(invoice)));
 
 /**
  * The client's Apply on the invoice page, and a Redemption: the code and
@@ -219,8 +159,6 @@ const applyPromo = async (token: string, input: string): Promise<PromoApplicatio
   return { kind: 'applied' };
 };
 
-const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
-
 interface Collected {
   /** US dollars, as Stripe totalled it. */
   amount: number;
@@ -248,14 +186,10 @@ const publicEmail = async (): Promise<string> => (await GlobalsRepository.siteSe
  * real, so nothing is written over what the owner did; it is logged, and
  * the owner is told at the public email what to do about it.
  */
-const warnNotPayable = async (
-  invoice: Invoice,
-  session: Stripe.Checkout.Session,
-  collected: Collected
-): Promise<void> => {
+const warnNotPayable = async (invoice: Invoice, checkoutSessionId: string, collected: Collected): Promise<void> => {
   logger.error('Stripe collected an invoice that was not payable', {
     invoiceId: invoice.id,
-    checkoutSessionId: session.id,
+    checkoutSessionId,
     status: invoice.status,
   });
   await sendAll(invoice.id, [
@@ -271,8 +205,8 @@ const warnNotPayable = async (
 };
 
 /** Whether this very session is what paid the invoice: Stripe sending its event again. */
-const paidBy = ({ status, payment }: Invoice, session: Stripe.Checkout.Session): boolean =>
-  status === 'paid' && payment?.method === 'stripe' && payment.checkoutSessionId === session.id;
+const paidBy = ({ status, payment }: Invoice, checkoutSessionId: string): boolean =>
+  status === 'paid' && payment?.method === 'stripe' && payment.checkoutSessionId === checkoutSessionId;
 
 /**
  * The webhook's write: one of the two that turn an invoice paid, the other
@@ -284,39 +218,34 @@ const recordCompletedSession = async (
   session: Stripe.Checkout.Session,
   paidAt: string
 ): Promise<InvoiceRecordOutcome> => {
-  const metadata = invoiceSessionMetadataSchema.safeParse(session.metadata);
+  const completed = CheckoutService.completed(session, paidAt);
 
-  if (session.payment_status !== 'paid' || !metadata.success) {
+  if (!completed || !('invoiceId' in completed.owner)) {
     return 'ignored';
   }
 
-  const invoice = await InvoicesRepository.findById(metadata.data.invoiceId);
+  const { owner, payment } = completed;
+  const invoice = await InvoicesRepository.findById(owner.invoiceId);
 
   if (!invoice) {
     return 'unknown-invoice';
   }
 
-  if (paidBy(invoice, session)) {
+  if (paidBy(invoice, payment.checkoutSessionId)) {
     return 'already-recorded';
   }
 
-  const collected: Collected = { amount: (session.amount_total ?? 0) / CENTS, paidAt };
+  const collected: Collected = { amount: payment.amount, paidAt };
 
   if (invoice.status !== 'sent') {
-    await warnNotPayable(invoice, session, collected);
+    await warnNotPayable(invoice, payment.checkoutSessionId, collected);
 
     return 'not-payable';
   }
 
   const paid = await InvoicesRepository.update(invoice.id, {
     status: 'paid',
-    payment: {
-      method: 'stripe',
-      ...collected,
-      checkoutSessionId: session.id,
-      paymentIntentId: idOf(session.payment_intent),
-      customerId: idOf(session.customer),
-    },
+    payment: { method: 'stripe', ...payment },
   });
   const view = invoiceView(paid, paidAt);
 
