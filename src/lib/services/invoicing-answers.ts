@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import type { LifecycleKind, OwnerAction } from '@/lib/document-lifecycle';
-import { logger } from '@/lib/logger';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import type { BillingDocument } from '@/lib/services/invoicing-kinds';
 
 /**
@@ -68,14 +68,5 @@ export const whyNot = (action: OwnerAction, kind: LifecycleKind, document: Billi
 };
 
 /** A send that failed, as a word for the owner instead of a throw. */
-export const delivered = async (number: string, send: Promise<void>): Promise<boolean> => {
-  try {
-    await send;
-
-    return true;
-  } catch (error) {
-    logger.error('A document was sent, but its email failed', { err: error, number });
-
-    return false;
-  }
-};
+export const delivered = (number: string, send: Promise<void>): Promise<boolean> =>
+  emailsAfterWrite('A document was sent, but its email failed', { number }, send);

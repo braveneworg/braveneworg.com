@@ -8,6 +8,7 @@ import { type LeadGateOptions, receiveSubmission } from '@/lib/lead-gate';
 import { logger } from '@/lib/logger';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { WaitlistEntriesRepository } from '@/lib/repositories/WaitlistEntriesRepository';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import { EmailService } from '@/lib/services/EmailService';
 import {
   WAITLIST_FIELDS,
@@ -56,11 +57,11 @@ export const joinWaitlist = async (_previous: WaitlistFormState, formData: FormD
     const { email, phone } = outcome.data;
     const { entry, repeat } = await WaitlistEntriesRepository.upsertWaiting({ email, phone });
 
-    try {
-      await EmailService.sendWaitlistEntry(entry, { repeat });
-    } catch (error) {
-      logger.error('Waitlist entry stored, but the owner was not told', { err: error, waitlistEntryId: entry.id });
-    }
+    await emailsAfterWrite(
+      'Waitlist entry stored, but the owner was not told',
+      { waitlistEntryId: entry.id },
+      EmailService.sendWaitlistEntry(entry, { repeat })
+    );
 
     return { success: true };
   } catch (error) {

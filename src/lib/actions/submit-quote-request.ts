@@ -6,8 +6,8 @@
 
 import { receiveSubmission } from '@/lib/lead-gate';
 import { logger } from '@/lib/logger';
-import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { type NewQuoteRequest, QuoteRequestsRepository } from '@/lib/repositories/QuoteRequestsRepository';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import { EmailService } from '@/lib/services/EmailService';
 import {
   QUOTE_FIELDS,
@@ -75,13 +75,11 @@ export const submitQuoteRequest = async (_previous: QuoteFormState, formData: Fo
 
     const request = await QuoteRequestsRepository.create(toRequest(outcome.data));
 
-    try {
-      const { email: publicEmail } = await GlobalsRepository.siteSettings();
-
-      await EmailService.sendQuoteRequest(request, { to: publicEmail });
-    } catch (error) {
-      logger.error('Quote request stored, but the owner was not told', { err: error, quoteRequestId: request.id });
-    }
+    await emailsAfterWrite(
+      'Quote request stored, but the owner was not told',
+      { quoteRequestId: request.id },
+      EmailService.sendQuoteRequest(request)
+    );
 
     return { success: true };
   } catch (error) {

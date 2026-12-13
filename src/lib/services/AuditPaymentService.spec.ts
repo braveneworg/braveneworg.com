@@ -497,7 +497,7 @@ describe('AuditPaymentService', () => {
         outcome: 'recorded',
         logged: [
           'Audit payment recorded, but an email failed',
-          { auditRequestId: 'a1', errors: ['Error: Resend: down'] },
+          { err: new Error('Resend: down'), auditRequestId: 'a1' },
         ],
       });
     });
