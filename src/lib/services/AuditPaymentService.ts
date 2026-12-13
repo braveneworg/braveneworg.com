@@ -7,7 +7,6 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
-import { type ConfirmedPayment, sessionKind, type SettledKind } from '@/lib/checkout-session';
 import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
 import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
@@ -15,12 +14,9 @@ import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
+import { CheckoutService, type NewSession, type Payable } from '@/lib/services/CheckoutService';
 import { EmailService } from '@/lib/services/EmailService';
-import { type SessionPromo, StripeService } from '@/lib/services/StripeService';
-import { checkoutSessionMetadataSchema } from '@/lib/validation/audit-payment';
 import type { AuditRequest } from '@/payload-types';
-
-const CENTS = 100;
 
 export type RecordOutcome = 'recorded' | 'already-recorded' | 'ignored' | 'unknown-request';
 
@@ -40,70 +36,25 @@ const price = async (): Promise<number> => {
   return auditPrice;
 };
 
-/** One read of a request's payment: the request, where its fee stands, and the session Stripe was asked about. */
-interface PaymentReading {
-  request: AuditRequest;
-  kind: SettledKind;
-  session?: Stripe.Checkout.Session;
-}
+/** As much of a request as its payment is read from: the webhook's word, and the session it remembers. */
+const payableOf = (request: AuditRequest): Payable => ({
+  paid: isPaid(request),
+  checkoutSessionId: request.payment?.checkoutSessionId,
+});
 
 /**
- * The opening every question about a payment shares: find the request by its
- * pay token, take the webhook's word if it has paid, and otherwise ask
- * Stripe about the session the request remembers. Nothing is written.
+ * What a new session for a request charges: the audit's price now, less the
+ * percent fixed on the request at submission, which rides as a coupon.
  */
-const readPayment = async (payToken: string): Promise<PaymentReading | null> => {
-  const request = await AuditRequestsRepository.findByPayToken(payToken);
-
-  if (!request) {
-    return null;
-  }
-
-  if (isPaid(request)) {
-    return { request, kind: 'paid' };
-  }
-
-  const remembered = request.payment?.checkoutSessionId;
-
-  if (!remembered) {
-    return { request, kind: 'unpaid' };
-  }
-
-  const session = await StripeService.retrieveCheckoutSession(remembered);
-
-  return { request, kind: sessionKind(session), session };
-};
-
-/** The coupon for the percent fixed on the request at submission; nothing for a request stored without a code. */
-const sessionPromo = async (request: AuditRequest): Promise<SessionPromo | undefined> => {
-  const promo = storedPromo(request);
-
-  return promo ? { couponId: await StripeService.ensureCoupon(promo.percent), code: promo.code } : undefined;
-};
-
-const openSession = async (request: AuditRequest, payToken: string): Promise<Stripe.Checkout.Session> => {
-  const session = await StripeService.createCheckoutSession({
-    owner: { auditRequestId: request.id },
-    email: request.email,
-    amount: await price(),
-    returnUrl: absoluteUrl(auditPayPath(payToken)),
-    promo: await sessionPromo(request),
-    line: { name: 'Website Audit', description: `A recorded video review of ${request.websiteUrl}` },
-    paymentDescription: `Website audit for ${request.businessName}`,
-  });
-
-  await AuditRequestsRepository.saveCheckoutSession(request.id, session.id);
-
-  return session;
-};
-
-const checkoutFor = (session: Stripe.Checkout.Session): PaymentState => {
-  if (!session.client_secret) {
-    throw new Error(`Checkout Session ${session.id} has no client secret`);
-  }
-
-  return { kind: 'checkout', clientSecret: session.client_secret };
-};
+const chargeFor = async (request: AuditRequest, payToken: string): Promise<NewSession> => ({
+  owner: { auditRequestId: request.id },
+  email: request.email,
+  amount: await price(),
+  returnUrl: absoluteUrl(auditPayPath(payToken)),
+  promo: storedPromo(request),
+  line: { name: 'Website Audit', description: `A recorded video review of ${request.websiteUrl}` },
+  paymentDescription: `Website audit for ${request.businessName}`,
+});
 
 /**
  * The modal and the pay page call this to get a Checkout Session to render. A
@@ -119,11 +70,13 @@ const checkoutFor = (session: Stripe.Checkout.Session): PaymentState => {
  * can be passed by one.
  */
 const startCheckout = async (payToken: string): Promise<PaymentState> => {
-  const reading = await readPayment(payToken);
+  const request = await AuditRequestsRepository.findByPayToken(payToken);
 
-  if (!reading) {
+  if (!request) {
     return { kind: 'unknown' };
   }
+
+  const reading = await CheckoutService.read(payableOf(request));
 
   if (reading.kind !== 'unpaid') {
     return { kind: reading.kind };
@@ -135,9 +88,10 @@ const startCheckout = async (payToken: string): Promise<PaymentState> => {
     return { kind: 'full', notice: full };
   }
 
-  const { request, session } = reading;
-
-  return checkoutFor(session?.status === 'open' ? session : await openSession(request, payToken));
+  return CheckoutService.sessionFor(reading, {
+    charge: () => chargeFor(request, payToken),
+    remember: (checkoutSessionId) => AuditRequestsRepository.saveCheckoutSession(request.id, checkoutSessionId),
+  });
 };
 
 /**
@@ -145,9 +99,11 @@ const startCheckout = async (payToken: string): Promise<PaymentState> => {
  * A read only. It opens no session and never answers `full`: whether a fee
  * may be taken is the pay step's question, not this one's.
  */
-const state = async (payToken: string): Promise<PaymentState> => ({
-  kind: (await readPayment(payToken))?.kind ?? 'unknown',
-});
+const state = async (payToken: string): Promise<PaymentState> => {
+  const request = await AuditRequestsRepository.findByPayToken(payToken);
+
+  return { kind: request ? (await CheckoutService.read(payableOf(request))).kind : 'unknown' };
+};
 
 /**
  * The audit's price, or nothing when it cannot be charged: a page says so
@@ -191,8 +147,6 @@ const bill = async (payToken: string): Promise<AuditBill | null> => {
   };
 };
 
-const idOf = (value: string | { id: string } | null): string => (typeof value === 'string' ? value : (value?.id ?? ''));
-
 /**
  * The webhook's write, and the only path that turns an Audit Request into a
  * Paid Audit. Idempotent on the request: Stripe retries, and a request that
@@ -200,13 +154,14 @@ const idOf = (value: string | { id: string } | null): string => (typeof value ==
  * it; a failed send is logged.
  */
 const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: string): Promise<RecordOutcome> => {
-  const metadata = checkoutSessionMetadataSchema.safeParse(session.metadata);
+  const completed = CheckoutService.completed(session, paidAt);
 
-  if (session.payment_status !== 'paid' || !metadata.success) {
+  if (!completed || !('auditRequestId' in completed.owner)) {
     return 'ignored';
   }
 
-  const request = await AuditRequestsRepository.findById(metadata.data.auditRequestId);
+  const { owner, payment } = completed;
+  const request = await AuditRequestsRepository.findById(owner.auditRequestId);
 
   if (!request) {
     return 'unknown-request';
@@ -216,13 +171,6 @@ const recordCompletedSession = async (session: Stripe.Checkout.Session, paidAt: 
     return 'already-recorded';
   }
 
-  const payment: ConfirmedPayment = {
-    checkoutSessionId: session.id,
-    paymentIntentId: idOf(session.payment_intent),
-    customerId: idOf(session.customer),
-    amount: (session.amount_total ?? 0) / CENTS,
-    paidAt,
-  };
   const paid = await AuditRequestsRepository.recordPayment(request.id, payment);
   const options = { amount: payment.amount, paidAt };
   const sends = await Promise.allSettled([
