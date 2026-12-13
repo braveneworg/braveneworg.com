@@ -4,12 +4,11 @@
 
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
+import { NCPS } from './catalogue';
 import { bold, italic, type LexicalContent, link, paragraph, richText } from './lexical';
 import { idsFor, type SeedIds } from './refs';
 
 export type TownSeed = RequiredDataFromCollectionSlug<'towns'>;
-
-const NCPS = 'north-carolina-pro-services';
 
 /** A photograph of a town: the file in `src/seed/media/` and the place it shows. */
 interface TownPhoto {

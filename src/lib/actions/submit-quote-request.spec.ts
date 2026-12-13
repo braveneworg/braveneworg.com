@@ -4,7 +4,6 @@
 
 import { receiveSubmission } from '@/lib/lead-gate';
 import { logger } from '@/lib/logger';
-import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { QuoteRequestsRepository } from '@/lib/repositories/QuoteRequestsRepository';
 import { EmailService } from '@/lib/services/EmailService';
 import { FORM_IDLE } from '@/lib/validation/form-fields';
@@ -14,7 +13,6 @@ import { submitQuoteRequest } from './submit-quote-request';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/lead-gate', () => ({ receiveSubmission: vi.fn() }));
-vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/repositories/QuoteRequestsRepository', () => ({ QuoteRequestsRepository: { create: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({ EmailService: { sendQuoteRequest: vi.fn() } }));
 
@@ -52,9 +50,6 @@ const submit = (): ReturnType<typeof submitQuoteRequest> => submitQuoteRequest(F
 
 describe('submitQuoteRequest', () => {
   beforeEach(() => {
-    vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ email: 'web@example.com' } as Awaited<
-      ReturnType<typeof GlobalsRepository.siteSettings>
-    >);
     vi.mocked(receiveSubmission).mockResolvedValue({ kind: 'accepted', data: SUBMISSION, verified: true });
     vi.mocked(QuoteRequestsRepository.create).mockResolvedValue(STORED);
     vi.mocked(EmailService.sendQuoteRequest).mockResolvedValue(undefined);
@@ -113,11 +108,11 @@ describe('submitQuoteRequest', () => {
       });
     });
 
-    // Decision: the request is delivered to the public email from Site settings. No variable names the address.
-    it('emails the stored request to the public email', async () => {
+    // Where it goes, the public email from Site settings, is the email module's to know.
+    it('emails the stored request to the owner', async () => {
       await submit();
 
-      expect(EmailService.sendQuoteRequest).toHaveBeenCalledWith(STORED, { to: 'web@example.com' });
+      expect(vi.mocked(EmailService.sendQuoteRequest).mock.calls).toEqual([[STORED]]);
     });
 
     // Decision: stored first, then emailed, the waitlist's order.
@@ -140,15 +135,6 @@ describe('submitQuoteRequest', () => {
       expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         result: { success: true },
         logged: ['Quote request stored, but the owner was not told', { err: expect.any(Error), quoteRequestId: 'q1' }],
-      });
-    });
-
-    it('still succeeds when the public email cannot be read, and logs it the same way', async () => {
-      vi.mocked(GlobalsRepository.siteSettings).mockRejectedValue(new Error('database unavailable'));
-
-      expect({ result: await submit(), logged: vi.mocked(logger.error).mock.calls[0]?.[0] }).toEqual({
-        result: { success: true },
-        logged: 'Quote request stored, but the owner was not told',
       });
     });
   });

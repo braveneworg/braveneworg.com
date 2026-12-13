@@ -6,6 +6,7 @@
 
 import { receiveSubmission } from '@/lib/lead-gate';
 import { logger } from '@/lib/logger';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import {
@@ -63,11 +64,11 @@ export const requestPromoCode = async (
 
     await EmailService.sendPromoCode(email, offered);
 
-    try {
-      await EmailService.sendPromoCodeRequested(email, offered);
-    } catch (error) {
-      logger.error('Promo code sent, but the owner was not told', { err: error, email });
-    }
+    await emailsAfterWrite(
+      'Promo code sent, but the owner was not told',
+      { email },
+      EmailService.sendPromoCodeRequested(email, offered)
+    );
 
     return { success: true };
   } catch (error) {

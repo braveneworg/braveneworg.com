@@ -4,7 +4,15 @@
 
 import { Resend } from 'resend';
 
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
+
 import { EmailService } from './EmailService';
+
+vi.mock('server-only', () => ({}));
+// The public email: where a quote request and word of a Stripe payment go.
+vi.mock('@/lib/repositories/GlobalsRepository', () => ({
+  GlobalsRepository: { siteSettings: vi.fn(async () => ({ email: 'web@example.com' })) },
+}));
 
 const send = vi.fn();
 
@@ -166,9 +174,9 @@ describe('EmailService.sendQuoteRequest', () => {
   });
 
   // Decision: a quote request is delivered to the public email from Site
-  // settings, which the action hands over. No variable names the address.
-  it('sends the request to the address it is given, replying to the requester', async () => {
-    await EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' });
+  // settings. No variable names the address.
+  it('sends the request to the public email, replying to the requester', async () => {
+    await EmailService.sendQuoteRequest(QUOTE);
 
     expect(send.mock.calls[0]?.[0]).toMatchObject({
       from: 'Brave New Org <audits@example.com>',
@@ -179,17 +187,23 @@ describe('EmailService.sendQuoteRequest', () => {
   });
 
   it('hands the template every field the requester sent', async () => {
-    await EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' });
+    await EmailService.sendQuoteRequest(QUOTE);
 
     expect(send.mock.calls[0]?.[0].react.props).toEqual(QUOTE);
+  });
+
+  // A caller treats this as it does a failed send: the request is stored, and the failure is logged.
+  it('throws when the public email cannot be read, sending nothing', async () => {
+    vi.mocked(GlobalsRepository.siteSettings).mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(EmailService.sendQuoteRequest(QUOTE)).rejects.toThrow('database unavailable');
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('throws what Resend reports, for the action to log', async () => {
     send.mockResolvedValue({ data: null, error: { message: 'domain not verified' } });
 
-    await expect(EmailService.sendQuoteRequest(QUOTE, { to: 'web@example.com' })).rejects.toThrow(
-      'Resend: domain not verified'
-    );
+    await expect(EmailService.sendQuoteRequest(QUOTE)).rejects.toThrow('Resend: domain not verified');
   });
 });
 
@@ -357,11 +371,10 @@ describe('EmailService invoicing', () => {
     });
   });
 
-  // Decision: word that Stripe collected an invoice goes to the public email in Site settings, which the caller
-  // hands over. No variable names the address.
-  it('tells the owner Stripe collected an invoice, at the address it is given, replying to the client', async () => {
+  // Decision: word that Stripe collected an invoice goes to the public email in Site settings. No variable names
+  // the address.
+  it('tells the owner Stripe collected an invoice, at the public email, replying to the client', async () => {
     await EmailService.sendInvoicePaidNotice(INVOICE, {
-      to: 'web@example.com',
       replyTo: 'casey@example.com',
       amount: 1200,
       paidAt: '2026-11-27T21:30:00.000Z',
@@ -376,7 +389,6 @@ describe('EmailService invoicing', () => {
 
   it('hands the owner’s template the invoice, the amount and when', async () => {
     await EmailService.sendInvoicePaidNotice(INVOICE, {
-      to: 'web@example.com',
       replyTo: 'casey@example.com',
       amount: 1200,
       paidAt: '2026-11-27T21:30:00.000Z',
@@ -393,7 +405,6 @@ describe('EmailService invoicing', () => {
   // Stripe collected an invoice that was already paid or cancelled: the subject has to stand out from a plain "Paid".
   it('heads the notice differently when the invoice was no longer payable', async () => {
     await EmailService.sendInvoicePaidNotice(INVOICE, {
-      to: 'web@example.com',
       replyTo: 'casey@example.com',
       amount: 1200,
       paidAt: '2026-11-27T21:30:00.000Z',

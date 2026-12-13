@@ -2,6 +2,7 @@
  * This file is the site's content, not code, and is not covered by the
  * Mozilla Public License 2.0. See NOTICE.md. */
 
+import { AUDIT_CTA } from '@/lib/audit-cta';
 import type { Header } from '@/payload-types';
 
 export const headerSeed: Omit<Header, 'id'> = {
@@ -13,5 +14,5 @@ export const headerSeed: Omit<Header, 'id'> = {
     { link: { label: 'Blog', href: '/blog' } },
     { link: { label: 'Contact', href: '/contact' } },
   ],
-  cta: { label: 'Request a website audit', href: '/audit' },
+  cta: AUDIT_CTA,
 };

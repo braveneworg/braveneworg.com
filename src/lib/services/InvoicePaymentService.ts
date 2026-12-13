@@ -9,11 +9,11 @@ import { invoiceView } from '@/lib/invoice-view';
 import { invoiceAmountOwed, type InvoicePaymentState, totalOf } from '@/lib/invoicing';
 import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
-import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
 import { invoicePath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { type CheckoutClosure, CheckoutService, type NewSession, type Payable } from '@/lib/services/CheckoutService';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import type { Invoice } from '@/payload-types';
@@ -163,25 +163,13 @@ const collectedOf = ({ amount, paidAt }: ConfirmedPayment): Pick<ConfirmedPaymen
   paidAt,
 });
 
-/** The emails that follow a payment. They never undo the write; a failed send is logged. */
-const sendAll = async (invoiceId: string, sends: Promise<void>[]): Promise<void> => {
-  const failures = (await Promise.allSettled(sends)).filter((send) => send.status === 'rejected');
-
-  if (failures.length > 0) {
-    logger.error('Invoice payment handled, but an email failed', {
-      invoiceId,
-      errors: failures.map(({ reason }) => String(reason)),
-    });
-  }
-};
-
-const publicEmail = async (): Promise<string> => (await GlobalsRepository.siteSettings()).email;
+const EMAIL_FAILED = 'Invoice payment handled, but an email failed';
 
 /**
  * Stripe collected an invoice that was no longer payable: the owner had
  * recorded a payment in the moment between, or cancelled it. The money is
  * real, so nothing is written over what the owner did; it is logged, and
- * the owner is told at the public email what to do about it.
+ * the owner is told what to do about it.
  */
 const warnNotPayable = async (invoice: Invoice, payment: ConfirmedPayment): Promise<void> => {
   logger.error('Stripe collected an invoice that was not payable', {
@@ -189,16 +177,15 @@ const warnNotPayable = async (invoice: Invoice, payment: ConfirmedPayment): Prom
     checkoutSessionId: payment.checkoutSessionId,
     status: invoice.status,
   });
-  await sendAll(invoice.id, [
-    publicEmail().then((to) =>
-      EmailService.sendInvoicePaidNotice(invoiceView(invoice, payment.paidAt), {
-        to,
-        replyTo: invoice.clientEmail,
-        ...collectedOf(payment),
-        conflict: invoice.status === 'paid' ? 'paid' : 'cancelled',
-      })
-    ),
-  ]);
+  await emailsAfterWrite(
+    EMAIL_FAILED,
+    { invoiceId: invoice.id },
+    EmailService.sendInvoicePaidNotice(invoiceView(invoice, payment.paidAt), {
+      replyTo: invoice.clientEmail,
+      ...collectedOf(payment),
+      conflict: invoice.status === 'paid' ? 'paid' : 'cancelled',
+    })
+  );
 };
 
 /** Whether this very session is what paid the invoice: Stripe sending its event again. */
@@ -234,15 +221,12 @@ const recordPayment = async (invoiceId: string, payment: ConfirmedPayment): Prom
   });
   const view = invoiceView(paid, payment.paidAt);
 
-  await sendAll(paid.id, [
-    EmailService.sendInvoiceReceipt(view, {
-      to: paid.clientEmail,
-      url: absoluteUrl(invoicePath(paid.token ?? '')),
-    }),
-    publicEmail().then((to) =>
-      EmailService.sendInvoicePaidNotice(view, { to, replyTo: paid.clientEmail, ...collectedOf(payment) })
-    ),
-  ]);
+  await emailsAfterWrite(
+    EMAIL_FAILED,
+    { invoiceId: paid.id },
+    EmailService.sendInvoiceReceipt(view, { to: paid.clientEmail, url: absoluteUrl(invoicePath(paid.token ?? '')) }),
+    EmailService.sendInvoicePaidNotice(view, { replyTo: paid.clientEmail, ...collectedOf(payment) })
+  );
 
   return 'recorded';
 };

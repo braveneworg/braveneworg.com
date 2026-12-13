@@ -75,9 +75,18 @@ before changing the seed.
   is for and its search title (`services.ts`).
 - Each town's headline, intro, copy and search title and description
   (`towns.ts`) are the owner's own, written in the admin and mirrored
-  2026-11-21; its photographs were chosen for it. `seed-data.spec.ts` holds
+  2026-11-21; its photographs were chosen for it. `townViolations` holds
   the towns apart: no two share a paragraph, an intro, a search title or a
   description.
+- The seed has two kinds of test. What the copy says is the owner's, and
+  `seed-data.spec.ts` holds it word for word: a changed sentence is changed
+  there too. The rules that hold whatever it says (prices by token, links
+  by path, the towns apart, descriptions a result can show, photographs
+  credited) are `seedViolations` (`seed-invariants.ts`): its spec breaks
+  each rule with a fixture, and `seed-data.spec.ts` holds the seed to all
+  of them in one case. A new rule goes there, never in the mirror. A name
+  more than one seed file uses (a case study's slug, a screenshot's file
+  name) is stated once, in `catalogue.ts`.
 - An article's search title and description are the live site's, word for
   word, never shortened in the seed (owner, 2026-11-26). `buildMetadata`
   puts every description on one line, so a line break typed in the admin

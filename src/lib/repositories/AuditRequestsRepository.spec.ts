@@ -28,7 +28,7 @@ describe('AuditRequestsRepository.create', () => {
 
     await AuditRequestsRepository.create(DATA);
 
-    expect(create).toHaveBeenCalledWith({ collection: 'audit-requests', data: DATA, overrideAccess: true });
+    expect(create).toHaveBeenCalledWith({ collection: 'audit-requests', data: DATA, depth: 0, overrideAccess: true });
   });
 
   it('returns the stored request', async () => {

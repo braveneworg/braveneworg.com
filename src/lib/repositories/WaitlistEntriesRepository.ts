@@ -6,9 +6,9 @@ import 'server-only';
 
 import type { WaitlistEntry } from '@/payload-types';
 
-import { getPayloadClient } from './payload-client';
+import { closedStore } from './closed-store';
 
-const COLLECTION = 'waitlist-entries';
+const store = closedStore('waitlist-entries');
 
 /** What the waitlist form collects, already validated. */
 export interface NewWaitlistEntry {
@@ -22,11 +22,7 @@ export interface WaitlistUpsert {
   repeat: boolean;
 }
 
-/**
- * Never cached: entries are written by the waitlist form and read only in
- * the admin. The collection is closed to the public, so every call overrides
- * access.
- */
+/** A closed store: entries are written by the waitlist form and read only in the admin. */
 export const WaitlistEntriesRepository = {
   /**
    * Stores a Waiting entry for the address, or updates the one it already
@@ -36,35 +32,15 @@ export const WaitlistEntriesRepository = {
    * it out keeps what is there.
    */
   upsertWaiting: async ({ email, phone }: NewWaitlistEntry): Promise<WaitlistUpsert> => {
-    const payload = await getPayloadClient();
-    const { docs } = await payload.find({
-      collection: COLLECTION,
-      where: { and: [{ email: { equals: email } }, { status: { equals: 'waiting' } }] },
-      sort: 'createdAt',
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    });
-    const [waiting] = docs;
+    const waiting = await store.findOne(
+      { and: [{ email: { equals: email } }, { status: { equals: 'waiting' } }] },
+      'createdAt'
+    );
 
     if (waiting) {
-      const entry = await payload.update({
-        collection: COLLECTION,
-        id: waiting.id,
-        data: phone ? { phone } : {},
-        depth: 0,
-        overrideAccess: true,
-      });
-
-      return { entry, repeat: true };
+      return { entry: await store.update(waiting.id, phone ? { phone } : {}), repeat: true };
     }
 
-    const entry = await payload.create({
-      collection: COLLECTION,
-      data: { email, ...(phone ? { phone } : {}), status: 'waiting' },
-      overrideAccess: true,
-    });
-
-    return { entry, repeat: false };
+    return { entry: await store.create({ email, ...(phone ? { phone } : {}), status: 'waiting' }), repeat: false };
   },
 };
