@@ -125,7 +125,9 @@ through the same webhook endpoint and the same two events as the audit fee.
 3. A Server Action (`startAuditCheckout`) creates one Checkout Session for the
    request (`ui_mode: embedded_page`, a Customer always created, the request
    id in the metadata) and remembers its id on the request. A second visit
-   reuses the open session; an expired one is replaced. While every audit
+   reuses the open session; an expired one is replaced, and so is an open
+   one that charges anything but what is owed now, which is shut first (the
+   owner changed the audit price after it was opened). While every audit
    slot is held (README "Audit capacity") it opens and reuses no session for
    an unpaid request: no fee is taken, and the visitor is offered the
    waitlist. A request that is already paid, or paid at Stripe ahead of the

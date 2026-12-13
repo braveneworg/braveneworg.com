@@ -10,7 +10,9 @@ Date: 2026-11-11
 
 Accepted. Amended 2026-11-18: the confirmation email this record named was
 removed with the emailed link to pay (README decisions log), so it no longer
-appears below, and one consequence was added.
+appears below, and one consequence was added. Amended 2026-12-13: an open
+Checkout Session that charges a price the owner has since changed is
+replaced (owner's decision), stated with the last consequence.
 
 ## Context
 
@@ -61,7 +63,10 @@ Consequences the decision accepts:
   today; the stored `promo.amount` records the price quoted when the request
   was stored. The two differ only if the owner changes the price between the
   request and the payment, which the README already names as a decision to
-  make with the seed and the plan.
+  make with the seed and the plan. A Checkout Session already open when the
+  price changes charged the old price until it expired, up to a day later.
+  Since 2026-12-13 the pay step shuts such a session and opens one at the
+  price as it is now, as an invoice's does.
 
 ## Alternatives considered
 

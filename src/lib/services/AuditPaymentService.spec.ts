@@ -30,7 +30,12 @@ vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendRequesterPaidConfirmation: vi.fn(), sendOwnerPaidNotification: vi.fn() },
 }));
 vi.mock('@/lib/services/StripeService', () => ({
-  StripeService: { createCheckoutSession: vi.fn(), retrieveCheckoutSession: vi.fn(), ensureCoupon: vi.fn() },
+  StripeService: {
+    createCheckoutSession: vi.fn(),
+    retrieveCheckoutSession: vi.fn(),
+    expireCheckoutSession: vi.fn(),
+    ensureCoupon: vi.fn(),
+  },
 }));
 
 const TOKEN = 'f'.repeat(64);
@@ -56,6 +61,7 @@ const OPEN_SESSION = {
   status: 'open',
   payment_status: 'unpaid',
   client_secret: 'cs_1_secret',
+  amount_total: 25000,
 } as unknown as Stripe.Checkout.Session;
 const COMPLETE_SESSION = {
   id: 'cs_1',
@@ -243,6 +249,54 @@ describe('AuditPaymentService', () => {
         result: { kind: 'checkout', clientSecret: 'cs_1_secret' },
         created: 0,
       });
+    });
+
+    // Decision (owner, 2026-12-13): the charge follows the price at payment (ADR 0002), so a card form opened
+    // before the owner changed the audit price is shut and never charges the old one.
+    it('replaces an open session that charges a price the owner has since changed', async () => {
+      vi.mocked(GlobalsRepository.pricing).mockResolvedValue({ ...PRICING, auditPrice: 300 });
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+        ...REQUEST,
+        payment: { ...REQUEST.payment, checkoutSessionId: 'cs_old' },
+      });
+      vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue({
+        ...OPEN_SESSION,
+        id: 'cs_old',
+        client_secret: 'cs_old_secret',
+      } as unknown as Stripe.Checkout.Session);
+
+      const result = await AuditPaymentService.startCheckout(TOKEN);
+
+      expect({
+        result,
+        expired: vi.mocked(StripeService.expireCheckoutSession).mock.calls,
+        charged: vi.mocked(StripeService.createCheckoutSession).mock.calls[0]?.[0].amount,
+        saved: vi.mocked(AuditRequestsRepository.saveCheckoutSession).mock.calls,
+      }).toEqual({
+        result: { kind: 'checkout', clientSecret: 'cs_1_secret' },
+        expired: [['cs_old']],
+        charged: 300,
+        saved: [['a1', 'cs_1']],
+      });
+    });
+
+    it('reuses an open session that charges the price less the request’s promo percent', async () => {
+      vi.mocked(AuditRequestsRepository.findByPayToken).mockResolvedValue({
+        ...REQUEST,
+        promo: { code: 'EAKWTMC', percent: 33, amount: 167.5 },
+        payment: { ...REQUEST.payment, checkoutSessionId: 'cs_1' },
+      });
+      vi.mocked(StripeService.retrieveCheckoutSession).mockResolvedValue({
+        ...OPEN_SESSION,
+        amount_total: 16750,
+      } as unknown as Stripe.Checkout.Session);
+
+      await AuditPaymentService.startCheckout(TOKEN);
+
+      expect({
+        expired: vi.mocked(StripeService.expireCheckoutSession).mock.calls.length,
+        created: vi.mocked(StripeService.createCheckoutSession).mock.calls.length,
+      }).toEqual({ expired: 0, created: 0 });
     });
 
     it('starts a fresh session when the remembered one has expired', async () => {
