@@ -7,22 +7,12 @@ import 'server-only';
 import type { RequiredDataFromCollectionSlug } from 'payload';
 
 import { SLOT_HELD } from '@/lib/audit-capacity';
+import type { ConfirmedPayment } from '@/lib/checkout-session';
 import type { AuditRequest } from '@/payload-types';
 
 import { getPayloadClient } from './payload-client';
 
 export type NewAuditRequest = RequiredDataFromCollectionSlug<'audit-requests'>;
-
-/** What the Stripe webhook confirmed; see `AuditPaymentService`. */
-export interface ConfirmedPayment {
-  checkoutSessionId: string;
-  paymentIntentId: string;
-  customerId: string;
-  /** US dollars, as the `services` collection prices things. */
-  amount: number;
-  /** ISO 8601. */
-  paidAt: string;
-}
 
 const COLLECTION = 'audit-requests';
 

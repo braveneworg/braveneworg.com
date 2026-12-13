@@ -14,6 +14,14 @@ feature reaches: its collections, pages, actions and components.
   request is stored first; `startAuditCheckout` opens a session, unless
   audits are full; the webhook at `/api/stripe/webhook` is the only writer of
   the request's `payment` group, and `auditPaymentState` only reads.
+- How a payment is taken through Checkout is stated once, in
+  `CheckoutService`, for the audit's fee and for an invoice: where a payment
+  stands (`read`), the one session a payable has open (`sessionFor`),
+  shutting it (`close`) and what a completed session collected
+  (`completed`). A payment service says only what is its payable's own: what
+  it charges, where it remembers its session, what "paid" writes. Never call
+  `StripeService` from one, and Stripe's types go no further than
+  `CheckoutService`, `StripeService` and the webhook route.
 - What "paid" means and what a requester owes are stated once, in the pure
   module `src/lib/audit-payment.ts` (`isPaid`, `PAID`, `amountOwed`): the
   audit slot rule, the admin's Paid column, the submit action and the pay
@@ -91,7 +99,9 @@ feature reaches: its collections, pages, actions and components.
   payment: both go through `InvoicePaymentService.closeCheckout` or its
   reading of Stripe first, and the webhook never writes over an invoice that
   is no longer `sent`. The webhook tells an invoice's session from an audit's
-  by the id in its metadata (`SessionOwner` in `StripeService`).
+  by the id in its metadata (`SessionOwner` in `StripeService`), which
+  `CheckoutService.completed` reads, and hands the payment to that payable's
+  `recordPayment`.
 - A number comes from a run in `document-numbers`, moved and read back in one
   step of the database (`takeNumber`); never read a counter and then write it.
   See `docs/lessons/payload/a-counter-read-then-written-gave-two-drafts-one-number.md`.

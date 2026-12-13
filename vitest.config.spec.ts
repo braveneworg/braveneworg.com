@@ -427,6 +427,7 @@ describe('the measured source set', () => {
       'src/lib/server-sentry.ts',
       'src/lib/services/AuditCapacityService.ts',
       'src/lib/services/AuditPaymentService.ts',
+      'src/lib/services/CheckoutService.ts',
       'src/lib/services/DocumentPageService.ts',
       'src/lib/services/EmailService.ts',
       'src/lib/services/InvoicePaymentService.ts',

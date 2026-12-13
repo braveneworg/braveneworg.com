@@ -12,6 +12,7 @@ import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { StripeService } from '@/lib/services/StripeService';
 import type { Invoice, SiteSetting } from '@/payload-types';
 
+import { CheckoutService } from './CheckoutService';
 import { InvoicePaymentService } from './InvoicePaymentService';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
@@ -113,6 +114,15 @@ const NOW = '2026-11-25T15:00:00.000Z';
 const find = (invoice: Invoice | null): void => {
   vi.mocked(InvoicesRepository.findByToken).mockResolvedValue(invoice);
   vi.mocked(InvoicesRepository.findById).mockResolvedValue(invoice);
+};
+
+/** A completed session as the webhook route hands it over: read once by the checkout module, then recorded. */
+const recordCompletedSession = async (stripeSession: Stripe.Checkout.Session, paidAt: string): Promise<string> => {
+  const completed = CheckoutService.completed(stripeSession, paidAt);
+
+  return completed && 'invoiceId' in completed.owner
+    ? InvoicePaymentService.recordPayment(completed.owner.invoiceId, completed.payment)
+    : 'ignored';
 };
 
 describe('InvoicePaymentService', () => {
@@ -470,7 +480,7 @@ describe('InvoicePaymentService', () => {
     });
 
     it('marks the invoice paid and writes what Stripe confirmed onto it', async () => {
-      await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(InvoicesRepository.update).toHaveBeenCalledWith('i1', {
         status: 'paid',
@@ -486,11 +496,11 @@ describe('InvoicePaymentService', () => {
     });
 
     it('reports the payment recorded', async () => {
-      expect(await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('recorded');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('recorded');
     });
 
     it('sends the client their receipt, with the link to the invoice page', async () => {
-      await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(vi.mocked(EmailService.sendInvoiceReceipt).mock.calls[0]).toEqual([
         expect.objectContaining({
@@ -504,7 +514,7 @@ describe('InvoicePaymentService', () => {
 
     // Decision: word that Stripe collected an invoice goes to the public email in Site settings.
     it('tells the owner at the public email, replying to the client', async () => {
-      await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(vi.mocked(EmailService.sendInvoicePaidNotice).mock.calls[0]).toEqual([
         expect.objectContaining({ number: 'INV-1001' }),
@@ -515,7 +525,7 @@ describe('InvoicePaymentService', () => {
     it('logs a failed email and still counts the payment as recorded', async () => {
       vi.mocked(EmailService.sendInvoiceReceipt).mockRejectedValue(new Error('Resend: down'));
 
-      const outcome = await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({ outcome, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         outcome: 'recorded',
@@ -527,7 +537,7 @@ describe('InvoicePaymentService', () => {
     it('records nothing twice: the same session again is left alone, with no second email', async () => {
       find(PAID_BY_STRIPE);
 
-      const outcome = await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({
         outcome,
@@ -542,7 +552,7 @@ describe('InvoicePaymentService', () => {
     it('leaves an invoice the owner had already recorded as paid, and warns the owner', async () => {
       find(PAID_BY_CHECK);
 
-      const outcome = await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({
         outcome,
@@ -567,13 +577,13 @@ describe('InvoicePaymentService', () => {
     it('never takes a payment the owner recorded for Stripe’s own, whatever session the invoice remembers', async () => {
       find({ ...PAID_BY_CHECK, payment: { ...PAID_BY_CHECK.payment, checkoutSessionId: 'cs_1' } });
 
-      expect(await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('not-payable');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('not-payable');
     });
 
     it('leaves a cancelled invoice cancelled, and warns the owner', async () => {
       find(CANCELLED);
 
-      const outcome = await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      const outcome = await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect({
         outcome,
@@ -585,7 +595,7 @@ describe('InvoicePaymentService', () => {
     it('logs money collected for an invoice that was not payable', async () => {
       find(CANCELLED);
 
-      await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT);
+      await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(vi.mocked(logger.error).mock.calls[0]).toEqual([
         'Stripe collected an invoice that was not payable',
@@ -597,32 +607,27 @@ describe('InvoicePaymentService', () => {
       find(CANCELLED);
       vi.mocked(EmailService.sendInvoicePaidNotice).mockRejectedValue(new Error('Resend: down'));
 
-      expect(await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('not-payable');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('not-payable');
     });
 
     it('ignores a session that is not paid yet, leaving it to the async-payment event', async () => {
-      const outcome = await InvoicePaymentService.recordCompletedSession(
-        session({ ...COMPLETE_SESSION, payment_status: 'unpaid' }),
-        PAID_AT
-      );
+      const outcome = await recordCompletedSession(session({ ...COMPLETE_SESSION, payment_status: 'unpaid' }), PAID_AT);
 
       expect({ outcome, written: written() }).toEqual({ outcome: 'ignored', written: 0 });
     });
 
     it('ignores a session that names no invoice', async () => {
-      expect(
-        await InvoicePaymentService.recordCompletedSession(session({ ...COMPLETE_SESSION, metadata: {} }), PAID_AT)
-      ).toBe('ignored');
+      expect(await recordCompletedSession(session({ ...COMPLETE_SESSION, metadata: {} }), PAID_AT)).toBe('ignored');
     });
 
     it('reports a session whose invoice no longer exists', async () => {
       find(null);
 
-      expect(await InvoicePaymentService.recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('unknown-invoice');
+      expect(await recordCompletedSession(COMPLETE_SESSION, PAID_AT)).toBe('unknown-invoice');
     });
 
     it('records empty ids and a zero amount when Stripe leaves them out, rather than failing the event', async () => {
-      await InvoicePaymentService.recordCompletedSession(
+      await recordCompletedSession(
         session({ ...COMPLETE_SESSION, payment_intent: null, customer: null, amount_total: null }),
         PAID_AT
       );
@@ -635,7 +640,7 @@ describe('InvoicePaymentService', () => {
     });
 
     it('reads expanded Stripe objects as well as bare ids', async () => {
-      await InvoicePaymentService.recordCompletedSession(
+      await recordCompletedSession(
         session({ ...COMPLETE_SESSION, payment_intent: { id: 'pi_expanded' }, customer: { id: 'cus_expanded' } }),
         PAID_AT
       );
