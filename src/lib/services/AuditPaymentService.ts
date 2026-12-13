@@ -14,6 +14,7 @@ import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
 import { AuditCapacityService } from '@/lib/services/AuditCapacityService';
 import { CheckoutService, type NewSession, type Payable } from '@/lib/services/CheckoutService';
+import { emailsAfterWrite } from '@/lib/services/emails-after-write';
 import { EmailService } from '@/lib/services/EmailService';
 import type { AuditRequest } from '@/payload-types';
 
@@ -166,18 +167,13 @@ const recordPayment = async (auditRequestId: string, payment: ConfirmedPayment):
 
   const paid = await AuditRequestsRepository.recordPayment(request.id, payment);
   const options = { amount: payment.amount, paidAt: payment.paidAt };
-  const sends = await Promise.allSettled([
-    EmailService.sendRequesterPaidConfirmation(paid, options),
-    EmailService.sendOwnerPaidNotification(paid, options),
-  ]);
-  const failures = sends.filter((send) => send.status === 'rejected');
 
-  if (failures.length > 0) {
-    logger.error('Audit payment recorded, but an email failed', {
-      auditRequestId: paid.id,
-      errors: failures.map(({ reason }) => String(reason)),
-    });
-  }
+  await emailsAfterWrite(
+    'Audit payment recorded, but an email failed',
+    { auditRequestId: paid.id },
+    EmailService.sendRequesterPaidConfirmation(paid, options),
+    EmailService.sendOwnerPaidNotification(paid, options)
+  );
 
   return 'recorded';
 };

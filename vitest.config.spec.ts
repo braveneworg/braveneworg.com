@@ -436,6 +436,7 @@ describe('the measured source set', () => {
       'src/lib/services/RateLimiter.ts',
       'src/lib/services/StripeService.ts',
       'src/lib/services/TurnstileService.ts',
+      'src/lib/services/emails-after-write.ts',
       'src/lib/services/invoicing-answers.ts',
       'src/lib/services/invoicing-kinds.ts',
       'src/lib/services/invoicing-one-kind.ts',

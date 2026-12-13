@@ -5,12 +5,11 @@
 import type Stripe from 'stripe';
 
 import { logger } from '@/lib/logger';
-import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { InvoicesRepository } from '@/lib/repositories/InvoicesRepository';
 import { EmailService } from '@/lib/services/EmailService';
 import { PromoCodeService } from '@/lib/services/PromoCodeService';
 import { StripeService } from '@/lib/services/StripeService';
-import type { Invoice, SiteSetting } from '@/payload-types';
+import type { Invoice } from '@/payload-types';
 
 import { CheckoutService } from './CheckoutService';
 import { InvoicePaymentService } from './InvoicePaymentService';
@@ -20,7 +19,6 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/repositories/InvoicesRepository', () => ({
   InvoicesRepository: { findByToken: vi.fn(), findById: vi.fn(), update: vi.fn() },
 }));
-vi.mock('@/lib/repositories/GlobalsRepository', () => ({ GlobalsRepository: { siteSettings: vi.fn() } }));
 vi.mock('@/lib/services/EmailService', () => ({
   EmailService: { sendInvoiceReceipt: vi.fn(), sendInvoicePaidNotice: vi.fn() },
 }));
@@ -130,7 +128,6 @@ describe('InvoicePaymentService', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW));
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://www.example.com');
-    vi.mocked(GlobalsRepository.siteSettings).mockResolvedValue({ email: 'public@example.com' } as SiteSetting);
     find(SENT);
     vi.mocked(InvoicesRepository.update).mockImplementation(async (_id, data) => ({
       ...SENT,
@@ -512,13 +509,13 @@ describe('InvoicePaymentService', () => {
       ]);
     });
 
-    // Decision: word that Stripe collected an invoice goes to the public email in Site settings.
-    it('tells the owner at the public email, replying to the client', async () => {
+    // Where it goes, the public email in Site settings, is the email module's to know.
+    it('tells the owner, replying to the client', async () => {
       await recordCompletedSession(COMPLETE_SESSION, PAID_AT);
 
       expect(vi.mocked(EmailService.sendInvoicePaidNotice).mock.calls[0]).toEqual([
         expect.objectContaining({ number: 'INV-1001' }),
-        { to: 'public@example.com', replyTo: 'casey@example.com', amount: 1575.5, paidAt: PAID_AT },
+        { replyTo: 'casey@example.com', amount: 1575.5, paidAt: PAID_AT },
       ]);
     });
 
@@ -529,7 +526,7 @@ describe('InvoicePaymentService', () => {
 
       expect({ outcome, logged: vi.mocked(logger.error).mock.calls[0] }).toEqual({
         outcome: 'recorded',
-        logged: ['Invoice payment handled, but an email failed', { invoiceId: 'i1', errors: ['Error: Resend: down'] }],
+        logged: ['Invoice payment handled, but an email failed', { err: new Error('Resend: down'), invoiceId: 'i1' }],
       });
     });
 
@@ -564,7 +561,6 @@ describe('InvoicePaymentService', () => {
         written: 0,
         receipts: 0,
         notice: {
-          to: 'public@example.com',
           replyTo: 'casey@example.com',
           amount: 1575.5,
           paidAt: PAID_AT,
