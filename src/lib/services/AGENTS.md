@@ -21,7 +21,9 @@ feature reaches: its collections, pages, actions and components.
   (`completed`). A payment service says only what is its payable's own: what
   it charges, where it remembers its session, what "paid" writes. Never call
   `StripeService` from one, and Stripe's types go no further than
-  `CheckoutService`, `StripeService` and the webhook route.
+  `CheckoutService`, `StripeService` and the webhook route. Both payables
+  hand `sessionFor` what is owed now, so an open session that charges
+  anything else is shut and replaced (owner, 2026-12-13; ADR 0002).
 - What "paid" means and what a requester owes are stated once, in the pure
   module `src/lib/audit-payment.ts` (`isPaid`, `PAID`, `amountOwed`): the
   audit slot rule, the admin's Paid column, the submit action and the pay

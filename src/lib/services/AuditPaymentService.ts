@@ -59,7 +59,10 @@ const chargeFor = async (request: AuditRequest, payToken: string): Promise<NewSe
 /**
  * The modal and the pay page call this to get a Checkout Session to render. A
  * request already paid, or paid at Stripe ahead of the webhook, gets `paid`
- * and no session; an open session is reused, an expired one replaced.
+ * and no session; an open session is reused, an expired one replaced. So is
+ * an open one that charges anything but what is owed now: the charge follows
+ * the audit's price at payment (ADR 0002), so a card form opened before the
+ * owner changed the price is shut and never charges the old one.
  *
  * While audits are full an unpaid request gets `full` and no session, a
  * remembered open one included: no fee is taken for an audit there is no
@@ -89,6 +92,7 @@ const startCheckout = async (payToken: string): Promise<PaymentState> => {
   }
 
   return CheckoutService.sessionFor(reading, {
+    owed: amountOwed(await price(), storedPromo(request)),
     charge: () => chargeFor(request, payToken),
     remember: (checkoutSessionId) => AuditRequestsRepository.saveCheckoutSession(request.id, checkoutSessionId),
   });
