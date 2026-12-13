@@ -7,10 +7,10 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { amountOwed, type AuditBill, isPaid, type PaymentState } from '@/lib/audit-payment';
-import { sessionKind, type SettledKind } from '@/lib/checkout-session';
+import { type ConfirmedPayment, sessionKind, type SettledKind } from '@/lib/checkout-session';
 import { logger } from '@/lib/logger';
 import { storedPromo } from '@/lib/promo-code';
-import { AuditRequestsRepository, type ConfirmedPayment } from '@/lib/repositories/AuditRequestsRepository';
+import { AuditRequestsRepository } from '@/lib/repositories/AuditRequestsRepository';
 import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import { auditPayPath } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo/metadata';
