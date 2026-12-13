@@ -22,6 +22,7 @@ import { WaitlistOwnerEmail } from '@/emails/waitlist-owner';
 import { fullName } from '@/lib/full-name';
 import type { EstimateView, InvoiceView } from '@/lib/invoice-view';
 import { storedPromo } from '@/lib/promo-code';
+import { GlobalsRepository } from '@/lib/repositories/GlobalsRepository';
 import type { OfferedCode } from '@/lib/services/PromoCodeService';
 import type { AuditEmailRequest } from '@/lib/validation/audit-request';
 import type { ContactMessage } from '@/lib/validation/contact-message';
@@ -53,6 +54,9 @@ const send = async (message: Message): Promise<void> => {
 
 const ownerAddress = (): string => required(process.env.AUDIT_NOTIFY_EMAIL, 'AUDIT_NOTIFY_EMAIL');
 
+/** The public email from Site settings: the notification address no variable names. */
+const publicEmail = async (): Promise<string> => (await GlobalsRepository.siteSettings()).email;
+
 /**
  * Delivers a contact message to the owner's contact address; replying goes to
  * the requester. There is no stored copy, so a failure here is the message lost.
@@ -65,23 +69,21 @@ const sendContactMessage = async (message: ContactMessage): Promise<void> =>
     react: createElement(ContactOwnerEmail, message),
   });
 
-interface QuoteRequestOptions {
-  /** The public email from Site settings, where quote requests are delivered. */
-  to: string;
-}
-
 /**
- * Tells the owner what a visitor asked for; replying goes to them. The
- * address is the caller's to give: quote requests go to the public email in
- * Site settings, and no variable names it. The request is stored before
- * this is sent, and the requester is sent nothing.
+ * Tells the owner what a visitor asked for, at the public email; replying
+ * goes to the visitor. The request is stored before this is sent, and the
+ * requester is sent nothing.
  */
-const sendQuoteRequest = async (
-  { firstName, lastName, email, phone, website, message }: QuoteEmailRequest,
-  { to }: QuoteRequestOptions
-): Promise<void> =>
+const sendQuoteRequest = async ({
+  firstName,
+  lastName,
+  email,
+  phone,
+  website,
+  message,
+}: QuoteEmailRequest): Promise<void> =>
   send({
-    to,
+    to: await publicEmail(),
     replyTo: email,
     subject: `New quote request from ${fullName({ firstName, lastName })}`,
     react: createElement(QuoteOwnerEmail, { firstName, lastName, email, phone, website, message }),
@@ -201,8 +203,6 @@ const sendInvoiceReceipt = async (invoice: InvoiceView, { to, url }: DocumentDel
   });
 
 interface InvoicePaidNotice {
-  /** The public email from Site settings, where word of a Stripe payment goes. */
-  to: string;
   /** The client's address. */
   replyTo: string;
   /** What Stripe collected, in US dollars. */
@@ -214,17 +214,17 @@ interface InvoicePaidNotice {
 }
 
 /**
- * Tells the owner Stripe collected an invoice. The address is the caller's
- * to give, as for a quote request. A payment the owner recorded sends them
- * nothing. With a conflict, the same email warns that the money arrived for
- * an invoice that was no longer payable.
+ * Tells the owner, at the public email, that Stripe collected an invoice. A
+ * payment the owner recorded sends them nothing. With a conflict, the same
+ * email warns that the money arrived for an invoice that was no longer
+ * payable.
  */
 const sendInvoicePaidNotice = async (
   invoice: InvoiceView,
-  { to, replyTo, amount, paidAt, conflict }: InvoicePaidNotice
+  { replyTo, amount, paidAt, conflict }: InvoicePaidNotice
 ): Promise<void> =>
   send({
-    to,
+    to: await publicEmail(),
     replyTo,
     subject: conflict
       ? `Check invoice ${invoice.number}: Stripe collected a payment`
