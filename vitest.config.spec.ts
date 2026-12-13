@@ -362,6 +362,7 @@ describe('the measured source set', () => {
       'src/lib/checkout-session.ts',
       'src/lib/client-hint-headers.ts',
       'src/lib/client-ip.ts',
+      'src/lib/document-lifecycle.ts',
       'src/lib/fields/icon.ts',
       'src/lib/fields/invoicing.ts',
       'src/lib/fields/link.ts',
