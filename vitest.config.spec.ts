@@ -408,6 +408,7 @@ describe('the measured source set', () => {
       'src/lib/repositories/ServicesRepository.ts',
       'src/lib/repositories/TownsRepository.ts',
       'src/lib/repositories/WaitlistEntriesRepository.ts',
+      'src/lib/repositories/closed-store.ts',
       'src/lib/repositories/document-reader.ts',
       'src/lib/repositories/global-reader.ts',
       'src/lib/repositories/payload-client.ts',

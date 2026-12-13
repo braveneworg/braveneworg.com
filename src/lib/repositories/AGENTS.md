@@ -23,6 +23,16 @@ Read with [`src/lib/AGENTS.md`](../AGENTS.md).
   (`src/lib/routed-collections.ts`), which gives it its path, its preview and
   its revalidate hooks, plus a tag, a repository and a page.
 
+## Closed collections
+
+- A collection no visitor may read (audit and quote requests, waitlist
+  entries, promo codes, invoices, estimates) is read and written through
+  `closedStore` (`closed-store.ts`), the content reader's opposite: never
+  cached, and every call past the access rules. Its repository names the
+  operations the services use and builds each from the store's five
+  (`create`, `findById`, `findOne`, `update`, `count`); never call the Local
+  API with `overrideAccess: true` in a repository of your own.
+
 ## Prices
 
 - The audit, package and Care Plan prices are six number fields on the

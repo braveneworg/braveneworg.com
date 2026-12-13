@@ -54,6 +54,7 @@ describe('WaitlistEntriesRepository.upsertWaiting', () => {
       expect(create).toHaveBeenCalledWith({
         collection: 'waitlist-entries',
         data: { email: 'pat@example.com', phone: '(919) 555-0100', status: 'waiting' },
+        depth: 0,
         overrideAccess: true,
       });
     });
