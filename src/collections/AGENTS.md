@@ -11,7 +11,7 @@ Payload config as a whole: `src/payload.config.ts`, `src/collections/`,
 
 ## Setup
 
-- Payload CMS 3.94 (`payload` + `@payloadcms/*`, all pinned to the same
+- Payload CMS 3.97 (`payload` + `@payloadcms/*`, all pinned to the same
   exact version) installed into this Next app — admin at `/admin`, REST and
   GraphQL under `/api`, config in `src/payload.config.ts` (imported as
   `@payload-config`), MongoDB through `@payloadcms/db-mongodb`, Lexical rich
