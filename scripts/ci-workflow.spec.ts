@@ -319,19 +319,10 @@ describe('GitHub Actions workflows', () => {
       expect(lines).toContain('cancel-in-progress: false');
     });
 
-    // A version is immutable once on npm; a bare `vercel` would run whatever
-    // is latest at deploy time. Same reasoning as SHA-pinned actions.
-    it('pins the Vercel CLI to an exact version', () => {
-      const [run = ''] = ciStep('Deploy').filter((line) => line.includes('vercel@'));
-
-      expect(run).toMatch(/pnpm dlx vercel@\d+\.\d+\.\d+ deploy /);
-    });
-
-    it('deploys to production without prompts', () => {
-      const [run = ''] = ciStep('Deploy').filter((line) => line.includes('vercel@'));
-
-      expect(run).toContain(' --prod');
-      expect(run).toContain(' --yes');
+    // What the script does is in `deploy-production.spec.ts`: the pinned CLI
+    // version, the flags, and how a blocked deployment fails the job.
+    it('deploys with the script, whose spec runs it', () => {
+      expect(ciStep('Deploy')).toContain('run: .github/scripts/deploy-production.sh');
     });
 
     // Vercel's CI guidance: the env var, never `--token`, which shows in
@@ -343,6 +334,9 @@ describe('GitHub Actions workflows', () => {
       expect(lines).toContain('VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}');
       expect(lines).toContain('VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}');
       expect(lines.filter((line) => !line.startsWith('#')).some((line) => line.includes('--token'))).toBe(false);
+      expect(readFileSync(path.join(WORKFLOWS, '..', 'scripts', 'deploy-production.sh'), 'utf8')).not.toContain(
+        '--token'
+      );
     });
   });
 
