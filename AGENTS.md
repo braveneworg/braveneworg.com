@@ -128,7 +128,7 @@ Versions track `package.json` — update this block when they change.
   deployment ships the previous one's stylesheet and every font is fetched
   twice. Keep it.
   See `docs/lessons/react-nextjs/a-cached-stylesheet-kept-the-last-deployments-font-urls.md`.
-- Payload CMS 3.94 (not v4, never `create-payload-app`) runs inside this
+- Payload CMS 3.97 (not v4, never `create-payload-app`) runs inside this
   Next app: admin at `/admin`, REST and GraphQL under `/api`, MongoDB. Its
   setup and generated files are in `src/collections/AGENTS.md`.
 - Tailwind v4 with the Blueprint tokens in `src/app/globals.css`,

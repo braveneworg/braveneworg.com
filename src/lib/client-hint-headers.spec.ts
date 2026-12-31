@@ -4,7 +4,7 @@
 
 import { ADMIN_SOURCE, clientHintsForAdminOnly, type HeaderRule } from './client-hint-headers';
 
-/** The rule `withPayload` adds to `headers()`, as `@payloadcms/next` 3.94 writes it. */
+/** The rule `withPayload` adds to `headers()`, as `@payloadcms/next` 3.97 writes it. */
 const PAYLOAD_RULE: HeaderRule = {
   source: '/:path*',
   headers: [
