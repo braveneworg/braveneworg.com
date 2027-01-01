@@ -288,8 +288,9 @@ variable by hand: connecting each store to its environment under its prefix crea
   Vercel's Git integration never deploys this project: `vercel.json` sets `git.deploymentEnabled` to `false`, so a
   pull request gets no preview deployment and a merge to `main` does not build on its own. Production is deployed by
   the `deploy` job in `.github/workflows/ci.yml`, which runs only for a push to `main` and only after the
-  `All CI jobs passed` check passed on that commit; it runs `vercel deploy --prod`, which uploads the checkout and lets
-  Vercel build it with the project's Production environment. Nothing from that environment is copied to GitHub: the
+  `All CI jobs passed` check passed on that commit; it runs `vercel deploy --prod --no-wait`, which uploads the checkout and
+  lets Vercel build it with the project's Production environment, then asks for the deployment's state until production
+  serves it, and fails with Vercel's reason if the deployment is blocked, canceled or broken. Nothing from that environment is copied to GitHub: the
   end-to-end run uses CI's own throwaway MongoDB. Add three repository Actions secrets: `VERCEL_TOKEN` (Vercel
   Account → Tokens, scoped to the team), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json`
   after `vercel link`, or in the project's Settings → General). Until they exist the `deploy` job fails on `main`;

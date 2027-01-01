@@ -46,3 +46,8 @@ and `docs/lessons/tooling/` before changing a workflow.
   request gets no preview deployment. Never make a Vercel check a required
   status. Both are pinned by `vercel.json.spec.ts` and
   `scripts/ci-workflow.spec.ts`.
+- The job runs `.github/scripts/deploy-production.sh`, which starts the
+  deployment and asks Vercel for its state every ten seconds. Never let
+  `vercel deploy` do the waiting: it does not notice a blocked deployment, and
+  the job hung until its timeout without a reason (2026-11-30, 2026-12-31).
+  `scripts/deploy-production.spec.ts` runs the script against a stand-in CLI.
